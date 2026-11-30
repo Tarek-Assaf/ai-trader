@@ -14,6 +14,7 @@ import signal
 import threading
 import urllib.parse
 import urllib.request
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -75,7 +76,14 @@ def build_agent(settings: EnvironmentSettings) -> Any:
     from trader.discovery.agent import DiscoveryAgent, DiscoveryConfig
     from trader.discovery.evaluator import LabEvaluator
     from trader.discovery.memory import DiscoveryMemory
-    from trader.lab.runner import LabRunner, strategy_lab_max_training_years
+    from trader.discovery.study import BacktestBench
+    from trader.lab.runner import (
+        LabRunner,
+        holdout_months,
+        load_histdata_candles,
+        pessimistic_cost_model,
+        strategy_lab_max_training_years,
+    )
 
     root = Path(__file__).resolve().parents[3]
     llm_config = yaml.safe_load((root / "config" / "llm.yaml").read_text(encoding="utf-8"))
@@ -97,7 +105,28 @@ def build_agent(settings: EnvironmentSettings) -> Any:
             discovery_ideas=ideas,
         )
 
+    max_years = strategy_lab_max_training_years(lab_config)
+
+    def candle_loader(instrument: str, timeframe: int) -> Any:
+        """Training candles only: the sealed holdout months are excluded, as in the lab."""
+        sealed = holdout_months(holdout, [instrument])
+        candles = load_histdata_candles(
+            lake,
+            instrument,
+            timeframe,
+            exclude_months=sealed,
+            cache_root=Path("/workspace/state/lab/cache"),
+        )
+        if max_years is not None and sealed:
+            first = min(sealed)
+            cutoff = datetime(first[0] - max_years, first[1], 1, tzinfo=UTC)
+            candles = tuple(item for item in candles if item.ts_utc >= cutoff)
+        return candles
+
     return DiscoveryAgent(
+        bench=BacktestBench(
+            candle_loader=candle_loader, cost_model=pessimistic_cost_model(lab_config)
+        ),
         llm=llm,
         evaluator=LabEvaluator(
             runner_factory=runner_factory,

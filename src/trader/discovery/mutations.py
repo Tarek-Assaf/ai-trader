@@ -8,7 +8,14 @@ from __future__ import annotations
 
 from typing import Literal
 
-from trader.lab.spec import ExitRule, StopExit, StrategySpec, TargetExit
+from trader.lab.spec import (
+    ExitRule,
+    StopExit,
+    StrategySpec,
+    StrategySpecError,
+    TargetExit,
+    parse_strategy_spec,
+)
 
 SESSIONS: tuple[Literal["asia", "london", "new_york"], ...] = ("asia", "london", "new_york")
 REGIMES: tuple[Literal["trending_up", "trending_down", "ranging", "high_volatility"], ...] = (
@@ -63,3 +70,33 @@ def mutations(spec: StrategySpec, *, limit: int = 8) -> list[StrategySpec]:
             seen.add(key)
             unique.append(item)
     return unique[:limit]
+
+
+def merge_specs(first: StrategySpec, second: StrategySpec) -> StrategySpec | None:
+    """Require both strategies' entry conditions (and their filters); keep the first one's exits.
+
+    Only strategies on the same market, timeframe and direction can merge.  The lab's complexity
+    limits apply, so an over-large merge is simply refused.
+    """
+    if (first.instrument, first.timeframe_minutes, first.direction) != (
+        second.instrument,
+        second.timeframe_minutes,
+        second.direction,
+    ):
+        return None
+    conditions = list(first.entry_conditions)
+    conditions += [item for item in second.entry_conditions if item not in conditions]
+    params = {item.name: item for item in first.tunable_parameters}
+    for item in second.tunable_parameters:
+        if params.setdefault(item.name, item) != item:
+            return None
+    payload = first.model_dump(mode="json")
+    payload["entry_conditions"] = [item.model_dump(mode="json") for item in conditions]
+    payload["tunable_parameters"] = [item.model_dump(mode="json") for item in params.values()]
+    payload["session_filters"] = sorted(set(first.session_filters) | set(second.session_filters))
+    payload["regime_filters"] = sorted(set(first.regime_filters) | set(second.regime_filters))
+    try:
+        merged = parse_strategy_spec(payload)
+    except (StrategySpecError, ValueError):
+        return None
+    return merged if merged != first and merged != second else None

@@ -9,7 +9,7 @@ from typing import Any
 
 from pydantic import BaseModel, Field
 
-from trader.discovery.models import Candidate, Outcome, ResearchDocument
+from trader.discovery.models import Candidate, Outcome, ResearchDocument, StudyRecord
 
 
 class RankedCandidate(BaseModel):
@@ -43,6 +43,8 @@ class DiscoveryReport(BaseModel):
     lessons: list[str]
     llm_available: bool
     notes: list[str] = Field(default_factory=list)
+    studies: list[StudyRecord] = Field(default_factory=list)
+    wishlist: list[str] = Field(default_factory=list)
 
     def headline(self) -> str:
         if self.passed_gate1:
@@ -76,6 +78,14 @@ class DiscoveryReport(BaseModel):
         out += _table(self.passed_gate1) if self.passed_gate1 else ["None this cycle.", ""]
         out += ["## Closest misses", ""]
         out += _table(self.closest) if self.closest else ["Nothing tested.", ""]
+        if self.studies:
+            out += ["## Studies and how to trade them (paper only)", ""]
+            for study in self.studies:
+                out += _study_lines(study)
+        if self.wishlist:
+            out += (
+                ["## What the agent asked for", ""] + [f"- {item}" for item in self.wishlist] + [""]
+            )
         if self.rejection_reasons:
             out += ["## Why strategies were rejected", ""]
             out += [
@@ -110,6 +120,49 @@ class DiscoveryReport(BaseModel):
             json.dumps(json.loads(self.model_dump_json()), indent=1), encoding="utf-8"
         )
         return markdown
+
+
+def _study_lines(study: StudyRecord) -> list[str]:
+    plan = study.plan
+    lines = [
+        f"### {study.name} ({study.instrument} {study.timeframe_minutes}m, {study.verdict})",
+        "",
+        plan.summary or "No plan written.",
+        f"Confidence: {plan.confidence}; paper-ready: {'yes' if plan.paper_ready else 'no'}.",
+        "",
+    ]
+    if plan.trade_when:
+        lines += ["Trade when:"] + [f"- {item}" for item in plan.trade_when] + [""]
+    if plan.stay_out_when:
+        lines += ["Stay out when:"] + [f"- {item}" for item in plan.stay_out_when] + [""]
+    if plan.risk_notes:
+        lines += ["Risks:"] + [f"- {item}" for item in plan.risk_notes] + [""]
+    if study.measured:
+        lines += [f"Measured: {', '.join(sorted(study.measured))}.", ""]
+    if study.variants:
+        lines += ["Modified and merged versions tested:", ""]
+        lines += _variant_table(study)
+    for item in study.portfolios:
+        combined = item.get("combined", {})
+        lines.append(
+            f"- Together with {item.get('with')}: PF {combined.get('pf')}, "
+            f"{combined.get('trades')} trades, daily correlation "
+            f"{item.get('daily_pnl_correlation')}."
+        )
+    return [*lines, ""] if study.portfolios else lines
+
+
+def _variant_table(study: StudyRecord) -> list[str]:
+    lines = [
+        "| Version | How | OOS PF | Holdout PF | Trades | Verdict |",
+        "|---|---|---|---|---|---|",
+    ]
+    for item in study.variants:
+        lines.append(
+            f"| {item.name} | {item.origin} | {_n(item.oos_pf)} | {_n(item.holdout_pf)} | "
+            f"{item.trades if item.trades is not None else '-'} | {item.reason or item.verdict} |"
+        )
+    return [*lines, ""]
 
 
 def rank(
