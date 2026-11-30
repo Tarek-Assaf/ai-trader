@@ -244,7 +244,10 @@ class BacktestBench:
         )
         if not minutes:
             return {}
-        pick = lambda q: round(minutes[min(len(minutes) - 1, int(q * len(minutes)))], 1)  # noqa: E731
+
+        def pick(q: float) -> float:
+            return round(minutes[min(len(minutes) - 1, int(q * len(minutes)))], 1)
+
         return {"minutes_p10": pick(0.1), "minutes_median": pick(0.5), "minutes_p90": pick(0.9)}
 
     def _a_streaks_and_drawdown(self, _spec: StrategySpec, base: BacktestResult) -> dict[str, Any]:
@@ -375,9 +378,9 @@ def filter_variants(spec: StrategySpec, history: Mapping[str, Any]) -> list[Stra
         if isinstance(row, dict) and row.get("reliable") and row["pf"] >= 1.15 and name != "unknown"
     ]
     if sessions and not spec.session_filters:
-        out.append(spec.model_copy(update={"session_filters": tuple(sessions[:2])}))  # type: ignore[arg-type]
+        out.append(spec.model_copy(update={"session_filters": tuple(sessions[:2])}))
     if regimes and not spec.regime_filters:
-        out.append(spec.model_copy(update={"regime_filters": tuple(regimes[:1])}))  # type: ignore[arg-type]
+        out.append(spec.model_copy(update={"regime_filters": tuple(regimes[:1])}))
     return out
 
 

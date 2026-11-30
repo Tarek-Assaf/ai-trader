@@ -652,7 +652,7 @@ class DiscoveryAgent:
                     parse_strategy_spec(target.spec), parse_strategy_spec(other.spec)
                 )
                 if merged is not None:
-                    found = self._admit(
+                    joined = self._admit(
                         cycle,
                         merged,
                         "merge",
@@ -661,7 +661,7 @@ class DiscoveryAgent:
                         (),
                         target.spec_hash,
                     )
-                    new = [found] if found else []
+                    new = [joined] if joined else []
         if not new:
             return {"error": "nothing new to test (invalid, duplicate or too complex)"}
         await self._test(cycle, new)
