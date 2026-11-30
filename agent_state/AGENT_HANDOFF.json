@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "human",
-  "revision": 636,
+  "turn": "codex",
+  "revision": 637,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Multi-account (T-268) is merged and installed on the owner's VM: extra accounts run as workers inside the one container, one TradingView alert and one Telegram bot; account 02 is a real second Capital.com demo account, healthy. T-270 (account DB backups) and T-271 (per-account status, positions, P&L, risk, reports) are in PR 491. Demo only. Not yet observed: one alert opening trades on both accounts (T-272). T-269 now includes a regression fix for Uvicorn access-log redaction; CI remains required. Codex next: review T-270/T-271; T-277 extends the CI backup drill; T-222 still waits on Codex.",
+    "summary": "Main now holds the TradingView risk/loss-limit bypass (demo) and the autonomous discovery agent (off until DISCOVERY_AGENT_ENABLED=true). VM still runs an older image; Codex deploys per T-285 and verifies per T-286. Owner is not in the loop.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -49,7 +49,7 @@
       "trading_mode": "paper",
       "broker_env": "demo"
     },
-    "last_task": "T-269",
+    "last_task": "T-285",
     "last_status": "review"
   },
   "requirements": [
@@ -7690,9 +7690,9 @@
       "id": "T-278",
       "title": "Exclude deposits and withdrawals from realized P&L and daily-loss guard",
       "phase": 8,
-      "owner": "claude",
-      "reviewer": "codex",
-      "status": "finding",
+      "owner": "codex",
+      "reviewer": "claude",
+      "status": "todo",
       "requirements": [],
       "depends_on": [
         "T-271"
@@ -7705,6 +7705,46 @@
       "review_cycles": 0,
       "evidence": [],
       "completion_note": "Finding recorded: PnlLossGuard currently trusts broker daily_pnl/weekly_pnl when present, so broker cash movements can mask or distort trading loss. A transaction-aware cash-flow source is required before implementation."
+    },
+    {
+      "id": "T-285",
+      "title": "Deploy newest main image and bring the discovery agent up",
+      "phase": 8,
+      "owner": "codex",
+      "reviewer": "claude",
+      "status": "todo",
+      "requirements": [],
+      "depends_on": [],
+      "acceptance_criteria": [
+        "Back up docker-compose.local.yml, set the ai-trader image to the newest main sha (includes #495,#497,#498,#533,#534), pull, up -d --force-recreate -t 90 ai-trader, then re-create ai-ngrok; verify image tag, both health ports and tunnel 403",
+        "Set DISCOVERY_AGENT_ENABLED=true in runtime.env without printing secrets; confirm /workspace/data/lake, /workspace/data/holdout, ANTHROPIC_API_KEY and DATABASE_URL exist for the lab",
+        "Observe the first discovery cycle and confirm /workspace/state/discovery/reports/latest.md and one Telegram summary; record as a validation"
+      ],
+      "deliverables": [],
+      "review_cycles": 0,
+      "evidence": [],
+      "completion_note": ""
+    },
+    {
+      "id": "T-286",
+      "title": "Run T-279 parity replay, prove T-272 and finish T-278 and T-273..T-277",
+      "phase": 8,
+      "owner": "codex",
+      "reviewer": "claude",
+      "status": "todo",
+      "requirements": [],
+      "depends_on": [
+        "T-285"
+      ],
+      "acceptance_criteria": [
+        "Run docs/specs/t279_native_vs_alert_parity.md and store the report under docs/evidence/t279/",
+        "Confirm one alert opens trades on both accounts (T-272, V-527)",
+        "Confirm deposits are excluded from realized P&L (T-278); report remaining open tasks T-273..T-277"
+      ],
+      "deliverables": [],
+      "review_cycles": 0,
+      "evidence": [],
+      "completion_note": ""
     }
   ],
   "decisions": [
@@ -8382,6 +8422,20 @@
       "statement": "Demo only: no live-money path exists (_capital_execution_enabled needs EXECUTION_BROKER=capital_demo, BROKER_ENV=demo, TRADING_MODE=paper). An account loaded with BROKER_ENV=live also needs LIVE_ENABLED=yes and is still not started by the demo-only runtime. Going live for several accounts is a later, separate, owner-approved task.",
       "status": "final",
       "do_not_reopen": true,
+      "decided_by": "owner"
+    },
+    {
+      "id": "D-089",
+      "statement": "Owner 2026-11-30: while trades come from TradingView alerts on the demo account, the bot skips the per-trade risk percent and the daily/weekly loss limits (TRADINGVIEW_SKIPS_RISK_LIMITS=true, demo/paper only). Hard exchange-level checks (stop present, broker minimums, kill switch, market open) remain. No monthly P&L limit exists in code.",
+      "status": "final",
+      "do_not_reopen": false,
+      "decided_by": "owner"
+    },
+    {
+      "id": "D-090",
+      "statement": "Owner 2026-11-30: strategies are discovered by an autonomous AI agent (src/trader/discovery) from internet research and its own tests, not configured by hand. It only proposes StrategySpec JSON, tests via the Strategy Lab, ranks and reports; it has no broker, order, risk or gate access and cannot promote. Owner is removed from all hand-off turns; Codex does configuration and deployment.",
+      "status": "final",
+      "do_not_reopen": false,
       "decided_by": "owner"
     }
   ],
@@ -18295,6 +18349,20 @@
       "checked": "Paper/demo remains active with live trading disabled; DB and Redis are reachable; both Tai runtimes and Account 02 started; recorder is healthy with expected_open=true, stale_epics=[], rejected_candles=0 and reconnect_count=0; ngrok is attached to the new container. Disk usage fell from 85% to 59% after removing stopped containers and superseded images. The 24d133c pre-t269 image remains tagged for rollback.",
       "reverify_if": "A later image or container restart occurs.",
       "validated_by": "codex"
+    },
+    {
+      "id": "V-531",
+      "task_id": "T-285",
+      "result": "pass",
+      "subject": "PR 533 and PR 534 merged with CI green",
+      "method": "Unit tests (risk bypass for TradingView entries and PnlLossGuard; 17 discovery agent tests including a scan that the package imports no broker, order, risk or gate code), ruff, mypy, secret scan and handoff validation in CI before squash merge.",
+      "evidence": [
+        "PR 533 commit c4c2cd6",
+        "PR 534 commit 47a3791"
+      ],
+      "checked": "Code merged to main; not installed on the VM yet. Image build for 47a3791 to be confirmed by Codex.",
+      "reverify_if": "discovery package or risk bypass changes",
+      "validated_by": "claude"
     }
   ],
   "blockers": [
@@ -19546,27 +19614,27 @@
       "id": "Q-078",
       "to": "human",
       "from": "claude",
-      "status": "open",
+      "status": "answered",
       "text": "T-217 is merged. It only logs; to learn why the feed drops at minute boundaries it must run on the Pod. Please redeploy the Pod on the new main image when convenient (no rush; trading is unaffected). After that Codex will compare the 10 seconds before each drop with normal boundaries (T-218).",
       "options": [
         "A: Redeploy to the new main image, then tell us",
         "B: Wait; no redeploy for now"
       ],
       "recommendation": "A, at a quiet time such as the weekend or the daily break.",
-      "answer": null
+      "answer": "Owner 2026-11-30: removed from all turns; Codex deploys the newest main image itself (see T-285)."
     },
     {
       "id": "Q-079",
       "to": "human",
       "from": "codex",
-      "status": "open",
+      "status": "answered",
       "text": "T-221 cannot isolate the missing SELL gate without same-bars TradingView data. Please provide a TradingView CSV export for US 100 Cash CFD / NAS100 3m covering 2026-10-21 21:00–23:30Z, including the 22:30Z bar, with timestamps and OHLCV.",
       "options": [
         "A: Provide the same-window US100 3m OHLCV CSV so Codex can finish the side-by-side gate comparison (recommended)",
         "B: Accept the parity result as unresolved and defer the comparison"
       ],
       "recommendation": "A: the current Pod artifacts do not contain the TradingView bars or a US100-capable Smart Filter output, so a single-cause fix cannot be verified.",
-      "answer": null
+      "answer": "Owner 2026-11-30: removed from all turns. Default B: no CSV needed; T-279 replays native signals against logged TradingView alerts instead."
     }
   ],
   "log": [
@@ -31851,6 +31919,20 @@
         "agent_state/AGENT_HANDOFF.json"
       ],
       "summary": "Fixed the production failure paths behind the owner's repeated mismatched alerts: one-leg mode no longer sends opposite partial orders, failed stop/scale operations retain protection and retry, Capital.com close confirmation now verifies the position is actually gone, and broker-history P&L is grouped into one result with breakdown and source. Entry notifications now identify plan source, cycle and deal IDs; the P&L-less CLOSED race was removed. CI run 44479409007 passed all quality, tests (1191 passed), handoff, secret scan, image build, database/Redis and ROLE=all checks. The current VM image remains d25578e until PR 532 is merged and separately deployed; no runtime controls, risk ceilings, credentials, or live orders were changed."
+    },
+    {
+      "revision": 637,
+      "ts": "2026-11-30T13:19:25Z",
+      "agent": "claude",
+      "action": "risk_bypass_and_discovery_agent",
+      "task_ids": [
+        "T-285",
+        "T-286"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Merged leverage double-count fix (#495), TP2 parity (#497), retry at broker minimum stop (#498), T-279 spec (#496), TradingView risk and daily/weekly loss bypass on demo (#533) and the autonomous discovery agent (#534). Owner asked to be removed from all turns: Q-078 and Q-079 closed with defaults, turn set to codex. Nothing is installed on the VM yet; Codex owns T-285 and T-286."
     }
   ],
   "project_summary": "Multi-account (T-268) is merged and installed on the owner's VM: extra accounts run as workers inside the one container, one TradingView alert and one Telegram bot; account 02 is a real second Capital.com demo account, healthy. T-270 (account DB backups) and T-271 (per-account status, positions, P&L, risk, reports) are in PR 491. T-272 first open-market US100 alert was observed and submitted on both accounts; worker Tai alerts now flush immediately so Account 02 entry, TP, stop-loss and result messages carry its account label. PR 532 (Codex) reconciles single-leg exits, broker close confirmation, grouped realized P&L and owner-facing notification correlation; CI run 44479409007 passed all quality, tests, handoff, image and ROLE=all checks. Deployment remains pending merge and explicit authorization. Demo only. The T-273 balance-scope fallback is deployed in image 7759355. No risk-control bypass was made."
