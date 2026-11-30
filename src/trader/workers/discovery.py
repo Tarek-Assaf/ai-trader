@@ -1,0 +1,140 @@
+"""Run the strategy discovery agent on a schedule inside the container.
+
+It reads the public internet and the recorded market data, writes reports under
+``/workspace/state/discovery`` and sends the owner one Telegram summary per cycle.  It never
+touches a broker, an order path or a risk/gate file.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import logging
+import os
+import signal
+import threading
+import urllib.parse
+import urllib.request
+from pathlib import Path
+from typing import Any
+
+import yaml
+
+from trader.core.logging import configure_logging
+from trader.core.settings import EnvironmentSettings
+
+_LOG = logging.getLogger(__name__)
+STATE_DIR = Path(os.environ.get("DISCOVERY_STATE_DIR", "/workspace/state/discovery"))
+DEFAULT_INTERVAL_MINUTES = 480
+RETRY_AFTER_FAILURE_MINUTES = 30
+FIRST_RUN_DELAY_SECONDS = 300  # let the API and the recorder finish starting
+
+
+def _enabled() -> bool:
+    return os.environ.get("DISCOVERY_AGENT_ENABLED", "true").strip().lower() not in {
+        "0",
+        "false",
+        "no",
+        "off",
+    }
+
+
+def _interval_seconds() -> float:
+    try:
+        minutes = float(os.environ.get("DISCOVERY_INTERVAL_MINUTES", DEFAULT_INTERVAL_MINUTES))
+    except ValueError:
+        minutes = DEFAULT_INTERVAL_MINUTES
+    return max(30.0, minutes) * 60.0
+
+
+def _telegram_notifier(settings: EnvironmentSettings) -> Any:
+    token = settings.telegram_bot_token.get_secret_value() if settings.telegram_bot_token else ""
+    chat = (settings.telegram_owner_chat_ids or "").split(",")[0].strip()
+    if not token or not chat:
+        return None
+
+    def send(message: str) -> None:
+        body = urllib.parse.urlencode({"chat_id": chat, "text": message[:3500]}).encode()
+        request = urllib.request.Request(
+            f"https://api.telegram.org/bot{token}/sendMessage", data=body, method="POST"
+        )
+        try:
+            with urllib.request.urlopen(request, timeout=10):  # noqa: S310 - fixed https host
+                return
+        except (OSError, ValueError):
+            _LOG.warning("discovery summary could not be sent to Telegram")
+
+    return send
+
+
+def build_agent(settings: EnvironmentSettings) -> Any:
+    """Assemble the agent from checked-in configuration; imports are local to keep start fast."""
+    from sqlalchemy import create_engine
+
+    from trader.agents.llm.client import LLMClient
+    from trader.discovery.agent import DiscoveryAgent, DiscoveryConfig
+    from trader.discovery.evaluator import LabEvaluator
+    from trader.discovery.memory import DiscoveryMemory
+    from trader.lab.runner import LabRunner, strategy_lab_max_training_years
+
+    root = Path(__file__).resolve().parents[3]
+    llm_config = yaml.safe_load((root / "config" / "llm.yaml").read_text(encoding="utf-8"))
+    if settings.database_url is None:
+        raise RuntimeError("DATABASE_URL is required for the model spend ledger")
+    engine = create_engine(settings.database_url.get_secret_value())
+    llm = LLMClient.from_environment(config=llm_config, engine=engine)
+    lab_config = root / "config" / "strategy_lab.yaml"
+    lake = Path(os.environ.get("LAB_LAKE", "/workspace/data/lake"))
+    holdout = Path(os.environ.get("LAB_HOLDOUT", "/workspace/data/holdout"))
+
+    def runner_factory(ideas: Any) -> LabRunner:
+        return LabRunner(
+            lake_root=lake,
+            holdout_root=holdout,
+            config_path=lab_config,
+            max_training_years=strategy_lab_max_training_years(lab_config),
+            lock_path=Path("/workspace/state/lab/run.lock"),
+            discovery_ideas=ideas,
+        )
+
+    return DiscoveryAgent(
+        llm=llm,
+        evaluator=LabEvaluator(
+            runner_factory=runner_factory,
+            progress_path=STATE_DIR / "lab_progress.json",
+            stop_file=STATE_DIR / "stop",
+        ),
+        memory=DiscoveryMemory(STATE_DIR / "memory.json"),
+        report_dir=STATE_DIR / "reports",
+        notify=_telegram_notifier(settings),
+        config=DiscoveryConfig(),
+    )
+
+
+def main() -> int:
+    configure_logging()
+    stop = threading.Event()
+    for name in (signal.SIGTERM, signal.SIGINT):
+        signal.signal(name, lambda *_: stop.set())
+    if not _enabled():
+        _LOG.info("discovery agent disabled (DISCOVERY_AGENT_ENABLED=false)")
+        stop.wait()
+        return 0
+    STATE_DIR.mkdir(parents=True, exist_ok=True)
+    stop.wait(FIRST_RUN_DELAY_SECONDS)
+    while not stop.is_set():
+        wait = _interval_seconds()
+        if (STATE_DIR / "stop").exists():
+            _LOG.info("discovery stop file present; skipping this cycle")
+        else:
+            try:
+                report = asyncio.run(build_agent(EnvironmentSettings()).run_cycle())
+                _LOG.info("discovery cycle done: %s", report.headline())
+            except Exception:  # noqa: BLE001 - the loop must survive any single failure
+                _LOG.exception("discovery cycle failed")
+                wait = RETRY_AFTER_FAILURE_MINUTES * 60.0
+        stop.wait(wait)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

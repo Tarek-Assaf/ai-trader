@@ -23,7 +23,7 @@ import threading
 import time
 import uuid
 from array import array
-from collections.abc import Iterator, Mapping, Sequence
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from functools import partial
@@ -990,6 +990,7 @@ class LabRunner:
         cache_root: str | Path = "/workspace/state/lab/cache",
         max_training_years: int | None = 6,
         lock_path: str | Path | None = None,
+        discovery_ideas: Callable[[str, int], Sequence[tuple[str, StrategySpec]]] | None = None,
     ) -> None:
         self.lake_root = Path(lake_root)
         self.holdout_root = Path(holdout_root).resolve()
@@ -999,6 +1000,8 @@ class LabRunner:
         self.cache_root = Path(cache_root)
         self.max_training_years = max_training_years
         self.lock_path = Path(lock_path) if lock_path is not None else None
+        # Candidates written by the discovery agent for one instrument and timeframe.
+        self.discovery_ideas = discovery_ideas
         self._heartbeat_stop: threading.Event | None = None
         self._heartbeat_thread: threading.Thread | None = None
 
@@ -1038,6 +1041,8 @@ class LabRunner:
                 progress_callback=progress_callback,
             ).scan(candles)
             result.extend(("pattern", candidate.strategy) for candidate in mined.candidates)
+        if "discovery" in sources and self.discovery_ideas is not None:
+            result.extend(self.discovery_ideas(instrument, timeframe))
         if ("llm" in sources or "idea_generator" in sources) and self.idea_generator is not None:
             try:
                 generated = asyncio.run(

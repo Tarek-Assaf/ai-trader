@@ -37,11 +37,20 @@ tiers:
     max_output_tokens: 1800
     input_usd_per_million: 2.0
     output_usd_per_million: 10.0
+  # Strategy discovery agent: reads sources and writes typed StrategySpec JSON, so it needs room.
+  discovery:
+    provider: anthropic
+    model: claude-sonnet-5-5
+    max_input_tokens: 16000
+    max_output_tokens: 4000
+    input_usd_per_million: 2.0
+    output_usd_per_million: 10.0
 
 fallback:
   cheap: mid
   mid: cheap
   strong: mid
+  discovery: strong
 
 roles:
   router_intent: cheap
@@ -52,6 +61,9 @@ roles:
   critic: strong
   performance_analyst: mid
   reporter_commentary: cheap
+  discovery_planner: mid
+  discovery_researcher: discovery
+  discovery_analyst: discovery
 
 budget:
   daily_usd_cap: 2.0
