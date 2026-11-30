@@ -26,15 +26,19 @@ from trader.discovery.fetch import check_public_https
 from trader.discovery.memory import DiscoveryMemory
 from trader.discovery.models import (
     Candidate,
+    Decision,
     HypothesisBatch,
     Outcome,
     QueryPlan,
     Refinement,
     ResearchDocument,
+    StudyRecord,
+    VariantResult,
 )
-from trader.discovery.mutations import mutations
+from trader.discovery.mutations import merge_specs, mutations
 from trader.discovery.report import DiscoveryReport, docs_for_report, rank
 from trader.discovery.sources import ArxivSource, OpenAlexSource, PageSource, clean_query
+from trader.discovery.study import ANALYSES, Bench, evidence_plan, filter_variants
 from trader.lab.spec import IndicatorName, StrategySpec, StrategySpecError, parse_strategy_spec
 
 LOGGER = logging.getLogger(__name__)
@@ -84,6 +88,10 @@ class DiscoveryConfig:
     mutations_per_parent: int = 4
     max_queries: int = 6
     llm_calls_per_cycle: int = 8
+    autonomy_steps: int = 12  # the agent's own decisions per cycle
+    autonomy_calls: int = 14  # model calls those decisions may use
+    study_top: int = 3
+    research_actions: int = 2
 
 
 @dataclass
@@ -99,7 +107,12 @@ class _Cycle:
     hypotheses: int = 0
     invalid_specs: int = 0
     llm_calls: int = 0
+    auto_calls: int = 0
     llm_ok: bool = True
+    studies: dict[str, StudyRecord] = field(default_factory=dict)
+    wishlist: list[str] = field(default_factory=list)
+    last_result: Any = None
+    research_done: int = 0
 
 
 class DiscoveryAgent:
@@ -114,9 +127,11 @@ class DiscoveryAgent:
         openalex: OpenAlexSource | None = None,
         pages: PageSource | None = None,
         notify: Callable[[str], None] | None = None,
+        bench: Bench | None = None,
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
         config: DiscoveryConfig | None = None,
     ) -> None:
+        self._bench = bench
         self._llm = llm
         self._evaluator = evaluator
         self._memory = memory
@@ -145,6 +160,8 @@ class DiscoveryAgent:
             if not refined:
                 break
             await self._test(cycle, refined)
+        if self._bench is not None:
+            await self._autonomy(cycle)
         report = self._finish(cycle)
         if self._notify is not None:
             try:
@@ -155,11 +172,21 @@ class DiscoveryAgent:
 
     # -- model calls -----------------------------------------------------------------------
     async def _ask(
-        self, cycle: _Cycle, role: str, payload: dict[str, Any], schema: type[T]
+        self,
+        cycle: _Cycle,
+        role: str,
+        payload: dict[str, Any],
+        schema: type[T],
+        *,
+        autonomy: bool = False,
     ) -> T | None:
-        if not cycle.llm_ok or cycle.llm_calls >= self._config.llm_calls_per_cycle:
+        limit = self._config.autonomy_calls if autonomy else self._config.llm_calls_per_cycle
+        if not cycle.llm_ok or (cycle.auto_calls if autonomy else cycle.llm_calls) >= limit:
             return None
-        cycle.llm_calls += 1
+        if autonomy:
+            cycle.auto_calls += 1
+        else:
+            cycle.llm_calls += 1
         prompt = f"{RULES}\n" + json.dumps(payload, sort_keys=True, ensure_ascii=False)
         try:
             result = await self._llm.complete(role, (Message(role="user", content=prompt),), schema)
@@ -442,6 +469,245 @@ class DiscoveryAgent:
                     found.append(candidate)
         return found
 
+    # -- the agent's own decisions ----------------------------------------------------------
+    def _tested(self, cycle: _Cycle) -> list[Candidate]:
+        rows = [
+            (float(cycle.outcomes[key].metrics.get("oos_pf") or 0.0), key)
+            for key in cycle.outcomes
+            if cycle.outcomes[key].verdict in {"passed_gate1", "rejected"}
+            and int(cycle.outcomes[key].metrics.get("trades") or 0) > 0
+        ]
+        rows.sort(reverse=True)
+        return [cycle.candidates[key] for _score, key in rows]
+
+    def _resolve(self, cycle: _Cycle, reference: str) -> Candidate | None:
+        text = reference.strip().lower()
+        if not text:
+            return None
+        pool = self._tested(cycle)
+        for item in pool:
+            if item.spec_hash.lower().startswith(text) or item.name.lower() == text:
+                return item
+        return next((item for item in pool if text in item.name.lower()), None)
+
+    def _record(self, cycle: _Cycle, candidate: Candidate) -> StudyRecord:
+        if candidate.spec_hash not in cycle.studies:
+            outcome = cycle.outcomes.get(candidate.spec_hash)
+            cycle.studies[candidate.spec_hash] = StudyRecord(
+                spec_hash=candidate.spec_hash,
+                name=candidate.name,
+                instrument=candidate.instrument,
+                timeframe_minutes=candidate.timeframe_minutes,
+                verdict=outcome.verdict if outcome else "not_tested",
+            )
+        return cycle.studies[candidate.spec_hash]
+
+    def _brief(self, cycle: _Cycle, items: Sequence[Candidate]) -> list[dict[str, Any]]:
+        rows: list[dict[str, Any]] = []
+        for item in items:
+            outcome = cycle.outcomes.get(item.spec_hash)
+            metrics = outcome.metrics if outcome else {}
+            rows.append(
+                {
+                    "name": item.name,
+                    "id": item.spec_hash[:10],
+                    "origin": item.origin,
+                    "verdict": outcome.verdict if outcome else "not_tested",
+                    "reason": (outcome.reason if outcome else "")[:120],
+                    "oos_pf": metrics.get("oos_pf"),
+                    "holdout_pf": metrics.get("holdout_pf"),
+                    "trades": metrics.get("trades"),
+                }
+            )
+        return rows
+
+    def _state(self, cycle: _Cycle, steps_left: int) -> dict[str, Any]:
+        return {
+            "strategies": [
+                {
+                    **self._brief(cycle, [item])[0],
+                    "market": item.instrument,
+                    "timeframe_minutes": item.timeframe_minutes,
+                    "direction": item.spec.get("direction"),
+                    "measured": sorted(cycle.studies[item.spec_hash].measured)
+                    if item.spec_hash in cycle.studies
+                    else [],
+                    "has_plan": item.spec_hash in cycle.studies
+                    and bool(cycle.studies[item.spec_hash].plan.summary),
+                }
+                for item in self._tested(cycle)[:10]
+            ],
+            "lessons": [*self._memory.lessons()[-6:], *cycle.lessons[-6:]],
+            "steps_left": steps_left,
+            "last_result": json.dumps(cycle.last_result, default=str)[:3500],
+        }
+
+    async def _autonomy(self, cycle: _Cycle) -> None:
+        """The agent chooses what to do next until it decides to finish or runs out of steps."""
+        for used in range(self._config.autonomy_steps):
+            if not self._tested(cycle):
+                break
+            decision = await self._ask(
+                cycle,
+                "discovery_analyst",
+                {
+                    "task": (
+                        "You are the researcher in charge of this strategy search. Decide your "
+                        "single next move. Study whatever can be measured, modify, merge, combine "
+                        "strategies as a portfolio, read more research, or anything else you "
+                        "judge useful within the actions below. Conclude each worthwhile "
+                        "strategy with a plan for how to trade it on paper, in plain words. "
+                        "Tell us in wishlist if a tool or data would help you."
+                    ),
+                    "actions": {
+                        "study": "measure target with analyses (empty = a sensible default set)",
+                        "modify": "specs: up to 4 modified StrategySpec JSON, which get tested",
+                        "merge": "combine target and other: merged StrategySpec JSON in specs, "
+                        "or leave specs empty for an automatic AND of both",
+                        "portfolio": "trade target and other together and compare",
+                        "research": "queries: up to 3 searches, then new hypotheses are tested",
+                        "conclude": "plan: how to trade target (trade_when, stay_out_when)",
+                        "finish": "stop for this cycle",
+                    },
+                    "analyses_available": list(ANALYSES),
+                    "state": self._state(cycle, self._config.autonomy_steps - used),
+                    "output": "Decision",
+                },
+                Decision,
+                autonomy=True,
+            )
+            if decision is None or decision.action == "finish":
+                break
+            if decision.wishlist and decision.wishlist not in cycle.wishlist:
+                cycle.wishlist.append(decision.wishlist)
+            try:
+                cycle.last_result = await self._act(cycle, decision)
+            except Exception as exc:  # noqa: BLE001 - one bad action must not end the cycle
+                LOGGER.exception("agent action failed")
+                cycle.last_result = {"error": type(exc).__name__}
+        await self._fallback_study(cycle)
+        self._settle(cycle)
+
+    async def _act(self, cycle: _Cycle, decision: Decision) -> dict[str, Any]:
+        bench = self._bench
+        assert bench is not None  # noqa: S101 - guarded by the caller
+        action = decision.action
+        if action == "research":
+            if cycle.research_done >= self._config.research_actions or not decision.queries:
+                return {"error": "research budget used or no queries given"}
+            cycle.research_done += 1
+            await asyncio.to_thread(self._research, cycle, QueryPlan(queries=decision.queries))
+            fresh = await self._hypothesise(cycle)
+            await self._test(cycle, fresh)
+            return {"documents": len(cycle.documents), "new": self._brief(cycle, fresh)}
+        target = self._resolve(cycle, decision.target)
+        if target is None:
+            return {"error": "target not found among tested strategies; use an id from state"}
+        record = self._record(cycle, target)
+        if decision.thought:
+            record.reasoning.append(decision.thought[:400])
+        if action == "study":
+            names = decision.analyses or [
+                "overview",
+                "by_session",
+                "by_trend_regime",
+                "by_volatility_regime",
+                "walk_forward_stability",
+                "cost_stress",
+            ]
+            found = await asyncio.to_thread(bench.run, target, names)
+            record.measured.update(found)
+            return {"measured": target.name, "results": found}
+        if action == "conclude":
+            record.plan = decision.plan or evidence_plan(record.measured)
+            cycle.lessons.append(f"{target.name}: {record.plan.summary[:220]}")
+            return {"concluded": target.name}
+        other = self._resolve(cycle, decision.other)
+        if action == "portfolio":
+            if other is None:
+                return {"error": "other strategy not found"}
+            combined = await asyncio.to_thread(bench.portfolio, target, other)
+            record.portfolios.append({"with": other.name, **combined})
+            return {"portfolio": f"{target.name} + {other.name}", **combined}
+        if action == "modify":
+            new = self._candidates_from(
+                cycle,
+                decision.specs,
+                origin="agent",
+                name=f"modified {target.name}",
+                rationale=decision.thought,
+                parent=target.spec_hash,
+            )
+        else:  # merge
+            new = self._candidates_from(
+                cycle,
+                decision.specs,
+                origin="merge",
+                name=f"merge {target.name} + {other.name if other else '?'}",
+                rationale=decision.thought,
+                parent=target.spec_hash,
+            )
+            if not new and other is not None and not decision.specs:
+                merged = merge_specs(
+                    parse_strategy_spec(target.spec), parse_strategy_spec(other.spec)
+                )
+                if merged is not None:
+                    found = self._admit(
+                        cycle,
+                        merged,
+                        "merge",
+                        f"merge {target.name} + {other.name}",
+                        decision.thought,
+                        (),
+                        target.spec_hash,
+                    )
+                    new = [found] if found else []
+        if not new:
+            return {"error": "nothing new to test (invalid, duplicate or too complex)"}
+        await self._test(cycle, new)
+        record.variant_hashes.extend(item.spec_hash for item in new)
+        return {"tested": self._brief(cycle, new)}
+
+    async def _fallback_study(self, cycle: _Cycle) -> None:
+        """Whatever the model did or did not do, the best strategies still get studied."""
+        bench = self._bench
+        if bench is None:
+            return
+        extra: list[Candidate] = []
+        for target in self._tested(cycle)[: self._config.study_top]:
+            record = self._record(cycle, target)
+            if not record.measured:
+                record.measured.update(await asyncio.to_thread(bench.run, target, list(ANALYSES)))
+            if not record.plan.summary:
+                record.plan = evidence_plan(record.measured)
+            if not record.variant_hashes:
+                for variant in filter_variants(parse_strategy_spec(target.spec), record.measured):
+                    found = self._admit(
+                        cycle, variant, "study", f"filtered {target.name}", "", (), target.spec_hash
+                    )
+                    if found is not None:
+                        extra.append(found)
+                        record.variant_hashes.append(found.spec_hash)
+        await self._test(cycle, extra)
+
+    def _settle(self, cycle: _Cycle) -> None:
+        for record in cycle.studies.values():
+            record.variants = [
+                VariantResult(
+                    name=cycle.candidates[key].name,
+                    origin=cycle.candidates[key].origin,
+                    verdict=cycle.outcomes[key].verdict,
+                    reason=cycle.outcomes[key].reason[:120],
+                    oos_pf=_pf(cycle.outcomes[key].metrics.get("oos_pf")),
+                    holdout_pf=_pf(cycle.outcomes[key].metrics.get("holdout_pf")),
+                    trades=int(cycle.outcomes[key].metrics.get("trades") or 0),
+                )
+                for key in record.variant_hashes
+                if key in cycle.outcomes
+            ]
+            if record.spec_hash in cycle.outcomes:
+                record.verdict = cycle.outcomes[record.spec_hash].verdict
+
     # -- finishing ---------------------------------------------------------------------------
     def _finish(self, cycle: _Cycle) -> DiscoveryReport:
         passed, closest = rank(cycle.candidates, cycle.outcomes)
@@ -490,6 +756,16 @@ class DiscoveryAgent:
             lessons=cycle.lessons,
             llm_available=cycle.llm_ok,
             notes=cycle.notes,
+            studies=list(cycle.studies.values()),
+            wishlist=cycle.wishlist[:10],
         )
         report.write(self._report_dir)
         return report
+
+
+def _pf(value: Any) -> float | None:
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return None
+    return number if number == number and abs(number) != float("inf") else None
