@@ -310,7 +310,7 @@ class DiscoveryAgent:
         unread = [doc for doc in cycle.documents if doc.url not in cycle.read_urls]
         if not unread:
             return []
-        payload = {
+        payload: dict[str, Any] = {
             "task": (
                 "From these sources, propose testable intraday strategies as StrategySpec JSON. "
                 "Each hypothesis must say why the source suggests an edge. At most 4 specs in "
