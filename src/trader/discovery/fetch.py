@@ -26,7 +26,7 @@ Resolver = Callable[[str], list[str]]
 
 def _resolve(host: str) -> list[str]:
     try:
-        return [item[4][0] for item in socket.getaddrinfo(host, 443, type=socket.SOCK_STREAM)]
+        return [str(item[4][0]) for item in socket.getaddrinfo(host, 443, type=socket.SOCK_STREAM)]
     except OSError as exc:
         raise FetchRefused("host could not be resolved") from exc
 
@@ -47,7 +47,7 @@ def check_public_https(url: str, resolver: Resolver = _resolve) -> str:
 
 
 class _NoRedirect(urllib.request.HTTPRedirectHandler):
-    def redirect_request(self, *args: object, **kwargs: object) -> None:  # type: ignore[override]
+    def redirect_request(self, *args: object, **kwargs: object) -> None:
         return None
 
 
@@ -76,7 +76,7 @@ class SafeFetcher:
             raise FetchRefused("page could not be read") from exc
         if len(raw) > MAX_BYTES:
             raise FetchRefused("page is too large")
-        return raw.decode("utf-8", errors="replace")
+        return str(raw.decode("utf-8", errors="replace"))
 
 
 def page_text(html: str, *, limit: int = 2500) -> str:
