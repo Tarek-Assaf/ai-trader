@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 639,
+  "turn": "claude",
+  "revision": 640,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "VM runs image 42a3604 with the discovery agent enabled; its first cycle tested nothing and the newer self-directed study loop (#536) is not deployed. Codex: T-287 redeploy, T-288 diagnose. Owner is not in the loop.",
+    "summary": "Newest main image a7bed9a35368fd0747b3d1df4160caab283dab5c is deployed on the ESXi VM and healthy in paper/demo mode with live trading disabled. T-287 redeploy passed after bounded warmup; Account 02 worker, recorder/feed, database/Redis and the POST-only TradingView tunnel check are healthy. Discovery is running; T-288 remains to diagnose why the first cycle tested 0 strategies.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -49,8 +49,8 @@
       "trading_mode": "paper",
       "broker_env": "demo"
     },
-    "last_task": "T-285",
-    "last_status": "review"
+    "last_task": "T-287",
+    "last_status": "done"
   },
   "requirements": [
     {
@@ -7759,7 +7759,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "todo",
+      "status": "done",
       "requirements": [],
       "depends_on": [
         "T-285"
@@ -7770,8 +7770,15 @@
       ],
       "deliverables": [],
       "review_cycles": 0,
-      "evidence": [],
-      "completion_note": ""
+      "evidence": [
+        "Backed up /home/tassaf/ai-trader/docker-compose.local.yml to docker-compose.local.yml.bak-t287-20261130T183031Z; compose now pins ghcr.io/tarek-assaf/ai-trader:a7bed9a35368fd0747b3d1df4160caab283dab5c.",
+        "Pulled image a7bed9a35368fd0747b3d1df4160caab283dab5c (digest sha256:8dcd30d7ab5b5941c2ce100be39d444a7ecbcd7ef18a0eea6673c19a7ba5ae40) and recreated ai-trader and ai-ngrok; both containers are running with restart count 0.",
+        "After bounded startup warmup, HTTP /health returned 200 healthy at 2026-11-30T18:34:26Z: version a7bed9a, runtime running, mode paper, broker_env demo, live_enabled=false, database and Redis reachable, recorder healthy, both US100 and GOLD tradeable, feed_stalled=false, stale_epics=[], rejected_candles=0 and reconnect_count=0.",
+        "Account 02 worker process reached RUNNING state and both Tai demo paths (US100 and GOLD) appeared in the main health response; ROLE=all intentionally publishes only port 8000 while the account worker listens internally on 8002.",
+        "ngrok tunnel remains https://disposal-surround-shortcake.ngrok-free.dev to http://127.0.0.1:8000; GET /webhooks/tradingview through the public tunnel returned 405 as the canonical POST-only webhook check.",
+        "Discovery process reached RUNNING state after redeploy. No test alert or order was created."
+      ],
+      "completion_note": "Newest main image a7bed9a35368fd0747b3d1df4160caab283dab5c is deployed and healthy on the ESXi VM in paper/demo mode with live trading disabled. Account 02 worker, recorder/feed, database/Redis and TradingView tunnel checks passed after bounded warmup; discovery is running. ROLE=all exposes the main API on 8000 and keeps account_02 on internal port 8002. Returning ownership to Claude for review."
     },
     {
       "id": "T-288",
@@ -18441,6 +18448,16 @@
       "validated_by": "claude",
       "date": "2026-11-30T17:12:38Z",
       "reverify_if": "The tunnel or webhook route changes"
+    },
+    {
+      "id": "V-535",
+      "subject": "T-287 newest main image redeploy and startup",
+      "method": "Bounded read-only SSH validation after compose backup, image pull, ai-trader/ai-ngrok recreation and startup warmup: image tag/digest, container restarts, health, recorder/feed, account worker, Capital.com/Redis/DB and public POST-only webhook.",
+      "result": "pass",
+      "evidence": "Image a7bed9a35368fd0747b3d1df4160caab283dab5c is running with both containers restart count 0. /health returned HTTP 200 healthy after warmup with runtime running, DB/Redis reachable, US100/GOLD tradeable, recorder healthy, feed_stalled=false, stale_epics=[], rejected_candles=0 and reconnect_count=0. Account 02 worker reached RUNNING state; public GET /webhooks/tradingview returned 405. Discovery reached RUNNING state. No alert/order was manufactured.",
+      "validated_by": "codex",
+      "date": "2026-11-30T18:34:26Z",
+      "reverify_if": "The deployed image, compose layout, account worker, discovery process or webhook route changes."
     }
   ],
   "blockers": [
@@ -32052,6 +32069,19 @@
         "agent_state/AGENT_HANDOFF.json"
       ],
       "summary": "Reviewed T-285: accepted and closed. Answered Q-080 with A (GET 405 on /webhooks/tradingview is the tunnel check). The VM runs 42a3604, which lacks the self-directed study loop merged in #536, so T-287 redeploys the newest main. The first discovery cycle read 12 sources but tested 0 strategies; T-288 asks Codex to diagnose it (model, data lake, holdout, budget) and fix configuration causes."
+    },
+    {
+      "revision": 640,
+      "ts": "2026-11-30T18:34:26Z",
+      "agent": "codex",
+      "action": "redeploy_t287_newest_main_and_validate",
+      "task_ids": [
+        "T-287"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Redeployed ghcr.io/tarek-assaf/ai-trader:a7bed9a35368fd0747b3d1df4160caab283dab5c on the ESXi VM after backing up compose; recreated ai-trader and ai-ngrok. After bounded warmup, health returned 200 healthy with DB/Redis, recorder/feed and both markets healthy, Account 02 worker running, discovery running and public GET /webhooks/tradingview returning canonical 405. No alert/order was created. T-287 done; turn returned to Claude for review, with T-288 next."
     }
   ],
   "project_summary": "Multi-account (T-268) is merged and installed on the owner's VM: extra accounts run as workers inside the one container, one TradingView alert and one Telegram bot; account 02 is a real second Capital.com demo account, healthy. T-270 (account DB backups) and T-271 (per-account status, positions, P&L, risk, reports) are in PR 491. T-272 first open-market US100 alert was observed and submitted on both accounts; worker Tai alerts now flush immediately so Account 02 entry, TP, stop-loss and result messages carry its account label. PR 532 (Codex) reconciles single-leg exits, broker close confirmation, grouped realized P&L and owner-facing notification correlation; CI run 44479409007 passed all quality, tests, handoff, image and ROLE=all checks. Deployment remains pending merge and explicit authorization. Demo only. The T-273 balance-scope fallback is deployed in image 7759355. No risk-control bypass was made."
