@@ -858,7 +858,9 @@ def test_tradingview_entry_keeps_the_requested_size_but_other_entries_stay_guard
     assert receipt is not None and receipt.position.size == Decimal("3")
     assert not manager.paused
 
-    guarded, _manager, _broker = _guarded_stack(tmp_path, bypass_relaxed=True)
+    second = tmp_path / "second"
+    second.mkdir()
+    guarded, _manager, _broker = _guarded_stack(second, bypass_relaxed=True)
     from trader.execution.manager import ExecutionPaused
 
     try:
