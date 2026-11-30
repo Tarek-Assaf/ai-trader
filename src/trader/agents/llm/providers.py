@@ -96,6 +96,19 @@ async def _post_json(
         raise LLMError("model request failed") from None
 
 
+# Models that think when the request does not say otherwise.  Thinking spends ``max_tokens``,
+# which the small typed-JSON budgets here cannot afford, so ask for the lowest setting.
+_LOWEST_THINKING = {"claude-sonnet-5-5": "between_tools"}
+
+
+def _unfenced(text: str) -> str:
+    """Drop one Markdown code fence around an otherwise plain JSON reply."""
+    stripped = text.strip()
+    if stripped.startswith("```") and stripped.endswith("```") and "\n" in stripped:
+        return stripped.split("\n", 1)[1][:-3].strip()
+    return text
+
+
 class AnthropicProvider:
     """Anthropic Messages API adapter using explicit JSON-only output instructions."""
 
@@ -143,6 +156,8 @@ class AnthropicProvider:
             "system": system,
             "messages": user_messages,
         }
+        if model in _LOWEST_THINKING:
+            payload["thinking"] = {"type": _LOWEST_THINKING[model]}
         body = await _post_json(
             url=self._url,
             headers={
@@ -165,7 +180,7 @@ class AnthropicProvider:
         if len(text_blocks) != 1 or not isinstance(text_blocks[0], str):
             raise LLMError("Anthropic response has no single text result")
         input_tokens, output_tokens = _usage(body.get("usage"))
-        return ProviderReply(text_blocks[0], input_tokens, output_tokens)
+        return ProviderReply(_unfenced(text_blocks[0]), input_tokens, output_tokens)
 
 
 class OpenAICompatibleProvider:
