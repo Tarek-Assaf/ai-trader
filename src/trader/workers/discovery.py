@@ -47,15 +47,16 @@ def _interval_seconds() -> float:
 
 
 def _telegram_notifier(settings: EnvironmentSettings) -> Any:
-    token = settings.telegram_bot_token.get_secret_value() if settings.telegram_bot_token else ""
+    secret = settings.telegram_bot_token
+    bot = secret.get_secret_value() if secret else ""
     chat = (settings.telegram_owner_chat_ids or "").split(",")[0].strip()
-    if not token or not chat:
+    if not bot or not chat:
         return None
 
     def send(message: str) -> None:
         body = urllib.parse.urlencode({"chat_id": chat, "text": message[:3500]}).encode()
         request = urllib.request.Request(
-            f"https://api.telegram.org/bot{token}/sendMessage", data=body, method="POST"
+            f"https://api.telegram.org/bot{bot}/sendMessage", data=body, method="POST"
         )
         try:
             with urllib.request.urlopen(request, timeout=10):  # noqa: S310 - fixed https host
