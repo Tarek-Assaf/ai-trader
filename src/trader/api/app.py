@@ -820,7 +820,11 @@ def _guarded_order_manager(
     settings: EnvironmentSettings,
 ) -> Any:
     """Route deterministic-strategy entries through the Risk Guardian first."""
-    from trader.runtime.approval import GuardedEntrySubmitter, RuntimeApproval
+    from trader.runtime.approval import (
+        GuardedEntrySubmitter,
+        RuntimeApproval,
+        tradingview_skips_limits,
+    )
 
     approval = (getattr(app.state, "runtime_services", None) or {}).get("approval")
     if not isinstance(approval, RuntimeApproval):
@@ -838,7 +842,12 @@ def _guarded_order_manager(
         )
     if bypass:
         _LOG.warning("Tai demo Guardian sizing bypass enabled for paper/demo only")
-    return GuardedEntrySubmitter(approval, manager, canonical, bypass_guardian=bypass)
+    skip_limits = tradingview_skips_limits(settings)
+    if skip_limits:
+        _LOG.warning("TradingView entries skip the risk-percent and loss limits (paper/demo only)")
+    return GuardedEntrySubmitter(
+        approval, manager, canonical, bypass_guardian=bypass, bypass_relaxed=skip_limits
+    )
 
 
 def _capital_execution_enabled(settings: EnvironmentSettings) -> bool:
