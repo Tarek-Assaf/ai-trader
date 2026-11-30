@@ -127,6 +127,16 @@ def order_from_intent(
     )
 
 
+def tradingview_skips_limits(settings: Any) -> bool:
+    """True only for a paper/demo account with live trading off, and only when switched on."""
+    return bool(
+        getattr(settings, "tradingview_skips_risk_limits", False)
+        and getattr(settings, "broker_env", None) == "demo"
+        and getattr(settings, "trading_mode", None) == "paper"
+        and not getattr(settings, "live_trading_enabled", False)
+    )
+
+
 class RuntimeApproval:
     """Async graph Guardian plus exact-order approval callback for OrderManager."""
 
@@ -234,11 +244,17 @@ class GuardedEntrySubmitter:
         canonical: Callable[[str], str] = lambda epic: epic,
         *,
         bypass_guardian: bool = False,
+        bypass_relaxed: bool = False,
     ) -> None:
         self._approval = approval
         self._manager = manager
         self._canonical = canonical
         self._bypass_guardian = bypass_guardian
+        # An owner TradingView signal skips the Guardian's sizing and loss rules (paper/demo only).
+        self._bypass_relaxed = bypass_relaxed
+
+    def _bypassing(self, relaxed: bool) -> bool:
+        return self._bypass_guardian or (relaxed and self._bypass_relaxed)
 
     def __getattr__(self, name: str) -> Any:
         return getattr(self._manager, name)
@@ -265,7 +281,7 @@ class GuardedEntrySubmitter:
             )
         except (TypeError, ValueError):
             raise ExecutionPaused("guardian rejected: order could not be described") from None
-        if self._bypass_guardian:
+        if self._bypassing(relaxed):
             risk_decision = RiskDecision(
                 approved=True,
                 approved_size=order.size,
@@ -352,7 +368,7 @@ class GuardedEntrySubmitter:
             )
         except (TypeError, ValueError):
             raise ExecutionPaused("guardian rejected: order could not be described") from None
-        if self._bypass_guardian:
+        if self._bypassing(relaxed):
             risk_decision = RiskDecision(
                 approved=True,
                 approved_size=total_size,
@@ -490,8 +506,12 @@ class PnlLossGuard:
         journal: object | None = None,
         realized_pnl_provider: Callable[[datetime], Decimal] | None = None,
         risk_override_source: object | None = None,
+        skip_limits: bool = False,
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
     ) -> None:
+        # True while TradingView drives the entries: the loss percentages are still measured and
+        # reported, but they no longer latch a pause (owner decision 2026-11-30, demo only).
+        self.skip_limits = skip_limits
         self.broker = broker
         self.max_daily_loss_pct = max_daily_loss_pct
         self.max_weekly_loss_pct = max_weekly_loss_pct
@@ -564,6 +584,8 @@ class PnlLossGuard:
         return self._day_baseline, self._week_baseline
 
     def _risk_override_active(self) -> bool:
+        if self.skip_limits:
+            return True
         source = self.risk_override_source
         active = getattr(source, "risk_override_active", None)
         if not callable(active):

@@ -119,6 +119,7 @@ def build_runtime_services(
         RuntimeApproval,
         RuntimeExecutor,
         RuntimeReconciler,
+        tradingview_skips_limits,
     )
     from trader.runtime.context import (
         AccountContextSource,
@@ -347,6 +348,7 @@ def build_runtime_services(
             journal=journal,
             realized_pnl_provider=lambda start: trade_ledger.day_total(start),
             risk_override_source=control_source,
+            skip_limits=tradingview_skips_limits(settings),
         )
         position_manager = ProtectivePositionManager(
             broker, control_writer=control_writer, alert=_log_alert

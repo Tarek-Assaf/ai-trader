@@ -306,6 +306,70 @@ def test_pnl_guard_override_only_relaxes_loss_limits() -> None:
     assert alerts == []
 
 
+def test_tradingview_mode_loss_limits_do_not_pause_and_other_modes_still_do() -> None:
+    class Broker:
+        def get_account(self) -> dict[str, Decimal]:
+            return {"equity": Decimal("1000")}
+
+    class Journal:
+        snapshot: dict[str, object] | None = None
+
+        def get_snapshot(self, _snapshot_id: str) -> dict[str, object] | None:
+            return self.snapshot
+
+        def save_snapshot(self, _snapshot_id: str, payload: dict[str, object]) -> None:
+            self.snapshot = payload
+
+    def build(skip: bool, alerts: list[str]) -> PnlLossGuard:
+        return PnlLossGuard(
+            Broker(),
+            max_daily_loss_pct=Decimal("2"),
+            max_weekly_loss_pct=Decimal("5"),
+            control_writer=None,
+            alert=alerts.append,
+            journal=Journal(),
+            realized_pnl_provider=lambda _start: Decimal("-100"),
+            skip_limits=skip,
+        )
+
+    skipped: list[str] = []
+    build(True, skipped)(())
+    assert skipped == []
+    enforced: list[str] = []
+    import pytest
+
+    with pytest.raises(RuntimeError, match="pnl_limit"):
+        build(False, enforced)(())
+    assert enforced
+
+
+def test_tradingview_skip_applies_only_to_a_paper_demo_account() -> None:
+    from types import SimpleNamespace
+
+    from trader.runtime.approval import tradingview_skips_limits
+
+    demo = SimpleNamespace(
+        tradingview_skips_risk_limits=True,
+        broker_env="demo",
+        trading_mode="paper",
+        live_trading_enabled=False,
+    )
+    assert tradingview_skips_limits(demo) is True
+    assert (
+        tradingview_skips_limits(SimpleNamespace(**{**vars(demo), "broker_env": "live"})) is False
+    )
+    assert (
+        tradingview_skips_limits(SimpleNamespace(**{**vars(demo), "live_trading_enabled": True}))
+        is False
+    )
+    assert (
+        tradingview_skips_limits(
+            SimpleNamespace(**{**vars(demo), "tradingview_skips_risk_limits": False})
+        )
+        is False
+    )
+
+
 def test_position_manager_and_reconciler_alert_on_safety_mismatch() -> None:
     class Writer:
         def __init__(self) -> None:
@@ -650,7 +714,9 @@ def test_loss_guard_keeps_shared_baseline_fields_and_peak() -> None:
     assert journal.snapshot["last_loss_at"] == "2026-10-07T10:00:00+00:00"
 
 
-def _guarded_stack(tmp_path, *, bid="99.95", ask="100.05", bypass_guardian=False):
+def _guarded_stack(
+    tmp_path, *, bid="99.95", ask="100.05", bypass_guardian=False, bypass_relaxed=False
+):
     """Real Guardian + RuntimeApproval + GuardedEntrySubmitter + OrderManager + paper broker."""
     from sqlalchemy import create_engine
 
@@ -744,7 +810,11 @@ def _guarded_stack(tmp_path, *, bid="99.95", ask="100.05", bypass_guardian=False
     )
     manager.startup()
     submitter = GuardedEntrySubmitter(
-        approval, manager, lambda epic: "NAS100", bypass_guardian=bypass_guardian
+        approval,
+        manager,
+        lambda epic: "NAS100",
+        bypass_guardian=bypass_guardian,
+        bypass_relaxed=bypass_relaxed,
     )
     return submitter, manager, broker
 
@@ -778,6 +848,24 @@ def test_paper_demo_guardian_bypass_preserves_requested_size(tmp_path) -> None:
     assert broker.calls == 1
     assert receipt.position.size == Decimal("3")
     assert not manager.paused
+
+
+def test_tradingview_entry_keeps_the_requested_size_but_other_entries_stay_guarded(
+    tmp_path,
+) -> None:
+    submitter, manager, broker = _guarded_stack(tmp_path, bypass_relaxed=True)
+    receipt = submitter.submit_relaxed("cycle-1", _us100_order("3"))
+    assert receipt is not None and receipt.position.size == Decimal("3")
+    assert not manager.paused
+
+    guarded, _manager, _broker = _guarded_stack(tmp_path, bypass_relaxed=True)
+    from trader.execution.manager import ExecutionPaused
+
+    try:
+        capped = guarded.submit("cycle-2", _us100_order("3"))
+    except ExecutionPaused:
+        capped = None
+    assert capped is None or capped.position.size < Decimal("3")
 
 
 def test_three_leg_entry_resplits_when_guardian_caps_total_size(tmp_path) -> None:
