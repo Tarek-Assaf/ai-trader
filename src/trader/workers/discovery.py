@@ -47,8 +47,8 @@ def _interval_seconds() -> float:
 
 
 def _telegram_notifier(settings: EnvironmentSettings) -> Any:
-    secret = settings.telegram_bot_token
-    bot = secret.get_secret_value() if secret else ""
+    bot_setting = settings.telegram_bot_token
+    bot = bot_setting.get_secret_value() if bot_setting else ""
     chat = (settings.telegram_owner_chat_ids or "").split(",")[0].strip()
     if not bot or not chat:
         return None
