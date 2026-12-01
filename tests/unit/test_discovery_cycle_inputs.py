@@ -28,6 +28,7 @@ from trader.discovery.evaluator import (  # noqa: E402
     candidate_hash,
     prior_trial_ledger,
 )
+from trader.discovery.memory import DiscoveryMemory  # noqa: E402
 from trader.discovery.models import (  # noqa: E402
     Candidate,
     Decision,
@@ -160,7 +161,15 @@ def test_holdout_results_never_reach_the_model(tmp_path: Path) -> None:
         assert "holdout_profit_factor" not in text and "holdout_pf" not in text
     assert any("too_few_trades" in text for _role, text in llm.calls)
     assert report.closest[0].holdout_pf == 7.7771  # the owner still sees it
-    assert not any("holdout" in lesson for lesson in memory.lessons())
+    assert not any("holdout" in lesson for lesson in memory.data["lessons"])
+
+
+def test_saved_lessons_that_name_the_holdout_are_not_handed_back(tmp_path: Path) -> None:
+    memory = DiscoveryMemory(tmp_path / "memory.json")
+    memory.remember_lesson("Most rejections: holdout_profit_factor_below_gate (3 of 4).")
+    memory.remember_lesson("Session filters helped.")
+    assert memory.lessons(1) == ["Session filters helped."]
+    assert len(memory.data["lessons"]) == 2
 
 
 def test_model_views_drop_only_holdout_fields() -> None:

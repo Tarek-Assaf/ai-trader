@@ -68,7 +68,10 @@ class DiscoveryMemory:
         return list(self.data["queries"][-count:])
 
     def lessons(self, count: int = 12) -> list[str]:
-        return list(self.data["lessons"][-count:])
+        # The model reads these, so lessons saved by earlier builds that name the sealed
+        # holdout stay in the file and are never handed back.
+        visible = [item for item in self.data["lessons"] if "holdout" not in str(item).lower()]
+        return list(visible[-count:])
 
     def near_misses(self, count: int = 5) -> list[dict[str, Any]]:
         """Tested strategies with the best out-of-sample factor, for the next cycle to extend."""
