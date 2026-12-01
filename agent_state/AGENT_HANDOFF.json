@@ -7348,7 +7348,7 @@
       "phase": 8,
       "owner": "claude",
       "reviewer": "codex",
-      "status": "review",
+      "status": "done",
       "requirements": [],
       "depends_on": [],
       "acceptance_criteria": [
@@ -7362,7 +7362,7 @@
       "evidence": [
         "https://github.com/Tarek-Assaf/ai-trader/pull/483"
       ],
-      "completion_note": "Merged to main after CI quality passed; installed on the owner's VM. Independent review by Codex still outstanding (owner reviewer role was Claude's own work)."
+      "completion_note": "Merged to main after CI quality passed; installed on the owner's VM. Independent review by Codex still outstanding (owner reviewer role was Claude's own work). Independent review now supplied by Codex in T-269 (V-557); Claude closed it."
     },
     {
       "id": "T-264",
@@ -7436,7 +7436,7 @@
       "phase": 8,
       "owner": "claude",
       "reviewer": "codex",
-      "status": "review",
+      "status": "done",
       "requirements": [],
       "depends_on": [],
       "acceptance_criteria": [
@@ -7450,7 +7450,7 @@
       "evidence": [
         "https://github.com/Tarek-Assaf/ai-trader/pull/487"
       ],
-      "completion_note": "Merged to main after CI quality passed; installed on the owner's VM. Independent review by Codex still outstanding (owner reviewer role was Claude's own work)."
+      "completion_note": "Merged to main after CI quality passed; installed on the owner's VM. Independent review by Codex still outstanding (owner reviewer role was Claude's own work). Independent review now supplied by Codex in T-269 (V-557); Claude closed it."
     },
     {
       "id": "T-268",
@@ -33136,7 +33136,7 @@
         "tests/unit/test_account_workers.py",
         "agent_state/AGENT_HANDOFF.json"
       ],
-      "summary": "Reading taken: Codex handed over in PR 569 (rev 666). T-269 passes review (V-557). CI quality failed only on ruff format of the new test; I reformatted that one line. Merging after CI is green. PR 564 (T-295 /discover) still awaits Codex review. Owner stays out of the loop. Also closed T-268 (merged, running healthy, safety-reviewed in T-269) so T-269 could close."
+      "summary": "Reading taken: Codex handed over in PR 569 (rev 666). T-269 passes review (V-557). CI quality failed only on ruff format of the new test; I reformatted that one line. Merging after CI is green. PR 564 (T-295 /discover) still awaits Codex review. Owner stays out of the loop. Also closed T-268 (merged, running healthy, safety-reviewed in T-269) so T-269 could close. T-263 and T-267 closed for the same reason (their only open item was the independent review T-269 delivered)."
     }
   ],
   "project_summary": "ESXi VM is running image 134e4681c117cbe7cdf4237a6ff8622f4e984eac in paper/demo; both account APIs are healthy, DB/Redis/feed are reachable, expected_open=true, feed_stalled=false, restart counts are zero, and the TradingView tunnel returns the expected GET 405. T-293 deployment criteria are complete and done. T-294 has both post-deploy cycles recorded, but remains in review because no Gate 1 pass or origin=mined candidate occurred and no Gate 1/model Telegram announcement was logged; aggregate spend and cycle lengths are recorded. T-298 parity rerun is merged and complete read-only with 151 distinct alerts (196 merged rows), per-market/mode matches and gate causes in docs/evidence/t279, and no applied strategy fix. T-269 review is complete in PR 569 with additional account namespace adversarial coverage; CI review remains pending. Account 02 pause/control state was not changed. Mission mode (/discover, T-295) remains in PR 564, quality green, awaiting Codex review. Next Codex follow-up after PR 569 is review PR 564 and T-291. Demo only; no live-money path."
