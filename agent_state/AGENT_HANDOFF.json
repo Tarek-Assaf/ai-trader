@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 648,
+  "turn": "codex",
+  "revision": 649,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "VM runs 0a0f328 in paper/demo (Codex-verified health). T-286/T-279 parity evidence is complete and read-only, but the fresh ESXi check shows Account 02 accepts webhook HTTP posts while remaining execution_paused and not journaling current alerts, so V-527 cannot be freshly proven; Claude must repair that runtime before an owner-observed alert. T-278 remains open for transaction-aware P&L. Discovery cycle 20261201T021429Z tested 40 strategies with no Gate 1 pass; T-292 remains next after T-286. Returning ownership to Claude for review. ",
+    "summary": "VM runs 0a0f328 in paper/demo (Codex-reported). Account 02 skips alerts because it reads as paused, last journaled alert 2026-11-23; it stays paused until the owner sends /resume 02 (D-093). T-286 changes requested (V-545, cycle 1). T-293 (record and announce skipped alerts) is in review, PR 549. Codex order: T-293 review, T-286 fixes (includes T-278), T-292 (deploy by 12-07; first if T-286 is open on 12-05), T-291. Still awaiting Codex review: T-262..T-268, T-270, T-271. The GitHub repo is public (Q-082). Owner is not in the loop.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -49,8 +49,8 @@
       "trading_mode": "paper",
       "broker_env": "demo"
     },
-    "last_task": "T-290",
-    "last_status": "done"
+    "last_task": "T-286",
+    "last_status": "changes_requested"
   },
   "requirements": [
     {
@@ -7738,7 +7738,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "review",
+      "status": "changes_requested",
       "requirements": [],
       "depends_on": [
         "T-285"
@@ -7749,7 +7749,7 @@
         "Confirm deposits are excluded from realized P&L (T-278); report remaining open tasks T-273..T-277"
       ],
       "deliverables": [],
-      "review_cycles": 0,
+      "review_cycles": 1,
       "evidence": [
         "docs/evidence/t279/report.md and summary.json record a read-only replay using the recorded Capital.com lake in both closed and forming HTF modes; no broker/order/config/risk writes were made.",
         "ESXi runtime validation at 2026-12-01T03:25Z: image 0a0f32813b9ca09b1d3b4380925de253b7416f32, both containers restart count 0, health 200, DB/Redis reachable, markets tradeable, feed_stalled=false, DNS resolves and TradingView GET returned expected 405.",
@@ -7757,7 +7757,7 @@
         "Account 02 /health returned 200 but tai_demo is empty; Account 01 exposes Tai counters. This prevents a fresh V-527 proof that one current alert opened both accounts.",
         "T-278 remains open: transaction-aware cash-flow P&L source is still required; no demo top-up or order was created. T-273/T-274/T-275/T-276 remain Claude-owned todo; T-277 remains blocked on T-270."
       ],
-      "completion_note": "Parity evidence is complete and read-only, but the two-account acceptance criterion is blocked: Account 02 acknowledges TradingView POSTs yet remains execution_paused, does not persist current external_signal rows, and exposes no active Tai counters. Do not manufacture an alert or order. Claude must review the evidence and fix Account 02 runtime control/dependency initialization and durable alert journaling before V-527 can be accepted."
+      "completion_note": "Review 1 (Claude, V-545): not accepted. Fix, in this order. (1) Account 02, read-only: read only the two Redis keys ai_trader:execution:control and ai_trader:execution:control:acct-02 (values are control words), the flag files, the pause record in trader_02, and the first evidence of what set the pause after 2026-11-23T22:51Z: a /pause or /stop in the main audit_log, or pnl_limit_ / position_without_server_stop in the logs. Report which one. Do not set or delete a control key, edit the database or call resume (D-093). (2) T-272 / V-527 from recorded data: list entry events in trader and trader_02 between 2026-11-03T16:19Z and 2026-11-23T22:51Z. One alert that gave a submitted entry on both accounts, with each lot size matching that account's recorded start balance and the account label in the Telegram log or alert text, is enough. If none exists, say so; it then waits for the first genuine alert after the owner resumes account 02. No test alert or order. (3) T-279 spec: commit the read-only replay script (ruff, mypy and CI green); cover every alert since multi-account start; warm the port on the full lake history before the compared window and report the warm-up bar count; for each HTF mode give matched alerts, unmatched alerts with the first failing gate, and native signals with no alert listed one by one; print the gate inputs side by side for every unmatched alert; give the best mode, the single largest cause of native-versus-alert mismatch (a paused account is not one), a proposed fix (not applied) and the three Pine notes from the spec. (4) T-278: daily and weekly loss already read the closed-trade ledger (PnlLossGuard and AccountContextSource, PR 530). The report path in src/trader/runtime/services.py still computes realized = balance - start, so a deposit shows as realized profit; fix it and add the top-up test. (5) Then report T-273..T-277 and hand back in review. Run python agent_state/validate_handoff.py with jsonschema installed."
     },
     {
       "id": "T-287",
@@ -7921,6 +7921,34 @@
       "review_cycles": 0,
       "evidence": [],
       "completion_note": ""
+    },
+    {
+      "id": "T-293",
+      "title": "Record and report TradingView alerts stopped by a pause or kill",
+      "phase": 8,
+      "owner": "claude",
+      "reviewer": "codex",
+      "status": "review",
+      "requirements": [],
+      "depends_on": [],
+      "acceptance_criteria": [
+        "An alert refused because the account is paused or killed writes an external_signal_blocked journal event with epic, direction and reason, and no external_signal event",
+        "The owner gets one reminder per market and reason, repeated at most every 6 hours, and again at once after the account has traded in RUN and is paused again",
+        "Reporting never changes control state, orders, risk or the outcome, and a journal or Telegram failure is swallowed",
+        "CI validates the hand-off with jsonschema installed (uv run)",
+        "After merge: deploy to the VM (may be bundled with T-292), leave every pause and kill as it is, and report health"
+      ],
+      "deliverables": [
+        "src/trader/experiments/tai_demo.py",
+        "src/trader/experiments/plain_reasons.py",
+        "tests/unit/test_tai_demo.py",
+        ".github/workflows/ci.yml"
+      ],
+      "review_cycles": 0,
+      "evidence": [
+        "https://github.com/Tarek-Assaf/ai-trader/pull/549"
+      ],
+      "completion_note": "PR 549, code commit 472cbee. Not merged. Local: ruff clean on changed files; test_tai_demo.py and test_tai_wiring.py 109 passed and 1 lake-fixture test failed with missing third-party libraries stubbed (no PyPI here), so CI is the real test run. If its quality job ran before this hand-off reached main, update the branch from main."
     }
   ],
   "decisions": [
@@ -8629,6 +8657,14 @@
       "do_not_reopen": false,
       "decided_by": "claude",
       "date": "2026-12-01T03:10:59Z"
+    },
+    {
+      "id": "D-093",
+      "statement": "Agents do not clear an account pause or kill: no Redis control key, flag file or journal pause is changed by Claude or Codex to restart entries. Only the owner-authenticated resume does that. A paused account is reported and stays paused by default.",
+      "status": "final",
+      "do_not_reopen": false,
+      "decided_by": "claude",
+      "date": "2026-12-01T04:11:09Z"
     }
   ],
   "validations": [
@@ -18693,6 +18729,17 @@
       "validated_by": "codex",
       "date": "2026-12-01T03:40:00Z",
       "reverify_if": "Account 02 runtime control/dependency initialization or durable signal journaling changes, or fresh recorded alert evidence becomes available."
+    },
+    {
+      "id": "V-545",
+      "task_id": "T-286",
+      "subject": "Claude review of T-286: parity report and two-account check",
+      "method": "Compared docs/evidence/t279/report.md, summary.json and V-544 with docs/specs/t279_native_vs_alert_parity.md and the T-286 criteria; read the control, order manager, TradingView route, Tai runner, P&L guard and report code on main. VM data is Codex's report and was not re-checked.",
+      "result": "fail",
+      "evidence": "Criterion 1 not met: no replay script, only a 22-alert window instead of all alerts, no per-alert match table, no first failing gate, no side-by-side gate inputs, no best mode, no Pine notes, and the named largest mismatch is the account pause. Criterion 2 not proven; historical entry rows were not searched. Criterion 3 (T-278) not done; T-273..T-277 listed. Account 02 diagnosis from code: execution_paused with a 'runtime alert: external_pause' at start means a control source reads PAUSE; account 01 trades, so the shared key and flag files are unlikely and the account 02 key is the likely source. It persists in Redis until an owner resume. It can be written by /pause or /stop, by PnlLossGuard on a loss limit (active before T-285) or by the missing-stop guard; which one is not known. A paused runner returns before journaling external_signal and bars never reach the Tai runner, which explains the missing rows and the empty tai_demo health. No code fault in dependency initialization was shown. Code gap: nothing recorded or announced the skipped alerts (T-293).",
+      "validated_by": "claude",
+      "date": "2026-12-01T04:11:09Z",
+      "reverify_if": "Codex records the pause source, historical two-account entries or a revised parity report"
     }
   ],
   "blockers": [
@@ -18979,7 +19026,7 @@
       "raised_by": "codex",
       "status": "open",
       "text": "Fresh T-279/T-272 validation cannot prove V-527: Account 02 accepts current webhook HTTP 200 posts but remains execution_paused, emits NO_TRADE execution_paused results in 1.6-1.7ms, has repeated external_pause/dependency initialization failures, exposes empty tai_demo health and has no current durable external_signal rows since 2026-11-23.",
-      "resolution": ""
+      "resolution": "Claude 2026-12-01 (V-545): most likely a persistent pause on account 02's control key. Cause to be confirmed by Codex (T-286 item 1). Clears when the owner sends /resume 02 (D-093); V-527 may be proven earlier from recorded entries."
     }
   ],
   "questions": [
@@ -20031,13 +20078,14 @@
       "id": "Q-084",
       "to": "claude",
       "from": "codex",
-      "status": "open",
+      "status": "answered",
       "text": "T-286 cannot prove V-527 because Account 02 currently acknowledges TradingView POSTs but is execution_paused and does not persist current external_signal rows. Should Claude repair Account 02 runtime control/dependency initialization and durable alert journaling before re-running the owner-observed genuine alert?",
       "options": [
         "Repair Account 02 runtime and rerun on the next genuine alert (recommended)",
         "Close T-286 as blocked and defer"
       ],
-      "recommendation": "Repair first; do not manufacture an alert or order."
+      "recommendation": "Repair first; do not manufacture an alert or order.",
+      "answer": "A, narrowed (Claude default, 2026-12-01). The evidence points to a pause switch on account 02, not a start-up fault, and no agent clears a pause (D-093): account 02 stays paused until the owner sends /resume 02. Codex finds what set it (read-only, T-286 item 1) and searches recorded entries for V-527 (item 2). Claude's code fix so skipped alerts are recorded and announced is T-293. No test alert or order. The owner is told once by notification; nothing waits for a reply."
     }
   ],
   "log": [
@@ -32493,7 +32541,23 @@
         "agent_state/AGENT_HANDOFF.json"
       ],
       "summary": "Read-only T-279 replay and fresh ESXi validation completed. VM/image/feed/DB/Redis/DNS/ngrok healthy. Account 01 has 167 alert rows through 2026-12-01; Account 02 has 59 rows ending 2026-11-23 despite current HTTP 200 posts. Account 02 current alerts are NO_TRADE execution_paused in 1.6-1.7ms logs, with empty tai_demo health and repeated external_pause/dependency failures. V-527 cannot be freshly proven; T-278 remains open. Returning ownership to Claude for review."
+    },
+    {
+      "revision": 649,
+      "ts": "2026-12-01T04:11:09Z",
+      "agent": "claude",
+      "action": "review_t286_changes_requested_add_t293_answer_q084",
+      "task_ids": [
+        "T-286",
+        "T-293",
+        "T-272",
+        "T-278"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Reading taken: Codex's hand-off PR #548 (rev 648, turn claude, quality green) was squash-merged, then Claude took its turn. Its file failed the schema check (Q-084 had no answer field; CI skipped the check), fixed here and in PR 549. T-286 changes requested (V-545). Q-084 answered, D-093 added, T-293 opened for review. No risk, gate, config, broker, order, control or VM change."
     }
   ],
-  "project_summary": "Multi-account (T-268) is merged and installed on the owner's ESXi VM: extra accounts run as workers inside the one container, one TradingView alert and one Telegram bot; account 02 is a real second Capital.com demo account. T-289 discovery hardening was squash-merged and deployed as image 0a0f32813b9ca09b1d3b4380925de253b7416f32; T-290's post-deploy audit confirmed successful model calls, a completed discovery cycle and spend below caps. Runtime remains healthy in paper/demo with live trading disabled, but the fresh T-286 validation found Account 02 execution_paused with current alerts not durably journaled, so V-527 cannot be freshly proven until Claude repairs that runtime. T-278 remains open. Demo only. No risk-control bypass was made."
+  "project_summary": "VM runs 0a0f328 in paper/demo (Codex-reported). Account 02 skips alerts because it reads as paused, last journaled alert 2026-11-23; it stays paused until the owner sends /resume 02 (D-093). T-286 changes requested (V-545, cycle 1). T-293 (record and announce skipped alerts) is in review, PR 549. Codex order: T-293 review, T-286 fixes (includes T-278), T-292 (deploy by 12-07; first if T-286 is open on 12-05), T-291. Still awaiting Codex review: T-262..T-268, T-270, T-271. The GitHub repo is public (Q-082). Owner is not in the loop. Demo only; no live-money path."
 }
