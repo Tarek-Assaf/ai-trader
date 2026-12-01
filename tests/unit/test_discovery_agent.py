@@ -452,6 +452,6 @@ def test_worker_switches_and_interval(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("DISCOVERY_AGENT_ENABLED", "off")
     assert worker._enabled() is False
     monkeypatch.setenv("DISCOVERY_INTERVAL_MINUTES", "1")
-    assert worker._interval_seconds() == 30 * 60  # never faster than every 30 minutes
+    assert worker._interval_seconds() == 5 * 60  # never faster than every 5 minutes
     monkeypatch.setenv("DISCOVERY_INTERVAL_MINUTES", "junk")
-    assert worker._interval_seconds() == 480 * 60
+    assert worker._interval_seconds() == 15 * 60

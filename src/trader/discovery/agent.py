@@ -189,7 +189,8 @@ class DiscoveryAgent:
         if self._bench is not None:
             await self._autonomy(cycle)
         report = self._finish(cycle)
-        if self._notify is not None:
+        spent_model_calls = cycle.llm_calls + cycle.auto_calls > 0
+        if self._notify is not None and (spent_model_calls or report.passed_gate1):
             try:
                 self._notify(f"{report.headline()}\nFull report: {self._report_dir / 'latest.md'}")
             except Exception:  # noqa: BLE001 - a failed notification never fails the cycle

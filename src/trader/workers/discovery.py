@@ -25,7 +25,7 @@ from trader.core.settings import EnvironmentSettings
 
 _LOG = logging.getLogger(__name__)
 STATE_DIR = Path(os.environ.get("DISCOVERY_STATE_DIR", "/workspace/state/discovery"))
-DEFAULT_INTERVAL_MINUTES = 480
+DEFAULT_INTERVAL_MINUTES = 15
 RETRY_AFTER_FAILURE_MINUTES = 30
 FIRST_RUN_DELAY_SECONDS = 300  # let the API and the recorder finish starting
 MODEL_TIMEOUT_SECONDS = 180  # a long typed reply takes far longer than a chat answer
@@ -45,7 +45,7 @@ def _interval_seconds() -> float:
         minutes = float(os.environ.get("DISCOVERY_INTERVAL_MINUTES", DEFAULT_INTERVAL_MINUTES))
     except ValueError:
         minutes = DEFAULT_INTERVAL_MINUTES
-    return max(30.0, minutes) * 60.0
+    return max(5.0, minutes) * 60.0
 
 
 def _telegram_notifier(settings: EnvironmentSettings) -> Any:
