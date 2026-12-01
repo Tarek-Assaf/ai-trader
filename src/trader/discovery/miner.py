@@ -32,7 +32,9 @@ class MinerConfig:
     timeframes: tuple[int, ...] = (5, 5, 3, 1)  # repeated values weight the faster bars
 
 
-def _vs(indicator: str, period: int | None, operator: str, other: str, other_period: int | None):
+def _vs(
+    indicator: str, period: int | None, operator: str, other: str, other_period: int | None
+) -> dict[str, Any]:
     cond: dict[str, Any] = {
         "indicator": indicator,
         "operator": operator,
