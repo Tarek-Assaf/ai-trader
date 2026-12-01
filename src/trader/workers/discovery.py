@@ -77,6 +77,7 @@ def build_agent(settings: EnvironmentSettings) -> Any:
     from trader.discovery.agent import DiscoveryAgent, DiscoveryConfig
     from trader.discovery.evaluator import LabEvaluator, prior_trial_ledger
     from trader.discovery.memory import DiscoveryMemory
+    from trader.discovery.miner import Miner
     from trader.discovery.study import BacktestBench
     from trader.lab.runner import (
         LabRunner,
@@ -130,10 +131,17 @@ def build_agent(settings: EnvironmentSettings) -> Any:
             candles = tuple(item for item in candles if item.ts_utc >= cutoff)
         return candles
 
+    bench = BacktestBench(
+        candle_loader=candle_loader, cost_model=pessimistic_cost_model(lab_config)
+    )
+    digger = Miner(bench.screen, instruments=DiscoveryConfig().instruments)
+
+    def mine(rng: Any, skip: Any) -> Any:
+        return digger.run(rng, skip)
+
     return DiscoveryAgent(
-        bench=BacktestBench(
-            candle_loader=candle_loader, cost_model=pessimistic_cost_model(lab_config)
-        ),
+        miner=mine,
+        bench=bench,
         llm=llm,
         evaluator=LabEvaluator(
             runner_factory=runner_factory,

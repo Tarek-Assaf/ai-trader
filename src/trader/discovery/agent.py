@@ -11,6 +11,7 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import random
 from collections import Counter
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
@@ -154,10 +155,15 @@ class DiscoveryAgent:
         pages: PageSource | None = None,
         notify: Callable[[str], None] | None = None,
         bench: Bench | None = None,
+        miner: Callable[
+            [random.Random, Callable[[StrategySpec], bool]], list[tuple[StrategySpec, float]]
+        ]
+        | None = None,
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
         config: DiscoveryConfig | None = None,
     ) -> None:
         self._bench = bench
+        self._miner = miner
         self._llm = llm
         self._evaluator = evaluator
         self._memory = memory
@@ -186,6 +192,7 @@ class DiscoveryAgent:
             if not refined:
                 break
             await self._test(cycle, refined)
+        await self._mine(cycle)
         if self._bench is not None:
             await self._autonomy(cycle)
         report = self._finish(cycle)
@@ -508,6 +515,34 @@ class DiscoveryAgent:
                 if candidate is not None:
                     found.append(candidate)
         return found
+
+    async def _mine(self, cycle: _Cycle) -> None:
+        """Search the training data for new strategies; no model and no known idea is needed."""
+        if self._miner is None:
+            return
+        rng = random.Random(int(self._memory.data["cycles"]) * 7919 + 1)
+
+        def known(spec: StrategySpec) -> bool:
+            return self._memory.was_tested(candidate_hash(spec))
+
+        found = await asyncio.to_thread(self._miner, rng, known)
+        fresh: list[Candidate] = []
+        for number, (spec, score) in enumerate(found, start=1):
+            item = self._admit(
+                cycle,
+                spec,
+                "mined",
+                f"mined #{number} (screen PF {score:.2f})",
+                "Found by searching the training data; no model and no earlier idea involved.",
+                (),
+                None,
+            )
+            if item is not None:
+                fresh.append(item)
+        if fresh:
+            await self._test(cycle, fresh)
+        else:
+            cycle.notes.append("The data search found nothing worth testing this cycle.")
 
     # -- the agent's own decisions ----------------------------------------------------------
     def _tested(self, cycle: _Cycle) -> list[Candidate]:
