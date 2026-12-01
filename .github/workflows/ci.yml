@@ -100,12 +100,12 @@ jobs:
             exit "$command_status"
           fi
       - name: Validate handoff
-        run: python agent_state/validate_handoff.py
+        run: uv run python agent_state/validate_handoff.py
       - name: Validate handoff changes against base on pull requests
         if: github.event_name == 'pull_request'
         run: |
           git show "origin/${GITHUB_BASE_REF}:agent_state/AGENT_HANDOFF.json" > /tmp/previous-handoff.json
-          python agent_state/validate_handoff.py --previous /tmp/previous-handoff.json
+          uv run python agent_state/validate_handoff.py --previous /tmp/previous-handoff.json
       - name: Scan for secrets
         run: uv run python scripts/secret_scan.py
       - name: Build container image

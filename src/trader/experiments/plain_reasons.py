@@ -89,3 +89,26 @@ def refusal_text(epic: str, direction: str, raw: str, time_text: str) -> str:
         "\n"
         f"Detail: {str(raw)[:160]}"
     )
+
+
+def blocked_signal_text(epic: str, direction: str, *, killed: bool, time_text: str) -> str:
+    """The Telegram message for an alert that a pause or kill switch stopped."""
+    if killed:
+        why = "The kill switch is on for this account."
+        next_step = "It stays on until you deliberately clear it. Send /status to check."
+    else:
+        why = "This account is paused."
+        next_step = (
+            "To trade again send /resume followed by this account's number "
+            "(/resume alone for all accounts). Send /status to check."
+        )
+    return (
+        f"NOT TRADED {epic} {direction}\n"
+        f"Time: {time_text}\n"
+        "\n"
+        f"Why: {why}\n"
+        "Result: no order was placed.\n"
+        "\n"
+        f"{next_step}\n"
+        "This reminder repeats at most every 6 hours for each market."
+    )
