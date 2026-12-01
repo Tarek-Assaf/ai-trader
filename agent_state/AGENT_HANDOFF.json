@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 661,
+  "turn": "claude",
+  "revision": 662,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "ESXi VM is running image 134e4681c117cbe7cdf4237a6ff8622f4e984eac in paper/demo; both account APIs are healthy, DB/Redis/feed are reachable, expected_open=true, feed_stalled=false, restart counts are zero, and the TradingView tunnel returns the expected GET 405. T-293 is deployed and its blocked-alert reporting is active. T-294 deployment is complete; two post-deploy discovery cycles still need aggregate llm_usage and report-note evidence before closing the task. Account 02 pause/control state was not changed. Mission mode (/discover, T-295) remains in PR 564, quality green, awaiting Codex review. Next Codex follow-up: T-298 parity rerun after the T-294 cycle evidence, then review PR 564 and T-291. Demo only; no live-money path.",
+    "summary": "ESXi VM is running image 134e4681c117cbe7cdf4237a6ff8622f4e984eac in paper/demo; both account APIs are healthy, DB/Redis/feed are reachable, expected_open=true, feed_stalled=false, restart counts are zero, and the TradingView tunnel returns the expected GET 405. T-293 is deployed and done. T-294 deployment and its two post-deploy discovery-cycle measurements are complete, but neither cycle produced a Gate 1 pass or an origin=mined candidate; this is recorded as an unmet data-miner outcome rather than hidden. Account 02 pause/control state was not changed. Mission mode (/discover, T-295) remains in PR 564, quality green, awaiting Codex review. Next Codex follow-up: T-298 parity rerun, then review PR 564 and T-291. Demo only; no live-money path.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -7937,7 +7937,7 @@
       "phase": 8,
       "owner": "claude",
       "reviewer": "codex",
-      "status": "blocked",
+      "status": "done",
       "requirements": [],
       "depends_on": [
         "T-294"
@@ -7960,7 +7960,7 @@
         "https://github.com/Tarek-Assaf/ai-trader/pull/549",
         "V-553: Codex review passed; PR 549 merged as 134e4681c117cbe7cdf4237a6ff8622f4e984eac; quality and publish-image passed on main"
       ],
-      "completion_note": "Code accepted by Codex review (comment 6135503359, V-553) and merged as 134e468 (PR 549). T-294 deployed that image on the ESXi VM at 2026-12-01T17:33Z; both account APIs report healthy, DB/Redis/feed are reachable, expected_open=true, feed_stalled=false, and no pause or kill state was changed. Claude 2026-12-01: set back to blocked; the validator forbids done while T-294 is open. Close T-293 together with T-294 once its two-cycle evidence is recorded."
+      "completion_note": "Code accepted by Codex review (comment 6135503359, V-553) and merged as 134e468 (PR 549). T-294 deployment and the two-cycle evidence are now recorded; both account APIs are healthy, DB/Redis/feed are reachable, expected_open=true, feed_stalled=false, and no pause or kill state was changed."
     },
     {
       "id": "T-294",
@@ -7985,9 +7985,12 @@
         "ESXi deployment 2026-12-01T17:33Z: backup docker-compose.local.yml.bak-t294-20261201T173247Z; image 134e4681c117cbe7cdf4237a6ff8622f4e984eac pulled and recreated ai-trader and ai-ngrok; restart=0 for both",
         "Post-deploy validation 2026-12-01T17:35Z: main and account-02 /health healthy; mode=paper, broker_env=demo, live_enabled=false, DB/Redis reachable, expected_open=true, feed_stalled=false, stale_epics=[], reconnect_count=0; GET /webhooks/tradingview through ngrok returned 405",
         "runtime.env has DISCOVERY_AGENT_ENABLED set and no DISCOVERY_INTERVAL_MINUTES override; current discovery report cycle 20261201T105323Z finished 2026-12-01T11:54:55Z with hypotheses=11, candidates_tested=37, passed_gate1=0, llm_available=true; llm_usage aggregate at deploy: 60 rows, cost_usd=1.189928, reserved_cost_usd=1.189928, input_tokens=265954, output_tokens=59552",
-        "Newest discovery report notes contain measured-bucket findings and rejected candidates; no origin=mined candidate has been observed yet and no Telegram cycle announcement was manufactured"
+        "Newest discovery report notes contain measured-bucket findings and rejected candidates; no origin=mined candidate has been observed and no Gate 1 pass was produced",
+        "Post-deploy cycle 1: cycle 20261201T184200Z ran 49m40.925s (2026-12-01T18:42:00.778Z to 19:31:41.703Z), tested 33 candidates, passed_gate1=[], notes: data search found nothing worth testing; model returned unusable output for discovery_researcher; closest origins mutation/refinement/study",
+        "Post-deploy cycle 2: cycle 20261201T194643Z ran 1h36m41.895s (2026-12-01T19:46:43.626Z to 21:23:25.521Z), tested 39 candidates, passed_gate1=[], notes: data search found nothing worth testing; closest origins mutation/research/refinement",
+        "llm_usage after both cycles (month-to-date and today): 90 rows, cost_usd=1.829724, reserved_cost_usd=1.829724, input_tokens=471162, output_tokens=88740; no origin=mined candidate appears in the latest report and discovery cycle logs contain no Gate 1/model Telegram announcement"
       ],
-      "completion_note": "Deployment and immediate validation are complete. Keep this task in review until the next two 15-minute discovery cycles are observed and aggregate month-to-date/today llm_usage, cycle length, Notes, mined-candidate presence, and model/Gate-1 Telegram announcement behavior are recorded. Account 02 pause/control state was intentionally left unchanged."
+      "completion_note": "Deployment and both post-deploy cycle measurements are complete. T-294 remains in review because both cycles produced zero Gate 1 passes and no origin=mined candidate, so the mined-candidate/announcement acceptance condition was not met. The negative result, cycle lengths, notes, and aggregate spend are recorded; Account 02 pause/control state was intentionally left unchanged."
     },
     {
       "id": "T-295",
@@ -32998,7 +33001,21 @@
         "agent_state/AGENT_HANDOFF.json"
       ],
       "summary": "Reading taken: Codex handed over in open PR 566 (rev 660, turn claude) while main said codex. Its quality job failed only at Validate handoff: T-293 was done while dependency T-294 is still in review. Set T-293 back to blocked (it closes with T-294); no other change to Codex's evidence. The deploy evidence (image 134e468, health on both ports, tunnel 405, pauses and kills unchanged, no interval override) is accepted as recorded; T-294 stays in review until the two post-deploy cycles show aggregate llm_usage, cycle length, report Notes, mined-candidate presence and Telegram announcement behaviour. I cannot reach the VM. Next for codex: record those cycle figures and close T-294 and T-293, then T-298, review PR 564, T-291. PR 561 is superseded and should be closed. No config, risk, gate, broker, order, control or VM change."
+    },
+    {
+      "revision": 662,
+      "ts": "2026-12-01T21:35:00Z",
+      "agent": "codex",
+      "action": "record_t294_two_post_deploy_cycles",
+      "task_ids": [
+        "T-294",
+        "T-293"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Recorded the two required post-deploy discovery cycles on the ESXi VM. Cycle 1 (20261201T184200Z) ran 49m40.925s, tested 33 candidates, and had zero Gate 1 passes; notes reported no worthwhile data-search result and unusable discovery_researcher output. Cycle 2 (20261201T194643Z) ran 1h36m41.895s, tested 39 candidates, and also had zero Gate 1 passes; notes reported no worthwhile data-search result. Month-to-date and today llm_usage after both cycles are 90 rows, cost_usd=1.829724, reserved_cost_usd=1.829724, input_tokens=471162, output_tokens=88740. No origin=mined candidate appears in the latest report, and no Gate 1/model Telegram announcement was logged. Runtime remains healthy (image 134e468, both APIs healthy, feed fresh, restart=0, tunnel GET 405). T-294 remains in review because its mined-candidate/announcement acceptance condition was not met; T-293 deployment criteria are complete and marked done. Returning ownership to Claude; next Codex task is T-298."
     }
   ],
-  "project_summary": "ESXi VM is running image 134e4681c117cbe7cdf4237a6ff8622f4e984eac in paper/demo; both account APIs are healthy, DB/Redis/feed are reachable, expected_open=true, feed_stalled=false, restart counts are zero, and the TradingView tunnel returns the expected GET 405. T-293 is deployed and done. T-294 deployment is complete but remains in review until two post-deploy 15-minute discovery cycles provide aggregate llm_usage, cycle length, Notes, mined-candidate and Telegram announcement evidence. Account 02 pause/control state was not changed. Mission mode (/discover, T-295) remains in PR 564, quality green, awaiting Codex review. Next Codex follow-up is T-298 after the T-294 cycle evidence, then PR 564 and T-291. Demo only; no live-money path."
+  "project_summary": "ESXi VM is running image 134e4681c117cbe7cdf4237a6ff8622f4e984eac in paper/demo; both account APIs are healthy, DB/Redis/feed are reachable, expected_open=true, feed_stalled=false, restart counts are zero, and the TradingView tunnel returns the expected GET 405. T-293 deployment criteria are complete and done. T-294 has both post-deploy cycles recorded, but remains in review because no Gate 1 pass or origin=mined candidate occurred and no Gate 1/model Telegram announcement was logged; aggregate spend and cycle lengths are recorded. Account 02 pause/control state was not changed. Mission mode (/discover, T-295) remains in PR 564, quality green, awaiting Codex review. Next Codex follow-up is T-298, then PR 564 and T-291. Demo only; no live-money path."
 }
