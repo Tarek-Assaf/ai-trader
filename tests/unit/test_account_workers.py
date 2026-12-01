@@ -107,9 +107,7 @@ def test_a_worker_cannot_share_control_lease_or_database_scope_with_account_one(
 
     assert worker_env["ACCOUNT_ID"] == "acct-02"
     assert worker_env["DATABASE_URL"].endswith("/trader_02")
-    assert scoped_lease_key("ai-trader:execution:lease", {}) == (
-        "ai-trader:execution:lease"
-    )
+    assert scoped_lease_key("ai-trader:execution:lease", {}) == ("ai-trader:execution:lease")
     assert scoped_lease_key("ai-trader:execution:lease", worker_env) == (
         "ai-trader:execution:lease:acct-02"
     )
