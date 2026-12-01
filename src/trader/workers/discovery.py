@@ -111,13 +111,16 @@ def build_agent(settings: EnvironmentSettings) -> Any:
             max_training_years=strategy_lab_max_training_years(lab_config),
             lock_path=Path("/workspace/state/lab/run.lock"),
             discovery_ideas=ideas,
+            forgotten_trials=int(memory.data["forgotten_trials"]),
         )
 
     max_years = strategy_lab_max_training_years(lab_config)
 
     def candle_loader(instrument: str, timeframe: int) -> Any:
-        """Training candles only: the sealed holdout months are excluded, as in the lab."""
-        sealed = holdout_months(holdout, [instrument])
+        """Non-holdout candles; the bench keeps only the lab's in-sample part of them."""
+        # Exclude every instrument's sealed months: a lab run that tests both does the same,
+        # so this history never ends later than the one the lab splits.
+        sealed = holdout_months(holdout, DiscoveryConfig().instruments)
         candles = load_histdata_candles(
             lake,
             instrument,

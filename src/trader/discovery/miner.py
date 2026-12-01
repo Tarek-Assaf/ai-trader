@@ -1,9 +1,10 @@
 """Model-free strategy mining: a genetic search over the strategy grammar, scored on the data.
 
 No language model and no pre-found strategy is needed.  The miner builds random but valid
-strategies out of the lab's own building blocks, scores each on one part of the training history,
-checks it on a later part, breeds the best, and returns the survivors.  They are only *candidates*:
-the Strategy Lab's out-of-sample, cost-stress and sealed-holdout gates still decide.
+strategies out of the lab's own building blocks, scores each on one part of the lab's in-sample
+history, checks it on a later in-sample part, breeds the best, and returns the survivors.  They are
+only *candidates*: the Strategy Lab's out-of-sample, cost-stress and sealed-holdout gates still
+decide.
 """
 
 from __future__ import annotations

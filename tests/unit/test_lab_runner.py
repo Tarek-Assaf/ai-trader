@@ -499,3 +499,30 @@ def test_evaluation_batching_keeps_verdicts_and_rejects_bad_size(tmp_path, monke
     assert run(1) == run(None)
     with pytest.raises(ValueError, match="evaluation_batch_size"):
         run(0)
+
+
+def test_gate_one_trial_count_includes_forgotten_hypotheses(tmp_path, monkeypatch) -> None:
+    lake = tmp_path / "lake"
+    holdout = tmp_path / "holdout"
+    _write_bars(lake)
+    _write_holdout(holdout)
+    spec = _runner_spec()
+    monkeypatch.setattr(LabRunner, "_candidates", lambda *args, **kwargs: [("seed:test", spec)])
+    seen: list[int] = []
+
+    def capture(_pipeline, _specs, _train, **kwargs):
+        seen.append(kwargs["trials"])
+        return ()
+
+    monkeypatch.setattr(runner_module.ValidationPipeline, "run", capture)
+    for forgotten in (0, 7000):
+        LabRunner(
+            lake_root=lake,
+            holdout_root=holdout,
+            ledger=ExperimentLedger(),
+            forgotten_trials=forgotten,
+        ).run(instruments=("NSXUSD",), timeframes=(1,), workers=1)
+
+    assert seen == [1, 7001]
+    with pytest.raises(ValueError, match="forgotten_trials"):
+        LabRunner(lake_root=lake, holdout_root=holdout, forgotten_trials=-1)
