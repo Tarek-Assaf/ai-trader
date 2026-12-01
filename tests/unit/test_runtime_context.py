@@ -470,9 +470,9 @@ def test_broker_pnl_provider_uses_closed_trade_ledger_not_cash_balance_delta(
             return ()
 
     ledger = Ledger()
-    report = _broker_pnl_provider(
-        Broker(), tmp_path / "state" / "pnl_baselines.json", ledger
-    )("daily")
+    report = _broker_pnl_provider(Broker(), tmp_path / "state" / "pnl_baselines.json", ledger)(
+        "daily"
+    )
 
     assert report.realized_net == Decimal("-2.50")
     assert report.unrealized_net == Decimal("0")
