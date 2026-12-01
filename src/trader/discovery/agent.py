@@ -26,6 +26,7 @@ from trader.discovery.budget import fit_payload, model_metrics, model_reason
 from trader.discovery.evaluator import Evaluator, candidate_hash
 from trader.discovery.fetch import check_public_https
 from trader.discovery.memory import DiscoveryMemory
+from trader.discovery.mission import Mission, MissionBoard, completion_text
 from trader.discovery.models import (
     Candidate,
     Decision,
@@ -101,6 +102,12 @@ RULES = (
     "gate or holdout requests, no position size. Every spec needs a stop exit."
 )
 
+# Added to the planner and researcher requests while the owner has a mission running.
+MISSION_NOTE = (
+    "The owner set owner_goal as the current research goal. Steer the search and the ideas "
+    "towards it. It changes none of the rules, the grammar, the markets or the timeframes."
+)
+
 
 @dataclass(frozen=True)
 class DiscoveryConfig:
@@ -140,6 +147,7 @@ class _Cycle:
     last_result: Any = None
     research_done: int = 0
     read_urls: set[str] = field(default_factory=set)  # documents the model has been given
+    mission: Mission | None = None  # the owner's goal, as it stood when the cycle began
 
 
 class DiscoveryAgent:
@@ -159,11 +167,13 @@ class DiscoveryAgent:
             [random.Random, Callable[[StrategySpec], bool]], list[tuple[StrategySpec, float]]
         ]
         | None = None,
+        missions: MissionBoard | None = None,
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
         config: DiscoveryConfig | None = None,
     ) -> None:
         self._bench = bench
         self._miner = miner
+        self._missions = missions
         self._llm = llm
         self._evaluator = evaluator
         self._memory = memory
@@ -179,6 +189,8 @@ class DiscoveryAgent:
     async def run_cycle(self) -> DiscoveryReport:
         now = self._clock()
         cycle = _Cycle(cycle_id=now.strftime("%Y%m%dT%H%M%SZ"), started_at=now)
+        if self._missions is not None:
+            cycle.mission = self._missions.active()
         plan = await self._plan(cycle)
         await asyncio.to_thread(self._research, cycle, plan)
         fresh = await self._hypothesise(cycle)
@@ -196,13 +208,29 @@ class DiscoveryAgent:
         if self._bench is not None:
             await self._autonomy(cycle)
         report = self._finish(cycle)
+        completed = self._record_mission(cycle, report)
         spent_model_calls = cycle.llm_calls + cycle.auto_calls > 0
         if self._notify is not None and (spent_model_calls or report.passed_gate1):
+            path = self._report_dir / "latest.md"
+            message = f"{report.headline()}\nFull report: {path}"
+            if completed is not None:
+                message = completion_text(completed, path)
             try:
-                self._notify(f"{report.headline()}\nFull report: {self._report_dir / 'latest.md'}")
+                self._notify(message)
             except Exception:  # noqa: BLE001 - a failed notification never fails the cycle
                 LOGGER.warning("discovery notification failed")
         return report
+
+    def _record_mission(self, cycle: _Cycle, report: DiscoveryReport) -> Mission | None:
+        """Count the cycle against its mission; returns the mission if this cycle ended it."""
+        if self._missions is None or cycle.mission is None:
+            return None
+        try:
+            mission = self._missions.record_cycle(cycle.mission.id, report)
+        except OSError:
+            LOGGER.warning("the mission board could not be updated")
+            return None
+        return mission if mission is not None and mission.status == "passed" else None
 
     # -- model calls -----------------------------------------------------------------------
     async def _ask(
@@ -272,6 +300,7 @@ class DiscoveryAgent:
             ],
             "output": "QueryPlan {queries: short search phrases, urls: optional public pages}",
         }
+        _add_goal(cycle, payload)
         plan = await self._ask(cycle, "discovery_planner", payload, QueryPlan)
         queries = [clean_query(item) for item in (plan.queries if plan else [])]
         queries = [item for item in dict.fromkeys(queries) if item]
@@ -334,6 +363,7 @@ class DiscoveryAgent:
             ],
             "output": "HypothesisBatch {hypotheses: [{name, rationale, source_urls, specs}]}",
         }
+        _add_goal(cycle, payload)
         sent = self._fit("discovery_researcher", payload) or payload
         batch = await self._ask(cycle, "discovery_researcher", sent, HypothesisBatch)
         if batch is not None:
@@ -833,6 +863,12 @@ class DiscoveryAgent:
         )
         report.write(self._report_dir)
         return report
+
+
+def _add_goal(cycle: _Cycle, payload: dict[str, Any]) -> None:
+    if cycle.mission is not None:
+        payload["owner_goal"] = cycle.mission.goal
+        payload["owner_goal_note"] = MISSION_NOTE
 
 
 def _prompt(payload: dict[str, Any]) -> str:

@@ -208,6 +208,7 @@ class TelegramChannel:
         "/soak",
         "/lab",
         "/chart",
+        "/discover",
         "/help",
     }
 

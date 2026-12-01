@@ -39,6 +39,7 @@ from trader.core.logging import configure_logging
 from trader.core.settings import EnvironmentSettings
 from trader.data.instruments import InstrumentMapper
 from trader.data.recorder import CapitalDataRecorder, ParquetCandleStore
+from trader.discovery.mission import MissionBoard, handle_command, state_dir
 from trader.execution.control import ControlMode, build_account_controls
 from trader.execution.reconciliation import capital_account_field_map_from_config
 from trader.integrations.capital_com.client import CapitalComClient
@@ -1333,6 +1334,8 @@ async def lifespan(_app: FastAPI) -> Any:
                 return trade_history_text(history_engine)
 
             command_handlers["/trades"] = trades_handler
+            mission_board = MissionBoard(state_dir() / "mission.json")
+            command_handlers["/discover"] = lambda command: handle_command(mission_board, command)
 
             base_status = command_handlers.get("/status")
 
@@ -1462,6 +1465,7 @@ TELEGRAM_MENU = (
     {"command": "risk", "description": "Risk limits and usage"},
     {"command": "report", "description": "Daily, weekly or monthly report"},
     {"command": "chart", "description": "Equity chart"},
+    {"command": "discover", "description": "Research mission: <goal>, status or stop"},
     {"command": "pause", "description": "Pause new entries"},
     {"command": "resume", "description": "Resume entries (asks for your code)"},
     {"command": "risk_override", "description": "Bounded P&L override (paper/demo, owner code)"},
