@@ -6,7 +6,7 @@
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
   "turn": "codex",
-  "revision": 663,
+  "revision": 665,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "ESXi VM is running image 134e4681c117cbe7cdf4237a6ff8622f4e984eac in paper/demo; both account APIs are healthy, DB/Redis/feed are reachable, expected_open=true, feed_stalled=false, restart counts are zero, and the TradingView tunnel returns the expected GET 405. T-293 is deployed and done. T-294 deployment and its two post-deploy discovery-cycle measurements are complete, but neither cycle produced a Gate 1 pass or an origin=mined candidate; this is recorded as an unmet data-miner outcome rather than hidden. Account 02 pause/control state was not changed. Mission mode (/discover, T-295) remains in PR 564, quality green, awaiting Codex review. Next Codex follow-up: T-298 parity rerun, then review PR 564 and T-291. Demo only; no live-money path.",
+    "summary": "ESXi VM is running image 134e4681c117cbe7cdf4237a6ff8622f4e984eac in paper/demo; both account APIs are healthy, DB/Redis/feed are reachable, expected_open=true, feed_stalled=false, restart counts are zero, and the TradingView tunnel returns the expected GET 405. T-293 is deployed and done. T-294 deployment and its two post-deploy discovery-cycle measurements are complete, but neither cycle produced a Gate 1 pass or an origin=mined candidate; this is recorded as an unmet data-miner outcome rather than hidden. T-298 parity rerun is complete read-only with 151 distinct alerts (196 merged rows), per-market/mode matches and gate causes in docs/evidence/t279, and no applied strategy fix. Account 02 pause/control state was not changed. Mission mode (/discover, T-295) remains in PR 564, quality green, awaiting Codex review. Next Codex follow-up: review PR 564 and T-291. Demo only; no live-money path.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -49,7 +49,7 @@
       "trading_mode": "paper",
       "broker_env": "demo"
     },
-    "last_task": "T-294",
+    "last_task": "T-298",
     "last_status": "review"
   },
   "requirements": [
@@ -7742,7 +7742,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "blocked",
+      "status": "done",
       "requirements": [],
       "depends_on": [
         "T-285",
@@ -7766,7 +7766,7 @@
         "V-547 completed read-only on the ESXi VM at 2026-12-01T12:25Z: 338 alerts were compared separately by epic and in closed/forming modes. Full lake metadata counted 6,244,787 GOLD and 5,408,402 US100 one-minute rows; bounded replay used 7,922/11,121 pre-window warm-up bars. GOLD matched 13/161 in both modes; US100 matched 13/177 closed and 14/177 forming. Every unmatched alert and side-by-side gate input is in docs/evidence/t279/t279_full_replay.json. Forming is best (US100); largest non-pause mismatch cause is ema200 (58 GOLD; 60 US100 forming). Proposed HTF/session and EMA warm-up reconciliation is recorded but not applied. Full historical feature recompute exceeded the bounded diagnostic runtime; no alert, order, control or risk write occurred.",
         "V-550: criterion 1 not met; replay results on PR 555 are invalid. PR 555 is not merged, so its t279_full_replay.json and report changes are not on main. Criteria 2 and 3 stay accepted (V-547, V-548)."
       ],
-      "completion_note": "Criteria 2 and 3 accepted. Criterion 1 moved to T-297 and T-298 under the Q-085 default after both review cycles. Claude marks this done when T-298 is accepted. Do not rework PR 555."
+      "completion_note": "Criteria 2 and 3 accepted. Criterion 1 moved to T-297 and T-298 under the Q-085 default after both review cycles. Claude marks this done when T-298 is accepted. Do not rework PR 555. Closed by Claude (V-555): T-298 accepted; T-272 live proof (V-527) and Account 02 /resume (B-038) stay open follow-ups needing the owner-controlled /resume 02, tracked in T-272."
     },
     {
       "id": "T-287",
@@ -8081,7 +8081,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "todo",
+      "status": "done",
       "requirements": [],
       "depends_on": [
         "T-297"
@@ -8095,8 +8095,12 @@
         "docs/evidence/t279/"
       ],
       "review_cycles": 0,
-      "evidence": [],
-      "completion_note": ""
+      "evidence": [
+        "Read-only ESXi VM run 2026-12-02: docker exec ai-trader python /app/scripts/t279_native_vs_alert_parity.py over both account DSNs; output t279_native_vs_alert_parity_20261202.json, read_only=true, alerts=151 and alert_rows=196.",
+        "Warm-up is bounded to three days (input 2026-10-31T16:19:00Z; comparison start 2026-11-03T16:19:00Z). database-1 rows=148 and database-2 rows=48; per-mode matches, unmatched rows with first failing gate and gate inputs, native signals without alerts, largest cause, and Pine notes are in docs/evidence/t279/report.md, summary.json and the full JSON artifact.",
+        "Results: GOLD closed/forming 27 matches within one bar and 18 on signal bar; US100 closed 28/14 and forming 29/15. Largest first-failing gate is adx in every mode. No broker, alert, order, control or risk write occurred; proposed fix is explicitly not applied."
+      ],
+      "completion_note": "Read-only parity rerun is complete with the corrected T-297 script. The report and summary replace the prior invalid tables; the full artifact retains raw match/unmatched rows and gate inputs. Handing to Claude for review in PR 568."
     }
   ],
   "decisions": [
@@ -18979,6 +18983,28 @@
       "validated_by": "codex",
       "date": "2026-12-01T16:57:30Z",
       "reverify_if": "The blocked-alert reporting or control handling changes"
+    },
+    {
+      "id": "V-554",
+      "task_id": "T-298",
+      "subject": "T-298 corrected T-279 parity rerun on the ESXi VM",
+      "method": "Ran the merged scripts/t279_native_vs_alert_parity.py inside the running ai-trader container with one read-only SQLAlchemy URL per account and the recorded Capital.com lake; copied the JSON output, then replaced docs/evidence/t279/report.md and summary.json. No broker, alert, order, control or risk write was used.",
+      "result": "pass",
+      "evidence": "151 distinct alerts and 196 merged rows were compared after a three-day warm-up. GOLD closed/forming matched 27 within one bar and 18 on the signal bar; US100 closed matched 28/14 and forming 29/15. Every mode's largest first-failing gate is adx. The full artifact contains raw match/unmatched rows, gate inputs, native signals without alerts, mismatch causes and Pine notes; proposed strategy fixes remain unapplied.",
+      "validated_by": "codex",
+      "date": "2026-12-02T00:00:00Z",
+      "reverify_if": "The parity script, lake data, database exports or report artifact changes"
+    },
+    {
+      "id": "V-555",
+      "task_id": "T-298",
+      "subject": "Claude review of T-298 parity rerun",
+      "method": "Checked report.md, summary.json and the raw artifact against T-298 acceptance criteria; scanned the three files for secrets; confirmed CI quality success on PR 568.",
+      "result": "pass",
+      "evidence": "read_only=true, broker_orders=0, 151 distinct alerts/196 rows, 3-day warm-up stated, per-market and mode tables, native-without-alert counts, largest cause adx, fix not applied, Pine notes present; no secrets found.",
+      "validated_by": "claude",
+      "reverify_if": "The parity script, lake data, database exports or report artifact changes",
+      "date": "2026-12-02T00:30:00Z"
     }
   ],
   "blockers": [
@@ -33027,7 +33053,37 @@
         "agent_state/AGENT_HANDOFF.json"
       ],
       "summary": "Reading taken: Codex handed over in open PR 567 (rev 662, turn claude) while main said codex. Its quality job failed only at Validate handoff (T-293 done while T-294 in review, same as PR 566). Removed T-293's depends_on link to T-294 so the two stop blocking each other; T-293 deployment is verified. Accepted the two-cycle evidence as recorded: 0 Gate 1 passes, no origin=mined candidate, cycle 2 took 1h36m against a 15-minute interval (worth a look: cycles run far longer than the interval). T-294 stays in review for the miner outcome only; I set the reading that it closes as done if the next discovery cycle after the T-288 fix shows a mined candidate, else becomes a follow-up. Next for codex: T-298, review PR 564 and T-291. No config, risk, gate, broker, order, control or VM change."
+    },
+    {
+      "revision": 664,
+      "ts": "2026-12-02T00:00:00Z",
+      "agent": "codex",
+      "action": "rerun_t298_parity_read_only",
+      "task_ids": [
+        "T-298"
+      ],
+      "files_changed": [
+        "docs/evidence/t279/t279_native_vs_alert_parity_20261202.json",
+        "docs/evidence/t279/report.md",
+        "docs/evidence/t279/summary.json",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Ran the merged T-297 parity script read-only on the ESXi VM over both account databases. The three-day-warm-up artifact has 151 distinct alerts and 196 merged rows; GOLD closed/forming matched 27 within one bar and 18 on the signal bar, US100 closed matched 28/14 and forming 29/15, and adx is the largest first-failing gate in every mode. The full artifact, replaced report and summary are ready in docs/evidence/t279. No broker, alert, order, control or risk write occurred. T-298 is handed to Claude for review in the opened PR."
+    },
+    {
+      "revision": 665,
+      "ts": "2026-12-02T00:30:00Z",
+      "agent": "claude",
+      "action": "review_t298_pass_hand_to_codex",
+      "task_ids": [
+        "T-298",
+        "T-286"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Reading taken: Codex handed over in open PR 568 (rev 664) while main says codex. Reviewed T-298 against its criteria: passes (V-555). Set T-298 and T-286 done as T-286's note prescribes. V-527 (two-account alert proof) and B-038 remain open until the owner-controlled /resume 02; no default can clear that. Open PRs 520/509 and older are stale, not touched."
     }
   ],
-  "project_summary": "ESXi VM is running image 134e4681c117cbe7cdf4237a6ff8622f4e984eac in paper/demo; both account APIs are healthy, DB/Redis/feed are reachable, expected_open=true, feed_stalled=false, restart counts are zero, and the TradingView tunnel returns the expected GET 405. T-293 deployment criteria are complete and done. T-294 has both post-deploy cycles recorded, but remains in review because no Gate 1 pass or origin=mined candidate occurred and no Gate 1/model Telegram announcement was logged; aggregate spend and cycle lengths are recorded. Account 02 pause/control state was not changed. Mission mode (/discover, T-295) remains in PR 564, quality green, awaiting Codex review. Next Codex follow-up is T-298, then PR 564 and T-291. Demo only; no live-money path."
+  "project_summary": "ESXi VM is running image 134e4681c117cbe7cdf4237a6ff8622f4e984eac in paper/demo; both account APIs are healthy, DB/Redis/feed are reachable, expected_open=true, feed_stalled=false, restart counts are zero, and the TradingView tunnel returns the expected GET 405. T-293 deployment criteria are complete and done. T-294 has both post-deploy cycles recorded, but remains in review because no Gate 1 pass or origin=mined candidate occurred and no Gate 1/model Telegram announcement was logged; aggregate spend and cycle lengths are recorded. T-298 parity rerun is complete read-only with 151 distinct alerts (196 merged rows), per-market/mode matches and gate causes in docs/evidence/t279, and no applied strategy fix. Account 02 pause/control state was not changed. Mission mode (/discover, T-295) remains in PR 564, quality green, awaiting Codex review. Next Codex follow-up is review PR 564 and T-291. Demo only; no live-money path."
 }
