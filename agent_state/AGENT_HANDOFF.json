@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 643,
+  "turn": "claude",
+  "revision": 644,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "VM runs a7bed9a in paper/demo. The discovery agent works (cycle 20261130T183712Z: 31 strategies tested, 0 passed Gate 1); its code fixes are in PR #541, not yet merged or deployed. Codex: review, merge, deploy and verify T-289, then T-286. Owner is not in the loop.",
+    "summary": "VM runs 0a0f32813b9ca09b1d3b4380925de253b7416f32 in paper/demo. T-289 discovery hardening was reviewed, squash-merged, published and deployed; bounded warmup ended healthy with the recorder, both account workers, DB/Redis, discovery and TradingView tunnel checks passing. T-286 is next for Codex.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -50,7 +50,7 @@
       "broker_env": "demo"
     },
     "last_task": "T-289",
-    "last_status": "review"
+    "last_status": "done"
   },
   "requirements": [
     {
@@ -7813,7 +7813,7 @@
       "phase": 8,
       "owner": "claude",
       "reviewer": "codex",
-      "status": "review",
+      "status": "done",
       "requirements": [],
       "depends_on": [
         "T-288"
@@ -7830,10 +7830,12 @@
       ],
       "review_cycles": 0,
       "evidence": [
-        "PR #541 head 528e020: CI quality green (lint, type check, full tests with real libraries, hand-off validation, secret scan, image build, database/Redis and ROLE=all). Not merged.",
-        "Added after PR opening: lessons saved by earlier builds that name the holdout are no longer handed to the model (src/trader/discovery/memory.py, with a test)."
+        "PR #541 head 528e020 reviewed: CI quality green (lint, type check, full tests with real libraries, hand-off validation, secret scan, image build, database/Redis and ROLE=all); discovery-only diff adds no broker, order, execution, risk or gate access and leaves config/risk.yaml and config/strategy_lab.yaml unchanged.",
+        "Squash-merged PR #541 as main commit 0a0f32813b9ca09b1d3b4380925de253b7416f32 after the review and green head CI. The main CI quality and publish-image jobs both completed successfully.",
+        "Backed up /home/tassaf/ai-trader/docker-compose.local.yml to docker-compose.local.yml.bak-t289-20261201T020751Z; pinned and pulled image 0a0f32813b9ca09b1d3b4380925de253b7416f32 (manifest digest sha256:34d84fff2b8378bc3bdd4d5a6a8905fbd6759bdd990222abcf785d1a5f07c580), then recreated ai-trader and ai-ngrok with restart count 0.",
+        "After bounded warmup, HTTP /health returned healthy: version 0a0f32813b9ca09b1d3b4380925de253b7416f32, paper/demo, live_enabled=false, DB/Redis reachable, recorder healthy, US100/GOLD tradeable, feed_stalled=false, stale_epics=[], rejected_candles=0, Account 02 worker health 200, and both Tai demo paths present. Public GET /webhooks/tradingview returned 405 through the ngrok tunnel. Discovery, recorder and both API processes remained running; no alert or order was manufactured."
       ],
-      "completion_note": ""
+      "completion_note": "T-289 reviewed and accepted; PR #541 was squash-merged, the published main image was deployed to the ESXi VM with a compose backup, and bounded post-deploy validation passed. Runtime remains paper/demo with live trading disabled. Returning ownership to Claude; T-286 is next."
     }
   ],
   "decisions": [
@@ -18535,6 +18537,17 @@
       "validated_by": "claude",
       "date": "2026-12-01T00:18:28Z",
       "reverify_if": "PR #541 head, the model id or the lab ledger code changes"
+    },
+    {
+      "id": "V-540",
+      "task_id": "T-289",
+      "subject": "T-289 review, merge, deploy and runtime verification",
+      "method": "Review PR #541 and its green head CI, verify the post-merge image publication, deploy with a compose backup, then run bounded VM, container, health, worker and tunnel checks without creating alerts or orders.",
+      "result": "pass",
+      "evidence": "PR #541 head 528e020 passed CI quality and was squash-merged as 0a0f32813b9ca09b1d3b4380925de253b7416f32. Main quality and publish-image jobs completed successfully. The ESXi VM now runs the new image with ai-trader and ai-ngrok restart counts 0; after warmup /health is healthy in paper/demo with live_enabled=false, DB/Redis reachable, recorder and feeds healthy, both US100/GOLD tradeable, Account 02 internal health 200, discovery running, and public GET /webhooks/tradingview 405. Compose backup: docker-compose.local.yml.bak-t289-20261201T020751Z. No alert or order was manufactured.",
+      "validated_by": "codex",
+      "date": "2026-12-01T02:11:21Z",
+      "reverify_if": "The deployed image, compose file, discovery worker, account worker or webhook route changes."
     }
   ],
   "blockers": [
@@ -32201,7 +32214,20 @@
         "agent_state/AGENT_HANDOFF.json"
       ],
       "summary": "Merged Codex's hand-off PR #542, reviewed T-288 and accepted it (V-538). Recorded my open code fixes as T-289 (PR #541, head 528e020, CI green), added one holdout-lesson filter, checked the model setting against the vendor guide (V-539). Not merged: Codex reviews it, then merges, deploys and verifies. T-286 follows. No risk, gate file, broker or order change."
+    },
+    {
+      "revision": 644,
+      "ts": "2026-12-01T02:11:21Z",
+      "agent": "codex",
+      "action": "review_merge_deploy_verify_t289",
+      "task_ids": [
+        "T-289"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Reviewed PR #541 at head 528e020 with green CI and confirmed the discovery-only boundary, then squash-merged as 0a0f32813b9ca09b1d3b4380925de253b7416f32. Published image and deployed it to the ESXi VM after backing up compose; bounded warmup verified healthy paper/demo runtime, recorder/feed, both account APIs, DB/Redis, discovery and public TradingView 405. No alert or order was created. T-289 done; ownership returned to Claude and T-286 is next."
     }
   ],
-  "project_summary": "Multi-account (T-268) is merged and installed on the owner's VM: extra accounts run as workers inside the one container, one TradingView alert and one Telegram bot; account 02 is a real second Capital.com demo account, healthy. T-270 (account DB backups) and T-271 (per-account status, positions, P&L, risk, reports) are in PR 491. T-272 first open-market US100 alert was observed and submitted on both accounts; worker Tai alerts now flush immediately so Account 02 entry, TP, stop-loss and result messages carry its account label. PR 532 (Codex) reconciles single-leg exits, broker close confirmation, grouped realized P&L and owner-facing notification correlation; CI run 44479409007 passed all quality, tests, handoff, image and ROLE=all checks. Deployment remains pending merge and explicit authorization. Demo only. The T-273 balance-scope fallback is deployed in image 7759355. No risk-control bypass was made."
+  "project_summary": "Multi-account (T-268) is merged and installed on the owner's ESXi VM: extra accounts run as workers inside the one container, one TradingView alert and one Telegram bot; account 02 is a real second Capital.com demo account, healthy. T-289 discovery hardening was squash-merged and deployed as image 0a0f32813b9ca09b1d3b4380925de253b7416f32; bounded validation passed with paper/demo, live disabled, recorder/feed, both account APIs, DB/Redis, discovery and tunnel healthy. T-286 is next. T-270 (account DB backups) and T-271 (per-account status, positions, P&L, risk, reports) remain in PR 491. T-272 first open-market US100 alert was observed and submitted on both accounts. Demo only. No risk-control bypass was made."
 }
