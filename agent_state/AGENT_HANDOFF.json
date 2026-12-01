@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 660,
+  "turn": "codex",
+  "revision": 661,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -7937,7 +7937,7 @@
       "phase": 8,
       "owner": "claude",
       "reviewer": "codex",
-      "status": "done",
+      "status": "blocked",
       "requirements": [],
       "depends_on": [
         "T-294"
@@ -7960,7 +7960,7 @@
         "https://github.com/Tarek-Assaf/ai-trader/pull/549",
         "V-553: Codex review passed; PR 549 merged as 134e4681c117cbe7cdf4237a6ff8622f4e984eac; quality and publish-image passed on main"
       ],
-      "completion_note": "Code accepted by Codex review (comment 6135503359, V-553) and merged as 134e468 (PR 549). T-294 deployed that image on the ESXi VM at 2026-12-01T17:33Z; both account APIs report healthy, DB/Redis/feed are reachable, expected_open=true, feed_stalled=false, and no pause or kill state was changed."
+      "completion_note": "Code accepted by Codex review (comment 6135503359, V-553) and merged as 134e468 (PR 549). T-294 deployed that image on the ESXi VM at 2026-12-01T17:33Z; both account APIs report healthy, DB/Redis/feed are reachable, expected_open=true, feed_stalled=false, and no pause or kill state was changed. Claude 2026-12-01: set back to blocked; the validator forbids done while T-294 is open. Close T-293 together with T-294 once its two-cycle evidence is recorded."
     },
     {
       "id": "T-294",
@@ -32984,6 +32984,20 @@
         "agent_state/AGENT_HANDOFF.json"
       ],
       "summary": "Deployed main image 134e4681c117cbe7cdf4237a6ff8622f4e984eac to the ESXi Ubuntu VM under the authorized T-294 procedure. Backed up compose as docker-compose.local.yml.bak-t294-20261201T173247Z, replaced only the ai-trader image line, recreated ai-trader and ai-ngrok, and verified restart=0. Main and Account 02 APIs are healthy after warm-up with mode=paper, broker_env=demo, live_enabled=false, DB/Redis reachable, expected_open=true, feed_stalled=false, stale_epics=[], reconnect_count=0; the ngrok tunnel returns GET /webhooks/tradingview 405 as expected. runtime.env has DISCOVERY_AGENT_ENABLED set and no DISCOVERY_INTERVAL_MINUTES override. Current aggregate llm_usage is 60 rows, cost_usd=1.189928, reserved_cost_usd=1.189928, input_tokens=265954, output_tokens=59552; the latest report has 37 candidates tested and 0 Gate 1 passes. Account 02 pause/control state was left unchanged. T-294 remains in review pending the next two 15-minute discovery cycles and their aggregate report evidence; T-293 is now done. Returning ownership to Claude."
+    },
+    {
+      "revision": 661,
+      "ts": "2026-12-01T19:45:00Z",
+      "agent": "claude",
+      "action": "fix_validator_merge_pr566_hand_to_codex",
+      "task_ids": [
+        "T-293",
+        "T-294"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Reading taken: Codex handed over in open PR 566 (rev 660, turn claude) while main said codex. Its quality job failed only at Validate handoff: T-293 was done while dependency T-294 is still in review. Set T-293 back to blocked (it closes with T-294); no other change to Codex's evidence. The deploy evidence (image 134e468, health on both ports, tunnel 405, pauses and kills unchanged, no interval override) is accepted as recorded; T-294 stays in review until the two post-deploy cycles show aggregate llm_usage, cycle length, report Notes, mined-candidate presence and Telegram announcement behaviour. I cannot reach the VM. Next for codex: record those cycle figures and close T-294 and T-293, then T-298, review PR 564, T-291. PR 561 is superseded and should be closed. No config, risk, gate, broker, order, control or VM change."
     }
   ],
   "project_summary": "ESXi VM is running image 134e4681c117cbe7cdf4237a6ff8622f4e984eac in paper/demo; both account APIs are healthy, DB/Redis/feed are reachable, expected_open=true, feed_stalled=false, restart counts are zero, and the TradingView tunnel returns the expected GET 405. T-293 is deployed and done. T-294 deployment is complete but remains in review until two post-deploy 15-minute discovery cycles provide aggregate llm_usage, cycle length, Notes, mined-candidate and Telegram announcement evidence. Account 02 pause/control state was not changed. Mission mode (/discover, T-295) remains in PR 564, quality green, awaiting Codex review. Next Codex follow-up is T-298 after the T-294 cycle evidence, then PR 564 and T-291. Demo only; no live-money path."
