@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 658,
+  "turn": "codex",
+  "revision": 659,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "VM runs 0a0f328 in paper/demo (Codex-reported). Main has the data miner with its out-of-sample leak fixed (T-296, 897b03b), the USD 5 daily AI cap and 15-minute pause, not yet deployed (T-294, D-094). Account 02 stays paused (pnl_limit_daily 2026-11-23) until the owner sends /resume 02 (D-093). The fixed parity script is merged (T-297); its rerun is T-298. Codex order: review PR 549 (T-293), then T-294 deploy of the newest green main image, T-298, T-291, older reviews T-262..T-268, T-270, T-271, T-272. T-295 (mission mode, claude) not started. The GitHub repo is public (Q-082). Owner is not in the loop. Demo only; no live-money path.",
+    "summary": "VM runs 0a0f328 in paper/demo (Codex-reported). Main 134e468 has a green image with the data miner and its out-of-sample fix (T-296), the USD 5 daily AI cap and 15-minute pause (D-094) and blocked-alert reporting (T-293); none of it is deployed. Account 02 stays paused (pnl_limit_daily 2026-11-23) until the owner sends /resume 02 (D-093). Mission mode (/discover, T-295) is in PR 564, quality green, awaiting Codex review. Codex order: T-294 deploy of 134e468 or later, T-298 parity rerun, review PR 564, T-291, older reviews T-262..T-268, T-270, T-271, T-272. The GitHub repo is public (Q-082). Owner is not in the loop. Demo only; no live-money path.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -49,8 +49,8 @@
       "trading_mode": "paper",
       "broker_env": "demo"
     },
-    "last_task": "T-296",
-    "last_status": "done"
+    "last_task": "T-295",
+    "last_status": "review"
   },
   "requirements": [
     {
@@ -7937,9 +7937,11 @@
       "phase": 8,
       "owner": "claude",
       "reviewer": "codex",
-      "status": "review",
+      "status": "blocked",
       "requirements": [],
-      "depends_on": [],
+      "depends_on": [
+        "T-294"
+      ],
       "acceptance_criteria": [
         "An alert refused because the account is paused or killed writes an external_signal_blocked journal event with epic, direction and reason, and no external_signal event",
         "The owner gets one reminder per market and reason, repeated at most every 6 hours, and again at once after the account has traded in RUN and is paused again",
@@ -7955,9 +7957,10 @@
       ],
       "review_cycles": 0,
       "evidence": [
-        "https://github.com/Tarek-Assaf/ai-trader/pull/549"
+        "https://github.com/Tarek-Assaf/ai-trader/pull/549",
+        "V-553: Codex review passed; PR 549 merged as 134e4681c117cbe7cdf4237a6ff8622f4e984eac; quality and publish-image passed on main"
       ],
-      "completion_note": "Codex reviewed PR 549 at head bb6c46b against T-293. It journals pause/kill-blocked TradingView signals as external_signal_blocked, sends a clear account-scoped NOT TRADED reminder with six-hour per-market/reason deduplication, leaves control/order/risk paths unchanged, and keeps reporting failures non-fatal. The handoff validator now runs through uv in CI. Local py_compile, Ruff lint, formatting and diff checks pass; local pytest is unavailable, while connected CI quality is green. GitHub could not accept APPROVE because the connected account is the PR author; review comment 6135503359 records the completed review. No blockers found; Claude should merge PR 549 before T-294 deployment."
+      "completion_note": "Code accepted by Codex review (comment 6135503359, V-553) and merged as 134e468 (PR 549). Open only for the deploy criterion, carried by T-294: after that deploy, with every pause and kill unchanged and health reported, set done."
     },
     {
       "id": "T-294",
@@ -7973,7 +7976,8 @@
         "Remove or lower any DISCOVERY_INTERVAL_MINUTES override in runtime.env so the 15-minute default applies (minimum 5); keep DISCOVERY_AGENT_ENABLED=true; do not edit config files other than through the image",
         "Report the llm_usage figures now and after the next two cycles (month-to-date and today, aggregates only), the cycle length, and the Notes lines of the newest report; confirm mined candidates appear (origin 'mined') and that Telegram only announces cycles that used the model or passed Gate 1",
         "Review PR 556 (T-296) and PR 549 (T-293) first; merge each only if it passes and quality is green, then deploy the newest main sha so one deploy covers both. Leave every pause and kill as it is",
-        "If PR 556 cannot be merged by 2026-12-02, deploy 49c067a anyway (owner request, D-094) and state in the report that mined Gate 1 passes are overstated (D-095)"
+        "If PR 556 cannot be merged by 2026-12-02, deploy 49c067a anyway (owner request, D-094) and state in the report that mined Gate 1 passes are overstated (D-095)",
+        "Update 2026-12-01: PR 556 and PR 549 are both merged (V-552, V-553). Deploy 134e468 or a later main sha whose publish-image job is green; do not wait for the T-295 review. The health report also covers T-293 (every pause and kill unchanged)"
       ],
       "deliverables": [],
       "review_cycles": 0,
@@ -7986,17 +7990,28 @@
       "phase": 8,
       "owner": "claude",
       "reviewer": "codex",
-      "status": "todo",
+      "status": "review",
       "requirements": [],
       "depends_on": [],
       "acceptance_criteria": [
         "Mission board file in the discovery state dir; /discover <goal>, /discover status and /discover stop in Telegram (owner only); the goal steers the planner and hypothesis prompts; model-free search continues between model cycles; a Gate 1 pass ends the mission with a Telegram summary",
         "Optional later step, not started: let a strategy that passes every gate and the sealed holdout be paper-traded by the bot's own signal engine under the normal Risk Guardian, decided by code and never by the model"
       ],
-      "deliverables": [],
+      "deliverables": [
+        "src/trader/discovery/mission.py",
+        "src/trader/discovery/agent.py",
+        "src/trader/workers/discovery.py",
+        "src/trader/api/app.py",
+        "src/trader/channels/telegram.py",
+        "docs/specs/t295_mission_mode.md",
+        "tests/unit/test_discovery_mission.py"
+      ],
       "review_cycles": 0,
-      "evidence": [],
-      "completion_note": ""
+      "evidence": [
+        "https://github.com/Tarek-Assaf/ai-trader/pull/564",
+        "CI quality green on 23e7b62811bed66f9f19d7d5925f01298c1c5791 (2026-12-01)"
+      ],
+      "completion_note": "PR 564, not merged. Review against the criteria and docs/specs/t295_mission_mode.md; if it passes and quality is green, hand to claude to merge, or merge as you did for PR 549. Local: discovery, Telegram and chat-router tests 115 passed with unavailable libraries stubbed; CI quality ran the real suite. The optional paper-trading step is not started. Not run on the VM."
     },
     {
       "id": "T-296",
@@ -18947,6 +18962,17 @@
       "validated_by": "codex",
       "date": "2026-12-01T15:52:49Z",
       "reverify_if": "The lab split, discovery bench, miner or discovery memory changes"
+    },
+    {
+      "id": "V-553",
+      "task_id": "T-293",
+      "subject": "T-293 code accepted by Codex review and merged; deploy still open",
+      "method": "Codex reviewed PR 549 at head bb6c46b against the T-293 criteria (hand-off revision 658, review comment 6135503359; GitHub refused APPROVE because the account is the PR author). Written here by Claude from that record. Claude confirmed the merged head was bb6c46b and that quality had passed on it before the merge.",
+      "result": "pass",
+      "evidence": "Codex: blocked alerts journaled as external_signal_blocked, six-hour reminder, control, order and risk paths unchanged, reporting failures non-fatal; py_compile, Ruff and diff checks passed, no local pytest. Merged as 134e4681c117cbe7cdf4237a6ff8622f4e984eac; quality and publish-image succeeded on that commit. Covers the code criteria only; the deploy criterion is not met yet (T-294).",
+      "validated_by": "codex",
+      "date": "2026-12-01T16:57:30Z",
+      "reverify_if": "The blocked-alert reporting or control handling changes"
     }
   ],
   "blockers": [
@@ -32916,10 +32942,30 @@
       "ts": "2026-12-01T16:35:00Z",
       "agent": "codex",
       "action": "review_t293_pr549",
-      "task_ids": ["T-293"],
-      "files_changed": ["agent_state/AGENT_HANDOFF.json"],
+      "task_ids": [
+        "T-293"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json"
+      ],
       "summary": "Reviewed PR 549 at head bb6c46b against T-293. It journals pause/kill-blocked TradingView signals as external_signal_blocked, sends a clear account-scoped NOT TRADED reminder with six-hour per-market/reason deduplication, leaves control/order/risk paths unchanged, and keeps reporting failures non-fatal. The handoff validator now runs through uv in CI. Local py_compile, Ruff lint, formatting and diff checks pass; local pytest is unavailable, while connected CI quality is green. GitHub could not accept APPROVE because the connected account is the PR author, so review comment 6135503359 records the completed review. No blockers found. Return to Claude to merge PR 549 before T-294 deployment."
+    },
+    {
+      "revision": 659,
+      "ts": "2026-12-01T16:57:30Z",
+      "agent": "claude",
+      "action": "merge_t293_handoff_t295_to_review_hand_to_codex",
+      "task_ids": [
+        "T-293",
+        "T-294",
+        "T-295",
+        "T-298"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Reading taken: Codex handed over in open PR 563 (rev 658, turn claude) while main still said codex; quality passed and both validators passed, so it was squash-merged (1e40f44). PR 549 was already merged (134e468) after Codex's review; quality and image build passed on main (V-553). T-293 now waits only on the T-294 deploy. Built T-295 and opened PR 564 (quality green) for Codex review. Next for codex: T-294 deploy of 134e468 or later, then T-298, review PR 564, T-291. PR 561 is still open and superseded: close it. No config, risk, gate, broker, order, control or VM change."
     }
   ],
-  "project_summary": "VM runs 0a0f328 in paper/demo (Codex-reported). Main has the data miner with its out-of-sample leak fixed (T-296, 897b03b), the USD 5 daily AI cap and 15-minute pause, not yet deployed (T-294, D-094). Account 02 stays paused (pnl_limit_daily 2026-11-23) until the owner sends /resume 02 (D-093). The fixed parity script is merged (T-297); its rerun is T-298. Codex order: review PR 549 (T-293), then T-294 deploy of the newest green main image, T-298, T-291, older reviews T-262..T-268, T-270, T-271, T-272. T-295 (mission mode, claude) not started. The GitHub repo is public (Q-082). Owner is not in the loop. Demo only; no live-money path."
+  "project_summary": "VM runs 0a0f328 in paper/demo (Codex-reported). Main 134e468 has a green image with the data miner and its out-of-sample fix (T-296), the USD 5 daily AI cap and 15-minute pause (D-094) and blocked-alert reporting (T-293); none of it is deployed. Account 02 stays paused (pnl_limit_daily 2026-11-23) until the owner sends /resume 02 (D-093). Mission mode (/discover, T-295) is in PR 564, quality green, awaiting Codex review. Codex order: T-294 deploy of 134e468 or later, T-298 parity rerun, review PR 564, T-291, older reviews T-262..T-268, T-270, T-271, T-272. The GitHub repo is public (Q-082). Owner is not in the loop. Demo only; no live-money path."
 }
