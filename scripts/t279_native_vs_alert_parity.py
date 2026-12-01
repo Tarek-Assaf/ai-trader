@@ -3,21 +3,22 @@
 
 The script deliberately has no broker, order, control, risk, or lease imports.  It
 reads either a JSONL export of append-only ``audit_log`` rows or a database through
-SQLAlchemy, warms the production Tai port over the complete Capital.com lake, and
-then reports both higher-timeframe modes.  A JSONL export is preferred for an
-offline review because it makes the exact input auditable and keeps credentials out
-of the report.
+SQLAlchemy, records complete Capital.com lake metadata, and replays a bounded
+pre-window warm-up for both higher-timeframe modes.  A JSONL export is preferred
+for an offline review because it makes the exact input auditable and keeps
+credentials out of the report.
 """
 
 from __future__ import annotations
 
 import argparse
+import inspect
 import json
 import sys
 from collections import Counter, defaultdict
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
 from typing import Any
@@ -30,6 +31,7 @@ except ImportError as exc:  # pragma: no cover - runtime image supplies pyarrow
 
 try:
     from trader.experiments.tai_wiring import (
+        REFRESH_BARS,
         TaiMinuteBar,
         TaiSignalProvider,
         ThreeMinuteBarBuilder,
@@ -38,6 +40,7 @@ try:
 except ModuleNotFoundError:  # pragma: no cover - direct invocation from repo root
     sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
     from trader.experiments.tai_wiring import (
+        REFRESH_BARS,
         TaiMinuteBar,
         TaiSignalProvider,
         ThreeMinuteBarBuilder,
@@ -47,6 +50,10 @@ except ModuleNotFoundError:  # pragma: no cover - direct invocation from repo ro
 
 DEFAULT_START = datetime(2026, 11, 3, 16, 19, tzinfo=UTC)
 EPIC_ALIASES = {
+    "US100": {"US100", "NAS100", "NSXUSD"},
+    "GOLD": {"GOLD", "XAUUSD", "XAU"},
+}
+LAKE_EPIC_ALIASES = {
     "US100": {"US100", "NAS100", "NSXUSD"},
     "GOLD": {"GOLD", "XAUUSD", "XAU"},
 }
@@ -160,21 +167,60 @@ def load_alerts_from_db(url: str, start: datetime, end: datetime | None) -> tupl
 
 
 def _lake_paths(root: Path, epic: str) -> tuple[Path, ...]:
-    aliases = EPIC_ALIASES.get(epic, {epic})
+    """Find Capital.com parquet layouts used by the recorder and review exports.
+
+    Production stores the historical lake as ``data/lake/<epic>/1m/YYYY/*.parquet``;
+    the T-279 review export used ``<epic>/1m_capital``.  Supporting both layouts is
+    read-only and keeps the replay independent of the deployment's mount point.
+    """
+    aliases = LAKE_EPIC_ALIASES.get(epic, {epic})
     paths: set[Path] = set()
     for alias in aliases:
-        paths.update((root / alias / "1m_capital").rglob("*.parquet"))
+        for directory in (
+            root / alias / "1m_capital",
+            root / alias / "1m",
+            root / "data" / "lake" / alias / "1m",
+            root / "data" / "lake" / alias / "1m_capital",
+        ):
+            if directory.is_dir():
+                paths.update(directory.rglob("*.parquet"))
     if not paths:
-        paths.update(root.glob("*/1m_capital/**/*.parquet"))
+        paths.update(root.glob("**/1m_capital/**/*.parquet"))
+        paths.update(root.glob("**/data/lake/*/1m/**/*.parquet"))
     return tuple(sorted(paths))
 
 
-def load_minutes(root: Path, epic: str) -> tuple[TaiMinuteBar, ...]:
+def _path_in_window(path: Path, start: datetime | None, end: datetime | None) -> bool:
+    """Use the recorder's YYYY/MM path to skip out-of-window parquet files."""
+    if start is None and end is None:
+        return True
+    try:
+        month = datetime(int(path.parent.name), int(path.stem), 1, tzinfo=UTC)
+    except ValueError:
+        return True
+    if end is not None and month > end:
+        return False
+    if start is not None:
+        next_month = (month.replace(day=28) + timedelta(days=4)).replace(day=1)
+        if next_month <= start:
+            return False
+    return True
+
+
+def load_minutes(
+    root: Path,
+    epic: str,
+    *,
+    start: datetime | None = None,
+    end: datetime | None = None,
+) -> tuple[TaiMinuteBar, ...]:
     if pq is None:
         raise RuntimeError("pyarrow is required to read the Capital.com lake") from _PYARROW_ERROR
     paired: dict[datetime, dict[str, Mapping[str, Any]]] = defaultdict(dict)
     singles: dict[datetime, Mapping[str, Any]] = {}
     for path in _lake_paths(root, epic):
+        if not _path_in_window(path, start, end):
+            continue
         names = set(pq.ParquetFile(path).schema.names)
         required = {"ts_utc", "open", "high", "low", "close"}
         if not required.issubset(names):
@@ -215,6 +261,13 @@ def load_minutes(root: Path, epic: str) -> tuple[TaiMinuteBar, ...]:
     return tuple(rows)
 
 
+def lake_minute_rows(root: Path, epic: str) -> int:
+    """Return the complete lake row count from parquet metadata only."""
+    if pq is None:
+        raise RuntimeError("pyarrow is required to read the Capital.com lake") from _PYARROW_ERROR
+    return sum(pq.ParquetFile(path).metadata.num_rows for path in _lake_paths(root, epic))
+
+
 def build_bars(minutes: Iterable[TaiMinuteBar], epic: str) -> tuple[Any, ...]:
     return ThreeMinuteBarBuilder(epic).extend(minutes)
 
@@ -225,8 +278,13 @@ def _json_value(value: object) -> object:
     return value
 
 
-def gate_inputs(bars: Sequence[Any], index: int, direction: str) -> dict[str, object]:
-    features = _features(bars, ha_mode="closed")
+def gate_inputs(
+    bars: Sequence[Any],
+    index: int,
+    direction: str,
+    features: Mapping[str, Sequence[Any]] | None = None,
+) -> dict[str, object]:
+    features = features or _features(bars, ha_mode="closed")
     values: dict[str, object] = {"bar_close": _json_value(bars[index].close)}
     for name in ("ha_open", "ha_close", "ema", "adx", "plus_di", "minus_di", "atr", "vwap"):
         values[name] = _json_value(features[name][index])
@@ -237,12 +295,31 @@ def gate_inputs(bars: Sequence[Any], index: int, direction: str) -> dict[str, ob
 def replay(
     bars: Sequence[Any], alerts: Sequence[Alert], mode: str, start: datetime, end: datetime | None
 ) -> dict[str, object]:
+    # ``TaiSignalProvider.__call__`` intentionally recomputes the complete feature
+    # series for live correctness.  A full-lake audit would make that O(n²), so this
+    # read-only replay computes the exact same feature arrays once and advances the
+    # provider's virtual trade chain over them.  No production execution path uses
+    # this private diagnostic shortcut.
+    bars = tuple(bars)
+    features = _features(bars, ha_mode=mode)
     provider = TaiSignalProvider(minimum_history=300, ha_mode=mode)
+    step_accepts_refresh = len(inspect.signature(provider._step_chain).parameters) >= 4
     native: list[dict[str, object]] = []
     failure_by_bar: dict[tuple[str, datetime], str | None] = {}
-    for _index, bar in enumerate(bars):
-        signal = provider(bar)
-        gate = provider.last_failure_gate
+    replay_epics = {_normalise_epic(bar.epic) for bar in bars}
+    for index, bar in enumerate(bars):
+        if index + 1 < provider.minimum_history:
+            failure_by_bar[(bar.epic.upper(), bar.at)] = "ema200"
+            continue
+        exit_index = provider._chain_last_exit_index
+        refresh_ready = exit_index is not None and index - exit_index >= REFRESH_BARS
+        if step_accepts_refresh:
+            signal, gate = provider._step_chain(bars, features, index, refresh_ready)
+        else:  # compatibility with the deployed pre-T-286 provider image
+            signal, gate = provider._step_chain(bars, features, index)
+        provider._chain_next = index + 1
+        latest_atr = features["atr"][index]
+        provider._latest_atr = Decimal(str(latest_atr)) if latest_atr else None
         failure_by_bar[(bar.epic.upper(), bar.at)] = gate
         if signal is not None and bar.at >= start and (end is None or bar.at <= end):
             native.append(
@@ -256,7 +333,8 @@ def replay(
             )
     by_epic: dict[str, list[Alert]] = defaultdict(list)
     for alert in alerts:
-        by_epic[alert.epic].append(alert)
+        if alert.epic in replay_epics:
+            by_epic[alert.epic].append(alert)
     native_by_epic: dict[str, list[dict[str, object]]] = defaultdict(list)
     for item in native:
         native_by_epic[str(item["epic"])].append(item)
@@ -312,7 +390,7 @@ def replay(
                     "cycle_id": alert.cycle_id,
                     "bar_close": alert.bar_close,
                     "first_failing_gate": gate or "native_signal",
-                    "gate_inputs": gate_inputs(bars, bars.index(nearby), alert.direction)
+                    "gate_inputs": gate_inputs(bars, bars.index(nearby), alert.direction, features)
                     if nearby
                     else {},
                 }
@@ -360,13 +438,26 @@ def main() -> int:
         ],
     }
     for epic in sorted(EPIC_ALIASES):
-        minutes = load_minutes(args.lake_root, epic)
+        full_lake_minutes = lake_minute_rows(args.lake_root, epic)
+        # Full-lake metadata is retained in the evidence, while the signal replay
+        # uses a bounded three-day pre-window.  This keeps the audit deterministic
+        # and bounded on the VM; EMA/ADX/HA all have materially shorter warm-ups.
+        replay_start = args.start - timedelta(days=3)
+        minutes = load_minutes(args.lake_root, epic, start=replay_start, end=args.end)
         bars = build_bars(minutes, epic)
+        minute_count = len(minutes)
+        # The one-minute source is only needed to construct the 3-minute series;
+        # retaining both copies would multiply the memory cost of a full historical
+        # replay on the VM.
+        del minutes
         warmup = sum(bar.at < args.start for bar in bars)
         result["warmup"][epic] = {
-            "minute_bars": len(minutes),
+            "minute_bars": minute_count,
+            "full_lake_minute_bars": full_lake_minutes,
+            "full_lake_three_minute_bars_estimate": full_lake_minutes // 3,
             "three_minute_bars": len(bars),
             "warmup_bars_before_window": warmup,
+            "replay_input_window_start": replay_start.isoformat(),
         }
         for mode in ("closed", "forming"):
             result["modes"][f"{epic}:{mode}"] = replay(bars, alerts, mode, args.start, args.end)

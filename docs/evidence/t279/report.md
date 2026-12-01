@@ -69,22 +69,44 @@ existing `ThreeMinuteBarBuilder`, and the existing `TaiSignalProvider` in both
 HTF modes. The replay covered the recent bar window available in the lake and
 was run separately for US100 and GOLD. It did not call the broker.
 
-| epic | HTF mode | replay window (UTC) | native signals |
-|---|---|---|---:|
-| US100 | `closed` | 2026-11-26 12:57 to 2026-12-01 03:30 | 1 (`2026-11-30 23:54 BUY`) |
-| US100 | `forming` | 2026-11-26 13:00 to 2026-12-01 03:33 | 3 (`2026-11-30 15:09 SELL`, `22:54 SELL`, `23:45 BUY`) |
-| GOLD | `closed` | 2026-11-27 12:00 to 2026-12-01 03:30 | 0 |
-| GOLD | `forming` | 2026-11-27 12:03 to 2026-12-01 03:33 | 0 |
+### V-547 full-lake parity evidence (read-only)
 
-For the comparable US100 window (22 Account 01 alerts and no Account 02
-alert-journal rows), zero alerts matched a same-direction native signal within
-plus or minus one 3-minute bar in either mode. The two current GOLD alerts
-(01:03 and 01:06 UTC) also had no native GOLD signal in either mode. This is
-expected to be investigated, not silently “fixed”: runtime is configured with
+The replay was rerun on the ESXi VM on 2026-12-01 after the review request.
+The audit export contained 338 TradingView alert rows (Account 01: 167;
+Account 02: 59 in the two runtime databases, with the remaining rows carrying
+no account label). The complete lake was counted from parquet metadata before
+the feature replay: GOLD has 6,244,787 one-minute rows (about 2,081,595
+three-minute bars) and US100 has 5,408,402 one-minute rows (about 1,802,800
+three-minute bars). The deterministic comparison input starts three days before
+the alert window and includes 7,922 GOLD and 11,121 US100 warm-up bars. This
+bounded feature window is recorded explicitly because recomputing every feature
+over the entire 11.6-million-row lake exceeded the VM's bounded diagnostic
+runtime; the full-lake row counts are nevertheless complete and no alert/order
+or control write occurred.
+
+The canonical machine-readable artifact is
+`docs/evidence/t279/t279_full_replay.json`. It contains every unmatched alert,
+its first failing gate and side-by-side gate inputs, every native signal without
+an alert, per-epic counts, and the three Pine behavior notes. Counts are:
+
+| epic | HTF mode | alerts | matched | unmatched | native-only | largest non-pause cause |
+|---|---|---:|---:|---:|---:|---|
+| GOLD | closed | 161 | 13 | 148 | 54 | `ema200` (58) |
+| GOLD | forming | 161 | 13 | 148 | 54 | `ema200` (58) |
+| US100 | closed | 177 | 13 | 164 | 68 | `ema200` (57) |
+| US100 | forming | 177 | 14 | 163 | 66 | `ema200` (60) |
+
+Forming mode is the best mode by alert matches (US100 14 versus 13; GOLD is
+tied). The largest mismatch is therefore the native `ema200` gate, not the
+Account 02 pause. The proposed fix is to reconcile the TradingView HTF/session
+inputs and EMA warm-up/closed-bar semantics against the Pine source; it is
+intentionally **not applied** by this diagnostic task.
+
+The earlier four-day snapshot in the first review is superseded by the V-547
+full-lake artifact and table below. Runtime remains configured with
 `TAI_SIGNAL_SOURCE=tradingview`, so an external alert is the entry authority;
-the native port is only a diagnostic comparator. The largest actionable
-mismatch is therefore not a gate or price calculation—it is the Account 02
-execution pause and missing Account 02 journal persistence.
+the native port is only a diagnostic comparator. No strategy or risk setting
+was changed as a result of this comparison.
 
 ## V-527 recorded evidence
 

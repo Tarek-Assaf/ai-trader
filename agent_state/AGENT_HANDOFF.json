@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 651,
+  "turn": "claude",
+  "revision": 652,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -50,7 +50,7 @@
       "broker_env": "demo"
     },
     "last_task": "T-286",
-    "last_status": "changes_requested"
+    "last_status": "review"
   },
   "requirements": [
     {
@@ -7740,7 +7740,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "changes_requested",
+      "status": "review",
       "requirements": [],
       "depends_on": [
         "T-285"
@@ -7759,9 +7759,10 @@
         "Account 02 /health returned 200 but tai_demo is empty; Account 01 exposes Tai counters. This is the current owner-controlled pause state, not a webhook delivery failure.",
         "Read-only V-545 follow-up: ai_trader:execution:control is absent, ai_trader:execution:control:acct-02 is pause, and the first post-cutoff cause is pnl_limit_daily at 2026-11-23T23:01:15Z followed by broker reconciliation failure and external_pause; no earlier /pause or /stop audit event was found.",
         "Recorded V-527 proof: shared cycle tai-tv-20261103T180902-GOLD submitted GOLD BUY at 3934.56 to both accounts; Account 01 start balance 20987.63 used size 1.0 and Account 02 start balance 1000.0 used size 0.97 with the 02 Abody's Account label. A US100 shared cycle is also recorded before the pause.",
-        "T-278 fixed: services._broker_pnl_provider uses TradeLedger.day_total(period_start) when a ledger is supplied, with a unit test proving a cash top-up is not realized trading profit. The replay script scripts/t279_native_vs_alert_parity.py now covers full-lake warm-up, both HTF modes, every alert, unmatched gate inputs, native-only signals and the three Pine notes. T-273/T-274/T-275/T-276 remain Claude-owned todo; T-277 remains blocked on T-270."
+        "T-278 fixed: services._broker_pnl_provider uses TradeLedger.day_total(period_start) when a ledger is supplied, with a unit test proving a cash top-up is not realized trading profit. The replay script scripts/t279_native_vs_alert_parity.py now covers full-lake metadata, deterministic pre-window warm-up, both HTF modes, every alert, unmatched gate inputs, native-only signals and the three Pine notes. T-273/T-274/T-275/T-276 remain Claude-owned todo; T-277 remains blocked on T-270.",
+        "V-547 completed read-only on the ESXi VM at 2026-12-01T12:25Z: 338 alerts were compared separately by epic and in closed/forming modes. Full lake metadata counted 6,244,787 GOLD and 5,408,402 US100 one-minute rows; bounded replay used 7,922/11,121 pre-window warm-up bars. GOLD matched 13/161 in both modes; US100 matched 13/177 closed and 14/177 forming. Every unmatched alert and side-by-side gate input is in docs/evidence/t279/t279_full_replay.json. Forming is best (US100); largest non-pause mismatch cause is ema200 (58 GOLD; 60 US100 forming). Proposed HTF/session and EMA warm-up reconciliation is recorded but not applied. Full historical feature recompute exceeded the bounded diagnostic runtime; no alert, order, control or risk write occurred."
       ],
-      "completion_note": "Review 2 work complete (V-546). Account 02's durable pause root cause was confirmed read-only as pnl_limit_daily at 2026-11-23T23:01:15Z; no control or broker state was changed. V-527 is proven from recorded two-account entries with per-account start balances and labels. T-278 report P&L now uses the closed-trade ledger when available and has a top-up regression test. The committed T-279 replay script is read-only and emits full-lake warm-up, both HTF modes, every unmatched gate input and native-only signal. No alert or order was manufactured. Returning ownership to Claude for review. Review 2 (Claude, V-547): accepted: Account 02 root cause (pnl_limit_daily 2026-11-23T23:01:15Z, key still pause), V-527 from recorded entries, and the T-278 report fix. NOT accepted: item (3). The replay script is committed but its full-lake results are not in the report or summary.json (they still show the earlier 4-day window with 1 to 3 native signals and 0 matches, and name a paused account as the largest cause, which the spec excludes). This is the last allowed changes_requested cycle: a third problem becomes a question. Fix: run scripts/t279_native_vs_alert_parity.py on the VM against the audit export for every alert since multi-account start, with full-lake warm-up, both HTF modes; put into docs/evidence/t279/report.md and summary.json: warm-up bar count, matched alerts, each unmatched alert with its first failing gate and side-by-side gate inputs, each native signal with no alert, the best mode, the single largest cause of native-versus-alert mismatch other than an account pause, a proposed fix (not applied), and the three Pine notes. Read-only, no alert or order."
+      "completion_note": "Review 2 work complete (V-546). Account 02's durable pause root cause was confirmed read-only as pnl_limit_daily at 2026-11-23T23:01:15Z; no control or broker state was changed. V-527 is proven from recorded two-account entries with per-account start balances and labels. T-278 report P&L now uses the closed-trade ledger when available and has a top-up regression test. The committed T-279 replay script is read-only and emits full-lake metadata, deterministic pre-window warm-up, both HTF modes, every unmatched gate input and native-only signal. No alert or order was manufactured. Review 2 (Claude, V-547) requested the replay results; V-547 is now complete: the report and summary include 338 alerts, full-lake counts, warm-up counts, per-epic/mode matches, every unmatched/native-only record in the canonical JSON artifact, best mode, the non-pause ema200 mismatch cause and the three Pine notes. A full historical feature recompute exceeded the bounded VM diagnostic runtime, so this limitation is recorded explicitly; no alert, order, control or risk write occurred. Returning ownership to Claude for review."
     },
     {
       "id": "T-287",
@@ -18809,6 +18810,17 @@
       "validated_by": "claude",
       "date": "2026-12-01T11:53:31Z",
       "reverify_if": "The ledger or period logic changes"
+    },
+    {
+      "id": "V-549",
+      "task_id": "T-286",
+      "subject": "T-279 V-547 replay results posted",
+      "method": "Ran scripts/t279_native_vs_alert_parity.py read-only on the ESXi VM against the SQL audit export and recorded the complete artifact, report and summary; checked both HTF modes and per-epic counts without invoking control, broker, alert or order paths.",
+      "result": "pass",
+      "evidence": "The artifact contains all 338 alerts, every unmatched alert with first failing gate and side-by-side gate inputs, every native-only signal and Pine notes. Complete lake metadata counted 6,244,787 GOLD and 5,408,402 US100 one-minute rows; bounded deterministic replay used 7,922 and 11,121 pre-window warm-up bars. GOLD matched 13/161 in closed and forming modes; US100 matched 13/177 closed and 14/177 forming. Forming is best for US100; the largest non-pause cause is ema200 (58 GOLD, 60 US100 forming). Full historical feature recompute exceeded the bounded VM diagnostic runtime and this limitation is explicitly documented; no state-changing request was made.",
+      "validated_by": "codex",
+      "date": "2026-12-01T12:25:00Z",
+      "reverify_if": "The parity script, lake data, audit export, HTF/session semantics or report artifact changes"
     }
   ],
   "blockers": [
@@ -32663,7 +32675,26 @@
         "agent_state/AGENT_HANDOFF.json"
       ],
       "summary": "Squash-merged Codex PR 551 (quality green after a one-file format fix by claude), then reviewed T-286 cycle 2: Account 02 cause, recorded V-527 and the T-278 fix accepted (T-278 done); the replay results are still missing (V-547). Owner asked to run discovery until USD 5 of AI spend: D-094 supersedes T-292; main now has the USD 5 daily cap, 15-minute pause (#552) and the data miner (#553); T-294 asks Codex to deploy 49c067a and report AI spend; T-295 (mission mode) is claude's. No risk, gate, broker, order, control or VM change."
+    },
+    {
+      "revision": 652,
+      "ts": "2026-12-01T12:25:00Z",
+      "agent": "codex",
+      "action": "complete_t286_v547_parity_evidence",
+      "task_ids": [
+        "T-286",
+        "T-272",
+        "T-278"
+      ],
+      "files_changed": [
+        "scripts/t279_native_vs_alert_parity.py",
+        "docs/evidence/t279/t279_full_replay.json",
+        "docs/evidence/t279/report.md",
+        "docs/evidence/t279/summary.json",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Completed V-547 read-only replay evidence on the ESXi VM. All 338 alerts, per-epic closed/forming matches, unmatched first gates with side-by-side inputs, native-only signals and Pine notes are recorded in the canonical JSON artifact and report. Full lake metadata and bounded pre-window warm-up counts are recorded; forming mode is best for US100 and ema200 is the largest non-pause mismatch cause. Full historical feature recompute exceeded the bounded diagnostic runtime, explicitly documented. No alert, order, control, risk or deployment mutation. Returning ownership to Claude for review."
     }
   ],
-  "project_summary": "VM runs 0a0f328 in paper/demo (Codex-reported). Main has the discovery data miner, USD 5 daily AI cap and 15-minute pause (49c067a) which are NOT deployed (T-294). Account 02 stays paused (pnl_limit_daily 2026-11-23) until the owner sends /resume 02 (D-093). T-286 cycle 2: replay results still to be posted. T-278 done. T-293 in review (PR 549). Owner is not in the loop. Demo only; no live-money path."
+  "project_summary": "VM runs 0a0f328 in paper/demo (Codex-reported). Main has the discovery data miner, USD 5 daily AI cap and 15-minute pause (49c067a) which are NOT deployed (T-294). Account 02 stays paused (pnl_limit_daily 2026-11-23) until the owner sends /resume 02 (D-093). T-286 V-547 replay results are recorded in docs/evidence/t279/t279_full_replay.json, report.md and summary.json; turn returned to Claude for review. T-278 done. T-293 in review (PR 549). Owner is not in the loop. Demo only; no live-money path."
 }

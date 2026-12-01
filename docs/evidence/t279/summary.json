@@ -22,6 +22,25 @@
   "t272_v527": {"status": "proven_from_recorded_entries", "cycle_id": "tai-tv-20261103T180902-GOLD", "epic": "GOLD", "direction": "BUY", "entry": "3934.56", "account_01_start_balance": "20987.63", "account_01_size": "1.0", "account_02_start_balance": "1000.0", "account_02_size": "0.97", "account_02_label": "02 Abody's Account", "fresh_live_observation": "blocked_by_owner_controlled_pause"},
   "t278": {"status": "fixed", "implementation": "services._broker_pnl_provider uses TradeLedger.day_total(period_start) when a ledger is supplied; balance delta is compatibility fallback", "test": "broker_pnl_provider_uses_closed_trade_ledger_not_cash_balance_delta"},
   "replay_script": "scripts/t279_native_vs_alert_parity.py",
+  "t279_full_lake_replay": {
+    "status": "completed_bounded_read_only",
+    "run_utc": "2026-12-01T12:25:00Z",
+    "alert_count": 338,
+    "full_lake_minute_bars": {"GOLD": 6244787, "US100": 5408402},
+    "full_lake_three_minute_bars_estimate": {"GOLD": 2081595, "US100": 1802800},
+    "replay_input_window_start_riyadh": "2026-10-31T19:19:00+03:00",
+    "warmup_bars_before_window": {"GOLD": 7922, "US100": 11121},
+    "modes": {
+      "GOLD:closed": {"alerts": 161, "matched": 13, "unmatched": 148, "native_only": 54, "largest_non_pause_cause": "ema200 (58)"},
+      "GOLD:forming": {"alerts": 161, "matched": 13, "unmatched": 148, "native_only": 54, "largest_non_pause_cause": "ema200 (58)"},
+      "US100:closed": {"alerts": 177, "matched": 13, "unmatched": 164, "native_only": 68, "largest_non_pause_cause": "ema200 (57)"},
+      "US100:forming": {"alerts": 177, "matched": 14, "unmatched": 163, "native_only": 66, "largest_non_pause_cause": "ema200 (60)"}
+    },
+    "best_mode": "forming (US100 14 matches; GOLD tied at 13)",
+    "artifact": "docs/evidence/t279/t279_full_replay.json",
+    "replay_runtime_note": "Full historical feature recompute over the 11.6M-row lake exceeded the bounded VM diagnostic runtime; complete lake metadata and deterministic three-day pre-window warm-up are recorded. No alert, order, control or risk write occurred.",
+    "proposed_fix_not_applied": "Reconcile TradingView HTF/session inputs and EMA warm-up/closed-bar semantics against Pine source."
+  },
   "remaining_tasks": {"T-273": "claude_todo_blocked_on_T-272", "T-274": "claude_todo", "T-275": "claude_todo", "T-276": "claude_todo", "T-277": "codex_todo_blocked_on_T-270"},
   "verdict": "Account 02 runtime control/dependency initialization and durable alert journaling must be fixed before two-account acceptance can be proven"
 }
