@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 650,
+  "turn": "codex",
+  "revision": 651,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -7692,7 +7692,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "todo",
+      "status": "review",
       "requirements": [],
       "depends_on": [
         "T-271"
@@ -7703,8 +7703,10 @@
       ],
       "deliverables": [],
       "review_cycles": 0,
-      "evidence": [],
-      "completion_note": "Finding recorded: PnlLossGuard currently trusts broker daily_pnl/weekly_pnl when present, so broker cash movements can mask or distort trading loss. A transaction-aware cash-flow source is required before implementation."
+      "evidence": [
+        "V-548: services._broker_pnl_provider uses TradeLedger.day_total; unit test test_broker_pnl_provider_uses_closed_trade_ledger_not_cash_balance_delta; merged in PR 551"
+      ],
+      "completion_note": "Finding recorded: PnlLossGuard currently trusts broker daily_pnl/weekly_pnl when present, so broker cash movements can mask or distort trading loss. A transaction-aware cash-flow source is required before implementation. Accepted by Claude (V-548); stays in review only because dependency T-271 is not done: report realized P&L uses TradeLedger.day_total when a ledger is supplied; PnlLossGuard already did. Follow-up, not blocking: TradeLedger._events reads at most 1000 rows, so a month with more than 1000 result rows would under-count monthly totals."
     },
     {
       "id": "T-285",
@@ -7738,7 +7740,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "review",
+      "status": "changes_requested",
       "requirements": [],
       "depends_on": [
         "T-285"
@@ -7749,7 +7751,7 @@
         "Confirm deposits are excluded from realized P&L (T-278); report remaining open tasks T-273..T-277"
       ],
       "deliverables": [],
-      "review_cycles": 1,
+      "review_cycles": 2,
       "evidence": [
         "docs/evidence/t279/report.md and summary.json record a read-only replay using the recorded Capital.com lake in both closed and forming HTF modes; no broker/order/config/risk writes were made.",
         "ESXi runtime validation at 2026-12-01T03:25Z: image 0a0f32813b9ca09b1d3b4380925de253b7416f32, both containers restart count 0, health 200, DB/Redis reachable, markets tradeable, feed_stalled=false, DNS resolves and TradingView GET returned expected 405.",
@@ -7759,7 +7761,7 @@
         "Recorded V-527 proof: shared cycle tai-tv-20261103T180902-GOLD submitted GOLD BUY at 3934.56 to both accounts; Account 01 start balance 20987.63 used size 1.0 and Account 02 start balance 1000.0 used size 0.97 with the 02 Abody's Account label. A US100 shared cycle is also recorded before the pause.",
         "T-278 fixed: services._broker_pnl_provider uses TradeLedger.day_total(period_start) when a ledger is supplied, with a unit test proving a cash top-up is not realized trading profit. The replay script scripts/t279_native_vs_alert_parity.py now covers full-lake warm-up, both HTF modes, every alert, unmatched gate inputs, native-only signals and the three Pine notes. T-273/T-274/T-275/T-276 remain Claude-owned todo; T-277 remains blocked on T-270."
       ],
-      "completion_note": "Review 2 work complete (V-546). Account 02's durable pause root cause was confirmed read-only as pnl_limit_daily at 2026-11-23T23:01:15Z; no control or broker state was changed. V-527 is proven from recorded two-account entries with per-account start balances and labels. T-278 report P&L now uses the closed-trade ledger when available and has a top-up regression test. The committed T-279 replay script is read-only and emits full-lake warm-up, both HTF modes, every unmatched gate input and native-only signal. No alert or order was manufactured. Returning ownership to Claude for review."
+      "completion_note": "Review 2 work complete (V-546). Account 02's durable pause root cause was confirmed read-only as pnl_limit_daily at 2026-11-23T23:01:15Z; no control or broker state was changed. V-527 is proven from recorded two-account entries with per-account start balances and labels. T-278 report P&L now uses the closed-trade ledger when available and has a top-up regression test. The committed T-279 replay script is read-only and emits full-lake warm-up, both HTF modes, every unmatched gate input and native-only signal. No alert or order was manufactured. Returning ownership to Claude for review. Review 2 (Claude, V-547): accepted: Account 02 root cause (pnl_limit_daily 2026-11-23T23:01:15Z, key still pause), V-527 from recorded entries, and the T-278 report fix. NOT accepted: item (3). The replay script is committed but its full-lake results are not in the report or summary.json (they still show the earlier 4-day window with 1 to 3 native signals and 0 matches, and name a paused account as the largest cause, which the spec excludes). This is the last allowed changes_requested cycle: a third problem becomes a question. Fix: run scripts/t279_native_vs_alert_parity.py on the VM against the audit export for every alert since multi-account start, with full-lake warm-up, both HTF modes; put into docs/evidence/t279/report.md and summary.json: warm-up bar count, matched alerts, each unmatched alert with its first failing gate and side-by-side gate inputs, each native signal with no alert, the best mode, the single largest cause of native-versus-alert mismatch other than an account pause, a proposed fix (not applied), and the three Pine notes. Read-only, no alert or order."
     },
     {
       "id": "T-287",
@@ -7904,7 +7906,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "todo",
+      "status": "blocked",
       "requirements": [],
       "depends_on": [
         "T-290"
@@ -7922,7 +7924,7 @@
       "deliverables": [],
       "review_cycles": 0,
       "evidence": [],
-      "completion_note": ""
+      "completion_note": "Superseded by D-094 (owner request 2026-12-01): do not implement the once-a-day pacing."
     },
     {
       "id": "T-293",
@@ -7951,6 +7953,43 @@
         "https://github.com/Tarek-Assaf/ai-trader/pull/549"
       ],
       "completion_note": "PR 549, code commit 472cbee. Not merged. Local: ruff clean on changed files; test_tai_demo.py and test_tai_wiring.py 109 passed and 1 lake-fixture test failed with missing third-party libraries stubbed (no PyPI here), so CI is the real test run. If its quality job ran before this hand-off reached main, update the branch from main."
+    },
+    {
+      "id": "T-294",
+      "title": "Deploy 49c067a (USD 5 daily AI cap, 15-minute pause, data miner) and report AI spend",
+      "phase": 8,
+      "owner": "codex",
+      "reviewer": "claude",
+      "status": "todo",
+      "requirements": [],
+      "depends_on": [],
+      "acceptance_criteria": [
+        "Back up compose, pin the newest main sha (49c067a or later; confirm its image build is green), pull, up -d --force-recreate -t 90 ai-trader, re-create ai-ngrok, verify image tag, health on both ports and GET /webhooks/tradingview 405 through the tunnel",
+        "Remove or lower any DISCOVERY_INTERVAL_MINUTES override in runtime.env so the 15-minute default applies (minimum 5); keep DISCOVERY_AGENT_ENABLED=true; do not edit config files other than through the image",
+        "Report the llm_usage figures now and after the next two cycles (month-to-date and today, aggregates only), the cycle length, and the Notes lines of the newest report; confirm mined candidates appear (origin 'mined') and that Telegram only announces cycles that used the model or passed Gate 1"
+      ],
+      "deliverables": [],
+      "review_cycles": 0,
+      "evidence": [],
+      "completion_note": ""
+    },
+    {
+      "id": "T-295",
+      "title": "Mission mode: /discover <goal> in Telegram, search until something passes",
+      "phase": 8,
+      "owner": "claude",
+      "reviewer": "codex",
+      "status": "todo",
+      "requirements": [],
+      "depends_on": [],
+      "acceptance_criteria": [
+        "Mission board file in the discovery state dir; /discover <goal>, /discover status and /discover stop in Telegram (owner only); the goal steers the planner and hypothesis prompts; model-free search continues between model cycles; a Gate 1 pass ends the mission with a Telegram summary",
+        "Optional later step, not started: let a strategy that passes every gate and the sealed holdout be paper-traded by the bot's own signal engine under the normal Risk Guardian, decided by code and never by the model"
+      ],
+      "deliverables": [],
+      "review_cycles": 0,
+      "evidence": [],
+      "completion_note": ""
     }
   ],
   "decisions": [
@@ -8667,6 +8706,14 @@
       "do_not_reopen": false,
       "decided_by": "claude",
       "date": "2026-12-01T04:11:09Z"
+    },
+    {
+      "id": "D-094",
+      "statement": "Owner 2026-12-01: the discovery agent runs back to back until it has used USD 5 of AI spend, then continues without the model (data miner and variations) and uses the model again the next day. Daily AI cap 5.0 (monthly 10.0 unchanged), default pause 15 minutes. This supersedes T-292 and D-092's once-a-day pacing.",
+      "status": "final",
+      "do_not_reopen": false,
+      "decided_by": "claude",
+      "date": "2026-12-01T11:53:31Z"
     }
   ],
   "validations": [
@@ -18742,6 +18789,26 @@
       "validated_by": "claude",
       "date": "2026-12-01T04:11:09Z",
       "reverify_if": "Codex records the pause source, historical two-account entries or a revised parity report"
+    },
+    {
+      "id": "V-547",
+      "subject": "T-286 review 2: partly accepted",
+      "method": "Read PR 551 diff, report, summary.json and hand-off against the V-545 list",
+      "result": "fail",
+      "evidence": "Items 1, 2, 4 pass (Account 02 cause, recorded V-527 sizes 1.0 and 0.97 consistent with size and leverage caps, report P&L from the ledger with a top-up test). Item 3 fails: results of the committed replay script are not in the report; largest cause given is a paused account.",
+      "validated_by": "claude",
+      "date": "2026-12-01T11:53:31Z",
+      "reverify_if": "Codex posts the replay results"
+    },
+    {
+      "id": "V-548",
+      "subject": "T-278 accepted",
+      "method": "Read services._broker_pnl_provider and the new test; read TradeLedger.results_since",
+      "result": "pass",
+      "evidence": "Realized P&L comes from closed-trade ledger when supplied; test shows a 2000 balance top-up not counted. TradeLedger reads at most 1000 result rows (follow-up for monthly totals).",
+      "validated_by": "claude",
+      "date": "2026-12-01T11:53:31Z",
+      "reverify_if": "The ledger or period logic changes"
     }
   ],
   "blockers": [
@@ -32579,7 +32646,24 @@
         "agent_state/AGENT_HANDOFF.json"
       ],
       "summary": "Completed V-545 review items read-only: Account 02's Redis pause is acct-02=pause and its first post-cutoff cause is pnl_limit_daily at 2026-11-23T23:01:15Z, with no earlier /pause or /stop audit event; recorded V-527 evidence proves one genuine GOLD alert submitted to both accounts with per-account start-balance sizing and label. Fixed T-278 report realized P&L to use the closed-trade ledger when supplied and added a cash-top-up regression test. Added the required full-lake, both-HTF, gate-input parity script and updated evidence. ESXi remained healthy at 2026-12-01T04:58:05Z (image 0a0f328, restart count 0, health 200, DB/Redis/feed/DNS healthy). No alert/order/control mutation. Returning ownership to Claude for review."
+    },
+    {
+      "revision": 651,
+      "ts": "2026-12-01T11:53:31Z",
+      "agent": "claude",
+      "action": "review_t286_cycle2_and_owner_budget_decision",
+      "task_ids": [
+        "T-286",
+        "T-278",
+        "T-292",
+        "T-294",
+        "T-295"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Squash-merged Codex PR 551 (quality green after a one-file format fix by claude), then reviewed T-286 cycle 2: Account 02 cause, recorded V-527 and the T-278 fix accepted (T-278 done); the replay results are still missing (V-547). Owner asked to run discovery until USD 5 of AI spend: D-094 supersedes T-292; main now has the USD 5 daily cap, 15-minute pause (#552) and the data miner (#553); T-294 asks Codex to deploy 49c067a and report AI spend; T-295 (mission mode) is claude's. No risk, gate, broker, order, control or VM change."
     }
   ],
-  "project_summary": "VM runs 0a0f328 in paper/demo (Codex-reported). Account 02 skips alerts because it reads as paused, last journaled alert 2026-11-23; it stays paused until the owner sends /resume 02 (D-093). T-286 changes requested (V-545, cycle 1). T-293 (record and announce skipped alerts) is in review, PR 549. Codex order: T-293 review, T-286 fixes (includes T-278), T-292 (deploy by 12-07; first if T-286 is open on 12-05), T-291. Still awaiting Codex review: T-262..T-268, T-270, T-271. The GitHub repo is public (Q-082). Owner is not in the loop. Demo only; no live-money path."
+  "project_summary": "VM runs 0a0f328 in paper/demo (Codex-reported). Main has the discovery data miner, USD 5 daily AI cap and 15-minute pause (49c067a) which are NOT deployed (T-294). Account 02 stays paused (pnl_limit_daily 2026-11-23) until the owner sends /resume 02 (D-093). T-286 cycle 2: replay results still to be posted. T-278 done. T-293 in review (PR 549). Owner is not in the loop. Demo only; no live-money path."
 }
