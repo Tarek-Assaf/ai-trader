@@ -1,0 +1,25 @@
+{
+  "task": "T-279",
+  "generated_at": "2026-12-01T03:40:00Z",
+  "read_only": true,
+  "broker_orders": 0,
+  "runtime_image": "0a0f32813b9ca09b1d3b4380925de253b7416f32",
+  "alerts": {
+    "account_01": {"database": "trader", "count": 167, "newest_utc": "2026-12-01T01:06:03.860954Z"},
+    "account_02": {"database": "trader_02", "count": 59, "newest_utc": "2026-11-23T22:51:07.982484Z"}
+  },
+  "replay": {
+    "US100": {
+      "closed": {"window_utc": ["2026-11-26T12:57:00Z", "2026-12-01T03:30:00Z"], "native_signals": 1, "alerts_matched": {"account_01": 0, "account_02": 0}},
+      "forming": {"window_utc": ["2026-11-26T13:00:00Z", "2026-12-01T03:33:00Z"], "native_signals": 3, "alerts_matched": {"account_01": 0, "account_02": 0}}
+    },
+    "GOLD": {
+      "closed": {"window_utc": ["2026-11-27T12:00:00Z", "2026-12-01T03:30:00Z"], "native_signals": 0},
+      "forming": {"window_utc": ["2026-11-27T12:03:00Z", "2026-12-01T03:33:00Z"], "native_signals": 0}
+    }
+  },
+  "t272_v527": {"status": "blocked", "reason": "Account 02 acknowledges TradingView POSTs but remains execution_paused and does not persist current external_signal rows"},
+  "t278": {"status": "open", "reason": "transaction-aware P&L source still required"},
+  "remaining_tasks": {"T-273": "claude_todo_blocked_on_T-272", "T-274": "claude_todo", "T-275": "claude_todo", "T-276": "claude_todo", "T-277": "codex_todo_blocked_on_T-270"},
+  "verdict": "Account 02 runtime control/dependency initialization and durable alert journaling must be fixed before two-account acceptance can be proven"
+}
