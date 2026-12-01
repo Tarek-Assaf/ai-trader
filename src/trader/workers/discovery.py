@@ -28,6 +28,7 @@ STATE_DIR = Path(os.environ.get("DISCOVERY_STATE_DIR", "/workspace/state/discove
 DEFAULT_INTERVAL_MINUTES = 480
 RETRY_AFTER_FAILURE_MINUTES = 30
 FIRST_RUN_DELAY_SECONDS = 300  # let the API and the recorder finish starting
+MODEL_TIMEOUT_SECONDS = 180  # a long typed reply takes far longer than a chat answer
 
 
 def _enabled() -> bool:
@@ -74,7 +75,7 @@ def build_agent(settings: EnvironmentSettings) -> Any:
 
     from trader.agents.llm.client import LLMClient
     from trader.discovery.agent import DiscoveryAgent, DiscoveryConfig
-    from trader.discovery.evaluator import LabEvaluator
+    from trader.discovery.evaluator import LabEvaluator, prior_trial_ledger
     from trader.discovery.memory import DiscoveryMemory
     from trader.discovery.study import BacktestBench
     from trader.lab.runner import (
@@ -90,13 +91,19 @@ def build_agent(settings: EnvironmentSettings) -> Any:
     if settings.database_url is None:
         raise RuntimeError("DATABASE_URL is required for the model spend ledger")
     engine = create_engine(settings.database_url.get_secret_value())
-    llm = LLMClient.from_environment(config=llm_config, engine=engine)
+    llm = LLMClient.from_environment(
+        config=llm_config, engine=engine, timeout_seconds=MODEL_TIMEOUT_SECONDS
+    )
     lab_config = root / "config" / "strategy_lab.yaml"
     lake = Path(os.environ.get("LAB_LAKE", "/workspace/data/lake"))
     holdout = Path(os.environ.get("LAB_HOLDOUT", "/workspace/data/holdout"))
 
+    memory = DiscoveryMemory(STATE_DIR / "memory.json")
+    ledger = prior_trial_ledger(memory.data["tested"])
+
     def runner_factory(ideas: Any) -> LabRunner:
         return LabRunner(
+            ledger=ledger,
             lake_root=lake,
             holdout_root=holdout,
             config_path=lab_config,
@@ -133,7 +140,7 @@ def build_agent(settings: EnvironmentSettings) -> Any:
             progress_path=STATE_DIR / "lab_progress.json",
             stop_file=STATE_DIR / "stop",
         ),
-        memory=DiscoveryMemory(STATE_DIR / "memory.json"),
+        memory=memory,
         report_dir=STATE_DIR / "reports",
         notify=_telegram_notifier(settings),
         config=DiscoveryConfig(),

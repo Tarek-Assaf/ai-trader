@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from dataclasses import dataclass
 from decimal import Decimal
 from typing import Protocol, TypeVar
@@ -34,6 +35,17 @@ class TypedResult[T]:
     cost_usd: Decimal
     latency_ms: int
     fallback_used: bool = False
+
+
+def request_bytes(messages: tuple[Message, ...]) -> int:
+    """Size the client compares with a tier's input budget (bytes bound the token count)."""
+    return len(
+        json.dumps(
+            [{"role": item.role, "content": item.content} for item in messages],
+            ensure_ascii=False,
+            separators=(",", ":"),
+        ).encode("utf-8")
+    )
 
 
 class Provider(Protocol):

@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import asyncio
-import json
 import math
 import os
 import time
@@ -26,6 +25,7 @@ from trader.agents.llm.types import (
     Provider,
     TypedResult,
     UsageLedger,
+    request_bytes,
 )
 
 T = TypeVar("T", bound=BaseModel)
@@ -114,6 +114,7 @@ class LLMClient:
         ledger: UsageLedger | None = None,
         engine: Engine | None = None,
         client: Any = None,
+        timeout_seconds: float = 30,
     ) -> LLMClient:
         """Build configured providers and a durable ledger, without requiring hosted keys."""
         from trader.agents.llm.providers import AnthropicProvider, OpenAICompatibleProvider
@@ -138,10 +139,15 @@ class LLMClient:
             key = os.environ.get(key_name) if key_name else None
             base_url = str(provider_config.get("base_url", ""))
             if kind == "anthropic" and key:
-                providers[name] = AnthropicProvider(api_key=key, base_url=base_url, client=client)
+                providers[name] = AnthropicProvider(
+                    api_key=key, base_url=base_url, client=client, timeout_seconds=timeout_seconds
+                )
             elif kind == "openai_compatible" and (key or not key_name):
                 providers[name] = OpenAICompatibleProvider(
-                    base_url=base_url, api_key=key, client=client
+                    base_url=base_url,
+                    api_key=key,
+                    client=client,
+                    timeout_seconds=timeout_seconds,
                 )
         return cls(config=config, providers=providers, ledger=ledger)
 
@@ -205,6 +211,15 @@ class LLMClient:
                 if circuit.failures >= self.failures_to_open:
                     circuit.open_until = now + self.cooldown
 
+    def input_limit(self, role: str) -> int:
+        """Largest request every tier that may serve this role (fallbacks included) accepts."""
+        name: str | None = self.roles[role]
+        limits: dict[str, int] = {}
+        while name is not None and name not in limits:
+            limits[name] = self.tiers[name].max_input_tokens
+            name = self.fallback.get(name)
+        return min(limits.values())
+
     async def complete(
         self, role: str, messages: tuple[Message, ...], schema: type[T]
     ) -> TypedResult[T]:
@@ -223,15 +238,11 @@ class LLMClient:
         requested = self.roles[role]
         excluded: set[str] = set()
         last_invalid = False
+        last_error = ""
         for _attempt in range(2):
             tier, fallback_used = self._select_tier(requested, excluded)
             provider = self.providers[tier.provider]
-            encoded = json.dumps(
-                [{"role": item.role, "content": item.content} for item in messages],
-                ensure_ascii=False,
-                separators=(",", ":"),
-            ).encode("utf-8")
-            if len(encoded) > tier.max_input_tokens:
+            if request_bytes(messages) > tier.max_input_tokens:
                 raise LLMError("request exceeds the configured input budget")
             reserve = tier.maximum_cost()
             reservation_id = self.ledger.reserve(role=role, model=tier.model, maximum_cost=reserve)
@@ -243,7 +254,8 @@ class LLMClient:
                     schema=schema,
                     max_output_tokens=tier.max_output_tokens,
                 )
-            except LLMError:
+            except LLMError as exc:
+                last_error = str(exc)  # LLMError text never carries a request, reply or key
                 elapsed = max(0, int((self._monotonic() - started) * 1000))
                 self.ledger.settle(
                     reservation_id,
@@ -317,7 +329,8 @@ class LLMClient:
             )
         if last_invalid:
             raise InvalidModelOutput("model output failed schema validation safely")
-        raise ModelUnavailable("model and configured fallback failed safely") from None
+        detail = f": {last_error}" if last_error else ""
+        raise ModelUnavailable(f"model and configured fallback failed safely{detail}") from None
 
     async def run_health_probes(self) -> dict[str, bool]:
         """Probe each configured tier once; caller schedules this at the configured interval."""

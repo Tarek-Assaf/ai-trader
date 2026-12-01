@@ -2,13 +2,42 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, Protocol
 
 from trader.discovery.models import Candidate, Outcome
+from trader.lab.ledger import ExperimentLedger, ExperimentRecord
 from trader.lab.spec import StrategySpec, parse_strategy_spec
 from trader.lab.validator import strategy_hash
+
+# Short names used by the agent and its reports, and the lab's metric names behind them.
+_METRIC_ALIASES = {
+    "oos_pf": "out_of_sample_profit_factor",
+    "holdout_pf": "holdout_profit_factor",
+    "max_dd": "backtest_drawdown_pct",
+}
+
+
+def prior_trial_ledger(tested: Iterable[str]) -> ExperimentLedger:
+    """A lab ledger that already counts every strategy tested before.
+
+    One ledger shared by all lab runs of a cycle keeps Gate 1's multiple-testing correction
+    counting every attempt, not only those in the latest small batch.
+    """
+    now = datetime.now(UTC)
+    return ExperimentLedger(
+        ExperimentRecord(
+            strategy_hash=digest,
+            parameters={"source": "discovery_memory"},
+            data_start=now,
+            data_end=now,
+            metrics={},
+            proposer="discovery",
+        )
+        for digest in tested
+    )
 
 
 class Evaluator(Protocol):
@@ -77,4 +106,7 @@ def _plain(metrics: Mapping[str, Any]) -> dict[str, Any]:
     for key, value in metrics.items():
         if isinstance(value, bool | int | float | str) or value is None:
             kept[str(key)] = value
+    for short, full in _METRIC_ALIASES.items():
+        if full in kept:
+            kept[short] = kept[full]
     return kept

@@ -347,3 +347,58 @@ def test_prompt_roles_must_be_supported_before_call() -> None:
     with pytest.raises(ValueError, match="known role"):
         asyncio.run(client.complete("planner", (Message("tool", "unsafe"),), Decision))
     assert provider.calls == 0
+
+
+def test_input_limit_is_the_smallest_budget_along_the_fallback_chain() -> None:
+    settings = config()
+    settings["tiers"]["mid"]["max_input_tokens"] = 700
+    client = LLMClient(
+        config=settings,
+        providers={},
+        ledger=ledger(create_engine("sqlite+pysqlite:///:memory:")),
+    )
+
+    assert client.input_limit("planner") == 700
+
+
+def test_failure_message_names_the_provider_error() -> None:
+    engine = create_engine("sqlite+pysqlite:///:memory:")
+    client = make_client({"cheap": MockLLM([]), "mid": MockLLM([])}, ledger(engine))
+
+    with pytest.raises(ModelUnavailable, match="mock model has no scripted response"):
+        asyncio.run(client.complete("planner", (Message("user", "review"),), Decision))
+
+
+@pytest.mark.parametrize(
+    ("model", "thinking"),
+    [("claude-sonnet-5-5", {"type": "between_tools"}), ("claude-haiku-4-5-20251001", None)],
+)
+def test_anthropic_provider_keeps_thinking_low_and_reads_fenced_json(
+    model: str, thinking: dict[str, str] | None
+) -> None:
+    payloads: list[dict[str, Any]] = []
+
+    async def handler(request: httpx.Request) -> httpx.Response:
+        payloads.append(json.loads(request.content))
+        return httpx.Response(
+            200,
+            json={
+                "content": [{"type": "text", "text": '```json\n{"action":"hold"}\n```'}],
+                "usage": {"input_tokens": 4, "output_tokens": 2},
+            },
+        )
+
+    async def run() -> ProviderReply:
+        async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as transport:
+            provider = AnthropicProvider(api_key="sensitive", client=transport)
+            return await provider.complete(
+                model=model,
+                messages=(Message("user", "review"),),
+                schema=Decision,
+                max_output_tokens=2,
+            )
+
+    reply = asyncio.run(run())
+
+    assert reply.text == '{"action":"hold"}'
+    assert payloads[0].get("thinking") == thinking
