@@ -25,6 +25,7 @@ class DiscoveryMemory:
             "urls": [],
             "lessons": [],
             "cycles": 0,
+            "forgotten_trials": 0,
         }
         self._load()
 
@@ -45,8 +46,10 @@ class DiscoveryMemory:
         self.data["lessons"] = self.data["lessons"][-MAX_LESSONS:]
         tested = self.data["tested"]
         if len(tested) > MAX_TESTED:
-            for key in list(tested)[: len(tested) - MAX_TESTED]:
+            excess = len(tested) - MAX_TESTED
+            for key in list(tested)[:excess]:
                 del tested[key]
+            self.data["forgotten_trials"] = int(self.data["forgotten_trials"]) + excess
         self.path.parent.mkdir(parents=True, exist_ok=True)
         handle, name = tempfile.mkstemp(dir=self.path.parent, suffix=".tmp")
         try:
