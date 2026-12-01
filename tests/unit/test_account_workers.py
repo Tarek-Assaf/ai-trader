@@ -7,6 +7,8 @@ from pathlib import Path
 
 import pytest
 
+from trader.core.accounts import scoped_lease_key
+from trader.execution.control import GLOBAL_CONTROL_KEY, control_key
 from trader.runtime import account_workers as aw
 
 BASE = {
@@ -95,6 +97,24 @@ def test_the_worker_environment_isolates_everything_that_must_not_be_shared() ->
     assert out["TRADER_LOG_PATH"] == "/workspace/logs/trader_02.log"
     # It never competes with the main bot for Telegram commands.
     assert out["TELEGRAM_POLLING"] == "off"
+
+
+def test_a_worker_cannot_share_control_lease_or_database_scope_with_account_one() -> None:
+    """The worker identity must scope every mutable execution namespace."""
+    env = environ(account("02"))
+    (worker,) = aw.worker_accounts(env)
+    worker_env = aw.worker_environment(worker, env)
+
+    assert worker_env["ACCOUNT_ID"] == "acct-02"
+    assert worker_env["DATABASE_URL"].endswith("/trader_02")
+    assert scoped_lease_key("ai-trader:execution:lease", {}) == (
+        "ai-trader:execution:lease"
+    )
+    assert scoped_lease_key("ai-trader:execution:lease", worker_env) == (
+        "ai-trader:execution:lease:acct-02"
+    )
+    assert control_key(worker_env["ACCOUNT_ID"]) == f"{GLOBAL_CONTROL_KEY}:acct-02"
+    assert control_key(worker_env["ACCOUNT_ID"]) != GLOBAL_CONTROL_KEY
 
 
 def test_shared_markets_are_inherited_and_an_accounts_own_markets_win() -> None:
