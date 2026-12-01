@@ -942,6 +942,76 @@ def test_repeated_same_direction_external_signal_does_not_replace_open_trade() -
     assert killed_manager.submits == []
 
 
+@pytest.mark.parametrize(
+    ("mode", "reason", "why"),
+    (
+        (ControlMode.PAUSE, "execution_paused", "This account is paused."),
+        (ControlMode.KILL, "kill_switch_active", "The kill switch is on"),
+    ),
+)
+def test_blocked_external_signal_is_recorded_and_reminds_once(mode, reason, why) -> None:
+    events: list[dict] = []
+    alerts: list[str] = []
+    tai, manager = _external_runner(
+        Gateway(), control=Control(mode), journal=events.append, alerts=alerts
+    )
+
+    first = tai.on_external_signal(Direction.BUY)
+    second = tai.on_external_signal(Direction.SELL)
+
+    assert (first.action, first.reason) == ("NO_TRADE", reason)
+    assert (second.action, second.reason) == ("NO_TRADE", reason)
+    assert manager.submits == []
+    blocked = [e for e in events if e["event"] == "external_signal_blocked"]
+    assert [(e["direction"], e["reason"], e["epic"]) for e in blocked] == [
+        ("BUY", reason, "NSXUSD"),
+        ("SELL", reason, "NSXUSD"),
+    ]
+    assert not [e for e in events if e["event"] == "external_signal"]
+    reminders = [message for message in alerts if "NOT TRADED" in message]
+    assert len(reminders) == 1
+    assert "NOT TRADED NSXUSD BUY" in reminders[0] and why in reminders[0]
+
+
+def test_blocked_signal_reminder_repeats_after_the_window_and_after_a_resume(monkeypatch) -> None:
+    clock = [1000.0]
+    monkeypatch.setattr("trader.experiments.tai_demo.time.monotonic", lambda: clock[0])
+    alerts: list[str] = []
+    control = Control(ControlMode.PAUSE)
+    tai, _manager = _external_runner(Gateway(), control=control, alerts=alerts)
+
+    def reminders() -> int:
+        return sum("This account is paused." in message for message in alerts)
+
+    tai.on_external_signal(Direction.BUY)
+    clock[0] += 6 * 60 * 60 - 1
+    tai.on_external_signal(Direction.BUY)
+    assert reminders() == 1
+    clock[0] += 1
+    tai.on_external_signal(Direction.BUY)
+    assert reminders() == 2
+
+    control.mode = ControlMode.RUN
+    assert tai.on_external_signal(Direction.BUY).action == "SUBMITTED"
+    control.mode = ControlMode.PAUSE
+    tai.on_external_signal(Direction.SELL)
+    assert reminders() == 3
+
+
+def test_blocked_signal_reporting_failure_never_changes_the_outcome() -> None:
+    def broken(_value) -> None:
+        raise RuntimeError("storage or telegram is down")
+
+    tai, manager = _external_runner(Gateway(), control=Control(ControlMode.PAUSE))
+    tai._journal = broken
+    tai._alert = broken
+
+    outcome = tai.on_external_signal(Direction.BUY)
+
+    assert (outcome.action, outcome.reason) == ("NO_TRADE", "execution_paused")
+    assert manager.submits == []
+
+
 def test_external_signal_ignores_a_wrong_market_closed_flag_and_the_spread_guard() -> None:
     gateway = Gateway()
     tai, manager = _external_runner(gateway)

@@ -28,7 +28,7 @@ from zoneinfo import ZoneInfo
 from trader.execution.brokers.base import Direction, OrderRequest, Position
 from trader.execution.control import ControlMode
 from trader.execution.manager import ExecutionPaused
-from trader.experiments.plain_reasons import refusal_text
+from trader.experiments.plain_reasons import blocked_signal_text, refusal_text
 from trader.experiments.start_balance import StartBalanceStore, StartBalanceUnreadable
 
 LOGGER = logging.getLogger(__name__)
@@ -38,6 +38,7 @@ EXPERIMENT_LABEL = "Tai port, owner-directed demo experiment, loosely matched to
 # of the stop distance or two broker ticks, whichever is wider.
 SPREAD_RISK_FRACTION = Decimal("0.25")
 MIN_SPREAD_TICKS = Decimal("2")
+BLOCKED_SIGNAL_REMINDER_SECONDS = 6 * 60 * 60
 
 
 class TaiDemoRefused(RuntimeError):
@@ -382,6 +383,8 @@ class TaiDemoRunner:
         self._epic = epic
         self._last_exit_at: datetime | None = None
         self._spread_alerted: set[tuple[str, str]] = set()
+        # Last reminder per (epic, reason) for alerts stopped by a pause or kill.
+        self._blocked_alerted_at: dict[tuple[str, str], float] = {}
         self._startup_blocked = False
         # A broker read can fail transiently during process startup. Keep that
         # failure fail-closed for the current cycle, but retry reconciliation on
@@ -655,9 +658,12 @@ class TaiDemoRunner:
             mode = self._control.read()
             if mode is ControlMode.KILL:
                 self._flatten(cycle_id)
+                self._report_blocked_signal(cycle_id, epic, source, direction, killed=True)
                 return self._outcome(cycle_id, "NO_TRADE", "kill_switch_active")
             if mode is not ControlMode.RUN:
+                self._report_blocked_signal(cycle_id, epic, source, direction, killed=False)
                 return self._outcome(cycle_id, "NO_TRADE", "execution_paused")
+            self._blocked_alerted_at.clear()
             # No market-hours gate here: the broker refuses an order in a real closure and
             # that refusal is alerted; a wrong local flag must never block the owner's signal.
             positions = None if self._dry_run else tuple(self._positions.get_positions())
@@ -1859,6 +1865,41 @@ class TaiDemoRunner:
     def _send_alert(self, message: str) -> None:
         prefix = "DRY-RUN: " if self._dry_run else ""
         self._alert(f"{prefix}Account: {self.settings.account_label}\nTai: {message}")
+
+    def _report_blocked_signal(
+        self, cycle_id: str, epic: str, source: str, direction: Direction, *, killed: bool
+    ) -> None:
+        """Record an alert stopped by a pause or kill and remind the owner.
+
+        Reporting only: it never changes the control state and never raises.
+        """
+        reason = "kill_switch_active" if killed else "execution_paused"
+        try:
+            self._journal_event(
+                cycle_id,
+                "external_signal_blocked",
+                epic=epic,
+                source=source,
+                direction=direction.value,
+                reason=reason,
+            )
+        except Exception:  # noqa: BLE001 - a record failure must not change the outcome
+            LOGGER.warning("blocked signal could not be recorded", exc_info=True)
+        key = (epic, reason)
+        now = time.monotonic()
+        previous = self._blocked_alerted_at.get(key)
+        if previous is not None and now - previous < BLOCKED_SIGNAL_REMINDER_SECONDS:
+            return
+        try:
+            self._send_alert(
+                blocked_signal_text(
+                    epic, direction.value, killed=killed, time_text=self._riyadh_time()
+                )
+            )
+        except Exception:  # noqa: BLE001 - a message failure must not change the outcome
+            LOGGER.warning("blocked signal reminder could not be sent", exc_info=True)
+            return
+        self._blocked_alerted_at[key] = now
 
     @staticmethod
     def _spread_refusal(
