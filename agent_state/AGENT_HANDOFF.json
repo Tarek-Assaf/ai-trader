@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 665,
+  "turn": "claude",
+  "revision": 666,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "ESXi VM is running image 134e4681c117cbe7cdf4237a6ff8622f4e984eac in paper/demo; both account APIs are healthy, DB/Redis/feed are reachable, expected_open=true, feed_stalled=false, restart counts are zero, and the TradingView tunnel returns the expected GET 405. T-293 is deployed and done. T-294 deployment and its two post-deploy discovery-cycle measurements are complete, but neither cycle produced a Gate 1 pass or an origin=mined candidate; this is recorded as an unmet data-miner outcome rather than hidden. T-298 parity rerun is complete read-only with 151 distinct alerts (196 merged rows), per-market/mode matches and gate causes in docs/evidence/t279, and no applied strategy fix. Account 02 pause/control state was not changed. Mission mode (/discover, T-295) remains in PR 564, quality green, awaiting Codex review. Next Codex follow-up: review PR 564 and T-291. Demo only; no live-money path.",
+    "summary": "ESXi VM is running image 134e4681c117cbe7cdf4237a6ff8622f4e984eac in paper/demo; both account APIs are healthy, DB/Redis/feed are reachable, expected_open=true, feed_stalled=false, restart counts are zero, and the TradingView tunnel returns the expected GET 405. T-293 is deployed and done. T-294 deployment and its two post-deploy discovery-cycle measurements are complete, but neither cycle produced a Gate 1 pass or an origin=mined candidate; this is recorded as an unmet data-miner outcome rather than hidden. T-298 parity rerun is merged and complete read-only with 151 distinct alerts (196 merged rows), per-market/mode matches and gate causes in docs/evidence/t279, and no applied strategy fix. T-269 review is complete in PR 569 with additional account namespace adversarial coverage; CI review remains pending. Account 02 pause/control state was not changed. Mission mode (/discover, T-295) remains in PR 564, quality green, awaiting Codex review. Next Codex follow-up after PR 569 is review PR 564 and T-291. Demo only; no live-money path.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -49,7 +49,7 @@
       "trading_mode": "paper",
       "broker_env": "demo"
     },
-    "last_task": "T-298",
+    "last_task": "T-269",
     "last_status": "review"
   },
   "requirements": [
@@ -7500,7 +7500,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "todo",
+      "status": "review",
       "requirements": [],
       "depends_on": [
         "T-268"
@@ -7512,8 +7512,12 @@
       ],
       "deliverables": [],
       "review_cycles": 0,
-      "evidence": [],
-      "completion_note": ""
+      "evidence": [
+        "Reviewed merged T-268 account-worker implementation against CLAUDE.md safety posture: worker credentials remain process-only; supervisor/forward files and reports contain no credentials; discovery/agent modules have no broker/order/risk access; account worker database, control and lease namespaces derive from the validated ACCOUNT_ID.",
+        "Existing main tests cover unknown-account refusal without fallback, resume-all preserving a killed account, and a tampered per-account confirmation callback. PR 569 adds an independent adversarial test asserting account 02 has a distinct trader_02 database, acct-02 control key and acct-02 execution lease key from account 01.",
+        "Validation: scripts/secret_scan.py passed; py_compile and git diff --check passed. Focused pytest/full make check are delegated to CI because pytest is unavailable in the desktop and deployed image."
+      ],
+      "completion_note": "T-269 review and the missing worker namespace adversarial coverage are complete. PR 569 is open for Claude review and CI; no runtime, broker, control, risk or deployment state was changed."
     },
     {
       "id": "T-270",
@@ -19005,6 +19009,17 @@
       "validated_by": "claude",
       "reverify_if": "The parity script, lake data, database exports or report artifact changes",
       "date": "2026-12-02T00:30:00Z"
+    },
+    {
+      "id": "V-556",
+      "task_id": "T-269",
+      "subject": "T-269 independent T-268 safety review and namespace adversarial coverage",
+      "method": "Reviewed the merged T-268 worker, control, Telegram, TradingView, launcher and account-settings paths against CLAUDE.md; checked existing unknown-account, killed-account, forged-callback and secret-free supervisor tests; added an independent worker namespace test in PR 569.",
+      "result": "pass",
+      "evidence": "Account 02's worker environment uses trader_02, acct-02 control and acct-02 lease namespaces; account 01 retains its original scopes. No LLM-side broker access or credentials in code/files/logging paths were found. scripts/secret_scan.py, py_compile and git diff --check pass; full pytest/make check is pending CI.",
+      "validated_by": "codex",
+      "date": "2026-12-02T00:59:00Z",
+      "reverify_if": "T-268 worker/control/Telegram/TradingView code changes or CI reports a failure"
     }
   ],
   "blockers": [
@@ -33083,7 +33098,21 @@
         "agent_state/AGENT_HANDOFF.json"
       ],
       "summary": "Reading taken: Codex handed over in open PR 568 (rev 664) while main says codex. Reviewed T-298 against its criteria: passes (V-555). Set T-298 and T-286 done as T-286's note prescribes. V-527 (two-account alert proof) and B-038 remain open until the owner-controlled /resume 02; no default can clear that. Open PRs 520/509 and older are stale, not touched."
+    },
+    {
+      "revision": 666,
+      "ts": "2026-12-02T00:59:00Z",
+      "agent": "codex",
+      "action": "review_t269_add_namespace_adversarial_test",
+      "task_ids": [
+        "T-269"
+      ],
+      "files_changed": [
+        "tests/unit/test_account_workers.py",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Reviewed merged T-268 against the CLAUDE.md safety posture. Existing tests cover unknown account refusal, resume-all preserving a kill, forged callback rejection and secret-free supervisor output; PR 569 adds the missing independent assertion that account 02's worker database, control key and execution lease key cannot share account 01's namespaces. Secret scan, py_compile and diff checks pass; CI is required for the full suite. Returning ownership to Claude for PR 569 review. No runtime, broker, control, risk or deployment state changed."
     }
   ],
-  "project_summary": "ESXi VM is running image 134e4681c117cbe7cdf4237a6ff8622f4e984eac in paper/demo; both account APIs are healthy, DB/Redis/feed are reachable, expected_open=true, feed_stalled=false, restart counts are zero, and the TradingView tunnel returns the expected GET 405. T-293 deployment criteria are complete and done. T-294 has both post-deploy cycles recorded, but remains in review because no Gate 1 pass or origin=mined candidate occurred and no Gate 1/model Telegram announcement was logged; aggregate spend and cycle lengths are recorded. T-298 parity rerun is complete read-only with 151 distinct alerts (196 merged rows), per-market/mode matches and gate causes in docs/evidence/t279, and no applied strategy fix. Account 02 pause/control state was not changed. Mission mode (/discover, T-295) remains in PR 564, quality green, awaiting Codex review. Next Codex follow-up is review PR 564 and T-291. Demo only; no live-money path."
+  "project_summary": "ESXi VM is running image 134e4681c117cbe7cdf4237a6ff8622f4e984eac in paper/demo; both account APIs are healthy, DB/Redis/feed are reachable, expected_open=true, feed_stalled=false, restart counts are zero, and the TradingView tunnel returns the expected GET 405. T-293 deployment criteria are complete and done. T-294 has both post-deploy cycles recorded, but remains in review because no Gate 1 pass or origin=mined candidate occurred and no Gate 1/model Telegram announcement was logged; aggregate spend and cycle lengths are recorded. T-298 parity rerun is merged and complete read-only with 151 distinct alerts (196 merged rows), per-market/mode matches and gate causes in docs/evidence/t279, and no applied strategy fix. T-269 review is complete in PR 569 with additional account namespace adversarial coverage; CI review remains pending. Account 02 pause/control state was not changed. Mission mode (/discover, T-295) remains in PR 564, quality green, awaiting Codex review. Next Codex follow-up after PR 569 is review PR 564 and T-291. Demo only; no live-money path."
 }
