@@ -25,7 +25,7 @@ from trader.core.settings import EnvironmentSettings
 
 _LOG = logging.getLogger(__name__)
 STATE_DIR = Path(os.environ.get("DISCOVERY_STATE_DIR", "/workspace/state/discovery"))
-DEFAULT_INTERVAL_MINUTES = 480
+DEFAULT_INTERVAL_MINUTES = 15
 RETRY_AFTER_FAILURE_MINUTES = 30
 FIRST_RUN_DELAY_SECONDS = 300  # let the API and the recorder finish starting
 MODEL_TIMEOUT_SECONDS = 180  # a long typed reply takes far longer than a chat answer
@@ -45,7 +45,7 @@ def _interval_seconds() -> float:
         minutes = float(os.environ.get("DISCOVERY_INTERVAL_MINUTES", DEFAULT_INTERVAL_MINUTES))
     except ValueError:
         minutes = DEFAULT_INTERVAL_MINUTES
-    return max(30.0, minutes) * 60.0
+    return max(5.0, minutes) * 60.0
 
 
 def _telegram_notifier(settings: EnvironmentSettings) -> Any:
@@ -77,6 +77,7 @@ def build_agent(settings: EnvironmentSettings) -> Any:
     from trader.discovery.agent import DiscoveryAgent, DiscoveryConfig
     from trader.discovery.evaluator import LabEvaluator, prior_trial_ledger
     from trader.discovery.memory import DiscoveryMemory
+    from trader.discovery.miner import Miner
     from trader.discovery.study import BacktestBench
     from trader.lab.runner import (
         LabRunner,
@@ -110,13 +111,16 @@ def build_agent(settings: EnvironmentSettings) -> Any:
             max_training_years=strategy_lab_max_training_years(lab_config),
             lock_path=Path("/workspace/state/lab/run.lock"),
             discovery_ideas=ideas,
+            forgotten_trials=int(memory.data["forgotten_trials"]),
         )
 
     max_years = strategy_lab_max_training_years(lab_config)
 
     def candle_loader(instrument: str, timeframe: int) -> Any:
-        """Training candles only: the sealed holdout months are excluded, as in the lab."""
-        sealed = holdout_months(holdout, [instrument])
+        """Non-holdout candles; the bench keeps only the lab's in-sample part of them."""
+        # Exclude every instrument's sealed months: a lab run that tests both does the same,
+        # so this history never ends later than the one the lab splits.
+        sealed = holdout_months(holdout, DiscoveryConfig().instruments)
         candles = load_histdata_candles(
             lake,
             instrument,
@@ -130,10 +134,17 @@ def build_agent(settings: EnvironmentSettings) -> Any:
             candles = tuple(item for item in candles if item.ts_utc >= cutoff)
         return candles
 
+    bench = BacktestBench(
+        candle_loader=candle_loader, cost_model=pessimistic_cost_model(lab_config)
+    )
+    digger = Miner(bench.screen, instruments=DiscoveryConfig().instruments)
+
+    def mine(rng: Any, skip: Any) -> Any:
+        return digger.run(rng, skip)
+
     return DiscoveryAgent(
-        bench=BacktestBench(
-            candle_loader=candle_loader, cost_model=pessimistic_cost_model(lab_config)
-        ),
+        miner=mine,
+        bench=bench,
         llm=llm,
         evaluator=LabEvaluator(
             runner_factory=runner_factory,

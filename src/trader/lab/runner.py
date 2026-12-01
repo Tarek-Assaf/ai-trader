@@ -46,6 +46,7 @@ from trader.lab.seeds import (
     swing_seed_specs,
 )
 from trader.lab.spec import StrategySpec
+from trader.lab.split import train_bar_count
 from trader.lab.validator import open_sealed_reader, strategy_hash
 from trader.viz import strategy_comparison
 
@@ -991,7 +992,10 @@ class LabRunner:
         max_training_years: int | None = 6,
         lock_path: str | Path | None = None,
         discovery_ideas: Callable[[str, int], Sequence[tuple[str, StrategySpec]]] | None = None,
+        forgotten_trials: int = 0,
     ) -> None:
+        if forgotten_trials < 0:
+            raise ValueError("forgotten_trials cannot be negative")
         self.lake_root = Path(lake_root)
         self.holdout_root = Path(holdout_root).resolve()
         self.ledger = ledger or ExperimentLedger()
@@ -1002,6 +1006,9 @@ class LabRunner:
         self.lock_path = Path(lock_path) if lock_path is not None else None
         # Candidates written by the discovery agent for one instrument and timeframe.
         self.discovery_ideas = discovery_ideas
+        # Hypotheses tested earlier whose hashes are no longer in the ledger; Gate 1's
+        # multiple-testing correction still has to count them.
+        self.forgotten_trials = forgotten_trials
         self._heartbeat_stop: threading.Event | None = None
         self._heartbeat_thread: threading.Thread | None = None
 
@@ -1273,7 +1280,7 @@ class LabRunner:
                 candles = tuple(item for item in candles if item.ts_utc >= cutoff)
             if len(candles) < 10:
                 continue
-            split = max(1, int(len(candles) * 0.8))
+            split = train_bar_count(len(candles))
             train, test = candles[:split], candles[split:]
             if not test:
                 continue
@@ -1342,7 +1349,7 @@ class LabRunner:
             for _, _, candidates, _, _ in groups
             for _, spec in candidates
         }
-        trial_count = max(1, len(existing_hashes | current_hashes))
+        trial_count = max(1, len(existing_hashes | current_hashes) + self.forgotten_trials)
         total_ideas = sum(len(group[2]) for group in groups)
         write_progress()
         for instrument, timeframe, candidates, specs, holdout in groups:
@@ -1367,7 +1374,7 @@ class LabRunner:
                     tzinfo=UTC,
                 )
                 candles = tuple(item for item in candles if item.ts_utc >= cutoff)
-            split = max(1, int(len(candles) * 0.8))
+            split = train_bar_count(len(candles))
             train, test = candles[:split], candles[split:]
             if not test:
                 del candles, train, test

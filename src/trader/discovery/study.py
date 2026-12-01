@@ -1,8 +1,10 @@
 """Measurement tools for the discovery agent's per-strategy studies.
 
 The language model decides *which* analyses to run and what they mean; this module only runs them,
-deterministically, on non-holdout candles through the Strategy Lab backtester.  It never opens the
-sealed holdout (the backtester refuses it), calls no broker and executes no generated code.
+deterministically, through the Strategy Lab backtester.  It sees only the lab's in-sample slice of
+the non-holdout candles, so searching and studying never touch Gate 1's out-of-sample bars.  It
+never opens the sealed holdout (the backtester refuses it), calls no broker and executes no
+generated code.
 """
 
 from __future__ import annotations
@@ -20,6 +22,7 @@ from trader.discovery.models import AnalysisKind, Candidate, TradePlan
 from trader.lab.backtest import BacktestResult, BacktestTrade, CostModel, run_backtest
 from trader.lab.engine import IndicatorCache
 from trader.lab.spec import ExitRule, StopExit, StrategySpec, TargetExit, parse_strategy_spec
+from trader.lab.split import train_bar_count
 
 ANALYSES: tuple[str, ...] = get_args(AnalysisKind)
 MIN_BUCKET_TRADES = 30
@@ -81,7 +84,7 @@ def _scaled(rule: ExitRule, factor: float) -> ExitRule:
 
 
 class BacktestBench:
-    """Run studies for one candidate at a time on cached, non-holdout candles."""
+    """Run studies for one candidate at a time on cached in-sample (never holdout) candles."""
 
     def __init__(
         self,
@@ -97,12 +100,14 @@ class BacktestBench:
         self._runs = monte_carlo_runs
         self._caches: dict[tuple[str, int], tuple[Sequence[Candle], IndicatorCache]] = {}
         self._results: dict[tuple[str, float], BacktestResult] = {}
+        self._slices: dict[tuple[str, int, str], tuple[Sequence[Candle], IndicatorCache]] = {}
 
     # -- plumbing ----------------------------------------------------------------------------
     def _frame(self, instrument: str, timeframe: int) -> tuple[Sequence[Candle], IndicatorCache]:
         key = (instrument, timeframe)
         if key not in self._caches:
-            candles = self._loader(instrument, timeframe)
+            history = self._loader(instrument, timeframe)
+            candles = history[: train_bar_count(len(history))]
             self._caches[key] = (candles, IndicatorCache.from_candles(candles, timeframe))
         return self._caches[key]
 
@@ -121,6 +126,29 @@ class BacktestBench:
                 indicator_cache=cache,
             )
         return self._results[key]
+
+    def screen(self, spec: StrategySpec, fraction: float = 0.6) -> dict[str, Any]:
+        """Score a strategy on an earlier and a later part of the lab's in-sample history."""
+        candles, _cache = self._frame(spec.instrument, spec.timeframe_minutes)
+        cut = int(len(candles) * fraction)
+        out: dict[str, Any] = {}
+        for label, part in (("fit", candles[:cut]), ("check", candles[cut:])):
+            key = (spec.instrument, spec.timeframe_minutes, label)
+            if key not in self._slices:
+                self._slices[key] = (
+                    part,
+                    IndicatorCache.from_candles(part, spec.timeframe_minutes),
+                )
+            window, cache = self._slices[key]
+            result = run_backtest(
+                spec,
+                window,
+                cost_model=self._costs,
+                size=self._size,
+                indicator_cache=cache,
+            )
+            out[label] = bucket(result.trades)
+        return out
 
     # -- the agent's entry point -------------------------------------------------------------
     def run(self, candidate: Candidate, analyses: Sequence[str]) -> dict[str, Any]:

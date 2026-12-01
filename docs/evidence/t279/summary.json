@@ -18,8 +18,10 @@
       "forming": {"window_utc": ["2026-11-27T12:03:00Z", "2026-12-01T03:33:00Z"], "native_signals": 0}
     }
   },
-  "t272_v527": {"status": "blocked", "reason": "Account 02 acknowledges TradingView POSTs but remains execution_paused and does not persist current external_signal rows"},
-  "t278": {"status": "open", "reason": "transaction-aware P&L source still required"},
+  "account_02_control": {"global_key": null, "account_key": "pause", "first_post_cutoff_cause": "pnl_limit_daily at 2026-11-23T23:01:15Z", "cleared": false},
+  "t272_v527": {"status": "proven_from_recorded_entries", "cycle_id": "tai-tv-20261103T180902-GOLD", "epic": "GOLD", "direction": "BUY", "entry": "3934.56", "account_01_start_balance": "20987.63", "account_01_size": "1.0", "account_02_start_balance": "1000.0", "account_02_size": "0.97", "account_02_label": "02 Abody's Account", "fresh_live_observation": "blocked_by_owner_controlled_pause"},
+  "t278": {"status": "fixed", "implementation": "services._broker_pnl_provider uses TradeLedger.day_total(period_start) when a ledger is supplied; balance delta is compatibility fallback", "test": "broker_pnl_provider_uses_closed_trade_ledger_not_cash_balance_delta"},
+  "replay_script": "scripts/t279_native_vs_alert_parity.py",
   "remaining_tasks": {"T-273": "claude_todo_blocked_on_T-272", "T-274": "claude_todo", "T-275": "claude_todo", "T-276": "claude_todo", "T-277": "codex_todo_blocked_on_T-270"},
   "verdict": "Account 02 runtime control/dependency initialization and durable alert journaling must be fixed before two-account acceptance can be proven"
 }

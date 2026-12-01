@@ -591,9 +591,11 @@ def _equity_history(path: Path, equity: Decimal, now: datetime) -> tuple[Any, ..
 def _broker_pnl_provider(broker: Any, baseline_path: Path | None = None, ledger: Any = None) -> Any:
     """Return a fail-closed P&L provider using explicit broker account fields.
 
-    No trade ledger feeds the engine, so the broker's own figures are the truth:
-    realized = balance now minus balance at the start of the period (day by default),
-    floating = equity minus balance.
+    When the runtime supplies its closed-trade ledger, it is the source of realized
+    P&L.  That keeps deposits and withdrawals out of the report and the daily-loss
+    guard.  The balance-baseline calculation remains a compatibility fallback for
+    callers that do not have a ledger.  Floating P&L always comes from equity minus
+    balance.
     """
 
     def provider(period: str = "daily") -> Any:
@@ -643,7 +645,17 @@ def _broker_pnl_provider(broker: Any, baseline_path: Path | None = None, ledger:
             if baseline_path is not None
             else figures.balance
         )
-        realized = figures.balance - start
+        if ledger is not None:
+            try:
+                # ``day_total`` accepts any period start and sums only durable
+                # trade_result events.  A missing ledger is not safe to silently
+                # replace with a balance delta because a cash transfer would then
+                # look like trading profit or loss.
+                realized = ledger.day_total(_period_start(period, now))
+            except Exception as exc:  # noqa: BLE001 - report must fail closed
+                raise RuntimeError("closed-trade ledger is unavailable") from exc
+        else:
+            realized = figures.balance - start
         floating = figures.equity - figures.balance
         r_multiples: tuple[Any, ...] = report.r_multiples
         if ledger is not None:

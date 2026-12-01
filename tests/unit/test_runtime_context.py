@@ -440,6 +440,45 @@ def test_broker_pnl_provider_builds_an_equity_curve_over_time(tmp_path: Any) -> 
     assert [float(point.equity) for point in report.equity_curve] == [11000.0, 11010.0]
 
 
+def test_broker_pnl_provider_uses_closed_trade_ledger_not_cash_balance_delta(
+    tmp_path: Any,
+) -> None:
+    from decimal import Decimal
+
+    from trader.runtime.services import _broker_pnl_provider
+
+    class Broker:
+        def get_account(self) -> dict[str, object]:
+            # The balance includes a cash top-up, not a trading result.
+            return {
+                "balance": "12000",
+                "equity": "12000",
+                "currency": "USD",
+                "margin_used": "0",
+                "notional_exposure": "0",
+            }
+
+    class Ledger:
+        def __init__(self) -> None:
+            self.starts: list[Any] = []
+
+        def day_total(self, start: Any) -> Decimal:
+            self.starts.append(start)
+            return Decimal("-2.50")
+
+        def r_multiples(self, _start: Any) -> tuple[Any, ...]:
+            return ()
+
+    ledger = Ledger()
+    report = _broker_pnl_provider(Broker(), tmp_path / "state" / "pnl_baselines.json", ledger)(
+        "daily"
+    )
+
+    assert report.realized_net == Decimal("-2.50")
+    assert report.unrealized_net == Decimal("0")
+    assert ledger.starts
+
+
 def test_the_sizing_estimate_carries_only_this_trades_notional_not_what_is_already_open() -> None:
     """The Guardian adds the open exposure itself; counting it here refused every entry made
     while another position was open and the sizer had to scale the size down."""
