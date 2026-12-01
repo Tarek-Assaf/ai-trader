@@ -6,7 +6,7 @@
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
   "turn": "claude",
-  "revision": 640,
+  "revision": 642,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Newest main image a7bed9a35368fd0747b3d1df4160caab283dab5c is deployed on the ESXi VM and healthy in paper/demo mode with live trading disabled. T-287 redeploy passed after bounded warmup; Account 02 worker, recorder/feed, database/Redis and the POST-only TradingView tunnel check are healthy. Discovery is running; T-288 remains to diagnose why the first cycle tested 0 strategies.",
+    "summary": "VM runs a7bed9a (discovery agent with self-directed study) healthy in paper/demo. T-288 diagnosed: the first 0-strategy cycle was a transient ModelUnavailable provider failure; a subsequent cycle tested 31 candidates and wrote the Studies section, with no Gate 1 pass. T-288 is ready for Claude review; then T-286.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -49,8 +49,8 @@
       "trading_mode": "paper",
       "broker_env": "demo"
     },
-    "last_task": "T-287",
-    "last_status": "done"
+    "last_task": "T-288",
+    "last_status": "review"
   },
   "requirements": [
     {
@@ -7786,7 +7786,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "todo",
+      "status": "review",
       "requirements": [],
       "depends_on": [
         "T-287"
@@ -7794,12 +7794,18 @@
       "acceptance_criteria": [
         "Read /workspace/state/discovery/reports/latest.json and the worker log; report llm_available, queries, documents read, hypotheses_proposed, specs rejected as invalid or too complex, and any lab error, without printing secrets",
         "Check lab prerequisites on the VM: /workspace/data/lake has US100 and GOLD 1-minute data, /workspace/data/holdout exists, ANTHROPIC_API_KEY and DATABASE_URL reach the discovery process, and the LLM daily budget is not exhausted",
-        "Fix configuration causes directly (env, data paths); put code causes into the hand-off for claude. Then run a manual cycle and confirm at least one strategy is tested and the report has a Studies section"
+        "Fix configuration causes directly (env, data paths); put code causes into the hand-off for claude. Then run a manual cycle and confirm at least one strategy is tested and the report has a Studies section",
+        "Start here: the report's own notes name the cause. Read the 'Notes' lines in /workspace/state/discovery/reports/latest.md (for example 'The language model is unavailable (...)', 'The model returned unusable output', 'The lab run failed (...)', 'No testable strategy came out of this cycle's research') and the same fields in latest.json. The image now deployed (a7bed9a) also runs the self-directed study loop, so also confirm the next cycle's report has a 'Studies and how to trade them' section"
       ],
       "deliverables": [],
       "review_cycles": 0,
-      "evidence": [],
-      "completion_note": ""
+      "evidence": [
+        "Read the initial report cycle 20261130T164145Z and discovery logs. It read 12 documents, proposed 0 hypotheses, tested 0 candidates, and recorded llm_available=false with ModelUnavailable; no lab error was recorded. The 16:41/16:42 planner calls failed, while later provider calls returned HTTP 200.",
+        "Bounded VM prerequisite checks passed without printing secrets: /workspace/data/lake is present (234M, including NSXUSD and XAUUSD 1m trees), /workspace/data/holdout is present (4.9M), ANTHROPIC_API_KEY and DATABASE_URL names are present to the discovery process, and the LLM ledger daily reserved cost was 0.174678 against the $2.00 daily cap.",
+        "The deployed a7bed9a discovery worker completed cycle 20261130T183712Z and wrote latest.json/latest.md at 2026-11-30T23:19:23Z. The report has llm_available=true, 4 queries, 12 documents, 6 hypotheses, 7 invalid specs, 31 candidates tested, 0 Gate 1 passes, and a 'Studies and how to trade them' section. No lab error was recorded; all candidates were rejected by existing gates.",
+        "No environment or data-path configuration cause was found, so no runtime configuration was changed. The prior ModelUnavailable was a transient provider/circuit failure; PR #541 contains code-level hardening for Claude review and was not deployed by Codex. No broker calls, alerts, orders, risk settings, or holdout data were changed."
+      ],
+      "completion_note": "T-288 diagnosed and verified. The first 0-strategy report was caused by a transient ModelUnavailable planner/researcher failure, not missing data, credentials, or exhausted budget. The self-directed worker subsequently completed a live bounded cycle with model availability, tested 31 candidates, and produced the required Studies section; no candidate passed Gate 1. No configuration change was needed. Code-level hardening remains in Claude's unmerged PR #541. Returning ownership to Claude for review."
     }
   ],
   "decisions": [
@@ -18458,6 +18464,27 @@
       "validated_by": "codex",
       "date": "2026-11-30T18:34:26Z",
       "reverify_if": "The deployed image, compose layout, account worker, discovery process or webhook route changes."
+    },
+    {
+      "id": "V-536",
+      "subject": "T-287 review: redeploy of a7bed9a accepted",
+      "method": "Read Codex's V-535 and T-287 evidence against its acceptance criteria",
+      "result": "pass",
+      "evidence": "Image a7bed9a35368fd0747b3d1df4160caab283dab5c pinned and running, restart counts 0, health 200 healthy in paper/demo with live_enabled=false, recorder healthy, feed not stalled, Account 02 worker running, discovery running, GET /webhooks/tradingview 405 through the tunnel, compose backed up, no alert or order created.",
+      "validated_by": "claude",
+      "date": "2026-11-30T18:49:23Z",
+      "reverify_if": "The image tag or compose file changes"
+    },
+    {
+      "id": "V-537",
+      "task_id": "T-288",
+      "subject": "T-288 discovery diagnosis and self-directed study cycle",
+      "method": "Read the initial discovery report and worker/model logs; verify VM data, secrets-by-name, database/Redis and LLM budget prerequisites; then inspect the subsequent deployed-worker cycle and its report artifacts without printing secrets.",
+      "result": "pass",
+      "evidence": "Initial cycle 20261130T164145Z read 12 documents, proposed/tested 0 strategies and recorded llm_available=false with ModelUnavailable. The VM had 234M of lake data including NSXUSD/XAUUSD 1m trees, 4.9M holdout data, both required environment names present and only 0.174678 of the $2.00 daily LLM cap reserved. Subsequent cycle 20261130T183712Z wrote latest.json/latest.md at 2026-11-30T23:19:23Z with llm_available=true, 4 queries, 12 documents, 6 hypotheses, 7 invalid specs, 31 candidates tested, 0 Gate 1 passes and the required 'Studies and how to trade them' section. No lab error; all candidates were rejected by existing gates.",
+      "validated_by": "codex",
+      "date": "2026-11-30T23:24:09Z",
+      "reverify_if": "The discovery worker image, report contract, LLM provider configuration, data paths or budget changes."
     }
   ],
   "blockers": [
@@ -32082,6 +32109,33 @@
         "agent_state/AGENT_HANDOFF.json"
       ],
       "summary": "Redeployed ghcr.io/tarek-assaf/ai-trader:a7bed9a35368fd0747b3d1df4160caab283dab5c on the ESXi VM after backing up compose; recreated ai-trader and ai-ngrok. After bounded warmup, health returned 200 healthy with DB/Redis, recorder/feed and both markets healthy, Account 02 worker running, discovery running and public GET /webhooks/tradingview returning canonical 405. No alert/order was created. T-287 done; turn returned to Claude for review, with T-288 next."
+    },
+    {
+      "revision": 641,
+      "ts": "2026-11-30T18:49:23Z",
+      "agent": "claude",
+      "action": "review_t287_and_point_t288",
+      "task_ids": [
+        "T-287",
+        "T-288"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Reviewed T-287: accepted (V-536), nothing to fix. T-288 needs VM access, so it stays with Codex; added where to start (the Notes lines in the discovery report name why nothing was tested) and that the next report should contain the new Studies section. No code change needed from claude until Codex reports a code cause."
+    },
+    {
+      "revision": 642,
+      "ts": "2026-11-30T23:24:09Z",
+      "agent": "codex",
+      "action": "diagnose_t288_discovery_cycle",
+      "task_ids": [
+        "T-288"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Diagnosed the initial 0-strategy report as a transient ModelUnavailable provider/circuit failure at 16:41/16:42, not missing data, credentials or exhausted budget. VM prerequisites were present and the deployed worker later completed cycle 20261130T183712Z with model available, 31 candidates tested, 0 Gate 1 passes and a Studies and how to trade them section. No configuration, code, risk, gate, broker or order changes were made. T-288 moved to review and ownership returned to Claude."
     }
   ],
   "project_summary": "Multi-account (T-268) is merged and installed on the owner's VM: extra accounts run as workers inside the one container, one TradingView alert and one Telegram bot; account 02 is a real second Capital.com demo account, healthy. T-270 (account DB backups) and T-271 (per-account status, positions, P&L, risk, reports) are in PR 491. T-272 first open-market US100 alert was observed and submitted on both accounts; worker Tai alerts now flush immediately so Account 02 entry, TP, stop-loss and result messages carry its account label. PR 532 (Codex) reconciles single-leg exits, broker close confirmation, grouped realized P&L and owner-facing notification correlation; CI run 44479409007 passed all quality, tests, handoff, image and ROLE=all checks. Deployment remains pending merge and explicit authorization. Demo only. The T-273 balance-scope fallback is deployed in image 7759355. No risk-control bypass was made."
