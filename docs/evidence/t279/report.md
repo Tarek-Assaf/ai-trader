@@ -33,7 +33,36 @@ dependency/guardian-unavailable errors. Account 02 therefore cannot be
 declared proven until a genuine alert is accepted after its runtime is in RUN
 and its execution dependencies are healthy.
 
+### V-545 review follow-up (read-only)
+
+The execution-control keys were read without changing either key:
+
+| key | value |
+|---|---|
+| `ai_trader:execution:control` | absent |
+| `ai_trader:execution:control:acct-02` | `pause` |
+
+The first post-cutoff cause in Account 02's error log was `pnl_limit_daily` at
+`2026-11-23T23:01:15Z`, followed by `broker reconciliation failed:
+RuntimeError: pnl_limit_daily` and then `external_pause`. No `/pause` or `/stop`
+audit event was found before that first pause. This is a durable Account 02
+daily-loss latch, not a missing TradingView delivery or a startup-only failure;
+the review instruction forbade clearing it during this audit.
+
+The Account 02 pause record and current Redis value agree. The owner-controlled
+resume path remains the only permitted way to clear it; no key, flag, database
+row, or broker state was changed here.
+
 ## Native replay
+
+The replay implementation is committed as
+`scripts/t279_native_vs_alert_parity.py`. It is read-only, warms the full lake
+before the comparison window, accepts an auditable JSONL audit export (or a
+read-only SQLAlchemy URL), runs both `closed` and `forming` HTF modes, records
+every unmatched alert's first failing gate and side-by-side gate inputs, and
+lists every native signal without an alert. It also emits the largest mismatch
+cause and a proposed fix marked **not applied**. No credentials are printed or
+written.
 
 The replay used the recorded Capital.com 1-minute lake, aggregated by the
 existing `ThreeMinuteBarBuilder`, and the existing `TaiSignalProvider` in both
@@ -57,6 +86,19 @@ the native port is only a diagnostic comparator. The largest actionable
 mismatch is therefore not a gate or price calculation—it is the Account 02
 execution pause and missing Account 02 journal persistence.
 
+## V-527 recorded evidence
+
+V-527 is proven from recorded, genuine entries in the required window; no test
+alert or order was created. On `2026-11-03T18:09:02Z`, shared cycle
+`tai-tv-20261103T180902-GOLD` submitted a GOLD BUY at `3934.56` to both
+databases. Account 01 used size `1.0` from its recorded start balance
+`20987.63`; Account 02 used size `0.97` from its recorded start balance
+`1000.0`, and its Telegram/audit text carries the `02 Abody's Account` label.
+The same two-account evidence exists for US100 cycles, including
+`tai-tv-20261123T225107-US100`; that is the last Account 02 entry before the
+durable pause. This satisfies the recorded-data form of V-527 while a fresh
+open-market observation remains blocked until the owner clears Account 02.
+
 ## Account 01 sanity check
 
 At the check time both containers had restart count 0 and image
@@ -68,11 +110,13 @@ expected for the POST-only route.
 
 ## Remaining tasks / disposition
 
-- **T-272 / V-527:** blocked by the Account 02 execution pause and missing
-  journal persistence described above; no test alert was manufactured.
-- **T-278:** remains open. The handoff already records that `PnlLossGuard`
-  trusts broker daily P&L when present; a transaction-aware cash-flow source
-  is still required.
+- **T-272 / V-527:** recorded-data criterion proven above; a fresh live
+  observation remains blocked by Account 02's owner-controlled pause.
+- **T-278:** fixed in `src/trader/runtime/services.py`: when the runtime has
+  its closed-trade ledger, report realized P&L is now the ledger's trade-result
+  total for the requested period. Balance-baseline arithmetic remains only a
+  compatibility fallback when no ledger is supplied. A unit test covers a
+  balance top-up that must not appear as realized trading profit.
 - **T-273:** Claude-owned, blocked on T-272; no 401/429 was observed in this
   read-only window.
 - **T-274/T-275/T-276:** Claude-owned and still todo.
