@@ -97,6 +97,7 @@ class BacktestBench:
         self._runs = monte_carlo_runs
         self._caches: dict[tuple[str, int], tuple[Sequence[Candle], IndicatorCache]] = {}
         self._results: dict[tuple[str, float], BacktestResult] = {}
+        self._slices: dict[tuple[str, int, str], tuple[Sequence[Candle], IndicatorCache]] = {}
 
     # -- plumbing ----------------------------------------------------------------------------
     def _frame(self, instrument: str, timeframe: int) -> tuple[Sequence[Candle], IndicatorCache]:
@@ -121,6 +122,29 @@ class BacktestBench:
                 indicator_cache=cache,
             )
         return self._results[key]
+
+    def screen(self, spec: StrategySpec, fraction: float = 0.6) -> dict[str, Any]:
+        """Score a strategy on an earlier and a later part of the training history."""
+        candles, _cache = self._frame(spec.instrument, spec.timeframe_minutes)
+        cut = int(len(candles) * fraction)
+        out: dict[str, Any] = {}
+        for label, part in (("fit", candles[:cut]), ("check", candles[cut:])):
+            key = (spec.instrument, spec.timeframe_minutes, label)
+            if key not in self._slices:
+                self._slices[key] = (
+                    part,
+                    IndicatorCache.from_candles(part, spec.timeframe_minutes),
+                )
+            window, cache = self._slices[key]
+            result = run_backtest(
+                spec,
+                window,
+                cost_model=self._costs,
+                size=self._size,
+                indicator_cache=cache,
+            )
+            out[label] = bucket(result.trades)
+        return out
 
     # -- the agent's entry point -------------------------------------------------------------
     def run(self, candidate: Candidate, analyses: Sequence[str]) -> dict[str, Any]:
