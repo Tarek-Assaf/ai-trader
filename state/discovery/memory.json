@@ -1,0 +1,1765 @@
+{
+ "cycles": 3,
+ "lessons": [
+  "All three rejected specs had gross PnL near zero and lost only to costs. NSXUSD at 1m made 35-40 trades a day against about 4.0 cost per trade, and XAUUSD at 3m had a 2.9% win rate. Tight 0.6-1.2 ATR exits on fast timeframes cannot beat costs. Next: move to 5m, use rarer extremes, and use wider stops and targets so each trade's move is large relative to its cost. Also try a trend-continuation variant, since reversal gross was negative.",
+  "Most rejections this cycle: out_of_sample_profit_factor_below_gate,walk_forw (30 of 31)."
+ ],
+ "queries": [
+  "intraday momentum first half-hour return predicts last half-hour return Nasdaq futures",
+  "opening range breakout NASDAQ 100 futures 5-minute backtest evidence",
+  "opening range breakout intraday equity index",
+  "gold intraday session effects returns",
+  "volatility regime filter intraday trading",
+  "VWAP reversion intraday mean reversion index futures evidence",
+  "overnight gap fill probability Nasdaq 100 opening gap study",
+  "intraday trend continuation breakout strategy gold XAUUSD 15 minute wide ATR stop",
+  "intraday trend continuation breakout strategy 15 minute index CFD wide ATR stop low trade frequency"
+ ],
+ "tested": {
+  "00d890eacec58325e184bafc46192025679334b4d553b96ecbaa2e74e9b83305": {
+   "name": "Short-horizon reversal after stretched candles, low trend strength",
+   "oos_pf": null,
+   "reason": "out_of_sample_profit_factor_below_gate,walk_forward_share_below_gate,too_few_profitable_regimes,neighbor_parameters_not_profitable,adjusted_significance_failed,",
+   "spec": {
+    "direction": "short",
+    "entry_conditions": [
+     {
+      "indicator": "rsi",
+      "operator": "gt",
+      "period": 3,
+      "threshold": 92.0,
+      "threshold_atr_multiple": 0.0,
+      "threshold_atr_period": 14,
+      "threshold_indicator": null,
+      "threshold_lookback": 0,
+      "threshold_offset": 0.0,
+      "threshold_period": null,
+      "threshold_range_multiple": 0.0
+     },
+     {
+      "indicator": "adx",
+      "operator": "lt",
+      "period": 14,
+      "threshold": 22.0,
+      "threshold_atr_multiple": 0.0,
+      "threshold_atr_period": 14,
+      "threshold_indicator": null,
+      "threshold_lookback": 0,
+      "threshold_offset": 0.0,
+      "threshold_period": null,
+      "threshold_range_multiple": 0.0
+     }
+    ],
+    "exit_rules": [
+     {
+      "distance": 1.5,
+      "kind": "stop",
+      "unit": "atr"
+     },
+     {
+      "distance": 1.0,
+      "kind": "target",
+      "unit": "atr"
+     }
+    ],
+    "instrument": "XAUUSD",
+    "regime_filters": [],
+    "schema_version": 1,
+    "session_filters": [],
+    "timeframe_minutes": 3,
+    "tunable_parameters": []
+   },
+   "trades": 5331,
+   "verdict": "rejected"
+  },
+  "06f86141ca63103e401620d92e6d660f8616a2b0580549e92d99884aa35aa40d": {
+   "name": "refined modified Short-horizon reversal after stretched candles, low trend stren",
+   "oos_pf": null,
+   "reason": "out_of_sample_profit_factor_below_gate,walk_forward_share_below_gate,too_few_profitable_regimes,neighbor_parameters_not_profitable,adjusted_significance_failed,",
+   "spec": {
+    "direction": "long",
+    "entry_conditions": [
+     {
+      "indicator": "rsi",
+      "operator": "lt",
+      "period": 2,
+      "threshold": 5.0,
+      "threshold_atr_multiple": 0.0,
+      "threshold_atr_period": 14,
+      "threshold_indicator": null,
+      "threshold_lookback": 0,
+      "threshold_offset": 0.0,
+      "threshold_period": null,
+      "threshold_range_multiple": 0.0
+     },
+     {
+      "indicator": "adx",
+      "operator": "lt",
+      "period": 14,
+      "threshold": 20.0,
+      "threshold_atr_multiple": 0.0,
+      "threshold_atr_period": 14,
+      "threshold_indicator": null,
+      "threshold_lookback": 0,
+      "threshold_offset": 0.0,
+      "threshold_period": null,
+      "threshold_range_multiple": 0.0
+     }
+    ],
+    "exit_rules": [
+     {
+      "distance": 2.0,
+      "kind": "stop",
+      "unit": "atr"
+     },
+     {
+      "distance": 3.0,
+      "kind": "target",
+      "unit": "atr"
+     }
+    ],
+    "instrument": "NSXUSD",
+    "regime_filters": [],
+    "schema_version": 1,
+    "session_filters": [],
+    "timeframe_minutes": 5,
+    "tunable_parameters": []
+   },
+   "trades": 2989,
+   "verdict": "rejected"
+  },
+  "074002976de051f14ddc8604528a6df2736d824df0fa375b348cb9a7c0cb8986": {
+   "name": "modified Short-horizon reversal after stretched candles, low trend strength",
+   "oos_pf": null,
+   "reason": "out_of_sample_profit_factor_below_gate,walk_forward_share_below_gate,too_few_profitable_regimes,neighbor_parameters_not_profitable,cost_stress_failed",
+   "spec": {
+    "direction": "short",
+    "entry_conditions": [
+     {
+      "indicator": "rsi",
+      "operator": "gt",
+      "period": 3,
+      "threshold": 92.0,
+      "threshold_atr_multiple": 0.0,
+      "threshold_atr_period": 14,
+      "threshold_indicator": null,
+      "threshold_lookback": 0,
+      "threshold_offset": 0.0,
+      "threshold_period": null,
+      "threshold_range_multiple": 0.0
+     },
+     {
+      "indicator": "adx",
+      "operator": "lt",
+      "period": 14,
+      "threshold": 22.0,
+      "threshold_atr_multiple": 0.0,
+      "threshold_atr_period": 14,
+      "threshold_indicator": null,
+      "threshold_lookback": 0,
+      "threshold_offset": 0.0,
+      "threshold_period": null,
+      "threshold_range_multiple": 0.0
+     }
+    ],
+    "exit_rules": [
+     {
+      "distance": 2.25,
+      "kind": "stop",
+      "unit": "atr"
+     },
+     {
+      "distance": 1.5,
+      "kind": "target",
+      "unit": "atr"
+     }
+    ],
+    "instrument": "XAUUSD",
+    "regime_filters": [],
+    "schema_version": 1,
+    "session_filters": [],
+    "timeframe_minutes": 3,
+    "tunable_parameters": []
+   },
+   "trades": 4746,
+   "verdict": "rejected"
+  },
+  "25f310a52d8b4920bf0aa5f54f1a3b0196df047e9a691fa461b548e53710dcee": {
+   "name": "modified Short-horizon reversal after stretched candles, low trend strength",
+   "oos_pf": null,
+   "reason": "out_of_sample_profit_factor_below_gate,walk_forward_share_below_gate,too_few_profitable_regimes,backtest_drawdown_above_gate,neighbor_parameters_not_profitable,",
+   "spec": {
+    "direction": "long",
+    "entry_conditions": [
+     {
+      "indicator": "rsi",
+      "operator": "lt",
+      "period": 2,
+      "threshold": 8.0,
+      "threshold_atr_multiple": 0.0,
+      "threshold_atr_period": 14,
+      "threshold_indicator": null,
+      "threshold_lookback": 0,
+      "threshold_offset": 0.0,
+      "threshold_period": null,
+      "threshold_range_multiple": 0.0
+     },
+     {
+      "indicator": "adx",
+      "operator": "lt",
+      "period": 14,
+      "threshold": 25.0,
+      "threshold_atr_multiple": 0.0,
+      "threshold_atr_period": 14,
+      "threshold_indicator": null,
+      "threshold_lookback": 0,
+      "threshold_offset": 0.0,
+      "threshold_period": null,
+      "threshold_range_multiple": 0.0
+     }
+    ],
+    "exit_rules": [
+     {
+      "distance": 1.8,
+      "kind": "stop",
+      "unit": "atr"
+     },
+     {
+      "distance": 1.2,
+      "kind": "target",
+      "unit": "atr"
+     }
+    ],
+    "instrument": "NSXUSD",
+    "regime_filters": [],
+    "schema_version": 1,
+    "session_filters": [],
+    "timeframe_minutes": 1,
+    "tunable_parameters": []
+   },
+   "trades": 51151,
+   "verdict": "rejected"
+  },
+  "32b8a0e2052b8ea1552073218a489c6331d4240b0c267c9a11417d4ec4437b96": {
+   "name": "modified Short-horizon reversal after stretched candles, low trend strength",
+   "oos_pf": null,
+   "reason": "out_of_sample_profit_factor_below_gate,walk_forward_share_below_gate,too_few_profitable_regimes,backtest_drawdown_above_gate,neighbor_parameters_not_profitable,",
+   "spec": {
+    "direction": "long",
+    "entry_conditions": [
+     {
+      "indicator": "rsi",
+      "operator": "lt",
+      "period": 2,
+      "threshold": 8.0,
+      "threshold_atr_multiple": 0.0,
+      "threshold_atr_period": 14,
+      "threshold_indicator": null,
+      "threshold_lookback": 0,
+      "threshold_offset": 0.0,
+      "threshold_period": null,
+      "threshold_range_multiple": 0.0
+     },
+     {
+      "indicator": "adx",
+      "operator": "lt",
+      "period": 14,
+      "threshold": 25.0,
+      "threshold_atr_multiple": 0.0,
+      "threshold_atr_period": 14,
+      "threshold_indicator": null,
+      "threshold_lookback": 0,
+      "threshold_offset": 0.0,
+      "threshold_period": null,
+      "threshold_range_multiple": 0.0
+     }
+    ],
+    "exit_rules": [
+     {
+      "distance": 1.2,
+      "kind": "stop",
+      "unit": "atr"
+     },
+     {
+      "distance": 0.8,
+      "kind": "target",
+      "unit": "atr"
+     }
+    ],
+    "instrument": "NSXUSD",
+    "regime_filters": [],
+    "schema_version": 1,
+    "session_filters": [
+     "asia"
+    ],
+    "timeframe_minutes": 1,
+    "tunable_parameters": []
+   },
+   "trades": 25907,
+   "verdict": "rejected"
+  },
+  "32d04f4515373f21e202fe57d6123482eb7bf7f986eb43a0513a768175f37250": {
+   "name": "Short-horizon reversal after stretched candles, low trend strength",
+   "oos_pf": null,
+   "reason": "out_of_sample_profit_factor_below_gate,walk_forward_share_below_gate,too_few_profitable_regimes,backtest_drawdown_above_gate,neighbor_parameters_not_profitable,",
+   "spec": {
+    "direction": "long",
+    "entry_conditions": [
+     {
+      "indicator": "rsi",
+      "operator": "lt",
+      "period": 2,
+      "threshold": 8.0,
+      "threshold_atr_multiple": 0.0,
+      "threshold_atr_period": 14,
+      "threshold_indicator": null,
+      "threshold_lookback": 0,
+      "threshold_offset": 0.0,
+      "threshold_period": null,
+      "threshold_range_multiple": 0.0
+     },
+     {
+      "indicator": "adx",
+      "operator": "lt",
+      "period": 14,
+      "threshold": 25.0,
+      "threshold_atr_multiple": 0.0,
+      "threshold_atr_period": 14,
+      "threshold_indicator": null,
+      "threshold_lookback": 0,
+      "threshold_offset": 0.0,
+      "threshold_period": null,
+      "threshold_range_multiple": 0.0
+     }
+    ],
+    "exit_rules": [
+     {
+      "distance": 1.2,
+      "kind": "stop",
+      "unit": "atr"
+     },
+     {
+      "distance": 0.8,
+      "kind": "target",
+      "unit": "atr"
+     }
+    ],
+    "instrument": "NSXUSD",
+    "regime_filters": [],
+    "schema_version": 1,
+    "session_filters": [],
+    "timeframe_minutes": 1,
+    "tunable_parameters": []
+   },
+   "trades": 62116,
+   "verdict": "rejected"
+  },
+  "35cbc22f8fc6b6bc81bca6524e76954bcab59a901582f73850b343d98f839eae": {
+   "name": "modified modified Short-horizon reversal after stretched candles, low trend stre",
+   "oos_pf": null,
+   "reason": "out_of_sample_profit_factor_below_gate,walk_forward_share_below_gate,too_few_profitable_regimes,backtest_drawdown_above_gate,neighbor_parameters_not_profitable,",
+   "spec": {
+    "direction": "long",
+    "entry_conditions": [
+     {
+      "indicator": "rsi",
+      "operator": "lt",
+      "period": 2,
+      "threshold": 8.0,
+      "threshold_atr_multiple": 0.0,
+      "threshold_atr_period": 14,
+      "threshold_indicator": null,
+      "threshold_lookback": 0,
+      "threshold_offset": 0.0,
+      "threshold_period": null,
+      "threshold_range_multiple": 0.0
+     },
+     {
+      "indicator": "adx",
+      "operator": "lt",
+      "period": 14,
+      "threshold": 25.0,
+      "threshold_atr_multiple": 0.0,
+      "threshold_atr_period": 14,
+      "threshold_indicator": null,
+      "threshold_lookback": 0,
+      "threshold_offset": 0.0,
+      "threshold_period": null,
+      "threshold_range_multiple": 0.0
+     }
+    ],
+    "exit_rules": [
+     {
+      "distance": 1.2,
+      "kind": "stop",
+      "unit": "atr"
+     },
+     {
+      "distance": 1.8,
+      "kind": "target",
+      "unit": "atr"
+     }
+    ],
+    "instrument": "NSXUSD",
+    "regime_filters": [],
+    "schema_version": 1,
+    "session_filters": [],
+    "timeframe_minutes": 1,
+    "tunable_parameters": []
+   },
+   "trades": 57714,
+   "verdict": "rejected"
+  },
+  "38d13d1db3a12a87e15536ac11278afdd11c119e0d8efcbf444424c511114925": {
+   "name": "modified Short-horizon reversal after stretched candles, low trend strength",
+   "oos_pf": null,
+   "reason": "out_of_sample_profit_factor_below_gate,walk_forward_share_below_gate,too_few_profitable_regimes,neighbor_parameters_not_profitable,adjusted_significance_failed,",
+   "spec": {
+    "direction": "short",
+    "entry_conditions": [
+     {
+      "indicator": "rsi",
+      "operator": "gt",
+      "period": 3,
+      "threshold": 92.0,
+      "threshold_atr_multiple": 0.0,
+      "threshold_atr_period": 14,
+      "threshold_indicator": null,
+      "threshold_lookback": 0,
+      "threshold_offset": 0.0,
+      "threshold_period": null,
+      "threshold_range_multiple": 0.0
+     },
+     {
+      "indicator": "adx",
+      "operator": "lt",
+      "period": 14,
+      "threshold": 22.0,
+      "threshold_atr_multiple": 0.0,
+      "threshold_atr_period": 14,
+      "threshold_indicator": null,
+      "threshold_lookback": 0,
+      "threshold_offset": 0.0,
+      "threshold_period": null,
+      "threshold_range_multiple": 0.0
+     }
+    ],
+    "exit_rules": [
+     {
+      "distance": 1.5,
+      "kind": "stop",
+      "unit": "atr"
+     },
+     {
+      "distance": 1.0,
+      "kind": "target",
+      "unit": "atr"
+     }
+    ],
+    "instrument": "XAUUSD",
+    "regime_filters": [],
+    "schema_version": 1,
+    "session_filters": [
+     "asia"
+    ],
+    "timeframe_minutes": 3,
+    "tunable_parameters": []
+   },
+   "trades": 2132,
+   "verdict": "rejected"
+  },
+  "5205b27754eec34e22ffb534dc596152066621e64170c10a0b296bd08a73c127": {
+   "name": "modified modified Short-horizon reversal after stretched candles, low trend stre",
+   "oos_pf": null,
+   "reason": "out_of_sample_profit_factor_below_gate,walk_forward_share_below_gate,too_few_profitable_regimes,backtest_drawdown_above_gate,neighbor_parameters_not_profitable,",
+   "spec": {
+    "direction": "long",
+    "entry_conditions": [
+     {
+      "indicator": "rsi",
+      "operator": "lt",
+      "period": 2,
+      "threshold": 8.0,
+      "threshold_atr_multiple": 0.0,
+      "threshold_atr_period": 14,
+      "threshold_indicator": null,
+      "threshold_lookback": 0,
+      "threshold_offset": 0.0,
+      "threshold_period": null,
+      "threshold_range_multiple": 0.0
+     },
+     {
+      "indicator": "adx",
+      "operator": "lt",
+      "period": 14,
+      "threshold": 25.0,
+      "threshold_atr_multiple": 0.0,
+      "threshold_atr_period": 14,
+      "threshold_indicator": null,
+      "threshold_lookback": 0,
+      "threshold_offset": 0.0,
+      "threshold_period": null,
+      "threshold_range_multiple": 0.0
+     }
+    ],
+    "exit_rules": [
+     {
+      "distance": 0.675,
+      "kind": "stop",
+      "unit": "atr"
+     },
+     {
+      "distance": 0.45,
+      "kind": "target",
+      "unit": "atr"
+     }
+    ],
+    "instrument": "NSXUSD",
+    "regime_filters": [],
+    "schema_version": 1,
+    "session_filters": [],
+    "timeframe_minutes": 1,
+    "tunable_parameters": []
+   },
+   "trades": 79872,
+   "verdict": "rejected"
+  },
+  "585b09e87bbae97ebe5c7e15d7aa113e6667cd5f15f6f1daef7a265608f0dd77": {
+   "name": "modified Short-horizon reversal after stretched candles, low trend strength",
+   "oos_pf": null,
+   "reason": "out_of_sample_profit_factor_below_gate,walk_forward_share_below_gate,too_few_profitable_regimes,neighbor_parameters_not_profitable,adjusted_significance_failed,",
+   "spec": {
+    "direction": "short",
+    "entry_conditions": [
+     {
+      "indicator": "rsi",
+      "operator": "gt",
+      "period": 3,
+      "threshold": 92.0,
+      "threshold_atr_multiple": 0.0,
+      "threshold_atr_period": 14,
+      "threshold_indicator": null,
+      "threshold_lookback": 0,
+      "threshold_offset": 0.0,
+      "threshold_period": null,
+      "threshold_range_multiple": 0.0
+     },
+     {
+      "indicator": "adx",
+      "operator": "lt",
+      "period": 14,
+      "threshold": 22.0,
+      "threshold_atr_multiple": 0.0,
+      "threshold_atr_period": 14,
+      "threshold_indicator": null,
+      "threshold_lookback": 0,
+      "threshold_offset": 0.0,
+      "threshold_period": null,
+      "threshold_range_multiple": 0.0
+     }
+    ],
+    "exit_rules": [
+     {
+      "distance": 1.5,
+      "kind": "stop",
+      "unit": "atr"
+     },
+     {
+      "distance": 1.5,
+      "kind": "target",
+      "unit": "atr"
+     }
+    ],
+    "instrument": "XAUUSD",
+    "regime_filters": [],
+    "schema_version": 1,
+    "session_filters": [],
+    "timeframe_minutes": 3,
+    "tunable_parameters": []
+   },
+   "trades": 5264,
+   "verdict": "rejected"
+  },
+  "625bebd523de988f0f2bdd3d6eb67f9576b85aa656f2dd08f4197d9aaa925265": {
+   "name": "modified modified Short-horizon reversal after stretched candles, low trend stre",
+   "oos_pf": null,
+   "reason": "out_of_sample_profit_factor_below_gate,walk_forward_share_below_gate,too_few_profitable_regimes,backtest_drawdown_above_gate,neighbor_parameters_not_profitable,",
+   "spec": {
+    "direction": "long",
+    "entry_conditions": [
+     {
+      "indicator": "rsi",
+      "operator": "lt",
+      "period": 2,
+      "threshold": 8.0,
+      "threshold_atr_multiple": 0.0,
+      "threshold_atr_period": 14,
+      "threshold_indicator": null,
+      "threshold_lookback": 0,
+      "threshold_offset": 0.0,
+      "threshold_period": null,
+      "threshold_range_multiple": 0.0
+     },
+     {
+      "indicator": "adx",
+      "operator": "lt",
+      "period": 14,
+      "threshold": 25.0,
+      "threshold_atr_multiple": 0.0,
+      "threshold_atr_period": 14,
+      "threshold_indicator": null,
+      "threshold_lookback": 0,
+      "threshold_offset": 0.0,
+      "threshold_period": null,
+      "threshold_range_multiple": 0.0
+     }
+    ],
+    "exit_rules": [
+     {
+      "distance": 1.8,
+      "kind": "stop",
+      "unit": "atr"
+     },
+     {
+      "distance": 1.8,
+      "kind": "target",
+      "unit": "atr"
+     }
+    ],
+    "instrument": "NSXUSD",
+    "regime_filters": [],
+    "schema_version": 1,
+    "session_filters": [],
+    "timeframe_minutes": 1,
+    "tunable_parameters": []
+   },
+   "trades": 47581,
+   "verdict": "rejected"
+  },
+  "6931d689f54061e53c2614b86d177c3a68c050fdff89d5d3bd487b10510ef330": {
+   "name": "modified modified Short-horizon reversal after stretched candles, low trend stre",
+   "oos_pf": null,
+   "reason": "out_of_sample_profit_factor_below_gate,walk_forward_share_below_gate,too_few_profitable_regimes,neighbor_parameters_not_profitable,adjusted_significance_failed,",
+   "spec": {
+    "direction": "short",
+    "entry_conditions": [
+     {
+      "indicator": "rsi",
+      "operator": "gt",
+      "period": 3,
+      "threshold": 92.0,
+      "threshold_atr_multiple": 0.0,
+      "threshold_atr_period": 14,
+      "threshold_indicator": null,
+      "threshold_lookback": 0,
+      "threshold_offset": 0.0,
+      "threshold_period": null,
+      "threshold_range_multiple": 0.0
+     },
+     {
+      "indicator": "adx",
+      "operator": "lt",
+      "period": 14,
+      "threshold": 22.0,
+      "threshold_atr_multiple": 0.0,
+      "threshold_atr_period": 14,
+      "threshold_indicator": null,
+      "threshold_lookback": 0,
+      "threshold_offset": 0.0,
+      "threshold_period": null,
+      "threshold_range_multiple": 0.0
+     }
+    ],
+    "exit_rules": [
+     {
+      "distance": 1.125,
+      "kind": "stop",
+      "unit": "atr"
+     },
+     {
+      "distance": 0.75,
+      "kind": "target",
+      "unit": "atr"
+     }
+    ],
+    "instrument": "XAUUSD",
+    "regime_filters": [],
+    "schema_version": 1,
+    "session_filters": [
+     "asia"
+    ],
+    "timeframe_minutes": 3,
+    "tunable_parameters": []
+   },
+   "trades": 2323,
+   "verdict": "rejected"
+  },
+  "7761be7220cbd093332ae521592e25051a63827c27dfd094fbc1290e7f4a77b0": {
+   "name": "refined modified Short-horizon reversal after stretched candles, low trend stren",
+   "oos_pf": null,
+   "reason": "out_of_sample_profit_factor_below_gate,walk_forward_share_below_gate,too_few_profitable_regimes,neighbor_parameters_not_profitable,adjusted_significance_failed,",
+   "spec": {
+    "direction": "long",
+    "entry_conditions": [
+     {
+      "indicator": "rsi",
+      "operator": "lt",
+      "period": 2,
+      "threshold": 5.0,
+      "threshold_atr_multiple": 0.0,
+      "threshold_atr_period": 14,
+      "threshold_indicator": null,
+      "threshold_lookback": 0,
+      "threshold_offset": 0.0,
+      "threshold_period": null,
+      "threshold_range_multiple": 0.0
+     },
+     {
+      "indicator": "adx",
+      "operator": "lt",
+      "period": 14,
+      "threshold": 25.0,
+      "threshold_atr_multiple": 0.0,
+      "threshold_atr_period": 14,
+      "threshold_indicator": null,
+      "threshold_lookback": 0,
+      "threshold_offset": 0.0,
+      "threshold_period": null,
+      "threshold_range_multiple": 0.0
+     }
+    ],
+    "exit_rules": [
+     {
+      "distance": 2.0,
+      "kind": "stop",
+      "unit": "atr"
+     },
+     {
+      "distance": 3.0,
+      "kind": "target",
+      "unit": "atr"
+     }
+    ],
+    "instrument": "XAUUSD",
+    "regime_filters": [],
+    "schema_version": 1,
+    "session_filters": [],
+    "timeframe_minutes": 5,
+    "tunable_parameters": []
+   },
+   "trades": 5445,
+   "verdict": "rejected"
+  },
+  "8af7aca23a790716e3c52de10cdb6977ecc120aa6b9ba7b5ab1d71980cb75a92": {
+   "name": "Candle-shape exhaustion reversals at 5 minutes",
+   "oos_pf": null,
+   "reason": "out_of_sample_profit_factor_below_gate,walk_forward_share_below_gate,too_few_profitable_regimes,neighbor_parameters_not_profitable,adjusted_significance_failed,",
+   "spec": {
+    "direction": "short",
+    "entry_conditions": [
+     {
+      "indicator": "bear_engulfing",
+      "operator": "eq",
+      "period": null,
+      "threshold": 1.0,
+      "threshold_atr_multiple": 0.0,
+      "threshold_atr_period": 14,
+      "threshold_indicator": null,
+      "threshold_lookback": 0,
+      "threshold_offset": 0.0,
+      "threshold_period": null,
+      "threshold_range_multiple": 0.0
+     },
+     {
+      "indicator": "rsi",
+      "operator": "gt",
+      "period": 14,
+      "threshold": 65.0,
+      "threshold_atr_multiple": 0.0,
+      "threshold_atr_period": 14,
+      "threshold_indicator": null,
+      "threshold_lookback": 0,
+      "threshold_offset": 0.0,
+      "threshold_period": null,
+      "threshold_range_multiple": 0.0
+     }
+    ],
+    "exit_rules": [
+     {
+      "distance": 1.5,
+      "kind": "stop",
+      "unit": "atr"
+     },
+     {
+      "distance": 2.0,
+      "kind": "target",
+      "unit": "atr"
+     }
+    ],
+    "instrument": "NSXUSD",
+    "regime_filters": [],
+    "schema_version": 1,
+    "session_filters": [],
+    "timeframe_minutes": 5,
+    "tunable_parameters": []
+   },
+   "trades": 1119,
+   "verdict": "rejected"
+  },
+  "8c51a0be8d6abb3a461415d49e260945855e3d8ea3576b381783268b940f0753": {
+   "name": "modified modified Short-horizon reversal after stretched candles, low trend stre",
+   "oos_pf": null,
+   "reason": "out_of_sample_profit_factor_below_gate,walk_forward_share_below_gate,too_few_profitable_regimes,backtest_drawdown_above_gate,neighbor_parameters_not_profitable,",
+   "spec": {
+    "direction": "long",
+    "entry_conditions": [
+     {
+      "indicator": "rsi",
+      "operator": "lt",
+      "period": 2,
+      "threshold": 8.0,
+      "threshold_atr_multiple": 0.0,
+      "threshold_atr_period": 14,
+      "threshold_indicator": null,
+      "threshold_lookback": 0,
+      "threshold_offset": 0.0,
+      "threshold_period": null,
+      "threshold_range_multiple": 0.0
+     },
+     {
+      "indicator": "adx",
+      "operator": "lt",
+      "period": 14,
+      "threshold": 25.0,
+      "threshold_atr_multiple": 0.0,
+      "threshold_atr_period": 14,
+      "threshold_indicator": null,
+      "threshold_lookback": 0,
+      "threshold_offset": 0.0,
+      "threshold_period": null,
+      "threshold_range_multiple": 0.0
+     }
+    ],
+    "exit_rules": [
+     {
+      "distance": 1.35,
+      "kind": "stop",
+      "unit": "atr"
+     },
+     {
+      "distance": 0.9,
+      "kind": "target",
+      "unit": "atr"
+     }
+    ],
+    "instrument": "NSXUSD",
+    "regime_filters": [],
+    "schema_version": 1,
+    "session_filters": [],
+    "timeframe_minutes": 1,
+    "tunable_parameters": []
+   },
+   "trades": 58846,
+   "verdict": "rejected"
+  },
+  "8d9945bea1abb26d90e192e0cfe0d8170b127f7d6bda1d933295de359af38005": {
+   "name": "modified modified Short-horizon reversal after stretched candles, low trend stre",
+   "oos_pf": null,
+   "reason": "out_of_sample_profit_factor_below_gate,walk_forward_share_below_gate,too_few_profitable_regimes,backtest_drawdown_above_gate,neighbor_parameters_not_profitable,",
+   "spec": {
+    "direction": "long",
+    "entry_conditions": [
+     {
+      "indicator": "rsi",
+      "operator": "lt",
+      "period": 2,
+      "threshold": 8.0,
+      "threshold_atr_multiple": 0.0,
+      "threshold_atr_period": 14,
+      "threshold_indicator": null,
+      "threshold_lookback": 0,
+      "threshold_offset": 0.0,
+      "threshold_period": null,
+      "threshold_range_multiple": 0.0
+     },
+     {
+      "indicator": "adx",
+      "operator": "lt",
+      "period": 14,
+      "threshold": 25.0,
+      "threshold_atr_multiple": 0.0,
+      "threshold_atr_period": 14,
+      "threshold_indicator": null,
+      "threshold_lookback": 0,
+      "threshold_offset": 0.0,
+      "threshold_period": null,
+      "threshold_range_multiple": 0.0
+     }
+    ],
+    "exit_rules": [
+     {
+      "distance": 0.9,
+      "kind": "stop",
+      "unit": "atr"
+     },
+     {
+      "distance": 0.9,
+      "kind": "target",
+      "unit": "atr"
+     }
+    ],
+    "instrument": "NSXUSD",
+    "regime_filters": [],
+    "schema_version": 1,
+    "session_filters": [],
+    "timeframe_minutes": 1,
+    "tunable_parameters": []
+   },
+   "trades": 68473,
+   "verdict": "rejected"
+  },
+  "8e20d290491f3ccf6488dd629b1550ca3388b6828a5f664fc8500b29bab4709a": {
+   "name": "Short-horizon reversal after stretched moves (NSXUSD long, XAUUSD short)",
+   "oos_pf": null,
+   "reason": "out_of_sample_profit_factor_below_gate,walk_forward_share_below_gate,too_few_profitable_regimes,backtest_drawdown_above_gate,neighbor_parameters_not_profitable,",
+   "spec": {
+    "direction": "short",
+    "entry_conditions": [
+     {
+      "indicator": "rsi",
+      "operator": "gt",
+      "period": 3,
+      "threshold": 90.0,
+      "threshold_atr_multiple": 0.0,
+      "threshold_atr_period": 14,
+      "threshold_indicator": null,
+      "threshold_lookback": 0,
+      "threshold_offset": 0.0,
+      "threshold_period": null,
+      "threshold_range_multiple": 0.0
+     }
+    ],
+    "exit_rules": [
+     {
+      "distance": 1.5,
+      "kind": "stop",
+      "unit": "atr"
+     },
+     {
+      "distance": 1.0,
+      "kind": "target",
+      "unit": "atr"
+     }
+    ],
+    "instrument": "XAUUSD",
+    "regime_filters": [],
+    "schema_version": 1,
+    "session_filters": [],
+    "timeframe_minutes": 3,
+    "tunable_parameters": []
+   },
+   "trades": 17210,
+   "verdict": "rejected"
+  },
+  "983473e1bab0130d8ac8c12debc431593656e0fc6c9cb57eb206e9c95ea443a9": {
+   "name": "modified modified Short-horizon reversal after stretched candles, low trend stre",
+   "oos_pf": null,
+   "reason": "out_of_sample_profit_factor_below_gate,walk_forward_share_below_gate,too_few_profitable_regimes,backtest_drawdown_above_gate,neighbor_parameters_not_profitable,",
+   "spec": {
+    "direction": "long",
+    "entry_conditions": [
+     {
+      "indicator": "rsi",
+      "operator": "lt",
+      "period": 2,
+      "threshold": 8.0,
+      "threshold_atr_multiple": 0.0,
+      "threshold_atr_period": 14,
+      "threshold_indicator": null,
+      "threshold_lookback": 0,
+      "threshold_offset": 0.0,
+      "threshold_period": null,
+      "threshold_range_multiple": 0.0
+     },
+     {
+      "indicator": "adx",
+      "operator": "lt",
+      "period": 14,
+      "threshold": 25.0,
+      "threshold_atr_multiple": 0.0,
+      "threshold_atr_period": 14,
+      "threshold_indicator": null,
+      "threshold_lookback": 0,
+      "threshold_offset": 0.0,
+      "threshold_period": null,
+      "threshold_range_multiple": 0.0
+     }
+    ],
+    "exit_rules": [
+     {
+      "distance": 1.2,
+      "kind": "stop",
+      "unit": "atr"
+     },
+     {
+      "distance": 1.2,
+      "kind": "target",
+      "unit": "atr"
+     }
+    ],
+    "instrument": "NSXUSD",
+    "regime_filters": [],
+    "schema_version": 1,
+    "session_filters": [
+     "asia"
+    ],
+    "timeframe_minutes": 1,
+    "tunable_parameters": []
+   },
+   "trades": 25126,
+   "verdict": "rejected"
+  },
+  "9bb53b48b25f8e7105c577c13ab7dd07ab14cf37405d7edfe35652906e23a60b": {
+   "name": "modified modified Short-horizon reversal after stretched candles, low trend stre",
+   "oos_pf": null,
+   "reason": "out_of_sample_profit_factor_below_gate,walk_forward_share_below_gate,too_few_profitable_regimes,neighbor_parameters_not_profitable,adjusted_significance_failed,",
+   "spec": {
+    "direction": "short",
+    "entry_conditions": [
+     {
+      "indicator": "rsi",
+      "operator": "gt",
+      "period": 3,
+      "threshold": 92.0,
+      "threshold_atr_multiple": 0.0,
+      "threshold_atr_period": 14,
+      "threshold_indicator": null,
+      "threshold_lookback": 0,
+      "threshold_offset": 0.0,
+      "threshold_period": null,
+      "threshold_range_multiple": 0.0
+     },
+     {
+      "indicator": "adx",
+      "operator": "lt",
+      "period": 14,
+      "threshold": 22.0,
+      "threshold_atr_multiple": 0.0,
+      "threshold_atr_period": 14,
+      "threshold_indicator": null,
+      "threshold_lookback": 0,
+      "threshold_offset": 0.0,
+      "threshold_period": null,
+      "threshold_range_multiple": 0.0
+     }
+    ],
+    "exit_rules": [
+     {
+      "distance": 1.6875,
+      "kind": "stop",
+      "unit": "atr"
+     },
+     {
+      "distance": 1.125,
+      "kind": "target",
+      "unit": "atr"
+     }
+    ],
+    "instrument": "XAUUSD",
+    "regime_filters": [],
+    "schema_version": 1,
+    "session_filters": [],
+    "timeframe_minutes": 3,
+    "tunable_parameters": []
+   },
+   "trades": 5148,
+   "verdict": "rejected"
+  },
+  "a33756a14be47ab9fe0cbf4afe43b632e212c3ace3b412a105e6908d59b2b939": {
+   "name": "refined modified Short-horizon reversal after stretched candles, low trend stren",
+   "oos_pf": null,
+   "reason": "out_of_sample_profit_factor_below_gate,walk_forward_share_below_gate,too_few_profitable_regimes,neighbor_parameters_not_profitable,adjusted_significance_failed,",
+   "spec": {
+    "direction": "short",
+    "entry_conditions": [
+     {
+      "indicator": "rsi",
+      "operator": "gt",
+      "period": 3,
+      "threshold": 95.0,
+      "threshold_atr_multiple": 0.0,
+      "threshold_atr_period": 14,
+      "threshold_indicator": null,
+      "threshold_lookback": 0,
+      "threshold_offset": 0.0,
+      "threshold_period": null,
+      "threshold_range_multiple": 0.0
+     },
+     {
+      "indicator": "adx",
+      "operator": "lt",
+      "period": 14,
+      "threshold": 20.0,
+      "threshold_atr_multiple": 0.0,
+      "threshold_atr_period": 14,
+      "threshold_indicator": null,
+      "threshold_lookback": 0,
+      "threshold_offset": 0.0,
+      "threshold_period": null,
+      "threshold_range_multiple": 0.0
+     }
+    ],
+    "exit_rules": [
+     {
+      "distance": 2.0,
+      "kind": "stop",
+      "unit": "atr"
+     },
+     {
+      "distance": 3.0,
+      "kind": "target",
+      "unit": "atr"
+     }
+    ],
+    "instrument": "XAUUSD",
+    "regime_filters": [],
+    "schema_version": 1,
+    "session_filters": [],
+    "timeframe_minutes": 5,
+    "tunable_parameters": []
+   },
+   "trades": 954,
+   "verdict": "rejected"
+  },
+  "a38a3c0dc1658f5446351c0bf556fdf2ffc3890827de128135e476548fac3748": {
+   "name": "modified modified Short-horizon reversal after stretched candles, low trend stre",
+   "oos_pf": null,
+   "reason": "out_of_sample_profit_factor_below_gate,walk_forward_share_below_gate,too_few_profitable_regimes,backtest_drawdown_above_gate,neighbor_parameters_not_profitable,",
+   "spec": {
+    "direction": "long",
+    "entry_conditions": [
+     {
+      "indicator": "rsi",
+      "operator": "lt",
+      "period": 2,
+      "threshold": 8.0,
+      "threshold_atr_multiple": 0.0,
+      "threshold_atr_period": 14,
+      "threshold_indicator": null,
+      "threshold_lookback": 0,
+      "threshold_offset": 0.0,
+      "threshold_period": null,
+      "threshold_range_multiple": 0.0
+     },
+     {
+      "indicator": "adx",
+      "operator": "lt",
+      "period": 14,
+      "threshold": 25.0,
+      "threshold_atr_multiple": 0.0,
+      "threshold_atr_period": 14,
+      "threshold_indicator": null,
+      "threshold_lookback": 0,
+      "threshold_offset": 0.0,
+      "threshold_period": null,
+      "threshold_range_multiple": 0.0
+     }
+    ],
+    "exit_rules": [
+     {
+      "distance": 0.9,
+      "kind": "stop",
+      "unit": "atr"
+     },
+     {
+      "distance": 0.6,
+      "kind": "target",
+      "unit": "atr"
+     }
+    ],
+    "instrument": "NSXUSD",
+    "regime_filters": [],
+    "schema_version": 1,
+    "session_filters": [
+     "asia"
+    ],
+    "timeframe_minutes": 1,
+    "tunable_parameters": []
+   },
+   "trades": 29303,
+   "verdict": "rejected"
+  },
+  "b0767a924906bf94a19e6874e8fb76f6a9be856326585ecf059b54d98110a658": {
+   "name": "modified Short-horizon reversal after stretched candles, low trend strength",
+   "oos_pf": null,
+   "reason": "out_of_sample_profit_factor_below_gate,walk_forward_share_below_gate,too_few_profitable_regimes,backtest_drawdown_above_gate,neighbor_parameters_not_profitable,",
+   "spec": {
+    "direction": "long",
+    "entry_conditions": [
+     {
+      "indicator": "rsi",
+      "operator": "lt",
+      "period": 2,
+      "threshold": 8.0,
+      "threshold_atr_multiple": 0.0,
+      "threshold_atr_period": 14,
+      "threshold_indicator": null,
+      "threshold_lookback": 0,
+      "threshold_offset": 0.0,
+      "threshold_period": null,
+      "threshold_range_multiple": 0.0
+     },
+     {
+      "indicator": "adx",
+      "operator": "lt",
+      "period": 14,
+      "threshold": 25.0,
+      "threshold_atr_multiple": 0.0,
+      "threshold_atr_period": 14,
+      "threshold_indicator": null,
+      "threshold_lookback": 0,
+      "threshold_offset": 0.0,
+      "threshold_period": null,
+      "threshold_range_multiple": 0.0
+     }
+    ],
+    "exit_rules": [
+     {
+      "distance": 1.2,
+      "kind": "stop",
+      "unit": "atr"
+     },
+     {
+      "distance": 1.2,
+      "kind": "target",
+      "unit": "atr"
+     }
+    ],
+    "instrument": "NSXUSD",
+    "regime_filters": [],
+    "schema_version": 1,
+    "session_filters": [],
+    "timeframe_minutes": 1,
+    "tunable_parameters": []
+   },
+   "trades": 60171,
+   "verdict": "rejected"
+  },
+  "b3fb2a3f9f9d2dcd1bff0608a822d0ac575fd028052555b3a327fa2aad3977e2": {
+   "name": "Short-horizon reversal after stretched moves (NSXUSD long, XAUUSD short)",
+   "oos_pf": null,
+   "reason": "out_of_sample_profit_factor_below_gate,walk_forward_share_below_gate,too_few_profitable_regimes,backtest_drawdown_above_gate,neighbor_parameters_not_profitable,",
+   "spec": {
+    "direction": "long",
+    "entry_conditions": [
+     {
+      "indicator": "rsi",
+      "operator": "lt",
+      "period": 2,
+      "threshold": 10.0,
+      "threshold_atr_multiple": 0.0,
+      "threshold_atr_period": 14,
+      "threshold_indicator": null,
+      "threshold_lookback": 0,
+      "threshold_offset": 0.0,
+      "threshold_period": null,
+      "threshold_range_multiple": 0.0
+     }
+    ],
+    "exit_rules": [
+     {
+      "distance": 1.5,
+      "kind": "stop",
+      "unit": "atr"
+     },
+     {
+      "distance": 1.0,
+      "kind": "target",
+      "unit": "atr"
+     }
+    ],
+    "instrument": "NSXUSD",
+    "regime_filters": [],
+    "schema_version": 1,
+    "session_filters": [],
+    "timeframe_minutes": 1,
+    "tunable_parameters": []
+   },
+   "trades": 112517,
+   "verdict": "rejected"
+  },
+  "d2e0048c100fb5b20cdd869453b49e2f4fa279ba8014fec3102edc82e228a179": {
+   "name": "Candle-shape exhaustion reversals at 5 minutes",
+   "oos_pf": null,
+   "reason": "out_of_sample_profit_factor_below_gate,walk_forward_share_below_gate,too_few_profitable_regimes,neighbor_parameters_not_profitable,adjusted_significance_failed,",
+   "spec": {
+    "direction": "long",
+    "entry_conditions": [
+     {
+      "indicator": "hammer_shape",
+      "operator": "eq",
+      "period": null,
+      "threshold": 1.0,
+      "threshold_atr_multiple": 0.0,
+      "threshold_atr_period": 14,
+      "threshold_indicator": null,
+      "threshold_lookback": 0,
+      "threshold_offset": 0.0,
+      "threshold_period": null,
+      "threshold_range_multiple": 0.0
+     },
+     {
+      "indicator": "rsi",
+      "operator": "lt",
+      "period": 14,
+      "threshold": 35.0,
+      "threshold_atr_multiple": 0.0,
+      "threshold_atr_period": 14,
+      "threshold_indicator": null,
+      "threshold_lookback": 0,
+      "threshold_offset": 0.0,
+      "threshold_period": null,
+      "threshold_range_multiple": 0.0
+     }
+    ],
+    "exit_rules": [
+     {
+      "distance": 1.5,
+      "kind": "stop",
+      "unit": "atr"
+     },
+     {
+      "distance": 2.0,
+      "kind": "target",
+      "unit": "atr"
+     }
+    ],
+    "instrument": "XAUUSD",
+    "regime_filters": [],
+    "schema_version": 1,
+    "session_filters": [],
+    "timeframe_minutes": 5,
+    "tunable_parameters": []
+   },
+   "trades": 969,
+   "verdict": "rejected"
+  },
+  "d5f1a7d91c4522b71602857954f43d2f8d885e595a71e9cb7a41bb4bb864aefe": {
+   "name": "Short-horizon reversal after stretched RSI on index and gold",
+   "oos_pf": null,
+   "reason": "too_few_trades,too_few_out_of_sample_trades,out_of_sample_profit_factor_below_gate,walk_forward_share_below_gate,too_few_profitable_regimes,neighbor_parameters_",
+   "spec": {
+    "direction": "short",
+    "entry_conditions": [
+     {
+      "indicator": "rsi",
+      "operator": "gt",
+      "period": 14,
+      "threshold": 80.0,
+      "threshold_atr_multiple": 0.0,
+      "threshold_atr_period": 14,
+      "threshold_indicator": null,
+      "threshold_lookback": 0,
+      "threshold_offset": 0.0,
+      "threshold_period": null,
+      "threshold_range_multiple": 0.0
+     },
+     {
+      "indicator": "adx",
+      "operator": "lt",
+      "period": 14,
+      "threshold": 20.0,
+      "threshold_atr_multiple": 0.0,
+      "threshold_atr_period": 14,
+      "threshold_indicator": null,
+      "threshold_lookback": 0,
+      "threshold_offset": 0.0,
+      "threshold_period": null,
+      "threshold_range_multiple": 0.0
+     }
+    ],
+    "exit_rules": [
+     {
+      "distance": 1.5,
+      "kind": "stop",
+      "unit": "atr"
+     },
+     {
+      "distance": 1.0,
+      "kind": "target",
+      "unit": "atr"
+     }
+    ],
+    "instrument": "XAUUSD",
+    "regime_filters": [],
+    "schema_version": 1,
+    "session_filters": [],
+    "timeframe_minutes": 3,
+    "tunable_parameters": []
+   },
+   "trades": 28,
+   "verdict": "rejected"
+  },
+  "d9f743c55931b14458a5555fcedb39c5814fa8a31238c1a8762f9cadd049f1ec": {
+   "name": "Short-horizon reversal after stretched RSI on index and gold",
+   "oos_pf": null,
+   "reason": "out_of_sample_profit_factor_below_gate,walk_forward_share_below_gate,too_few_profitable_regimes,neighbor_parameters_not_profitable,adjusted_significance_failed,",
+   "spec": {
+    "direction": "long",
+    "entry_conditions": [
+     {
+      "indicator": "rsi",
+      "operator": "lt",
+      "period": 14,
+      "threshold": 20.0,
+      "threshold_atr_multiple": 0.0,
+      "threshold_atr_period": 14,
+      "threshold_indicator": null,
+      "threshold_lookback": 0,
+      "threshold_offset": 0.0,
+      "threshold_period": null,
+      "threshold_range_multiple": 0.0
+     }
+    ],
+    "exit_rules": [
+     {
+      "distance": 1.5,
+      "kind": "stop",
+      "unit": "atr"
+     },
+     {
+      "distance": 1.0,
+      "kind": "target",
+      "unit": "atr"
+     }
+    ],
+    "instrument": "NSXUSD",
+    "regime_filters": [],
+    "schema_version": 1,
+    "session_filters": [],
+    "timeframe_minutes": 1,
+    "tunable_parameters": []
+   },
+   "trades": 4526,
+   "verdict": "rejected"
+  },
+  "e77ccd9a821fa6686dc33bc91c53b5146ba5026d4cbcae3f14bc96076e0ae054": {
+   "name": "modified Short-horizon reversal after stretched candles, low trend strength",
+   "oos_pf": null,
+   "reason": "out_of_sample_profit_factor_below_gate,walk_forward_share_below_gate,too_few_profitable_regimes,neighbor_parameters_not_profitable,adjusted_significance_failed,",
+   "spec": {
+    "direction": "short",
+    "entry_conditions": [
+     {
+      "indicator": "rsi",
+      "operator": "gt",
+      "period": 3,
+      "threshold": 92.0,
+      "threshold_atr_multiple": 0.0,
+      "threshold_atr_period": 14,
+      "threshold_indicator": null,
+      "threshold_lookback": 0,
+      "threshold_offset": 0.0,
+      "threshold_period": null,
+      "threshold_range_multiple": 0.0
+     },
+     {
+      "indicator": "adx",
+      "operator": "lt",
+      "period": 14,
+      "threshold": 22.0,
+      "threshold_atr_multiple": 0.0,
+      "threshold_atr_period": 14,
+      "threshold_indicator": null,
+      "threshold_lookback": 0,
+      "threshold_offset": 0.0,
+      "threshold_period": null,
+      "threshold_range_multiple": 0.0
+     }
+    ],
+    "exit_rules": [
+     {
+      "distance": 1.125,
+      "kind": "stop",
+      "unit": "atr"
+     },
+     {
+      "distance": 0.75,
+      "kind": "target",
+      "unit": "atr"
+     }
+    ],
+    "instrument": "XAUUSD",
+    "regime_filters": [],
+    "schema_version": 1,
+    "session_filters": [],
+    "timeframe_minutes": 3,
+    "tunable_parameters": []
+   },
+   "trades": 5826,
+   "verdict": "rejected"
+  },
+  "eed8caec7487789bf2ab2770b8576a693d6aa99912f17ad8dc71a96bbd3173d5": {
+   "name": "modified Short-horizon reversal after stretched candles, low trend strength",
+   "oos_pf": null,
+   "reason": "out_of_sample_profit_factor_below_gate,walk_forward_share_below_gate,too_few_profitable_regimes,backtest_drawdown_above_gate,neighbor_parameters_not_profitable,",
+   "spec": {
+    "direction": "long",
+    "entry_conditions": [
+     {
+      "indicator": "rsi",
+      "operator": "lt",
+      "period": 2,
+      "threshold": 8.0,
+      "threshold_atr_multiple": 0.0,
+      "threshold_atr_period": 14,
+      "threshold_indicator": null,
+      "threshold_lookback": 0,
+      "threshold_offset": 0.0,
+      "threshold_period": null,
+      "threshold_range_multiple": 0.0
+     },
+     {
+      "indicator": "adx",
+      "operator": "lt",
+      "period": 14,
+      "threshold": 25.0,
+      "threshold_atr_multiple": 0.0,
+      "threshold_atr_period": 14,
+      "threshold_indicator": null,
+      "threshold_lookback": 0,
+      "threshold_offset": 0.0,
+      "threshold_period": null,
+      "threshold_range_multiple": 0.0
+     }
+    ],
+    "exit_rules": [
+     {
+      "distance": 0.9,
+      "kind": "stop",
+      "unit": "atr"
+     },
+     {
+      "distance": 0.6,
+      "kind": "target",
+      "unit": "atr"
+     }
+    ],
+    "instrument": "NSXUSD",
+    "regime_filters": [],
+    "schema_version": 1,
+    "session_filters": [],
+    "timeframe_minutes": 1,
+    "tunable_parameters": []
+   },
+   "trades": 70879,
+   "verdict": "rejected"
+  },
+  "f59841a906ca0455cb178c1ce9a6c106483000a21c2720a275305be8936bc860": {
+   "name": "refined modified Short-horizon reversal after stretched candles, low trend stren",
+   "oos_pf": null,
+   "reason": "out_of_sample_profit_factor_below_gate,walk_forward_share_below_gate,too_few_profitable_regimes,neighbor_parameters_not_profitable,adjusted_significance_failed,",
+   "spec": {
+    "direction": "long",
+    "entry_conditions": [
+     {
+      "indicator": "rsi",
+      "operator": "gt",
+      "period": 14,
+      "threshold": 60.0,
+      "threshold_atr_multiple": 0.0,
+      "threshold_atr_period": 14,
+      "threshold_indicator": null,
+      "threshold_lookback": 0,
+      "threshold_offset": 0.0,
+      "threshold_period": null,
+      "threshold_range_multiple": 0.0
+     },
+     {
+      "indicator": "adx",
+      "operator": "gt",
+      "period": 14,
+      "threshold": 25.0,
+      "threshold_atr_multiple": 0.0,
+      "threshold_atr_period": 14,
+      "threshold_indicator": null,
+      "threshold_lookback": 0,
+      "threshold_offset": 0.0,
+      "threshold_period": null,
+      "threshold_range_multiple": 0.0
+     }
+    ],
+    "exit_rules": [
+     {
+      "distance": 2.0,
+      "kind": "stop",
+      "unit": "atr"
+     },
+     {
+      "distance": 4.0,
+      "kind": "target",
+      "unit": "atr"
+     }
+    ],
+    "instrument": "NSXUSD",
+    "regime_filters": [],
+    "schema_version": 1,
+    "session_filters": [],
+    "timeframe_minutes": 5,
+    "tunable_parameters": []
+   },
+   "trades": 4231,
+   "verdict": "rejected"
+  },
+  "fd3419a6a94247efe58b86eea1301d643df8f6f079a44e7c748fe8440c4b74fa": {
+   "name": "modified modified Short-horizon reversal after stretched candles, low trend stre",
+   "oos_pf": null,
+   "reason": "out_of_sample_profit_factor_below_gate,walk_forward_share_below_gate,too_few_profitable_regimes,neighbor_parameters_not_profitable,adjusted_significance_failed,",
+   "spec": {
+    "direction": "short",
+    "entry_conditions": [
+     {
+      "indicator": "rsi",
+      "operator": "gt",
+      "period": 3,
+      "threshold": 92.0,
+      "threshold_atr_multiple": 0.0,
+      "threshold_atr_period": 14,
+      "threshold_indicator": null,
+      "threshold_lookback": 0,
+      "threshold_offset": 0.0,
+      "threshold_period": null,
+      "threshold_range_multiple": 0.0
+     },
+     {
+      "indicator": "adx",
+      "operator": "lt",
+      "period": 14,
+      "threshold": 22.0,
+      "threshold_atr_multiple": 0.0,
+      "threshold_atr_period": 14,
+      "threshold_indicator": null,
+      "threshold_lookback": 0,
+      "threshold_offset": 0.0,
+      "threshold_period": null,
+      "threshold_range_multiple": 0.0
+     }
+    ],
+    "exit_rules": [
+     {
+      "distance": 1.125,
+      "kind": "stop",
+      "unit": "atr"
+     },
+     {
+      "distance": 1.125,
+      "kind": "target",
+      "unit": "atr"
+     }
+    ],
+    "instrument": "XAUUSD",
+    "regime_filters": [],
+    "schema_version": 1,
+    "session_filters": [],
+    "timeframe_minutes": 3,
+    "tunable_parameters": []
+   },
+   "trades": 5736,
+   "verdict": "rejected"
+  },
+  "fd9062c68aab5bf8e57cd1c684c9fbabe9873d95462df7694692c6d012674ad5": {
+   "name": "modified modified Short-horizon reversal after stretched candles, low trend stre",
+   "oos_pf": null,
+   "reason": "out_of_sample_profit_factor_below_gate,walk_forward_share_below_gate,too_few_profitable_regimes,neighbor_parameters_not_profitable,adjusted_significance_failed,",
+   "spec": {
+    "direction": "short",
+    "entry_conditions": [
+     {
+      "indicator": "rsi",
+      "operator": "gt",
+      "period": 3,
+      "threshold": 92.0,
+      "threshold_atr_multiple": 0.0,
+      "threshold_atr_period": 14,
+      "threshold_indicator": null,
+      "threshold_lookback": 0,
+      "threshold_offset": 0.0,
+      "threshold_period": null,
+      "threshold_range_multiple": 0.0
+     },
+     {
+      "indicator": "adx",
+      "operator": "lt",
+      "period": 14,
+      "threshold": 22.0,
+      "threshold_atr_multiple": 0.0,
+      "threshold_atr_period": 14,
+      "threshold_indicator": null,
+      "threshold_lookback": 0,
+      "threshold_offset": 0.0,
+      "threshold_period": null,
+      "threshold_range_multiple": 0.0
+     }
+    ],
+    "exit_rules": [
+     {
+      "distance": 0.84375,
+      "kind": "stop",
+      "unit": "atr"
+     },
+     {
+      "distance": 0.5625,
+      "kind": "target",
+      "unit": "atr"
+     }
+    ],
+    "instrument": "XAUUSD",
+    "regime_filters": [],
+    "schema_version": 1,
+    "session_filters": [],
+    "timeframe_minutes": 3,
+    "tunable_parameters": []
+   },
+   "trades": 6477,
+   "verdict": "rejected"
+  }
+ },
+ "urls": [
+  "https://arxiv.org/abs/1005.3535v1",
+  "https://arxiv.org/abs/2111.10476v2",
+  "https://arxiv.org/abs/2611.06368v1",
+  "https://arxiv.org/abs/astro-ph/0703328v1",
+  "https://doi.org/10.1016/j.jfineco.2021.04.029",
+  "https://doi.org/10.17615/m45e-cd61",
+  "https://doi.org/10.15240/tul/001/2021-4-008",
+  "https://doi.org/10.1111/j.1540-6261.2010.01573.x",
+  "https://arxiv.org/abs/1509.08248v1",
+  "https://arxiv.org/abs/1902.08035v1",
+  "https://arxiv.org/abs/1412.5558v1",
+  "https://arxiv.org/abs/1504.00133v1",
+  "https://openalex.org/W3174723766",
+  "https://openalex.org/W2966242437",
+  "https://doi.org/10.5281/zenodo.23912605",
+  "https://doi.org/10.2139/ssrn.7428398",
+  "https://arxiv.org/abs/2607.03669v1",
+  "https://arxiv.org/abs/0906.3841v2",
+  "https://arxiv.org/abs/2010.01727v1",
+  "https://arxiv.org/abs/1601.00845v1",
+  "https://doi.org/10.1016/j.jcomm.2018.05.001",
+  "https://doi.org/10.1016/j.resourpol.2020.101830",
+  "https://doi.org/10.1111/fire.12290",
+  "https://arxiv.org/abs/1202.2447v2",
+  "https://arxiv.org/abs/2608.21888v1",
+  "https://arxiv.org/abs/2303.13495v2",
+  "https://arxiv.org/abs/1408.6118v4",
+  "https://doi.org/10.2139/ssrn.3785503",
+  "https://openalex.org/W2914589281",
+  "https://openalex.org/W1456285475",
+  "https://doi.org/10.2139/ssrn.7323419",
+  "https://arxiv.org/abs/math/0105252v1",
+  "https://arxiv.org/abs/math/0106002v1",
+  "https://arxiv.org/abs/2508.12557v1",
+  "https://arxiv.org/abs/1104.0314v2",
+  "https://doi.org/10.3390/jrfm18030132"
+ ]
+}
