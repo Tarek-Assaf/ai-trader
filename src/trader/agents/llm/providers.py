@@ -79,6 +79,9 @@ async def _post_json(
                 raise LLMError("model endpoint attempted a redirect")
             if response.status_code == 429:
                 raise RateLimited(_retry_after(response.headers.get("retry-after")))
+            if response.status_code == 503:
+                # Overloaded server: rest this model for a short while instead of hammering it.
+                raise RateLimited(_retry_after(response.headers.get("retry-after")) or 30.0)
             if not 200 <= response.status_code < 300:
                 raise LLMError(f"model endpoint returned HTTP {response.status_code}")
             media_type = response.headers.get("content-type", "").split(";", 1)[0].lower()
