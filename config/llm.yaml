@@ -61,9 +61,11 @@ tiers:
 
   # Free tiers (free: true) cost nothing and are not counted in the budget below.
   # Free models used by the discovery agent, light jobs first (planning queries) ...
+  # Daily free quotas on the owner's key (AI Studio, 2026-12-02): gemini-3.8-flash 20 per day,
+  # gemini-3.5-flash-lite 500 per day, Groq gpt-oss-120b about 1,000 per day. 2.5 Pro has none.
   free_light_gemini:
     provider: gemini
-    model: gemini-3.5-flash
+    model: gemini-3.5-flash-lite
     free: true
     max_input_tokens: 16000
     max_output_tokens: 4000
@@ -86,9 +88,9 @@ tiers:
     free: true
     max_input_tokens: 16000
     max_output_tokens: 8000
-  free_heavy_flash:
+  free_heavy_lite:
     provider: gemini
-    model: gemini-3.5-flash
+    model: gemini-3.5-flash-lite
     free: true
     max_input_tokens: 16000
     max_output_tokens: 4000
@@ -114,9 +116,9 @@ fallback:
   free_light_gemini: free_light_groq
   free_light_groq: free_light_openrouter
   free_light_openrouter: mid
-  free_heavy_gemini: free_heavy_flash
-  free_heavy_flash: free_heavy_groq
-  free_heavy_groq: free_heavy_openrouter
+  free_heavy_gemini: free_heavy_groq
+  free_heavy_groq: free_heavy_lite
+  free_heavy_lite: free_heavy_openrouter
   free_heavy_openrouter: discovery
 
 roles:
