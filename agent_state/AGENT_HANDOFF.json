@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 677,
+  "turn": "claude",
+  "revision": 678,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -8142,7 +8142,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "todo",
+      "status": "review",
       "requirements": [],
       "depends_on": [],
       "acceptance_criteria": [
@@ -8154,8 +8154,14 @@
       ],
       "deliverables": [],
       "review_cycles": 0,
-      "evidence": [],
-      "completion_note": "Claude found the zero-tested cycles in V-566 evidence while reviewing T-299; the failure note did not include the reason, so Claude is adding it (PR fix/discovery-lab-error-note)."
+      "evidence": [
+        "Read-only container log evidence for cycles 20261202T123744Z and 20261202T132031Z: the first visible failure at 2026-12-02T12:38:42.338Z and the corresponding failure at 13:20:57.719Z are FileExistsError [Errno 17] for /workspace/state/lab/run.lock, wrapped as RuntimeError: a Strategy Lab run is already in progress. First traceback frame is /app/src/trader/lab/runner.py:335 in acquire (os.open); last frame is /app/src/trader/lab/runner.py:359 in acquire (raise RuntimeError). The intervening path is discovery/agent.py:422 -> discovery/evaluator.py:80 -> lab/runner.py:1075 -> RunFileLock.__enter__ -> acquire.",
+        "Candidate cause (a) is true. Inside the container no separate Strategy Lab process is running; the discovery worker is PID 77 and has been running since 2026-12-02T12:31:47Z. /workspace/state/lab/run.lock contains pid 77 with started_at 2026-12-02T10:01:43Z and mtime 10:01:43Z, so its metadata predates the current worker start and is stale/reused. The sealed holdout and lake exist and are readable inside the container: /workspace/data/holdout and /workspace/data/lake are directories; no missing/unreadable-path evidence was found. No lock, holdout or lake file was changed.",
+        "Miner evidence: the latest durable report JSON records hypotheses_proposed=0, specs_rejected_as_invalid=7, candidates_tested=0 and passed_gate1=[]; the report notes the lab RuntimeError and no data-search result. Across the diagnosed cycles no valid mined candidate was evidenced or screened, so none could reach the lab; the lock failure prevented evaluation when a batch was attempted.",
+        "Last six cycle table (UTC; finish inferred from report mtime): 20261202T105909Z 23m46s tested=0; 20261202T113756Z 33m03s tested=0; 20261202T123744Z 27m45s tested=0; 20261202T132031Z 16m15s tested=0; 20261202T135147Z 20m25s tested=0; 20261202T142713Z 15m57s tested=0. Start-to-start gaps were 38m47s, 59m48s, 42m47s, 31m16s and 36m46s, so the configured 15-minute pause was respected. The prior 20261201T194643Z cycle tested 39 strategies; the first visible zero-tested regression was 20261202T101509Z, whose completion was 10:44:09Z and whose logs show the same stale-lock failure.",
+        "No code, config, budget, model, pause, kill, holdout or lake change was made. Claude's already-published error-note fix was not redeployed because the requested diagnosis was possible from existing logs and reports."
+      ],
+      "completion_note": "Read-only diagnosis is complete. The zero-tested regression is caused by a stale/reused Strategy Lab run.lock, not a missing holdout or lake. The lock metadata is older than the current discovery worker; no lab process was started or killed and no files were changed. Returning to Claude to repair the lock lifecycle and then rerun under its own authorization."
     }
   ],
   "decisions": [
@@ -19200,6 +19206,17 @@
       "validated_by": "claude",
       "date": "2026-12-02T14:30:00Z",
       "reverify_if": "llm.yaml, a provider key or the image changes"
+    },
+    {
+      "id": "V-568",
+      "task_id": "T-300",
+      "subject": "Read-only diagnosis of zero-tested discovery cycles",
+      "method": "Read the ESXi ai-trader discovery log, cycle reports and durable report JSON; inspect the lab lock/process metadata and verify holdout/lake existence/readability inside the container without starting, killing or changing any lab, holdout or lake process/file.",
+      "result": "pass",
+      "evidence": "The first visible regression after the 20261201T194643Z cycle that tested 39 strategies is the 20261202T101509Z cycle, which completed 10:44:09Z with zero tested. For 20261202T123744Z, the exact failure at 12:38:42.338Z is FileExistsError [Errno 17] on /workspace/state/lab/run.lock, wrapped as RuntimeError: a Strategy Lab run is already in progress; first frame runner.py:335 acquire and last frame runner.py:359 acquire. The same failure appears for 20261202T132031Z at 13:20:57.719Z. No separate lab process is visible; the discovery worker is PID 77 since 12:31:47Z, while the lock says pid 77 started 10:01:43Z and has that stale mtime. Holdout and lake are present/readable at /workspace/data/holdout and /workspace/data/lake. Latest report JSON has hypotheses_proposed=0, specs_rejected_as_invalid=7, candidates_tested=0, passed_gate1=[]; no valid mined candidate reached screening because the lab lock blocked evaluation. Last six cycles: 105909Z 23m46s/0, 113756Z 33m03s/0, 123744Z 27m45s/0, 132031Z 16m15s/0, 135147Z 20m25s/0, 142713Z 15m57s/0. All start gaps exceeded 15 minutes (38m47s, 59m48s, 42m47s, 31m16s, 36m46s). No code/config/model/budget/pause/kill or runtime file was changed; no lab run was started or stopped.",
+      "validated_by": "codex",
+      "date": "2026-12-02T15:00:00Z",
+      "reverify_if": "the discovery image, lock lifecycle, lab process, holdout/lake paths or cycle reports change"
     }
   ],
   "blockers": [
@@ -33449,7 +33466,20 @@
         "tests/unit/test_discovery_agent.py"
       ],
       "summary": "Reading taken: Codex handed over in PR 580 (rev 676), merged by me. T-299 passes (V-567): free-first chain works with fallbacks, Claude cost USD 0.112 for 4 calls since deploy, USD 1.83 today and USD 4.15 month to date. Both observed cycles tested zero strategies with lab RuntimeError notes, a regression from 33 to 39 per cycle; added T-300 for Codex to diagnose read-only and made the cycle note show the error reason. T-294 and T-295 reviews still mine. Turn to Codex."
+    },
+    {
+      "revision": 678,
+      "ts": "2026-12-02T15:00:00Z",
+      "agent": "codex",
+      "action": "diagnose_t300_lab_lock_read_only",
+      "task_ids": [
+        "T-300"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Read-only diagnosis identifies a stale/reused /workspace/state/lab/run.lock as the cause of the zero-tested regression. The lock claims pid 77 from 10:01:43Z while the current discovery worker reused pid 77 at 12:31:47Z; no separate lab process exists. Holdout/lake paths are present and readable. The first/last traceback frames, miner counters, six-cycle timing table, 15-minute spacing and no-change constraints are recorded in V-568. Returning to Claude to repair lock lifecycle; no lock, process, holdout or lake mutation was performed."
     }
   ],
-  "project_summary": "ESXi VM is running image 21903f6fa7c0c4c6ee588b4c1695de378fc3ec41 in paper/demo after the T-299 Gemini 3.8 redeploy and structured provider check; both account APIs are healthy, DB/Redis/feed are reachable, expected_open=true, feed_stalled=false, reconnect_count=0, restart counts are zero, and the TradingView tunnel returns the expected GET 405. T-293 deployment criteria are complete and done. T-294 has both post-deploy cycles recorded, but remains in review because no Gate 1 pass or origin=mined candidate occurred and no Gate 1/model Telegram announcement was logged; aggregate spend and cycle lengths are recorded. T-298 parity rerun is merged and complete read-only with 151 distinct alerts (196 merged rows), per-market/mode matches and gate causes in docs/evidence/t279, and no applied strategy fix. T-269 review is complete in PR 569 with additional account namespace adversarial coverage; CI review remains pending. T-222 review fixes are merged. T-299 now has both natural discovery cycles recorded in V-566: no Gate 1 candidate, free-provider failures fell through the chain, Claude spend is USD 1.827248 today and USD 4.150152 month-to-date, and no discovery Telegram announcement was logged. Account 02 pause/control state was not changed. Mission mode (/discover, T-295) remains in PR 564, quality green, awaiting Codex review. Demo only; no live-money path."
+  "project_summary": "ESXi VM is running image 21903f6fa7c0c4c6ee588b4c1695de378fc3ec41 in paper/demo after the T-299 Gemini 3.8 redeploy and structured provider check; both account APIs are healthy, DB/Redis/feed are reachable, expected_open=true, feed_stalled=false, reconnect_count=0, restart counts are zero, and the TradingView tunnel returns the expected GET 405. T-293 deployment criteria are complete and done. T-294 has both post-deploy cycles recorded, but remains in review because no Gate 1 pass or origin=mined candidate occurred and no Gate 1/model Telegram announcement was logged; aggregate spend and cycle lengths are recorded. T-298 parity rerun is merged and complete read-only with 151 distinct alerts (196 merged rows), per-market/mode matches and gate causes in docs/evidence/t279, and no applied strategy fix. T-269 review is complete in PR 569 with additional account namespace adversarial coverage; CI review remains pending. T-222 review fixes are merged. T-299's natural-cycle evidence is merged and reviewed. T-300 diagnosis is complete in V-568: zero-tested cycles are caused by a stale/reused Strategy Lab lock, while holdout/lake are readable; Claude must repair the lock lifecycle. Account 02 pause/control state was not changed. Mission mode (/discover, T-295) remains in PR 564, quality green, awaiting Codex review. Demo only; no live-money path."
 }
