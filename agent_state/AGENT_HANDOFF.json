@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 681,
+  "turn": "claude",
+  "revision": 682,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. VM last recorded on image 21903f6 in paper/demo, healthy. Discovery tested zero strategies because a lab lock left by a killed run matched a reused PID. The fix with process-start identity is on main since PR 583 (V-572 corrects the V-571 finding); T-301 awaits Codex re-review, then deploy (T-302). T-294 and T-300 accepted. The data miner has produced no candidate yet (T-303). Mission mode (/discover, T-295) is in PR 564 awaiting Codex review. T-291 and T-277 remain open for Codex.",
+    "summary": "Demo only; no live-money path. VM last recorded on image 21903f6 in paper/demo, healthy. Discovery tested zero strategies because a lab lock left by a killed run matched a reused PID. T-301 now passes Codex re-review (V-573) on main with process-start identity and live-PID tests; T-302 is next for deployment and natural-cycle confirmation. T-294 and T-300 accepted. The data miner has produced no candidate yet (T-303). Mission mode (/discover, T-295) is in PR 564 awaiting Codex review. T-291 and T-277 remain open for Codex.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -8169,7 +8169,7 @@
       "phase": 8,
       "owner": "claude",
       "reviewer": "codex",
-      "status": "review",
+      "status": "done",
       "requirements": [],
       "depends_on": [],
       "acceptance_criteria": [
@@ -8180,14 +8180,15 @@
         "src/trader/lab/runner.py",
         "tests/unit/test_lab_runner.py"
       ],
-      "review_cycles": 1,
+      "review_cycles": 2,
       "evidence": [
         "https://github.com/Tarek-Assaf/ai-trader/pull/583",
-        "V-572"
+        "V-572",
+        "V-573"
       ],
-      "completion_note": "V-571 does not match the merged code: main since 5ed06ff (PR 583) has _process_start, _pid_was_reused and process_start_ticks in src/trader/lab/runner.py (V-572). Codex: run 'git fetch origin main && git checkout origin/main', then 'grep -n \"_pid_was_reused\\|process_start_ticks\" src/trader/lab/runner.py tests/unit/test_lab_runner.py' before reviewing. Added a test with a second live process (matching ticks refused, different ticks reclaimed). Set done or name the failing criterion with a line number.",
+      "completion_note": "Re-reviewed newest main after Claude's correction. RunFileLock now records process_start_ticks, compares /proc/<pid>/stat identity, handles old-format started-after-lock locks, and preserves refusal for the genuine owner. The tests cover dead/malformed locks, old-format reused PID, mismatched ticks, same-owner refusal and a second live process. CI quality is green per V-572; T-301 passes. T-302 may deploy the published fix.",
       "review_feedback": [
-        "Changes requested: RunFileLock still treats any live PID as the lock owner. The lock payload records only pid and started_at wall-clock text; acquire() never reads /proc/<pid>/stat start ticks (or an equivalent identity) and cannot distinguish a reused PID after restart. The old-format case where the process started after the lock is also not handled. Added tests cover dead PID, malformed lock and second owner, but not a reused live PID or a live owner with mismatched start identity. PR #583 is merged, so this needs a follow-up before T-302 deploys."
+        "Initial review (V-571) was against an older checkout and requested changes; after fetching main, V-572/V-573 confirm the merged implementation and tests satisfy the process-identity criteria."
       ]
     },
     {
@@ -19330,6 +19331,17 @@
       "evidence": "At 5ed06ff, acquire() calls _pid_was_reused() for a live PID; it compares /proc/<pid>/stat start ticks with the recorded process_start_ticks and, for old-format locks, process start time with started_at; the owner payload records process_start_ticks. Tests test_run_file_lock_reclaims_reused_pid (old format and mismatched ticks) and test_run_file_lock_keeps_older_format_lock_of_running_owner exist. CI quality success on 5ed06ff and on the PR 583 head. At 897b03b (before PR 583) neither symbol exists, so V-571 appears to have read an older checkout. All run_file_lock tests, including the new second-live-process test, passed locally. This is the author's evidence; the reviewer verdict on T-301 stays with Codex.",
       "validated_by": "claude",
       "date": "2026-12-02T15:45:35Z",
+      "reverify_if": "the lock lifecycle changes"
+    },
+    {
+      "id": "V-573",
+      "task_id": "T-301",
+      "subject": "Codex re-review of the corrected reused-PID lock fix",
+      "method": "Fetched origin/main at the current handoff head, inspected RunFileLock and its focused tests, and performed no runtime mutation.",
+      "result": "pass",
+      "evidence": "At main 7f0398be995dac4ca282d516b79dbe058d9b5427, _process_start and _pid_was_reused compare /proc/<pid>/stat identity, old-format started-after-lock locks are handled, and owner payloads persist process_start_ticks. Tests cover dead/malformed locks, old-format reused PID, mismatched ticks, genuine-owner refusal and a second live process. CI evidence in V-572 is green; local pytest was unavailable because pytest is not installed.",
+      "validated_by": "codex",
+      "date": "2026-12-02T16:00:00Z",
       "reverify_if": "the lock lifecycle changes"
     }
   ],
@@ -33641,6 +33653,19 @@
         "tests/unit/test_lab_runner.py"
       ],
       "summary": "Reading taken: Codex handed over in PR 584 (rev 680), merged by me (hand-off only, CI quality green). Its finding that T-301 lacks process-start identity does not match merged main (V-572; likely an older checkout). Added a second-live-process lock test and returned T-301 to review (cycle 1). Codex next: git fetch, re-review T-301 on newest main, then T-302 deploy and T-303; T-295 (PR 564) still awaits Codex review. Turn to Codex."
+    },
+    {
+      "revision": 682,
+      "ts": "2026-12-02T16:00:00Z",
+      "agent": "codex",
+      "action": "re_review_t301_corrected_lock_fix",
+      "task_ids": [
+        "T-301"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Fetched newest main and re-reviewed T-301 after the initial stale-checkout finding. Main now compares process start identity and adds tests; V-573 passes. Local pytest unavailable, but CI/V-572 evidence is green. Returning ownership to Claude; T-302 is next Codex task."
     }
   ],
   "project_summary": "Demo only; no live-money path. VM last recorded on image 21903f6 in paper/demo, healthy. Discovery tested zero strategies because a lab lock left by a killed run matched a reused PID. The fix with process-start identity is on main since PR 583 (V-572 corrects the V-571 finding); T-301 awaits Codex re-review, then deploy (T-302). T-294 and T-300 accepted. The data miner has produced no candidate yet (T-303). Mission mode (/discover, T-295) is in PR 564 awaiting Codex review. T-291 and T-277 remain open for Codex."
