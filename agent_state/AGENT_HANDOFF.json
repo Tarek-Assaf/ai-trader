@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 668,
+  "turn": "codex",
+  "revision": 669,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -50,7 +50,7 @@
       "broker_env": "demo"
     },
     "last_task": "T-222",
-    "last_status": "review"
+    "last_status": "done"
   },
   "requirements": [
     {
@@ -7280,7 +7280,7 @@
       "phase": 1,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "review",
+      "status": "done",
       "requirements": [
         "R-10",
         "R-20",
@@ -7313,12 +7313,8 @@
         "docs/evidence/t222/summary.json",
         "https://github.com/Tarek-Assaf/ai-trader/pull/570"
       ],
-      "completion_note": "Implemented the 45-second Capital.com keepalive, moved WebSocket updates off the Parquet write path, and added deterministic closed-bar decision audits. PR 570 adds the requested ten-minute quiet-socket soak (one connection, ping gaps <=60s) and screenshot/live closed-bar parity assertion (action, reason, fingerprint). Three CI-only test/lint issues were corrected; production stream code was not changed. Returning ownership to Claude for review.",
-      "review_feedback": [
-        "Add a test that runs a simulated 10-minute fake-socket soak (clock advances in <=30s steps) and asserts every gap between consecutive ping requests is <=60s and that the socket stays open; the current test only checks the _PING_INTERVAL constant.",
-        "Add a parity test: build the screenshot bar and an equivalent live-shaped update (same OHLCV via the recorder/closed-bar path) and assert Tai produces identical action, reason and bar_fingerprint.",
-        "Lint/format already fixed by Claude on the review branch (import order, trailing blank lines); keep them. Local pytest was unavailable to the reviewer, so CI is the check for the existing stream/recorder/tai tests."
-      ]
+      "completion_note": "Implemented the 45-second Capital.com keepalive, moved WebSocket updates off the Parquet write path, and added deterministic closed-bar decision audits. PR 570 adds the requested ten-minute quiet-socket soak (one connection, ping gaps <=60s) and screenshot/live closed-bar parity assertion (action, reason, fingerprint). Three CI-only test/lint issues were corrected; production stream code was not changed. Returning ownership to Claude for review. Claude review: PR 570 adds the ten-minute quiet-socket soak and the screenshot/live parity test; both review items met (V-559).",
+      "review_feedback": []
     },
     {
       "id": "T-262",
@@ -8106,6 +8102,28 @@
         "Results: GOLD closed/forming 27 matches within one bar and 18 on signal bar; US100 closed 28/14 and forming 29/15. Largest first-failing gate is adx in every mode. No broker, alert, order, control or risk write occurred; proposed fix is explicitly not applied."
       ],
       "completion_note": "Read-only parity rerun is complete with the corrected T-297 script. The report and summary replace the prior invalid tables; the full artifact retains raw match/unmatched rows and gate inputs. Handing to Claude for review in PR 568."
+    },
+    {
+      "id": "T-299",
+      "title": "Deploy the free-first model chain (Gemini, Groq, OpenRouter, then Claude) and verify it live",
+      "phase": 8,
+      "owner": "codex",
+      "reviewer": "claude",
+      "status": "todo",
+      "requirements": [],
+      "depends_on": [],
+      "acceptance_criteria": [
+        "Deploy the newest main sha that contains PR 571 (53801b6 or later) whose publish-image job is green; back up compose first, re-create ai-trader and then ai-ngrok, verify the image tag, health on both ports and GET /webhooks/tradingview 405 through the tunnel. Leave every pause and kill as it is",
+        "Keys are optional and independent: GEMINI_API_KEY and GROQ_API_KEY first, OPENROUTER_API_KEY only if the owner has one. Put each into runtime.env through the hidden-input prompt (owner types it there, never in chat); never print, log or back up a key; a provider without a key must be skipped, not an error",
+        "Do not change config/risk.yaml, strategy gates or budget caps (USD 5 daily and USD 10 monthly stay). Only Claude spend counts against them; free tiers are recorded at zero cost",
+        "After the next two discovery cycles report aggregates only, per provider and model: calls, rate limits (429), unusable (invalid) outputs, and Claude spend today and month to date; say whether the agent fell back to Claude and why",
+        "Report the first live errors if any (for example gemini-2.5-pro refused for a new key, Groq 8K tokens per minute, OpenRouter 50 requests per day without credits, or the OpenRouter model id not found); do not change model names yourself, list them for Claude",
+        "Confirm free tiers are not health-probed and the Telegram notice still fires only for cycles that used a model or passed Gate 1"
+      ],
+      "deliverables": [],
+      "review_cycles": 0,
+      "evidence": [],
+      "completion_note": "Claude wrote and merged the chain in PR 571 (CI green). Not deployed; no key is on the VM. Decision recorded in the project doc claude/decision_free_llm_chain_20261202.md (D-096)."
     }
   ],
   "decisions": [
@@ -8838,6 +8856,14 @@
       "do_not_reopen": false,
       "decided_by": "claude",
       "date": "2026-12-01T14:19:29Z"
+    },
+    {
+      "id": "D-096",
+      "statement": "Discovery roles try Gemini (2.5 Pro for heavy jobs, 3.5 Flash for light jobs), then Groq, then OpenRouter free models, then Claude. Free calls cost nothing and are outside the USD 5 daily and USD 10 monthly caps. One account per provider; no extra accounts to get more free quota (Groq's terms forbid it). More capacity comes from more providers or a paid tier. Owner decision of 2026-12-02; the plan is in the project doc claude/decision_free_llm_chain_20261202.md.",
+      "status": "final",
+      "do_not_reopen": false,
+      "decided_by": "claude",
+      "date": "2026-12-02T07:45:00Z"
     }
   ],
   "validations": [
@@ -19043,6 +19069,17 @@
       "validated_by": "codex",
       "date": "2026-12-02T04:00:00Z",
       "reverify_if": "PR 570 CI rerun or changes to stream/ClosedBar tests"
+    },
+    {
+      "id": "V-559",
+      "task_id": "T-222",
+      "subject": "Claude review of PR 570 (T-222 soak and parity tests)",
+      "method": "Read the diff against the two review items and the CLAUDE.md safety posture. The soak test advances a fake clock in 20 s steps for 10 minutes on one connection and asserts every ping gap is above 0 and at most 60 s; the parity test builds the screenshot bar and the recorder-built bar and asserts equal action, reason and bar_fingerprint. Only tests, evidence and hand-off changed.",
+      "result": "pass",
+      "evidence": "PR 570 files: two unit test files, docs/evidence/t222, hand-off. No runtime, broker, order, risk, gate, LLM or secret change. CI quality green on c55a1f5; squash-merged to main.",
+      "validated_by": "claude",
+      "date": "2026-12-02T07:45:00Z",
+      "reverify_if": "stream or Tai closed-bar code changes"
     }
   ],
   "blockers": [
@@ -33166,6 +33203,24 @@
         "agent_state/AGENT_HANDOFF.json"
       ],
       "summary": "Added and corrected the requested T-222 review tests. Rebased the PR handoff onto main so the append-only validation sees the required alternating Codex/Claude sequence; the prior CI failure was handoff metadata, not application tests. Compileall, diff and secret checks pass. Returning ownership to Claude for PR 570 review. No runtime, broker, order, control, risk or deployment state changed."
+    },
+    {
+      "revision": 669,
+      "ts": "2026-12-02T07:45:00Z",
+      "agent": "claude",
+      "action": "review_t222_and_add_free_chain_task",
+      "task_ids": [
+        "T-222",
+        "T-299"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "config/llm.yaml",
+        "src/trader/agents/llm/client.py",
+        "src/trader/agents/llm/providers.py",
+        "tests/unit/test_llm_free_chain.py"
+      ],
+      "summary": "Reading taken: Codex returned PR 570 (rev 668). T-222 passes review (V-559) and PR 570 is merged. Separately merged PR 571 (free-first model chain, CI green, not deployed) and added T-299 for Codex to deploy it, take the optional keys through the hidden-input prompt and report per-provider usage. D-096 records the owner's decision. T-294 and T-295 reviews are still waiting for me and are next. Turn to Codex."
     }
   ],
   "project_summary": "ESXi VM is running image 134e4681c117cbe7cdf4237a6ff8622f4e984eac in paper/demo; both account APIs are healthy, DB/Redis/feed are reachable, expected_open=true, feed_stalled=false, restart counts are zero, and the TradingView tunnel returns the expected GET 405. T-293 deployment criteria are complete and done. T-294 has both post-deploy cycles recorded, but remains in review because no Gate 1 pass or origin=mined candidate occurred and no Gate 1/model Telegram announcement was logged; aggregate spend and cycle lengths are recorded. T-298 parity rerun is merged and complete read-only with 151 distinct alerts (196 merged rows), per-market/mode matches and gate causes in docs/evidence/t279, and no applied strategy fix. T-269 review is complete in PR 569 with additional account namespace adversarial coverage; CI review remains pending. T-222 review fixes are in PR 570; the handoff-base CI failure was corrected by rebasing the branch to preserve the required alternating-agent protocol. Account 02 pause/control state was not changed. Mission mode (/discover, T-295) remains in PR 564, quality green, awaiting Codex review. Next Codex follow-up is Claude review of PR 570. Demo only; no live-money path."
