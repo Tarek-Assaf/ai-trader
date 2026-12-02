@@ -128,6 +128,7 @@ def test_the_miner_explains_an_empty_result() -> None:
     assert miner.run(random.Random(3)) == []
     text = miner.summary()
     assert "could not be scored (first: KeyError" in text
+    assert f"types: KeyError x{miner.stats['errors']}" in text
     assert "0 above 1.0" in text
     assert miner.stats["errors"] == miner.stats["evaluated"] > 0
 
