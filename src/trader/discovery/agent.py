@@ -159,11 +159,13 @@ class DiscoveryAgent:
             [random.Random, Callable[[StrategySpec], bool]], list[tuple[StrategySpec, float]]
         ]
         | None = None,
+        miner_report: Callable[[], str] | None = None,
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
         config: DiscoveryConfig | None = None,
     ) -> None:
         self._bench = bench
         self._miner = miner
+        self._miner_report = miner_report
         self._llm = llm
         self._evaluator = evaluator
         self._memory = memory
@@ -531,6 +533,8 @@ class DiscoveryAgent:
             return self._memory.was_tested(candidate_hash(spec))
 
         found = await asyncio.to_thread(self._miner, rng, known)
+        if self._miner_report is not None:
+            cycle.notes.append(self._miner_report())
         fresh: list[Candidate] = []
         for number, (spec, score) in enumerate(found, start=1):
             item = self._admit(
