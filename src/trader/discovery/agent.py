@@ -422,7 +422,12 @@ class DiscoveryAgent:
             outcomes = await asyncio.to_thread(self._evaluator.evaluate, list(batch))
         except Exception as exc:  # noqa: BLE001 - one failed run must not lose the cycle
             LOGGER.exception("lab evaluation failed")
-            cycle.notes.append(f"The lab run failed ({type(exc).__name__}); no result recorded.")
+            reason = " ".join(str(exc).split())[
+                :160
+            ]  # lab errors name files and states, not secrets
+            cycle.notes.append(
+                f"The lab run failed ({type(exc).__name__}: {reason}); no result recorded."
+            )
             return
         for item in batch:
             cycle.outcomes[item.spec_hash] = outcomes.get(
