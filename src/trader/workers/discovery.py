@@ -144,6 +144,7 @@ def build_agent(settings: EnvironmentSettings) -> Any:
 
     return DiscoveryAgent(
         miner=mine,
+        miner_report=digger.summary,
         bench=bench,
         llm=llm,
         evaluator=LabEvaluator(
