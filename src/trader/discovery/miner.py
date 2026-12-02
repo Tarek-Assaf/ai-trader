@@ -159,11 +159,12 @@ class Miner:
         if not s:
             return "The data miner has not run yet."
         config = self._config
+        types = ", ".join(f"{name} x{count}" for name, count in sorted(s["error_types"].items()))
         text = (
             f"Data miner: screened {s['evaluated']} strategies in {s['seconds']:.0f}s"
             f"{' (stopped by its time limit)' if s['timed_out'] else ''}; "
             f"{s['errors']} could not be scored"
-            f"{' (first: ' + s['error_sample'] + ')' if s['error_sample'] else ''}; "
+            f"{' (first: ' + s['error_sample'] + '; types: ' + types + ')' if types else ''}; "
             f"{s['met_floors']} had enough trades (needs {config.min_fit_trades} early and "
             f"{config.min_check_trades} later; the most seen were {s['max_fit_trades']} and "
             f"{s['max_check_trades']}); best weaker-half profit factor {s['best_score']:.2f}; "
@@ -183,6 +184,7 @@ class Miner:
             "evaluated": 0,
             "errors": 0,
             "error_sample": "",
+            "error_types": {},
             "met_floors": 0,
             "max_fit_trades": 0,
             "max_check_trades": 0,
@@ -207,6 +209,8 @@ class Miner:
                 row = self._screen(spec)
             except Exception as exc:  # noqa: BLE001 - one unusable strategy must not end the search
                 stats["errors"] += 1
+                kind = type(exc).__name__
+                stats["error_types"][kind] = stats["error_types"].get(kind, 0) + 1
                 if not stats["error_sample"]:
                     reason = " ".join(str(exc).split())[:100]
                     stats["error_sample"] = f"{type(exc).__name__}: {reason}"
