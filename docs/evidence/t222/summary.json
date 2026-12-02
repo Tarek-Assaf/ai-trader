@@ -10,7 +10,9 @@
   "fixes": [
     "45-second Capital.com JSON keepalive",
     "bounded recorder queue drained outside WebSocket callback",
-    "deterministic closed-bar decision audit with SHA-256 fingerprint"
+    "deterministic closed-bar decision audit with SHA-256 fingerprint",
+    "ten-minute quiet-socket keepalive soak with <=60-second ping gaps",
+    "screenshot-shaped and recorder-built 3M decision parity test"
   ],
   "post_deploy_check": "Observe health and decision journal for one market-open interval before enabling any further changes."
 }

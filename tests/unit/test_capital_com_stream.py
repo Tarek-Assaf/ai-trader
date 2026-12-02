@@ -568,6 +568,64 @@ def test_stream_sends_keepalive_ping_before_ten_minutes() -> None:
     assert sum(message["destination"] == "ping" for message in messages) == 2
 
 
+def test_keepalive_soak_sends_json_ping_at_most_sixty_seconds_apart() -> None:
+    """A quiet socket stays open through ten minutes of 20-second clock steps."""
+    start = datetime(2026, 10, 3, 10, 0, tzinfo=UTC)
+    current = start
+    stop = threading.Event()
+    ping_times: list[datetime] = []
+    connections: list[object] = []
+
+    def clock() -> datetime:
+        return current
+
+    class SoakSocket(FakeSocket):
+        def __init__(self) -> None:
+            super().__init__([])
+
+        def send(self, data: str) -> None:
+            self.sent.append(data)
+            message = json.loads(data)
+            destination = message["destination"]
+            if destination == "OHLCMarketData.subscribe":
+                self.events = iter([subscribe_reply(correlation_id=message["correlationId"])])
+            elif destination == "ping":
+                ping_times.append(current)
+                self.events = iter([ping_reply(correlation_id=message["correlationId"])])
+
+        def recv(self, *, timeout: float) -> str:
+            nonlocal current
+            try:
+                return next(self.events)
+            except StopIteration:
+                current += timedelta(seconds=20)
+                if current >= start + timedelta(minutes=10):
+                    stop.set()
+                raise TimeoutError from None
+
+    socket = SoakSocket()
+
+    def factory(*_args: Any, **_kwargs: Any) -> SoakSocket:
+        connections.append(socket)
+        return socket
+
+    client = CapitalComStreamClient(
+        FakeRest(),
+        ["US100"],
+        lambda _update: None,
+        connection_factory=factory,
+        clock=clock,
+    )
+    client.run_forever(stop)
+
+    assert len(connections) == 1
+    assert len(ping_times) >= 8
+    assert all(
+        timedelta(seconds=0) < right - left <= timedelta(seconds=60)
+        for left, right in zip(ping_times, ping_times[1:], strict=False)
+    )
+
+
 class RefusingRest(FakeRest):
     def __init__(self, status: int) -> None:
         super().__init__()
