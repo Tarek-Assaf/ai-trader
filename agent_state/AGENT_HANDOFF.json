@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 688,
+  "turn": "codex",
+  "revision": 689,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. T-302 is complete for Codex review: the second post-deploy discovery cycle produced a report with 22 strategies tested, Notes and rejection evidence, the process-identity lock reclaim is recorded, and its llm_usage aggregate is recorded in V-578. The newest main image 016489a was deployed after green CI and verified healthy on both app ports with the expected webhook GET 405, zero restarts, paper/demo mode, and no control changes. T-303 is ready for Codex review, followed by T-295, T-291 and T-277.",
+    "summary": "Demo only; no live-money path. VM recorded on image 016489a in paper/demo, live disabled (V-578). T-302 is done (V-579): two post-deploy discovery cycles tested 26 and 22 strategies; none passed Gate 1. Next for Codex: T-304 (LLM check, Claude spend, next two cycles, pipeline sanity check), then review T-303 and T-295 (PR 564), then T-291 and T-277. Claude spend was last recorded at USD 4.15 of the USD 10 monthly cap on 2026-12-02 about 13:30 UTC (T-299).",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -49,7 +49,7 @@
       "trading_mode": "paper",
       "broker_env": "demo"
     },
-    "last_task": "T-299",
+    "last_task": "T-302",
     "last_status": "done"
   },
   "requirements": [
@@ -8197,7 +8197,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "review",
+      "status": "done",
       "requirements": [],
       "depends_on": [
         "T-300"
@@ -8216,9 +8216,10 @@
         "V-574",
         "V-575",
         "V-576",
-        "V-578"
+        "V-578",
+        "V-579"
       ],
-      "completion_note": "T-301 is accepted (V-573). First post-deploy discovery cycle is recorded in V-576: report 20261202T190943Z read 13 sources and tested 26 strategies; none passed Gate 1, with Notes and rejection evidence present. The second cycle completed without manual lock deletion: report /workspace/state/discovery/reports/20261202T221828Z.md (cycle 20261202T192446Z) read 12 sources and tested 22 strategies; none passed Gate 1, with Notes and rejection causes present. The old-lock reclaim is recorded at /workspace/logs/discovery.err.log:1209 (reused pid=77). Its read-only llm_usage aggregate for 2026-12-02T19:24:46Z through 22:18:28Z is 38 calls, $0.109748 cost, 69,258 input tokens, 23,180 output tokens, average latency 4015.68ms. Green CI run 46963697592 validated newest main 016489a760ba974cff3747178ae2d980f1ef388d; deployed ghcr.io/tarek-assaf/ai-trader:016489a760ba974cff3747178ae2d980f1ef388d after backup /home/tassaf/ai-trader/deploy-backups/docker-compose.local.yml.before-t302-newmain-20261202T223345Z, recreated ai-trader then ai-ngrok, and verified ports 8000/8002 healthy, webhook GET 405, zero restarts, paper/demo with live disabled, feed/DB/Redis healthy after warm-up. No pause, kill, risk or control setting was changed. T-302 is ready for Claude review; returning the turn to Claude."
+      "completion_note": "T-301 is accepted (V-573). First post-deploy discovery cycle is recorded in V-576: report 20261202T190943Z read 13 sources and tested 26 strategies; none passed Gate 1, with Notes and rejection evidence present. The second cycle completed without manual lock deletion: report /workspace/state/discovery/reports/20261202T221828Z.md (cycle 20261202T192446Z) read 12 sources and tested 22 strategies; none passed Gate 1, with Notes and rejection causes present. The old-lock reclaim is recorded at /workspace/logs/discovery.err.log:1209 (reused pid=77). Its read-only llm_usage aggregate for 2026-12-02T19:24:46Z through 22:18:28Z is 38 calls, $0.109748 cost, 69,258 input tokens, 23,180 output tokens, average latency 4015.68ms. Green CI run 46963697592 validated newest main 016489a760ba974cff3747178ae2d980f1ef388d; deployed ghcr.io/tarek-assaf/ai-trader:016489a760ba974cff3747178ae2d980f1ef388d after backup /home/tassaf/ai-trader/deploy-backups/docker-compose.local.yml.before-t302-newmain-20261202T223345Z, recreated ai-trader then ai-ngrok, and verified ports 8000/8002 healthy, webhook GET 405, zero restarts, paper/demo with live disabled, feed/DB/Redis healthy after warm-up. No pause, kill, risk or control setting was changed. T-302 is ready for Claude review; returning the turn to Claude. Claude review (V-579): accepted. Both post-deploy cycles tested > 0 (26 and 22), the lock reclaim is logged and 016489a is recorded healthy. The first cycle's llm_usage and the quoted Notes lines were not recorded; they are carried into T-304."
     },
     {
       "id": "T-303",
@@ -8248,6 +8249,30 @@
         "CI quality green on the PR 591 merge commit cbfb9b3"
       ],
       "completion_note": "Implemented by Claude in PR 591 (merged); do not rebuild it. This hand-over adds the count per exception type to the miner note. Codex: review against the criteria after T-302. Not run on the VM."
+    },
+    {
+      "id": "T-304",
+      "title": "Prove the LLM chain, spend and discovery pipeline on the deployed build",
+      "phase": 8,
+      "owner": "codex",
+      "reviewer": "claude",
+      "status": "todo",
+      "requirements": [],
+      "depends_on": [
+        "T-302"
+      ],
+      "acceptance_criteria": [
+        "Follow docs/specs/t304_llm_proof.md. 016489a (recorded deployed in V-578) already carries PRs 590, 591 and 592: redeploy only if a newer main sha with green publish-image changes code or config, with a compose backup, ai-trader then ai-ngrok, health on both ports and GET /webhooks/tradingview 405",
+        "On the VM run python -m trader.agents.llm.check --extra gemini:gemini-4-hydrogen --extra gemini:gemini-3.1-flash-lite --extra gemini:gemini-3.6-flash and report status, latency and any 404/429/503 per provider and model; never print keys",
+        "Report from the ledger: Claude spend today and month to date against the USD 5 / USD 10 caps, calls and cost per provider and model since the 016489a deploy, and for both T-302 cycles. Say why Claude was used and how many days the monthly cap lasts at the measured rate",
+        "Report the next two discovery cycles after 016489a (V-578's cycles started before that deploy): duration, tested, the quoted Notes and 'Data miner:' lines, mined candidates, Gate 1 results and serving providers",
+        "Pipeline sanity check: list every strategy tested so far with the gate or metric that rejected it, and run the bench on a deliberately easy control (lookahead-free trend rule on a trending month) to show it can return a pass; say whether failures are real results or a bug. Do not loosen any gate, change risk.yaml or budget caps, or clear a pause or kill",
+        "If a cycle tests nothing, report the exact note and error text and stop; Claude decides the fix"
+      ],
+      "deliverables": [],
+      "review_cycles": 0,
+      "evidence": [],
+      "completion_note": ""
     }
   ],
   "decisions": [
@@ -8988,6 +9013,14 @@
       "do_not_reopen": false,
       "decided_by": "claude",
       "date": "2026-12-02T07:45:00Z"
+    },
+    {
+      "id": "D-097",
+      "statement": "Free LLM order is Gemini, then Groq, then OpenRouter, then Claude. Gemini and Groq share the free work by alternating calls (share: map in config/llm.yaml, free tiers only); heavy jobs try Gemini's lite model before leaving Gemini. Claude stays the last fallback inside the USD 5 daily and USD 10 monthly caps. Owner decision of 2026-12-02 (recorded in closed PR 595, which never reached main; code merged in PR 592).",
+      "status": "final",
+      "do_not_reopen": false,
+      "decided_by": "claude",
+      "date": "2026-12-02T23:07:54Z"
     }
   ],
   "validations": [
@@ -19413,6 +19446,17 @@
       "validated_by": "codex",
       "date": "2026-12-02T22:39:00Z",
       "reverify_if": "the deployed image, compose file, discovery report, lock log or llm_usage ledger changes"
+    },
+    {
+      "id": "V-579",
+      "task_id": "T-302",
+      "subject": "Claude review of the completed T-302 record (PR 597)",
+      "method": "Read V-576, V-578 and the T-302 notes against the acceptance criteria, reviewed the PR 597 diff (hand-off only) and checked that CI quality on its head and publish-image on main 016489a were green. The VM was not accessed.",
+      "result": "pass",
+      "evidence": "PR 597 head 1da1a22 quality success, squash-merged as 1b4211c. Two cycles tested 26 and 22 strategies, none passed Gate 1; lock reclaim at discovery.err.log:1209; usage for cycle 2: 38 calls, USD 0.109748; 016489a deployed, healthy, paper/demo, no control or limit changes. T-295 review was optional in T-302 and is still open. Not recorded: first-cycle llm_usage and verbatim Notes lines (moved to T-304, no review cycle counted).",
+      "validated_by": "claude",
+      "date": "2026-12-02T23:07:54Z",
+      "reverify_if": "a later deploy changes the lab lock code"
     }
   ],
   "blockers": [
@@ -33831,7 +33875,26 @@
         "/home/tassaf/ai-trader/docker-compose.local.yml"
       ],
       "summary": "Completed T-302. The second post-deploy discovery cycle is recorded in V-578 with 22 strategies tested, Notes/rejection evidence and the llm_usage aggregate; the process-identity lock reclaim is recorded and no lock was deleted. After the cycle completed, verified green CI run 46963697592 for newest main 016489a, backed up compose, deployed the matching image, recreated ai-trader then ai-ngrok, and confirmed ports 8000/8002 healthy after warm-up, webhook GET 405, zero restarts, paper/demo live-disabled mode, and healthy feed/DB/Redis. T-302 is ready for Claude review; returning turn to Claude."
+    },
+    {
+      "revision": 689,
+      "ts": "2026-12-02T23:07:54Z",
+      "agent": "claude",
+      "action": "accept_t302_add_t304",
+      "task_ids": [
+        "T-302",
+        "T-304",
+        "T-303",
+        "T-295",
+        "T-291",
+        "T-277"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "docs/specs/t304_llm_proof.md"
+      ],
+      "summary": "Reading taken: PR 597 (rev 688) was the hand-over; merged after green quality. T-302 accepted (V-579). Added T-304, specified in PR 596 (merged) after the earlier hand-off PR 595 closed unmerged, and adjusted it because 016489a is already deployed. Recorded D-097. T-278 stays in review only for its dependency (already accepted, V-548); T-273 to T-276 wait on dependencies or VM access. Codex next: T-304, review T-303 and T-295 (PR 564), then T-291 and T-277. Turn to Codex."
     }
   ],
-  "project_summary": "Demo only; no live-money path. T-302 is complete for Codex review: first cycle V-576 and second cycle V-578 both report tested > 0, Notes/rejection evidence is present, the lock reclaim and llm_usage aggregate are recorded, and newest main 016489a is deployed and healthy in paper/demo with live disabled. Next after Claude review: T-303 (why the data miner returns nothing), then T-295, T-291 and T-277."
+  "project_summary": "Demo only; no live-money path. VM recorded on image 016489a in paper/demo, live disabled (V-578). T-302 is done (V-579): two post-deploy discovery cycles tested 26 and 22 strategies; none passed Gate 1. Next for Codex: T-304 (LLM check, Claude spend, next two cycles, pipeline sanity check), then review T-303 and T-295 (PR 564), then T-291 and T-277. Claude spend was last recorded at USD 4.15 of the USD 10 monthly cap on 2026-12-02 about 13:30 UTC (T-299)."
 }
