@@ -23,6 +23,7 @@ from trader.agents.llm.types import (
     Message,
     ModelUnavailable,
     Provider,
+    RateLimited,
     TypedResult,
     UsageLedger,
     request_bytes,
@@ -40,18 +41,48 @@ class Tier:
     max_output_tokens: int
     input_usd_per_million: Decimal
     output_usd_per_million: Decimal
+    free: bool = False  # free-tier models cost nothing and never count against the budget
 
     def maximum_cost(self) -> Decimal:
+        if self.free:
+            return Decimal(0)
         return (
             Decimal(self.max_input_tokens) * self.input_usd_per_million
             + Decimal(self.max_output_tokens) * self.output_usd_per_million
         ) / Decimal(1_000_000)
 
     def actual_cost(self, input_tokens: int, output_tokens: int) -> Decimal:
+        if self.free:
+            return Decimal(0)
         return (
             Decimal(input_tokens) * self.input_usd_per_million
             + Decimal(output_tokens) * self.output_usd_per_million
         ) / Decimal(1_000_000)
+
+
+def _parse_tier(name: str, value: Mapping[str, Any]) -> Tier:
+    free = bool(value.get("free", False))
+    return Tier(
+        name=name,
+        provider=str(value["provider"]),
+        model=str(value["model"]),
+        max_input_tokens=int(value["max_input_tokens"]),
+        max_output_tokens=int(value["max_output_tokens"]),
+        input_usd_per_million=Decimal(
+            str(value.get("input_usd_per_million", 0) if free else value["input_usd_per_million"])
+        ),
+        output_usd_per_million=Decimal(
+            str(value.get("output_usd_per_million", 0) if free else value["output_usd_per_million"])
+        ),
+        free=free,
+    )
+
+
+# A rate-limited model is skipped for the provider's Retry-After, or 60 seconds when it gives none.
+# Repeated limits (for example a daily quota) back off to at most one hour.
+RATE_LIMIT_BASE_SECONDS = 60.0
+RATE_LIMIT_MAX_SECONDS = 3600.0
+MAX_ATTEMPTS = 8
 
 
 @dataclass(slots=True)
@@ -90,21 +121,14 @@ class LLMClient:
             self.failures_to_open = int(health["failures_to_open"])
             self.cooldown = timedelta(minutes=int(health["cooldown_minutes"]))
             self.tiers = {
-                str(name): Tier(
-                    name=str(name),
-                    provider=str(value["provider"]),
-                    model=str(value["model"]),
-                    max_input_tokens=int(value["max_input_tokens"]),
-                    max_output_tokens=int(value["max_output_tokens"]),
-                    input_usd_per_million=Decimal(str(value["input_usd_per_million"])),
-                    output_usd_per_million=Decimal(str(value["output_usd_per_million"])),
-                )
-                for name, value in config["tiers"].items()
+                str(name): _parse_tier(str(name), value) for name, value in config["tiers"].items()
             }
         except (KeyError, TypeError, ValueError, ArithmeticError):
             raise ValueError("invalid LLM configuration") from None
         self._validate_config()
         self._circuits = {name: _Circuit() for name in self.tiers}
+        # (provider, model) -> (usable again at, consecutive rate limits)
+        self._limited: dict[tuple[str, str], tuple[datetime, int]] = {}
 
     @classmethod
     def from_environment(
@@ -170,8 +194,12 @@ class LLMClient:
                 or tier.max_output_tokens < 1
                 or not tier.input_usd_per_million.is_finite()
                 or not tier.output_usd_per_million.is_finite()
-                or tier.input_usd_per_million <= 0
-                or tier.output_usd_per_million <= 0
+                or tier.input_usd_per_million < 0
+                or tier.output_usd_per_million < 0
+                or (
+                    not tier.free
+                    and (tier.input_usd_per_million == 0 or tier.output_usd_per_million == 0)
+                )
             ):
                 raise ValueError(f"invalid model tier: {name}")
         for role, tier_name in self.roles.items():
@@ -193,11 +221,38 @@ class LLMClient:
                 tier = self.tiers[name]
                 circuit = self._circuits[name]
                 is_open = circuit.open_until is not None and now < circuit.open_until
-                if name not in excluded and not is_open and tier.provider in self.providers:
+                if (
+                    name not in excluded
+                    and not is_open
+                    and tier.provider in self.providers
+                    and not self._is_limited(tier, now)
+                ):
                     return tier, fallback_used
                 name = self.fallback.get(name)
                 fallback_used = True
         raise ModelUnavailable("configured model and its fallbacks are unavailable")
+
+    def _is_limited(self, tier: Tier, now: datetime) -> bool:
+        entry = self._limited.get((tier.provider, tier.model))
+        return entry is not None and now < entry[0]
+
+    def _note_rate_limit(self, tier: Tier, retry_after: float | None) -> None:
+        """Park a rate-limited model; other models and providers keep working meanwhile."""
+        now = self._clock()
+        key = (tier.provider, tier.model)
+        with self._lock:
+            streak = self._limited.get(key, (now, 0))[1] + 1
+            seconds = (
+                retry_after
+                if retry_after is not None
+                else RATE_LIMIT_BASE_SECONDS * 2 ** (streak - 1)
+            )
+            seconds = max(1.0, min(seconds, RATE_LIMIT_MAX_SECONDS))
+            self._limited[key] = (now + timedelta(seconds=seconds), streak)
+
+    def _note_served(self, tier: Tier) -> None:
+        with self._lock:
+            self._limited.pop((tier.provider, tier.model), None)
 
     def _record_health(self, tier_name: str, succeeded: bool) -> None:
         now = self._clock()
@@ -239,8 +294,13 @@ class LLMClient:
         excluded: set[str] = set()
         last_invalid = False
         last_error = ""
-        for _attempt in range(2):
-            tier, fallback_used = self._select_tier(requested, excluded)
+        for _attempt in range(MAX_ATTEMPTS):
+            try:
+                tier, fallback_used = self._select_tier(requested, excluded)
+            except ModelUnavailable:
+                if not excluded:
+                    raise
+                break  # every model in the chain was tried; report the last failure below
             provider = self.providers[tier.provider]
             if request_bytes(messages) > tier.max_input_tokens:
                 raise LLMError("request exceeds the configured input budget")
@@ -254,6 +314,22 @@ class LLMClient:
                     schema=schema,
                     max_output_tokens=tier.max_output_tokens,
                 )
+            except RateLimited as exc:
+                # Not a health failure: skip this model for now and use the next one at once.
+                elapsed = max(0, int((self._monotonic() - started) * 1000))
+                self.ledger.settle(
+                    reservation_id,
+                    input_tokens=0,
+                    output_tokens=0,
+                    cost_usd=Decimal(0),
+                    latency_ms=elapsed,
+                    outcome="error",
+                )
+                self._note_rate_limit(tier, exc.retry_after_seconds)
+                excluded.add(tier.name)
+                last_invalid = False
+                last_error = "rate limited"
+                continue
             except LLMError as exc:
                 last_error = str(exc)  # LLMError text never carries a request, reply or key
                 elapsed = max(0, int((self._monotonic() - started) * 1000))
@@ -317,6 +393,7 @@ class LLMClient:
                 outcome="success",
             )
             self._record_health(tier.name, True)
+            self._note_served(tier)
             return TypedResult(
                 value=value,
                 role=role,
@@ -340,6 +417,8 @@ class LLMClient:
 
         results: dict[str, bool] = {}
         for name in self.tiers:
+            if self.tiers[name].free:
+                continue  # free quotas are not spent on probes; a limited model just cools down
             try:
                 result = await asyncio.wait_for(
                     self._complete_tier(
@@ -382,6 +461,7 @@ class LLMClient:
             max_output_tokens=probe_output_limit,
             input_usd_per_million=tier.input_usd_per_million,
             output_usd_per_million=tier.output_usd_per_million,
+            free=tier.free,
         )
         reservation_id = self.ledger.reserve(
             role="health_probe", model=tier.model, maximum_cost=probe_tier.maximum_cost()

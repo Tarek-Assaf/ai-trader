@@ -41,8 +41,8 @@ class SqlUsageLedger:
     def reserve(self, *, role: str, model: str, maximum_cost: Decimal) -> str:
         """Atomically reserve worst-case cost or reject before any outbound request."""
         maximum = Decimal(str(maximum_cost))
-        if not role or not model or not maximum.is_finite() or maximum <= 0:
-            raise ValueError("role, model and positive finite reservation are required")
+        if not role or not model or not maximum.is_finite() or maximum < 0:
+            raise ValueError("role, model and a non-negative finite reservation are required")
         current_time = self._clock()
         if current_time.tzinfo is None or current_time.utcoffset() is None:
             raise ValueError("LLM usage clock must return timezone-aware time")
