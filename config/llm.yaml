@@ -121,6 +121,11 @@ fallback:
   free_heavy_groq: free_heavy_openrouter
   free_heavy_openrouter: discovery
 
+# Free tiers that alternate: every other call starts on the partner, so Gemini and Groq both carry work.
+share:
+  free_light_gemini: free_light_groq
+  free_heavy_gemini: free_heavy_groq
+
 roles:
   router_intent: cheap
   data_summarizer: cheap
