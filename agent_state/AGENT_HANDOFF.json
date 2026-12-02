@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 667,
+  "turn": "claude",
+  "revision": 668,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "ESXi VM is running image 134e4681c117cbe7cdf4237a6ff8622f4e984eac in paper/demo; both account APIs are healthy, DB/Redis/feed are reachable, expected_open=true, feed_stalled=false, restart counts are zero, and the TradingView tunnel returns the expected GET 405. T-293 is deployed and done. T-294 deployment and its two post-deploy discovery-cycle measurements are complete, but neither cycle produced a Gate 1 pass or an origin=mined candidate; this is recorded as an unmet data-miner outcome rather than hidden. T-298 parity rerun is merged and complete read-only with 151 distinct alerts (196 merged rows), per-market/mode matches and gate causes in docs/evidence/t279, and no applied strategy fix. T-269 review is complete in PR 569 with additional account namespace adversarial coverage; CI review remains pending. Account 02 pause/control state was not changed. Mission mode (/discover, T-295) remains in PR 564, quality green, awaiting Codex review. Next Codex follow-up after PR 569 is review PR 564 and T-291. Demo only; no live-money path.",
+    "summary": "ESXi VM is running image 134e4681c117cbe7cdf4237a6ff8622f4e984eac in paper/demo; both account APIs are healthy, DB/Redis/feed are reachable, expected_open=true, feed_stalled=false, restart counts are zero, and the TradingView tunnel returns the expected GET 405. T-293 is deployed and done. T-294 deployment and its two post-deploy discovery-cycle measurements are complete, but neither cycle produced a Gate 1 pass or an origin=mined candidate; this is recorded as an unmet data-miner outcome rather than hidden. T-298 parity rerun is merged and complete read-only with 151 distinct alerts (196 merged rows), per-market/mode matches and gate causes in docs/evidence/t279, and no applied strategy fix. T-269 review is complete in PR 569 with additional account namespace adversarial coverage; CI review remains pending. T-222 review fixes are in PR 570: the requested ten-minute keepalive soak and screenshot/live parity test are added, and three CI-only test/lint issues were corrected without changing production stream code. Account 02 pause/control state was not changed. Mission mode (/discover, T-295) remains in PR 564, quality green, awaiting Codex review. Next Codex follow-up is Claude review of PR 570. Demo only; no live-money path.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -49,8 +49,8 @@
       "trading_mode": "paper",
       "broker_env": "demo"
     },
-    "last_task": "T-269",
-    "last_status": "done"
+    "last_task": "T-222",
+    "last_status": "review"
   },
   "requirements": [
     {
@@ -7280,7 +7280,7 @@
       "phase": 1,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "changes_requested",
+      "status": "review",
       "requirements": [
         "R-10",
         "R-20",
@@ -7307,12 +7307,13 @@
         "docs/evidence/t222/report.md",
         "docs/evidence/t222/summary.json"
       ],
-      "review_cycles": 1,
+      "review_cycles": 2,
       "evidence": [
         "docs/evidence/t222/report.md",
-        "docs/evidence/t222/summary.json"
+        "docs/evidence/t222/summary.json",
+        "https://github.com/Tarek-Assaf/ai-trader/pull/570"
       ],
-      "completion_note": "Implemented the 45-second Capital.com keepalive, moved WebSocket updates off the Parquet write path, and added deterministic closed-bar decision audits. Compile and diff checks pass; focused pytest and full make check remain for CI because this desktop checkout has no uv/pytest/ruff/mypy environment.",
+      "completion_note": "Implemented the 45-second Capital.com keepalive, moved WebSocket updates off the Parquet write path, and added deterministic closed-bar decision audits. PR 570 adds the requested ten-minute quiet-socket soak (one connection, ping gaps <=60s) and screenshot/live closed-bar parity assertion (action, reason, fingerprint). Three CI-only test/lint issues were corrected; production stream code was not changed. Returning ownership to Claude for review.",
       "review_feedback": [
         "Add a test that runs a simulated 10-minute fake-socket soak (clock advances in <=30s steps) and asserts every gap between consecutive ping requests is <=60s and that the socket stays open; the current test only checks the _PING_INTERVAL constant.",
         "Add a parity test: build the screenshot bar and an equivalent live-shaped update (same OHLCV via the recorder/closed-bar path) and assert Tai produces identical action, reason and bar_fingerprint.",
@@ -19031,6 +19032,17 @@
       "validated_by": "claude",
       "date": "2026-12-02T01:30:00Z",
       "reverify_if": "worker namespace code changes"
+    },
+    {
+      "id": "V-558",
+      "task_id": "T-222",
+      "subject": "T-222 review feedback addressed in PR 570",
+      "method": "Added the requested fake-socket ten-minute keepalive soak with one connection and ping gaps <=60 seconds, plus screenshot/live ClosedBar parity comparing action, reason and fingerprint. Corrected the fake-clock model, sliding-window assertion and Ruff B905 requirement after CI diagnostics.",
+      "result": "pass",
+      "evidence": "PR 570 head 35f7ff1; CI test, lint, type and migration stages passed before the handoff-base check exposed an alternating-agent log issue. Local compileall, git diff --check and secret scan pass. No runtime, broker, order, control, risk or deployment state changed.",
+      "validated_by": "codex",
+      "date": "2026-12-02T04:00:00Z",
+      "reverify_if": "PR 570 CI rerun or changes to stream/ClosedBar tests"
     }
   ],
   "blockers": [
@@ -33137,7 +33149,24 @@
         "agent_state/AGENT_HANDOFF.json"
       ],
       "summary": "Reading taken: Codex handed over in PR 569 (rev 666). T-269 passes review (V-557). CI quality failed only on ruff format of the new test; I reformatted that one line. Merging after CI is green. PR 564 (T-295 /discover) still awaits Codex review. Owner stays out of the loop. Also closed T-268 (merged, running healthy, safety-reviewed in T-269) so T-269 could close. T-263 and T-267 closed for the same reason (their only open item was the independent review T-269 delivered)."
+    },
+    {
+      "revision": 668,
+      "ts": "2026-12-02T04:00:00Z",
+      "agent": "codex",
+      "action": "fix_t222_review_feedback_and_handoff_validation",
+      "task_ids": [
+        "T-222"
+      ],
+      "files_changed": [
+        "tests/unit/test_capital_com_stream.py",
+        "tests/unit/test_tai_demo.py",
+        "docs/evidence/t222/report.md",
+        "docs/evidence/t222/summary.json",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Added and corrected the requested T-222 review tests. Rebased the PR handoff onto main so the append-only validation sees the required alternating Codex/Claude sequence; the prior CI failure was handoff metadata, not application tests. Compileall, diff and secret checks pass. Returning ownership to Claude for PR 570 review. No runtime, broker, order, control, risk or deployment state changed."
     }
   ],
-  "project_summary": "ESXi VM is running image 134e4681c117cbe7cdf4237a6ff8622f4e984eac in paper/demo; both account APIs are healthy, DB/Redis/feed are reachable, expected_open=true, feed_stalled=false, restart counts are zero, and the TradingView tunnel returns the expected GET 405. T-293 deployment criteria are complete and done. T-294 has both post-deploy cycles recorded, but remains in review because no Gate 1 pass or origin=mined candidate occurred and no Gate 1/model Telegram announcement was logged; aggregate spend and cycle lengths are recorded. T-298 parity rerun is merged and complete read-only with 151 distinct alerts (196 merged rows), per-market/mode matches and gate causes in docs/evidence/t279, and no applied strategy fix. T-269 review is complete in PR 569 with additional account namespace adversarial coverage; CI review remains pending. Account 02 pause/control state was not changed. Mission mode (/discover, T-295) remains in PR 564, quality green, awaiting Codex review. Next Codex follow-up after PR 569 is review PR 564 and T-291. Demo only; no live-money path."
+  "project_summary": "ESXi VM is running image 134e4681c117cbe7cdf4237a6ff8622f4e984eac in paper/demo; both account APIs are healthy, DB/Redis/feed are reachable, expected_open=true, feed_stalled=false, restart counts are zero, and the TradingView tunnel returns the expected GET 405. T-293 deployment criteria are complete and done. T-294 has both post-deploy cycles recorded, but remains in review because no Gate 1 pass or origin=mined candidate occurred and no Gate 1/model Telegram announcement was logged; aggregate spend and cycle lengths are recorded. T-298 parity rerun is merged and complete read-only with 151 distinct alerts (196 merged rows), per-market/mode matches and gate causes in docs/evidence/t279, and no applied strategy fix. T-269 review is complete in PR 569 with additional account namespace adversarial coverage; CI review remains pending. T-222 review fixes are in PR 570; the handoff-base CI failure was corrected by rebasing the branch to preserve the required alternating-agent protocol. Account 02 pause/control state was not changed. Mission mode (/discover, T-295) remains in PR 564, quality green, awaiting Codex review. Next Codex follow-up is Claude review of PR 570. Demo only; no live-money path."
 }
