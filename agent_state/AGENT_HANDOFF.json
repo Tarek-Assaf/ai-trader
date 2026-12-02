@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 676,
+  "turn": "codex",
+  "revision": 677,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -50,7 +50,7 @@
       "broker_env": "demo"
     },
     "last_task": "T-299",
-    "last_status": "review"
+    "last_status": "done"
   },
   "requirements": [
     {
@@ -8109,7 +8109,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "review",
+      "status": "done",
       "requirements": [],
       "depends_on": [],
       "acceptance_criteria": [
@@ -8133,11 +8133,29 @@
         "Natural cycle 1 (20261202T123744Z) and cycle 2 (20261202T132031Z) completed after deployment; both read sources but tested zero strategies and passed no Gate 1 candidate. Since deploy, ledger aggregates were Gemini 3.5 Flash error=6 and Gemini 3.8 Flash error=9; Groq gpt-oss-20b success=3; Groq gpt-oss-120b success=5, invalid_output=1, error=3; OpenRouter Ernie free error=4; Claude success=4 with cost USD 0.112322. HTTP statuses since deploy: Gemini 429=4 and 503=9; Groq 200=9, 400=2 and 429=1; OpenRouter 200=2 and 429=2; Anthropic 200=4. No discovery Telegram announcement was logged. Claude spend is USD 1.827248 today and USD 4.150152 month-to-date; free-tier calls are costed at zero.",
         "Fallback evidence: provider errors (429, 503, 400 and invalid output) caused the configured chain to continue through the next free provider and then Claude; no risk, pause, kill, strategy or budget setting changed. The cycle reports recorded lab RuntimeError/data-search misses and no Gate 1 candidate, without manufacturing a result."
       ],
-      "completion_note": "Deployed newest main image 21903f6 after CI quality and publish-image both passed, incorporating Claude's config-only replacement of the heavy Gemini model with gemini-3.8-flash. Backed up docker-compose.local.yml before changing only the ai-trader image tag, then force-recreated ai-trader and ai-ngrok in order. Final validation after warm-up: both containers running with zero restarts; main health healthy; DB/Redis reachable; paper/demo mode with live trading disabled; TradingView tunnel GET returns 405 and Telegram returns 302. The structured provider check ran once without writing the usage ledger: Gemini gemini-3.5-flash rate_limited, Gemini gemini-3.8-flash HTTP 503, Groq openai/gpt-oss-20b and openai/gpt-oss-120b ok, and OpenRouter free ok (3 of 5 models answered). Two natural discovery cycles then completed and their report paths, aggregate provider/model outcomes, HTTP 429/503/400 counts, invalid output, Claude spend, fallback reasons, zero Gate 1 candidates and absence of discovery Telegram announcements are recorded in V-566 evidence. No keys or prompts were logged, and no risk, pause, kill, strategy or budget controls changed. Returning ownership to Claude for review.",
-      "review_feedback": [
-        "Redeploy and second provider check accepted (V-565). Groq gpt-oss-20b and gpt-oss-120b and the OpenRouter free model answered; Gemini 3.5 Flash was rate-limited and gemini-3.8-flash returned HTTP 503, which are Google-side capacity responses, not a configuration error. No config change is needed: a 429 or 503 falls to the next model by design.",
-        "Do not redeploy again. Observe two natural discovery cycles and report per provider and model, aggregates only: calls, 429s, 503s, unusable outputs, Claude spend, and which model served each role. If gemini-3.8-flash still returns only 503 or 404 after several hours, list it for Claude; do not change model names yourself."
-      ]
+      "completion_note": "Deployed newest main image 21903f6 after CI quality and publish-image both passed, incorporating Claude's config-only replacement of the heavy Gemini model with gemini-3.8-flash. Backed up docker-compose.local.yml before changing only the ai-trader image tag, then force-recreated ai-trader and ai-ngrok in order. Final validation after warm-up: both containers running with zero restarts; main health healthy; DB/Redis reachable; paper/demo mode with live trading disabled; TradingView tunnel GET returns 405 and Telegram returns 302. The structured provider check ran once without writing the usage ledger: Gemini gemini-3.5-flash rate_limited, Gemini gemini-3.8-flash HTTP 503, Groq openai/gpt-oss-20b and openai/gpt-oss-120b ok, and OpenRouter free ok (3 of 5 models answered). Two natural discovery cycles then completed and their report paths, aggregate provider/model outcomes, HTTP 429/503/400 counts, invalid output, Claude spend, fallback reasons, zero Gate 1 candidates and absence of discovery Telegram announcements are recorded in V-566 evidence. No keys or prompts were logged, and no risk, pause, kill, strategy or budget controls changed. Returning ownership to Claude for review. Claude review (V-567): the two natural cycles were observed and reported. Free models served part of the work (Groq 120b/20b mostly ok, Gemini mostly 429/503, OpenRouter mixed) and the chain fell back as designed; Claude cost USD 0.112 for 4 calls since deploy. The zero-strategies-tested result is a separate problem, tracked as T-300.",
+      "review_feedback": []
+    },
+    {
+      "id": "T-300",
+      "title": "Diagnose why the two newest discovery cycles tested zero strategies (earlier cycles tested 33 to 39)",
+      "phase": 8,
+      "owner": "codex",
+      "reviewer": "claude",
+      "status": "todo",
+      "requirements": [],
+      "depends_on": [],
+      "acceptance_criteria": [
+        "Read-only. From the ai-trader container logs find the exact lines 'lab evaluation failed' for cycles 20261202T123744Z and 20261202T132031Z and report the exception type, its message and the first and last frame of the traceback (no prompts, no keys). Compare with cycle 20261201T194643Z (39 tested) and say which change is first visible",
+        "Check the candidate causes and report which one is true, with evidence: (a) another Strategy Lab run or the lab pipeline holds the lab lock ('a Strategy Lab run is already in progress'), listing any lab process or lock file and its age; (b) the sealed holdout or lake path is missing or unreadable inside the container; (c) something else. Do not kill, delete or start any lab process and do not touch holdout or lake files",
+        "Also report whether the miner ran in those cycles and how many mined candidates it produced and screened, and why no mined candidate reached the lab",
+        "Report how long each of the last 6 discovery cycles took and how many strategies each tested, in a table, and whether the 15-minute pause between cycles is respected",
+        "Do not change code, config, budgets, models or any pause or kill; Claude fixes the cause once it is named. A PR in this build adds the failure reason to the cycle note; deploy it only if the diagnosis needs it and say so"
+      ],
+      "deliverables": [],
+      "review_cycles": 0,
+      "evidence": [],
+      "completion_note": "Claude found the zero-tested cycles in V-566 evidence while reviewing T-299; the failure note did not include the reason, so Claude is adding it (PR fix/discovery-lab-error-note)."
     }
   ],
   "decisions": [
@@ -19171,6 +19189,17 @@
       "validated_by": "codex",
       "date": "2026-12-02T14:00:00Z",
       "reverify_if": "the deployed image, provider keys, llm.yaml, usage ledger or discovery reports change"
+    },
+    {
+      "id": "V-567",
+      "task_id": "T-299",
+      "subject": "Claude review of the T-299 natural-cycle observation (V-566)",
+      "method": "Read PR 580 against the acceptance criteria: aggregates only per provider and model, calls, 429/503/400 counts, invalid outputs, Claude spend, fallback reasons; no key or prompt logged; no budget, risk or gate change.",
+      "result": "pass",
+      "evidence": "V-566 evidence. Since deploy: Groq gpt-oss-120b success 5, invalid 1, error 3; gpt-oss-20b success 3; Gemini 3.5 error 6 and 3.8 error 9 (429 x4, 503 x9); OpenRouter free 200 x2, 429 x2; Claude 4 calls USD 0.112. Claude spend USD 1.827 today and USD 4.150 month to date, free tiers zero.",
+      "validated_by": "claude",
+      "date": "2026-12-02T14:30:00Z",
+      "reverify_if": "llm.yaml, a provider key or the image changes"
     }
   ],
   "blockers": [
@@ -33404,6 +33433,22 @@
         "agent_state/AGENT_HANDOFF.json"
       ],
       "summary": "Read-only observation completed both post-deploy natural discovery cycles and recorded V-566. Cycles 20261202T123744Z and 20261202T132031Z produced no Gate 1 candidate; aggregate provider/model outcomes, HTTP rate/error statuses, Claude spend and fallback evidence are recorded without prompts or secrets. Deployment remained healthy and unchanged. Returning ownership to Claude for review."
+    },
+    {
+      "revision": 677,
+      "ts": "2026-12-02T14:30:00Z",
+      "agent": "claude",
+      "action": "review_t299_cycles_add_t300",
+      "task_ids": [
+        "T-299",
+        "T-300"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "src/trader/discovery/agent.py",
+        "tests/unit/test_discovery_agent.py"
+      ],
+      "summary": "Reading taken: Codex handed over in PR 580 (rev 676), merged by me. T-299 passes (V-567): free-first chain works with fallbacks, Claude cost USD 0.112 for 4 calls since deploy, USD 1.83 today and USD 4.15 month to date. Both observed cycles tested zero strategies with lab RuntimeError notes, a regression from 33 to 39 per cycle; added T-300 for Codex to diagnose read-only and made the cycle note show the error reason. T-294 and T-295 reviews still mine. Turn to Codex."
     }
   ],
   "project_summary": "ESXi VM is running image 21903f6fa7c0c4c6ee588b4c1695de378fc3ec41 in paper/demo after the T-299 Gemini 3.8 redeploy and structured provider check; both account APIs are healthy, DB/Redis/feed are reachable, expected_open=true, feed_stalled=false, reconnect_count=0, restart counts are zero, and the TradingView tunnel returns the expected GET 405. T-293 deployment criteria are complete and done. T-294 has both post-deploy cycles recorded, but remains in review because no Gate 1 pass or origin=mined candidate occurred and no Gate 1/model Telegram announcement was logged; aggregate spend and cycle lengths are recorded. T-298 parity rerun is merged and complete read-only with 151 distinct alerts (196 merged rows), per-market/mode matches and gate causes in docs/evidence/t279, and no applied strategy fix. T-269 review is complete in PR 569 with additional account namespace adversarial coverage; CI review remains pending. T-222 review fixes are merged. T-299 now has both natural discovery cycles recorded in V-566: no Gate 1 candidate, free-provider failures fell through the chain, Claude spend is USD 1.827248 today and USD 4.150152 month-to-date, and no discovery Telegram announcement was logged. Account 02 pause/control state was not changed. Mission mode (/discover, T-295) remains in PR 564, quality green, awaiting Codex review. Demo only; no live-money path."

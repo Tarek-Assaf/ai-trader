@@ -287,6 +287,7 @@ def test_a_failed_lab_run_is_reported_not_raised(tmp_path: Path) -> None:
     report = asyncio.run(agent.run_cycle())
     assert report.candidates_tested == 0
     assert any("lab run failed" in note for note in report.notes)
+    assert any("RuntimeError: lake missing" in note for note in report.notes)
 
 
 def test_memory_survives_a_restart_and_is_bounded(tmp_path: Path) -> None:
