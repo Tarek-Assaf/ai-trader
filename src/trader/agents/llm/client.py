@@ -295,7 +295,12 @@ class LLMClient:
         last_invalid = False
         last_error = ""
         for _attempt in range(MAX_ATTEMPTS):
-            tier, fallback_used = self._select_tier(requested, excluded)
+            try:
+                tier, fallback_used = self._select_tier(requested, excluded)
+            except ModelUnavailable:
+                if not excluded:
+                    raise
+                break  # every model in the chain was tried; report the last failure below
             provider = self.providers[tier.provider]
             if request_bytes(messages) > tier.max_input_tokens:
                 raise LLMError("request exceeds the configured input budget")

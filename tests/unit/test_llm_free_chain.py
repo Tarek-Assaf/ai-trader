@@ -278,3 +278,20 @@ def test_the_checked_in_config_routes_discovery_free_first_and_ends_on_claude() 
         )
         assert any(not client.tiers[item].free for item in chain)
         assert client.input_limit(role) >= 16000
+
+
+def test_when_every_model_fails_the_last_failure_is_reported() -> None:
+    from trader.agents.llm import InvalidModelOutput
+
+    providers = {"gemini": Scripted(BAD), "groq": Scripted(BAD), "anthropic": Scripted(BAD)}
+    with pytest.raises(InvalidModelOutput):
+        ask(build(providers))
+    providers = {
+        "gemini": Scripted(LLMError("model endpoint returned HTTP 500")),
+        "groq": Scripted(LLMError("model endpoint returned HTTP 500")),
+        "anthropic": Scripted(LLMError("model endpoint returned HTTP 500")),
+    }
+    from trader.agents.llm import ModelUnavailable
+
+    with pytest.raises(ModelUnavailable, match="HTTP 500"):
+        ask(build(providers))
