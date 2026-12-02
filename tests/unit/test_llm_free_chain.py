@@ -17,6 +17,7 @@ from trader.agents.llm import (
     LLMClient,
     LLMError,
     Message,
+    ModelUnavailable,
     OpenAICompatibleProvider,
     ProviderReply,
     RateLimited,
@@ -359,3 +360,15 @@ def test_only_free_tiers_may_share_load() -> None:
     cfg["share"] = {"gem": "claude"}
     with pytest.raises(ValueError):
         LLMClient(config=cfg, providers={}, ledger=Ledger(), clock=Clock())
+
+
+@pytest.mark.parametrize("shared", [False, True])
+def test_a_looping_fallback_chain_ends_when_nothing_is_available(shared: bool) -> None:
+    cfg = config()
+    cfg["fallback"] = {"gem": "groq", "groq": "claude", "claude": "groq"}
+    if shared:
+        cfg["share"] = {"gem": "groq"}
+    client = LLMClient(config=cfg, providers={}, ledger=Ledger(), clock=Clock())
+    for _ in range(2):
+        with pytest.raises(ModelUnavailable):
+            client._select_tier("gem")

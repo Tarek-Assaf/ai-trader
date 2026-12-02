@@ -249,8 +249,8 @@ class LLMClient:
                 ):
                     return tier, fallback_used
                 name = pending.pop() if pending else self.fallback.get(name)
-                while name is not None and name in visited:
-                    name = self.fallback.get(name)  # skip the partner already tried
+                if name is not None and name == partner and name in visited:
+                    name = self.fallback.get(name)  # step over the partner already tried, once only
                 fallback_used = True
         raise ModelUnavailable("configured model and its fallbacks are unavailable")
 
