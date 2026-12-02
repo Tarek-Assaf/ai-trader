@@ -71,6 +71,14 @@ class ModelUnavailable(LLMError):
     """No healthy configured model or fallback is available."""
 
 
+class RateLimited(LLMError):
+    """The provider asked the caller to slow down (HTTP 429); wait before using it again."""
+
+    def __init__(self, retry_after_seconds: float | None = None) -> None:
+        super().__init__("model endpoint is rate limited")
+        self.retry_after_seconds = retry_after_seconds
+
+
 class InvalidModelOutput(LLMError):
     """The provider response did not match the requested typed schema."""
 

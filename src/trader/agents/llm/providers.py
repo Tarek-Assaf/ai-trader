@@ -11,7 +11,7 @@ from urllib.parse import urlsplit
 import httpx
 from pydantic import BaseModel
 
-from trader.agents.llm.types import LLMError, Message, ProviderReply
+from trader.agents.llm.types import LLMError, Message, ProviderReply, RateLimited
 
 
 def _endpoint(base_url: str, suffix: str, *, allow_local_http: bool = False) -> str:
@@ -47,6 +47,17 @@ def _usage(value: object) -> tuple[int, int]:
     return input_tokens, output_tokens
 
 
+def _retry_after(value: str | None) -> float | None:
+    """Seconds the provider asked us to wait, bounded to one hour; None when absent or odd."""
+    try:
+        seconds = float(value) if value is not None else None
+    except ValueError:
+        return None
+    if seconds is None or not isfinite(seconds) or seconds <= 0:
+        return None
+    return min(seconds, 3600.0)
+
+
 async def _post_json(
     *,
     url: str,
@@ -66,6 +77,8 @@ async def _post_json(
         ) as response:
             if 300 <= response.status_code < 400:
                 raise LLMError("model endpoint attempted a redirect")
+            if response.status_code == 429:
+                raise RateLimited(_retry_after(response.headers.get("retry-after")))
             if not 200 <= response.status_code < 300:
                 raise LLMError(f"model endpoint returned HTTP {response.status_code}")
             media_type = response.headers.get("content-type", "").split(";", 1)[0].lower()
@@ -241,7 +254,7 @@ class OpenAICompatibleProvider:
         if not isinstance(text, str):
             raise LLMError("OpenAI-compatible response has no text result")
         input_tokens, output_tokens = _usage(body.get("usage"))
-        return ProviderReply(text, input_tokens, output_tokens)
+        return ProviderReply(_unfenced(text), input_tokens, output_tokens)
 
 
 class MockLLM:

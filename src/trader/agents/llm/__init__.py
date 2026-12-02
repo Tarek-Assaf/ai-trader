@@ -14,6 +14,7 @@ from trader.agents.llm.types import (
     Message,
     ModelUnavailable,
     ProviderReply,
+    RateLimited,
     TypedResult,
 )
 
@@ -28,6 +29,7 @@ __all__ = [
     "ModelUnavailable",
     "OpenAICompatibleProvider",
     "ProviderReply",
+    "RateLimited",
     "SqlUsageLedger",
     "TypedResult",
 ]
