@@ -80,9 +80,9 @@ tiers:
     max_input_tokens: 16000
     max_output_tokens: 2000
   # ... and the heavy jobs (writing strategy specs, deciding the next move).
-  free_heavy_pro:
+  free_heavy_gemini:
     provider: gemini
-    model: gemini-2.5-pro
+    model: gemini-3.8-flash
     free: true
     max_input_tokens: 16000
     max_output_tokens: 8000
@@ -114,7 +114,7 @@ fallback:
   free_light_gemini: free_light_groq
   free_light_groq: free_light_openrouter
   free_light_openrouter: mid
-  free_heavy_pro: free_heavy_flash
+  free_heavy_gemini: free_heavy_flash
   free_heavy_flash: free_heavy_groq
   free_heavy_groq: free_heavy_openrouter
   free_heavy_openrouter: discovery
@@ -129,8 +129,8 @@ roles:
   performance_analyst: mid
   reporter_commentary: cheap
   discovery_planner: free_light_gemini
-  discovery_researcher: free_heavy_pro
-  discovery_analyst: free_heavy_pro
+  discovery_researcher: free_heavy_gemini
+  discovery_analyst: free_heavy_gemini
 
 budget:
   daily_usd_cap: 5.0
