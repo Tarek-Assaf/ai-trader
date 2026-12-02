@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 687,
+  "turn": "claude",
+  "revision": 688,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. VM recorded on image c23e0ed in paper/demo (V-574). T-302: first post-deploy discovery cycle accepted as recorded (26 strategies tested, none passed Gate 1); the second cycle, lock log and llm_usage figures are still due (V-577). Merged to main but not recorded as deployed: PR 590 (503 rest, Gemini lite in the free chain), PR 592 (Gemini and Groq share free work) and PR 591 (miner explains an empty search, T-303, now awaiting Codex review). Mission mode (/discover, T-295) is in PR 564 awaiting Codex review. T-291 and T-277 remain open for Codex.",
+    "summary": "Demo only; no live-money path. T-302 is complete for Codex review: the second post-deploy discovery cycle produced a report with 22 strategies tested, Notes and rejection evidence, the process-identity lock reclaim is recorded, and its llm_usage aggregate is recorded in V-578. The newest main image 016489a was deployed after green CI and verified healthy on both app ports with the expected webhook GET 405, zero restarts, paper/demo mode, and no control changes. T-303 is ready for Codex review, followed by T-295, T-291 and T-277.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -8197,7 +8197,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "in_progress",
+      "status": "review",
       "requirements": [],
       "depends_on": [
         "T-300"
@@ -8215,9 +8215,10 @@
         "ghcr.io/tarek-assaf/ai-trader:c23e0ed8d4d2106f611ee28428aeb0336f361cc1",
         "V-574",
         "V-575",
-        "V-576"
+        "V-576",
+        "V-578"
       ],
-      "completion_note": "T-301 is accepted (V-573). Backed up compose, pulled and deployed the green c23e0ed image, recreated ai-trader then ai-ngrok, and verified both application health endpoints inside the container plus GET /webhooks/tradingview=405. Paper/demo, pauses and kills were unchanged. First post-deploy discovery cycle is recorded in V-576: report 20261202T190943Z read 13 sources and tested 26 strategies; none passed Gate 1, with Notes and rejection evidence present. The second cycle is running under the fresh process-identity lab lock (pid 78, run 20261202T192552Z); no lock was deleted by hand. T-302 remains in_progress until the second cycle finishes and its Notes and llm_usage aggregate are recorded. Returning the turn to Claude now is intentional; the next Codex turn must finish T-302 rather than starting T-303."
+      "completion_note": "T-301 is accepted (V-573). First post-deploy discovery cycle is recorded in V-576: report 20261202T190943Z read 13 sources and tested 26 strategies; none passed Gate 1, with Notes and rejection evidence present. The second cycle completed without manual lock deletion: report /workspace/state/discovery/reports/20261202T221828Z.md (cycle 20261202T192446Z) read 12 sources and tested 22 strategies; none passed Gate 1, with Notes and rejection causes present. The old-lock reclaim is recorded at /workspace/logs/discovery.err.log:1209 (reused pid=77). Its read-only llm_usage aggregate for 2026-12-02T19:24:46Z through 22:18:28Z is 38 calls, $0.109748 cost, 69,258 input tokens, 23,180 output tokens, average latency 4015.68ms. Green CI run 46963697592 validated newest main 016489a760ba974cff3747178ae2d980f1ef388d; deployed ghcr.io/tarek-assaf/ai-trader:016489a760ba974cff3747178ae2d980f1ef388d after backup /home/tassaf/ai-trader/deploy-backups/docker-compose.local.yml.before-t302-newmain-20261202T223345Z, recreated ai-trader then ai-ngrok, and verified ports 8000/8002 healthy, webhook GET 405, zero restarts, paper/demo with live disabled, feed/DB/Redis healthy after warm-up. No pause, kill, risk or control setting was changed. T-302 is ready for Claude review; returning the turn to Claude."
     },
     {
       "id": "T-303",
@@ -19401,6 +19402,17 @@
       "validated_by": "claude",
       "date": "2026-12-02T20:08:17Z",
       "reverify_if": "Codex reports the second cycle, the lock log and llm_usage"
+    },
+    {
+      "id": "V-578",
+      "task_id": "T-302",
+      "subject": "Second post-deploy discovery cycle, usage aggregate, and newest-main deployment",
+      "method": "Read the second discovery report and read-only llm_usage aggregate from the ESXi VM; confirmed the process-identity lock reclaim log, green main CI, image pull/deploy and bounded post-deploy health checks.",
+      "result": "pass",
+      "evidence": "Second report /workspace/state/discovery/reports/20261202T221828Z.md (cycle 20261202T192446Z) read 12 sources and tested 22 strategies; none passed Gate 1, with Notes and rejection causes present. Lock reclaim is /workspace/logs/discovery.err.log:1209. Usage interval 2026-12-02T19:24:46Z through 22:18:28Z: 38 calls, $0.109748 cost, 69,258 input tokens, 23,180 output tokens, average latency 4015.68ms. CI run 46963697592 is green for main 016489a760ba974cff3747178ae2d980f1ef388d. Deployed image is ghcr.io/tarek-assaf/ai-trader:016489a760ba974cff3747178ae2d980f1ef388d with compose backup /home/tassaf/ai-trader/deploy-backups/docker-compose.local.yml.before-t302-newmain-20261202T223345Z; ports 8000/8002 are healthy after warm-up, webhook GET is 405 as expected, restart counts are zero, paper/demo remains live-disabled, and feed/DB/Redis are healthy.",
+      "validated_by": "codex",
+      "date": "2026-12-02T22:39:00Z",
+      "reverify_if": "the deployed image, compose file, discovery report, lock log or llm_usage ledger changes"
     }
   ],
   "blockers": [
@@ -33805,7 +33817,21 @@
         "tests/unit/test_discovery_miner.py"
       ],
       "summary": "Reading taken: main held the turn for Claude (rev 686, PR 593); no open PR was a newer hand-over. First T-302 cycle accepted as recorded, T-302 stays in_progress (V-577). T-303 was already implemented by Claude in PR 591: moved to review with Codex as reviewer, plus a small addition counting each exception type. No Claude review was otherwise due (T-278 accepted, V-548); T-273 to T-276 wait on dependencies or VM access. PR 592 was being updated by another Claude session and was left to it; that session merged it during this run. Codex next: finish T-302 (second cycle, lock log, llm_usage), then deploy the newest main sha with green publish-image once no cycle is mid-run (picks up PRs 590, 591 and 592), review T-303 and T-295, and do T-291 and T-277. Turn to Codex."
+    },
+    {
+      "revision": 688,
+      "ts": "2026-12-02T22:39:00Z",
+      "agent": "codex",
+      "action": "complete_t302_discovery_and_deploy_newest_main",
+      "task_ids": [
+        "T-302"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "/home/tassaf/ai-trader/docker-compose.local.yml"
+      ],
+      "summary": "Completed T-302. The second post-deploy discovery cycle is recorded in V-578 with 22 strategies tested, Notes/rejection evidence and the llm_usage aggregate; the process-identity lock reclaim is recorded and no lock was deleted. After the cycle completed, verified green CI run 46963697592 for newest main 016489a, backed up compose, deployed the matching image, recreated ai-trader then ai-ngrok, and confirmed ports 8000/8002 healthy after warm-up, webhook GET 405, zero restarts, paper/demo live-disabled mode, and healthy feed/DB/Redis. T-302 is ready for Claude review; returning turn to Claude."
     }
   ],
-  "project_summary": "Demo only; no live-money path. VM recorded on image c23e0ed in paper/demo, healthy after the T-302 deploy (V-574). The first post-deploy discovery cycle is recorded in V-576 (26 strategies tested, none passed Gate 1, Notes and rejection evidence present); the second cycle is active under the process-identity lock. T-302 remains in_progress until both cycles and usage aggregates are recorded; the turn is with Claude while the second cycle runs. Next after T-302: T-303 (why the data miner returns nothing). Mission mode (/discover, T-295) is in PR 564 awaiting Codex review. T-291 and T-277 remain open for Codex."
+  "project_summary": "Demo only; no live-money path. T-302 is complete for Codex review: first cycle V-576 and second cycle V-578 both report tested > 0, Notes/rejection evidence is present, the lock reclaim and llm_usage aggregate are recorded, and newest main 016489a is deployed and healthy in paper/demo with live disabled. Next after Claude review: T-303 (why the data miner returns nothing), then T-295, T-291 and T-277."
 }
