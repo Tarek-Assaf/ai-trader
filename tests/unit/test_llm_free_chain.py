@@ -328,3 +328,34 @@ def test_a_503_reply_becomes_a_thirty_second_rest() -> None:
             )
         )
     assert caught.value.retry_after_seconds == 30.0
+
+
+def shared_client() -> LLMClient:
+    cfg = config()
+    cfg["share"] = {"gem": "groq"}
+    return LLMClient(
+        config=cfg,
+        providers={"gemini": Scripted(GOOD), "groq": Scripted(GOOD), "anthropic": Scripted(GOOD)},
+        ledger=Ledger(),
+        clock=Clock(),
+    )
+
+
+def test_shared_free_tiers_alternate_between_the_two_providers() -> None:
+    client = shared_client()
+    served = [client._select_tier("gem")[0].model for _ in range(4)]
+    assert served == ["gem-model", "groq-model", "gem-model", "groq-model"]
+
+
+def test_a_shared_pair_still_falls_through_to_claude() -> None:
+    client = shared_client()
+    for _ in range(2):
+        tier, _used = client._select_tier("gem", {"gem", "groq"})
+        assert tier.model == "claude-model"
+
+
+def test_only_free_tiers_may_share_load() -> None:
+    cfg = config()
+    cfg["share"] = {"gem": "claude"}
+    with pytest.raises(ValueError):
+        LLMClient(config=cfg, providers={}, ledger=Ledger(), clock=Clock())

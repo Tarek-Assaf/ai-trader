@@ -115,6 +115,11 @@ class LLMClient:
             self.fallback: dict[str, str] = {
                 str(name): str(fallback) for name, fallback in config["fallback"].items()
             }
+            # Optional: tier -> partner tier. Calls to the first alternate with the partner so both
+            # providers carry the work and each stays further from its own rate limit.
+            self.share: dict[str, str] = {
+                str(name): str(partner) for name, partner in (config.get("share") or {}).items()
+            }
             health = config["health_probe"]
             self.probe_interval = timedelta(minutes=int(health["interval_minutes"]))
             self.probe_timeout_seconds = float(health["timeout_seconds"])
@@ -129,6 +134,7 @@ class LLMClient:
         self._circuits = {name: _Circuit() for name in self.tiers}
         # (provider, model) -> (usable again at, consecutive rate limits)
         self._limited: dict[tuple[str, str], tuple[datetime, int]] = {}
+        self._turns: dict[str, int] = {}
 
     @classmethod
     def from_environment(
@@ -208,6 +214,11 @@ class LLMClient:
         for name, fallback_tier in self.fallback.items():
             if name not in self.tiers or fallback_tier not in self.tiers or name == fallback_tier:
                 raise ValueError("fallbacks must reference a different configured tier")
+        for name, partner in self.share.items():
+            if name not in self.tiers or partner not in self.tiers or name == partner:
+                raise ValueError("shared tiers must reference a different configured tier")
+            if not (self.tiers[name].free and self.tiers[partner].free):
+                raise ValueError("only free tiers may share load")
 
     def _select_tier(self, requested: str, excluded: set[str] | None = None) -> tuple[Tier, bool]:
         now = self._clock()
@@ -216,6 +227,15 @@ class LLMClient:
         name: str | None = requested
         fallback_used = False
         with self._lock:
+            pending: list[str] = []
+            partner = self.share.get(requested)
+            if partner is not None:
+                turn = self._turns.get(requested, 0)
+                self._turns[requested] = turn + 1
+                if turn % 2 == 1:
+                    # This call goes to the partner first; the requested tier is tried right after.
+                    name = partner
+                    pending.append(requested)
             while name is not None and name not in visited:
                 visited.add(name)
                 tier = self.tiers[name]
@@ -228,7 +248,9 @@ class LLMClient:
                     and not self._is_limited(tier, now)
                 ):
                     return tier, fallback_used
-                name = self.fallback.get(name)
+                name = pending.pop() if pending else self.fallback.get(name)
+                while name is not None and name in visited:
+                    name = self.fallback.get(name)  # skip the partner already tried
                 fallback_used = True
         raise ModelUnavailable("configured model and its fallbacks are unavailable")
 
