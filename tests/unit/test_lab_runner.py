@@ -6,6 +6,7 @@ import json
 import os
 import time
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 
 import pyarrow as pa
 import pyarrow.parquet as pq
@@ -110,6 +111,38 @@ def test_run_file_lock_reclaims_dead_pid(tmp_path) -> None:
         assert payload["pid"] == os.getpid()
     finally:
         lock.release()
+
+
+@pytest.mark.skipif(not Path("/proc/self/stat").exists(), reason="needs Linux /proc")
+@pytest.mark.parametrize(
+    "owner",
+    [
+        {"started_at": "2000-01-01T00:00:00+00:00"},  # written before ticks were recorded
+        {"started_at": "2999-01-01T00:00:00+00:00", "process_start_ticks": -1},
+    ],
+)
+def test_run_file_lock_reclaims_reused_pid(tmp_path, owner) -> None:
+    """A restarted container reuses the PID of the run that left the lock behind."""
+    path = tmp_path / "run.lock"
+    path.write_text(json.dumps({"pid": os.getpid(), **owner}), encoding="utf-8")
+    lock = RunFileLock(path)
+    lock.acquire()
+    try:
+        payload = json.loads(path.read_text(encoding="utf-8"))
+        assert payload["process_start_ticks"] >= 0
+    finally:
+        lock.release()
+    assert not path.exists()
+
+
+def test_run_file_lock_keeps_older_format_lock_of_running_owner(tmp_path) -> None:
+    path = tmp_path / "run.lock"
+    path.write_text(
+        json.dumps({"pid": os.getpid(), "started_at": datetime.now(UTC).isoformat()}),
+        encoding="utf-8",
+    )
+    with pytest.raises(RuntimeError, match="already in progress"):
+        RunFileLock(path).acquire()
 
 
 def test_run_file_lock_reclaims_malformed_lock(tmp_path) -> None:

@@ -320,6 +320,42 @@ def process_memory_diagnostics() -> dict[str, int]:
     }
 
 
+def _process_start(pid: int) -> tuple[int, float] | None:
+    """Return a process's start as (clock ticks since boot, Unix time), or None if unknown."""
+    try:
+        stat = Path(f"/proc/{pid}/stat").read_text(encoding="ascii", errors="replace")
+        ticks = int(stat.rsplit(")", 1)[1].split()[19])
+        boot = next(
+            int(line.split()[1])
+            for line in Path("/proc/stat").read_text(encoding="ascii").splitlines()
+            if line.startswith("btime ")
+        )
+        return ticks, boot + ticks / os.sysconf("SC_CLK_TCK")
+    except (OSError, ValueError, IndexError, StopIteration, AttributeError):
+        return None
+
+
+def _pid_was_reused(pid: int, payload: Mapping[str, Any]) -> bool:
+    """True when the live process with this PID is not the one that wrote the lock.
+
+    A restarted container hands out the same PIDs again, so a lock left by a killed run can
+    name a live, unrelated process (often the new worker itself).  Unknown means not reused.
+    """
+    current = _process_start(pid)
+    if current is None:
+        return False
+    ticks, started = current
+    recorded = payload.get("process_start_ticks")
+    if isinstance(recorded, int):
+        return recorded != ticks
+    # Locks written before the ticks were recorded: the owner must predate its own lock.
+    try:
+        locked = datetime.fromisoformat(str(payload["started_at"])).timestamp()
+    except (KeyError, ValueError):
+        return False
+    return started > locked + 5.0
+
+
 class RunFileLock:
     """Small cross-process lock implemented with atomic file creation."""
 
@@ -355,6 +391,13 @@ class RunFileLock:
                     except PermissionError:
                         # The process exists but belongs to another user; fail safe.
                         pass
+                    if not stale and _pid_was_reused(pid, payload):
+                        stale = True
+                        LOGGER.warning(
+                            "reclaiming Strategy Lab lock with reused pid=%s path=%s",
+                            pid,
+                            self.path,
+                        )
                 if not stale:
                     raise RuntimeError("a Strategy Lab run is already in progress") from exc
                 quarantine = self.path.with_name(
@@ -368,10 +411,12 @@ class RunFileLock:
                     quarantine.unlink(missing_ok=True)
         if descriptor is None:
             raise RuntimeError("could not reclaim the Strategy Lab lock safely")
+        owner: dict[str, Any] = {"pid": os.getpid(), "started_at": datetime.now(UTC).isoformat()}
+        process = _process_start(os.getpid())
+        if process is not None:
+            owner["process_start_ticks"] = process[0]
         with os.fdopen(descriptor, "w", encoding="utf-8") as handle:
-            handle.write(
-                json.dumps({"pid": os.getpid(), "started_at": datetime.now(UTC).isoformat()})
-            )
+            handle.write(json.dumps(owner))
         self._owned = True
 
     def release(self) -> None:
