@@ -11,6 +11,7 @@ import argparse
 import asyncio
 import sys
 import time
+from collections.abc import Sequence
 from dataclasses import dataclass
 from decimal import Decimal
 from pathlib import Path
@@ -19,7 +20,7 @@ from typing import Any
 import yaml
 from pydantic import BaseModel
 
-from trader.agents.llm.client import LLMClient
+from trader.agents.llm.client import LLMClient, Tier
 from trader.agents.llm.types import LLMError, Message, RateLimited
 
 CALL_TIMEOUT_SECONDS = 60.0
@@ -57,13 +58,34 @@ class _NoLedger:
         return None
 
 
+def extra_tier(spec: str) -> Tier:
+    """``provider:model`` -> a free tier used only to test a model name before it is configured."""
+    provider, _, model = spec.partition(":")
+    if not provider or not model:
+        raise ValueError("expected provider:model, for example gemini:gemini-3.5-flash-lite")
+    return Tier(
+        name=f"extra:{model}",
+        provider=provider,
+        model=model,
+        max_input_tokens=16000,
+        max_output_tokens=4000,
+        input_usd_per_million=Decimal(0),
+        output_usd_per_million=Decimal(0),
+        free=True,
+    )
+
+
 async def check_tiers(
-    client: LLMClient, *, pause_seconds: float = 2.0, include_paid: bool = False
+    client: LLMClient,
+    *,
+    pause_seconds: float = 2.0,
+    include_paid: bool = False,
+    extra: Sequence[Tier] = (),
 ) -> list[CheckResult]:
     """Call each distinct provider/model once with its real output limit."""
     results: list[CheckResult] = []
     seen: set[tuple[str, str]] = set()
-    for tier in client.tiers.values():
+    for tier in (*client.tiers.values(), *extra):
         key = (tier.provider, tier.model)
         if key in seen or (not tier.free and not include_paid):
             continue
@@ -130,12 +152,24 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--include-paid", action="store_true", help="also call the Claude tiers")
     parser.add_argument("--pause", type=float, default=2.0, help="seconds between calls")
+    parser.add_argument(
+        "--extra",
+        action="append",
+        default=[],
+        metavar="PROVIDER:MODEL",
+        help="also test a model name that is not configured yet (repeatable)",
+    )
     args = parser.parse_args(argv)
     root = Path(__file__).resolve().parents[4]
     config = yaml.safe_load((root / "config" / "llm.yaml").read_text(encoding="utf-8"))
     client = LLMClient.from_environment(config=config, ledger=_NoLedger())
     results = asyncio.run(
-        check_tiers(client, pause_seconds=args.pause, include_paid=args.include_paid)
+        check_tiers(
+            client,
+            pause_seconds=args.pause,
+            include_paid=args.include_paid,
+            extra=[extra_tier(spec) for spec in args.extra],
+        )
     )
     print(format_results(results))
     return 0 if results and all(r.status in {"ok", "no_key"} for r in results) else 1

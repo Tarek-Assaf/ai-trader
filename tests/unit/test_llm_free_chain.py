@@ -295,3 +295,36 @@ def test_when_every_model_fails_the_last_failure_is_reported() -> None:
 
     with pytest.raises(ModelUnavailable, match="HTTP 500"):
         ask(build(providers))
+
+
+def test_an_overloaded_503_rests_the_model_without_a_health_failure() -> None:
+    clock = Clock()
+    gemini = Scripted(RateLimited(30.0))
+    client = build({"gemini": gemini, "groq": Scripted(GOOD)}, clock)
+    for _ in range(4):
+        assert ask(client).model == "groq-model"
+        clock.now += timedelta(seconds=31)
+    assert (
+        gemini.calls == 4
+    )  # tried again after each rest; the circuit never opened for ten minutes
+
+
+def test_a_503_reply_becomes_a_thirty_second_rest() -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(503, json={"error": "overloaded"})
+
+    provider = OpenAICompatibleProvider(
+        base_url="https://api.example.com/v1",
+        api_key="key",
+        client=httpx.AsyncClient(transport=httpx.MockTransport(handler)),
+    )
+    with pytest.raises(RateLimited) as caught:
+        asyncio.run(
+            provider.complete(
+                model="m",
+                messages=(Message(role="user", content="hi"),),
+                schema=Decision,
+                max_output_tokens=10,
+            )
+        )
+    assert caught.value.retry_after_seconds == 30.0
