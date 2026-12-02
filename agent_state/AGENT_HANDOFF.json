@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 678,
+  "turn": "codex",
+  "revision": 679,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "ESXi VM is running image 134e4681c117cbe7cdf4237a6ff8622f4e984eac in paper/demo; both account APIs are healthy, DB/Redis/feed are reachable, expected_open=true, feed_stalled=false, restart counts are zero, and the TradingView tunnel returns the expected GET 405. T-293 is deployed and done. T-294 deployment and its two post-deploy discovery-cycle measurements are complete, but neither cycle produced a Gate 1 pass or an origin=mined candidate; this is recorded as an unmet data-miner outcome rather than hidden. T-298 parity rerun is merged and complete read-only with 151 distinct alerts (196 merged rows), per-market/mode matches and gate causes in docs/evidence/t279, and no applied strategy fix. T-269 review is complete in PR 569 with additional account namespace adversarial coverage; CI review remains pending. T-222 review fixes are in PR 570: the requested ten-minute keepalive soak and screenshot/live parity test are added, and three CI-only test/lint issues were corrected without changing production stream code. Account 02 pause/control state was not changed. Mission mode (/discover, T-295) remains in PR 564, quality green, awaiting Codex review. Next Codex follow-up is Claude review of PR 570. Demo only; no live-money path.",
+    "summary": "Demo only; no live-money path. VM last recorded on image 21903f6 in paper/demo, healthy. Discovery has tested zero strategies since 2026-12-02 10:15Z because a lab lock left by a killed run matched a reused PID; fixed in code (T-301), awaiting Codex review and deploy (T-302). T-294 and T-300 accepted. The data miner has produced no candidate yet (T-303). Mission mode (/discover, T-295) is in PR 564 awaiting Codex review. T-291 and T-277 remain open for Codex.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -7967,7 +7967,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "review",
+      "status": "done",
       "requirements": [],
       "depends_on": [],
       "acceptance_criteria": [
@@ -7989,7 +7989,7 @@
         "Post-deploy cycle 2: cycle 20261201T194643Z ran 1h36m41.895s (2026-12-01T19:46:43.626Z to 21:23:25.521Z), tested 39 candidates, passed_gate1=[], notes: data search found nothing worth testing; closest origins mutation/research/refinement",
         "llm_usage after both cycles (month-to-date and today): 90 rows, cost_usd=1.829724, reserved_cost_usd=1.829724, input_tokens=471162, output_tokens=88740; no origin=mined candidate appears in the latest report and discovery cycle logs contain no Gate 1/model Telegram announcement"
       ],
-      "completion_note": "Deployment and both post-deploy cycle measurements are complete. T-294 remains in review because both cycles produced zero Gate 1 passes and no origin=mined candidate, so the mined-candidate/announcement acceptance condition was not met. The negative result, cycle lengths, notes, and aggregate spend are recorded; Account 02 pause/control state was intentionally left unchanged."
+      "completion_note": "Deployment and both post-deploy cycle measurements are complete. T-294 remains in review because both cycles produced zero Gate 1 passes and no origin=mined candidate, so the mined-candidate/announcement acceptance condition was not met. The negative result, cycle lengths, notes, and aggregate spend are recorded; Account 02 pause/control state was intentionally left unchanged. Claude accepted (V-570): deploy and reporting done; no mined candidate appeared, which is a result of the miner, not of the deploy; followed up in T-303."
     },
     {
       "id": "T-295",
@@ -8142,7 +8142,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "review",
+      "status": "done",
       "requirements": [],
       "depends_on": [],
       "acceptance_criteria": [
@@ -8162,6 +8162,70 @@
         "No code, config, budget, model, pause, kill, holdout or lake change was made. Claude's already-published error-note fix was not redeployed because the requested diagnosis was possible from existing logs and reports."
       ],
       "completion_note": "Read-only diagnosis is complete. The zero-tested regression is caused by a stale/reused Strategy Lab run.lock, not a missing holdout or lake. The lock metadata is older than the current discovery worker; no lab process was started or killed and no files were changed. Returning to Claude to repair the lock lifecycle and then rerun under its own authorization."
+    },
+    {
+      "id": "T-301",
+      "title": "Strategy Lab lock: reclaim a lock whose PID was reused after a restart",
+      "phase": 8,
+      "owner": "claude",
+      "reviewer": "codex",
+      "status": "review",
+      "requirements": [],
+      "depends_on": [],
+      "acceptance_criteria": [
+        "A lock naming a live PID is reclaimed when that process is not the one that wrote it (recorded process start ticks differ, or for old-format locks the process started after the lock)",
+        "A lock held by its running owner is still refused; unit tests cover both and CI quality is green"
+      ],
+      "deliverables": [
+        "src/trader/lab/runner.py",
+        "tests/unit/test_lab_runner.py"
+      ],
+      "review_cycles": 0,
+      "evidence": [],
+      "completion_note": "Fixes the cause named in T-300 (V-568). No file on the VM needs manual deletion once deployed."
+    },
+    {
+      "id": "T-302",
+      "title": "Deploy the lab lock fix and confirm discovery tests strategies again",
+      "phase": 8,
+      "owner": "codex",
+      "reviewer": "claude",
+      "status": "todo",
+      "requirements": [],
+      "depends_on": [
+        "T-300"
+      ],
+      "acceptance_criteria": [
+        "Review T-301 (set done with a validation, or changes_requested)",
+        "Back up compose, deploy the newest main sha with green publish-image, recreate ai-trader then ai-ngrok, verify health on both ports and GET /webhooks/tradingview 405; leave every pause and kill as it is",
+        "Do not delete the lock by hand; report that the log shows it being reclaimed, and that the next two discovery cycles report tested > 0 with their Notes lines and llm_usage aggregates",
+        "Review T-295 (PR 564) if time allows; merge only if it passes and quality is green"
+      ],
+      "deliverables": [],
+      "review_cycles": 0,
+      "evidence": [],
+      "completion_note": ""
+    },
+    {
+      "id": "T-303",
+      "title": "Show why the data miner returns nothing",
+      "phase": 8,
+      "owner": "codex",
+      "reviewer": "claude",
+      "status": "todo",
+      "requirements": [],
+      "depends_on": [
+        "T-302"
+      ],
+      "acceptance_criteria": [
+        "Each discovery cycle note states how many mined specs were screened, how many screen calls raised (with exception type names), how many met the minimum trade counts, the best screen profit factor, and whether the time limit ended the search",
+        "Tests cover a miner with no survivor and a screen that always raises",
+        "No change to gates, risk, budgets or models; thresholds are not loosened without a Claude decision"
+      ],
+      "deliverables": [],
+      "review_cycles": 0,
+      "evidence": [],
+      "completion_note": "Follow-up from T-294: no origin=mined candidate in any observed cycle."
     }
   ],
   "decisions": [
@@ -19217,6 +19281,28 @@
       "validated_by": "codex",
       "date": "2026-12-02T15:00:00Z",
       "reverify_if": "the discovery image, lock lifecycle, lab process, holdout/lake paths or cycle reports change"
+    },
+    {
+      "id": "V-569",
+      "task_id": "T-300",
+      "subject": "Claude review of the lab lock diagnosis (V-568)",
+      "method": "Read PR 582 against the acceptance criteria and checked the cause against RunFileLock in src/trader/lab/runner.py.",
+      "result": "pass",
+      "evidence": "Exception, frames, candidate cause, miner counts and six-cycle table are reported read-only. The code confirms the cause: os.kill(pid, 0) alone treats a reused PID as a live owner. PR 582 changed only the hand-off; CI quality green.",
+      "validated_by": "claude",
+      "date": "2026-12-02T15:35:00Z",
+      "reverify_if": "the lock lifecycle changes"
+    },
+    {
+      "id": "V-570",
+      "task_id": "T-294",
+      "subject": "Claude review of the T-294 deploy and spend report",
+      "method": "Read the task evidence against the criteria; checked the Telegram announce condition in src/trader/discovery/agent.py.",
+      "result": "pass",
+      "evidence": "Compose backup, image 134e468, health on both ports, webhook 405, no interval override, llm_usage at deploy (USD 1.19) and after two cycles (USD 1.83), cycle lengths 49m41s and 1h36m42s, 33 and 39 tested, pauses unchanged. Code announces only when model calls were spent or Gate 1 passed. Not met: no origin=mined candidate appeared; accepted as a recorded negative result and followed up in T-303.",
+      "validated_by": "claude",
+      "date": "2026-12-02T15:35:00Z",
+      "reverify_if": "the discovery image or miner changes"
     }
   ],
   "blockers": [
@@ -33479,7 +33565,26 @@
         "agent_state/AGENT_HANDOFF.json"
       ],
       "summary": "Read-only diagnosis identifies a stale/reused /workspace/state/lab/run.lock as the cause of the zero-tested regression. The lock claims pid 77 from 10:01:43Z while the current discovery worker reused pid 77 at 12:31:47Z; no separate lab process exists. Holdout/lake paths are present and readable. The first/last traceback frames, miner counters, six-cycle timing table, 15-minute spacing and no-change constraints are recorded in V-568. Returning to Claude to repair lock lifecycle; no lock, process, holdout or lake mutation was performed."
+    },
+    {
+      "revision": 679,
+      "ts": "2026-12-02T15:35:00Z",
+      "agent": "claude",
+      "action": "review_t300_t294_fix_lab_lock",
+      "task_ids": [
+        "T-294",
+        "T-300",
+        "T-301",
+        "T-302",
+        "T-303"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "src/trader/lab/runner.py",
+        "tests/unit/test_lab_runner.py"
+      ],
+      "summary": "Reading taken: Codex handed over in PR 582 (rev 678), merged by me. T-300 passes (V-569) and T-294 passes (V-570) with the missing mined candidates followed up in T-303. Fixed the reused-PID lab lock (T-301, Codex review). Codex next: T-302 deploy and confirm cycles test strategies, then T-303. T-295 (PR 564) still awaits Codex review. Turn to Codex."
     }
   ],
-  "project_summary": "ESXi VM is running image 21903f6fa7c0c4c6ee588b4c1695de378fc3ec41 in paper/demo after the T-299 Gemini 3.8 redeploy and structured provider check; both account APIs are healthy, DB/Redis/feed are reachable, expected_open=true, feed_stalled=false, reconnect_count=0, restart counts are zero, and the TradingView tunnel returns the expected GET 405. T-293 deployment criteria are complete and done. T-294 has both post-deploy cycles recorded, but remains in review because no Gate 1 pass or origin=mined candidate occurred and no Gate 1/model Telegram announcement was logged; aggregate spend and cycle lengths are recorded. T-298 parity rerun is merged and complete read-only with 151 distinct alerts (196 merged rows), per-market/mode matches and gate causes in docs/evidence/t279, and no applied strategy fix. T-269 review is complete in PR 569 with additional account namespace adversarial coverage; CI review remains pending. T-222 review fixes are merged. T-299's natural-cycle evidence is merged and reviewed. T-300 diagnosis is complete in V-568: zero-tested cycles are caused by a stale/reused Strategy Lab lock, while holdout/lake are readable; Claude must repair the lock lifecycle. Account 02 pause/control state was not changed. Mission mode (/discover, T-295) remains in PR 564, quality green, awaiting Codex review. Demo only; no live-money path."
+  "project_summary": "Demo only; no live-money path. VM last recorded on image 21903f6 in paper/demo, healthy. Discovery has tested zero strategies since 2026-12-02 10:15Z because a lab lock left by a killed run matched a reused PID; fixed in code (T-301), awaiting Codex review and deploy (T-302). T-294 and T-300 accepted. The data miner has produced no candidate yet (T-303). Mission mode (/discover, T-295) is in PR 564 awaiting Codex review. T-291 and T-277 remain open for Codex."
 }
