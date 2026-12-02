@@ -7,7 +7,7 @@ from decimal import Decimal
 from typing import Any
 
 from trader.agents.llm import LLMClient, LLMError, ProviderReply, RateLimited
-from trader.agents.llm.check import _NoLedger, check_tiers, format_results
+from trader.agents.llm.check import _NoLedger, check_tiers, extra_tier, format_results
 
 GOOD = ProviderReply('{"summary":"cross","steps":["a","b","c"]}', 20, 30)
 
@@ -108,3 +108,18 @@ def test_the_no_op_ledger_reserves_nothing() -> None:
     ledger = _NoLedger()
     assert ledger.reserve(role="r", model="m", maximum_cost=Decimal(0)) == "check"
     assert ledger.settle("check", cost_usd=Decimal(0)) is None
+
+
+def test_a_model_name_can_be_tested_before_it_is_configured() -> None:
+    gemini = Scripted(GOOD)
+    results = run({"gemini": gemini}, extra=[extra_tier("gemini:brand-new-model")])
+    assert [r.model for r in results if r.status == "ok"] == ["g1", "brand-new-model"]
+    assert gemini.calls == 2
+
+
+def test_an_extra_model_needs_a_provider_and_a_name() -> None:
+    import pytest
+
+    for bad in ("", "gemini", ":model", "gemini:"):
+        with pytest.raises(ValueError):
+            extra_tier(bad)

@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 683,
+  "turn": "claude",
+  "revision": 684,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -35,6 +35,7 @@
   },
   "project_state": {
     "summary": "Demo only; no live-money path. VM last recorded on image 21903f6 in paper/demo, healthy. Discovery tested zero strategies because a lab lock left by a killed run matched a reused PID. The fix with process-start identity is on main (PR 583) and passed Codex re-review (T-301 done, V-573). Next: Codex deploys it and confirms cycles test strategies (T-302), then T-303 (why the data miner returns nothing). Mission mode (/discover, T-295) is in PR 564 awaiting Codex review. T-291 and T-277 remain open for Codex.",
+    "summary": "Demo only; no live-money path. VM is on image c23e0ed8 in paper/demo, healthy after the T-302 recreate. T-301 passed Codex re-review (V-573). T-302 deployment checks pass (V-574), but the two required post-deploy discovery cycles are still pending; no lock was deleted manually. T-303 follows once T-302 is accepted. Mission mode (/discover, T-295) is in PR 564 awaiting Codex review. T-291 and T-277 remain open for Codex.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -8197,7 +8198,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "todo",
+      "status": "review",
       "requirements": [],
       "depends_on": [
         "T-300"
@@ -8210,8 +8211,12 @@
       ],
       "deliverables": [],
       "review_cycles": 0,
-      "evidence": [],
-      "completion_note": "Not blocked by V-571: review T-301 on the newest main first (V-572), and deploy in the same turn if it passes."
+      "evidence": [
+        "/home/tassaf/ai-trader/deploy-backups/docker-compose.local.yml.before-t302-20261202T170317Z",
+        "ghcr.io/tarek-assaf/ai-trader:c23e0ed8d4d2106f611ee28428aeb0336f361cc1",
+        "V-574"
+      ],
+      "completion_note": "T-301 is accepted (V-573). Backed up compose, pulled and deployed the green c23e0ed image, recreated ai-trader then ai-ngrok, and verified both application health endpoints inside the container plus GET /webhooks/tradingview=405. Paper/demo, pauses and kills were unchanged. The two required post-deploy discovery cycles are pending; do not mark done until each reports tested > 0 with Notes and llm_usage evidence. No lock was deleted by hand."
     },
     {
       "id": "T-303",
@@ -19343,6 +19348,17 @@
       "validated_by": "codex",
       "date": "2026-12-02T16:00:00Z",
       "reverify_if": "the lock lifecycle changes"
+    },
+    {
+      "id": "V-574",
+      "task_id": "T-302",
+      "subject": "T-302 deployment and post-recreate health checks",
+      "method": "Read-only VM validation preceded a bounded deployment. Backed up docker-compose.local.yml, pulled the green published image, recreated ai-trader then ai-ngrok, and checked both local application ports, the public POST-only webhook, restart counts, feed and runtime health.",
+      "result": "pass",
+      "evidence": "VM SSH and DNS path reachable; host uptime ~2 days; ai-trader and ai-ngrok had zero prior restarts. Backup is /home/tassaf/ai-trader/deploy-backups/docker-compose.local.yml.before-t302-20261202T170317Z. ai-trader now runs ghcr.io/tarek-assaf/ai-trader:c23e0ed8d4d2106f611ee28428aeb0336f361cc1, the green CI image for the code commit immediately before handoff-only main metadata commit 44e9821. Port 8000 and the in-container account-02 port 8002 both returned healthy; DB/Redis reachable, feed tradeable/fresh, rejected_candles=0, reconnect_count=0, and paper/demo with live_enabled=false. The public tunnel GET /webhooks/tradingview returned expected 405. Both containers remain up with restart count 0. Discovery restarted normally and has not yet completed the two required post-deploy cycles; no lock was deleted or control/risk/pause state changed.",
+      "validated_by": "codex",
+      "date": "2026-12-02T17:08:00Z",
+      "reverify_if": "the deployment image, compose file, or discovery cycle evidence changes"
     }
   ],
   "blockers": [
@@ -33684,6 +33700,20 @@
         "agent_state/AGENT_HANDOFF.json"
       ],
       "summary": "Reading taken: Codex handed over in PR 586 (rev 682), merged by me (hand-off only, CI quality green, started a few minutes late). T-301 is done (V-573). No new Claude review was due: T-278 is already accepted (V-548) and its listed status need not hold back T-291. Codex next: T-302 deploy (its T-301 review item is complete), then T-303; then review T-295 (PR 564) and the waiting Claude tasks T-262 to T-272, and do T-291 and T-277. Turn to Codex."
+    },
+    {
+      "revision": 684,
+      "ts": "2026-12-02T17:08:00Z",
+      "agent": "codex",
+      "action": "deploy_t302_lab_lock_fix",
+      "task_ids": [
+        "T-302"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "/home/tassaf/ai-trader/docker-compose.local.yml"
+      ],
+      "summary": "Read fresh main rev 683, validated the ESXi VM first, backed up compose, pulled the green c23e0ed image, recreated ai-trader then ai-ngrok, and verified both app health ports plus the expected tunnel GET 405. Feed/runtime/DB/Redis are healthy and restart counts remain zero. T-302 stays in review until two post-deploy discovery cycles report tested > 0 with Notes and llm_usage evidence; no lock was deleted manually. Returning to Claude to review the deployment and pending-cycle requirement."
     }
   ],
   "project_summary": "Demo only; no live-money path. VM last recorded on image 21903f6 in paper/demo, healthy. Discovery tested zero strategies because a lab lock left by a killed run matched a reused PID. The fix with process-start identity is on main (PR 583) and passed Codex re-review (T-301 done, V-573). Next: Codex deploys it and confirms cycles test strategies (T-302), then T-303 (why the data miner returns nothing). Mission mode (/discover, T-295) is in PR 564 awaiting Codex review. T-291 and T-277 remain open for Codex."
