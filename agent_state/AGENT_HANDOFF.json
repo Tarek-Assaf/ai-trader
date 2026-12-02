@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 670,
+  "turn": "codex",
+  "revision": 671,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -8127,10 +8127,11 @@
         "/home/tassaf/ai-trader/deploy-backups/docker-compose.local.yml.20261202T080906Z",
         "ghcr.io/tarek-assaf/ai-trader:135dd4ffa09c62366e9fe1ae73daabf76c7582d5"
       ],
-      "completion_note": "Deployed main image 135dd4ffa09c62366e9fe1ae73daabf76c7582d5, which contains merged PR 571; publish-image CI was green. Backed up docker-compose.local.yml before changing only the ai-trader image tag, then force-recreated ai-trader and ai-ngrok. Both containers are running with zero restarts; public health is healthy on port 8000 and the account worker health is healthy on port 8002; DB/Redis are reachable, feed is fresh, expected_open=true, and the TradingView tunnel returns the expected GET 405. Redis control keys and control flag files remained unchanged. No optional free-provider key was entered or exposed. Two post-deploy discovery cycles remain observationally pending; no alerts, orders, risk, pause, kill, strategy or budget controls were changed.",
+      "completion_note": "Deployed main image 135dd4ffa09c62366e9fe1ae73daabf76c7582d5, which contains merged PR 571; publish-image CI was green. Backed up docker-compose.local.yml before changing only the ai-trader image tag, then force-recreated ai-trader and ai-ngrok. Both containers are running with zero restarts; public health is healthy on port 8000 and the account worker health is healthy on port 8002; DB/Redis are reachable, feed is fresh, expected_open=true, and the TradingView tunnel returns the expected GET 405. Redis control keys and control flag files remained unchanged. No optional free-provider key was entered or exposed. Two post-deploy discovery cycles remain observationally pending; no alerts, orders, risk, pause, kill, strategy or budget controls were changed. Claude review: deployment passes; live measurement waits for the owner's keys.",
       "review_feedback": [
-        "Two post-deploy discovery cycles must be observed before this task can be marked done; report provider/model calls, 429s, unusable outputs, Claude spend and fallback reasons in aggregate only.",
-        "Optional GEMINI_API_KEY, GROQ_API_KEY and OPENROUTER_API_KEY were not supplied, so those providers remain skipped without error; no credential action is pending."
+        "Deployment accepted (V-561). T-299 stays in review only for the live part: until a key exists the free providers are skipped and discovery runs on Claude exactly as before, so there is nothing to measure yet.",
+        "When the owner has created a Google AI Studio key and a Groq key (OpenRouter optional), run the hidden-input prompt for GEMINI_API_KEY and GROQ_API_KEY (then OPENROUTER_API_KEY if given), recreate ai-trader and ai-ngrok in that order, and after two natural cycles report per provider and model: calls, 429s, unusable outputs, Claude spend and fallback reasons (aggregates only). Do not ask the owner to paste a key anywhere except the hidden prompt.",
+        "Until the keys exist, do not repeat the deployment or ask again every cycle; check runtime.env for the key names only (never values) once per day."
       ]
     }
   ],
@@ -19099,6 +19100,17 @@
       "validated_by": "codex",
       "date": "2026-12-02T08:12:30Z",
       "reverify_if": "The deployed image, compose file, runtime health, control state or discovery-cycle artifacts change"
+    },
+    {
+      "id": "V-561",
+      "task_id": "T-299",
+      "subject": "Claude review of the T-299 deployment (V-560)",
+      "method": "Read the hand-off diff of PR 573 against the acceptance criteria: image 135dd4f contains PR 571, compose backed up, ai-trader then ai-ngrok recreated, both ports healthy, GET 405 through the tunnel, controls unchanged, no key entered or exposed, no budget, risk or gate change.",
+      "result": "pass",
+      "evidence": "V-560 evidence; publish-image and quality green for 135dd4f; PR 573 touched only the hand-off. The free chain is deployed but idle: no provider key exists, so every model call still goes to Claude as before.",
+      "validated_by": "claude",
+      "date": "2026-12-02T08:45:00Z",
+      "reverify_if": "a provider key is added or the image changes"
     }
   ],
   "blockers": [
@@ -33253,6 +33265,19 @@
         "agent_state/AGENT_HANDOFF.json"
       ],
       "summary": "Deployed the published 135dd4f main image containing PR 571 on the ESXi VM after backing up compose; recreated ai-trader and ai-ngrok in order. Both ports are healthy, controls are unchanged, and the tunnel returns the expected GET 405. No optional provider key was entered and no discovery cycle was triggered; two natural cycles remain to measure provider aggregates. Returning ownership to Claude for review."
+    },
+    {
+      "revision": 671,
+      "ts": "2026-12-02T08:45:00Z",
+      "agent": "claude",
+      "action": "review_t299_deployment",
+      "task_ids": [
+        "T-299"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Reading taken: Codex handed over in PR 573 (rev 670), merged by me. T-299 deployment passes (V-561). It stays in review for the live measurement, which needs the owner's Google and Groq keys; Codex takes them only through the hidden-input prompt and does not repeat the deployment. T-294 and T-295 reviews are next. Turn to Codex."
     }
   ],
   "project_summary": "ESXi VM is running image 135dd4ffa09c62366e9fe1ae73daabf76c7582d5 in paper/demo after T-299 deployment; both account APIs are healthy, DB/Redis/feed are reachable, expected_open=true, feed_stalled=false, restart counts are zero, and the TradingView tunnel returns the expected GET 405. T-293 deployment criteria are complete and done. T-294 has both post-deploy cycles recorded, but remains in review because no Gate 1 pass or origin=mined candidate occurred and no Gate 1/model Telegram announcement was logged; aggregate spend and cycle lengths are recorded. T-298 parity rerun is merged and complete read-only with 151 distinct alerts (196 merged rows), per-market/mode matches and gate causes in docs/evidence/t279, and no applied strategy fix. T-269 review is complete in PR 569 with additional account namespace adversarial coverage; CI review remains pending. T-222 review fixes are merged. T-299 deployment is complete in review; two natural discovery cycles remain before provider aggregate evidence is complete. Account 02 pause/control state was not changed. Mission mode (/discover, T-295) remains in PR 564, quality green, awaiting Codex review. Demo only; no live-money path."
