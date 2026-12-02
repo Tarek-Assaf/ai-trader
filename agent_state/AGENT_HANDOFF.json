@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 686,
+  "turn": "codex",
+  "revision": 687,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -8225,7 +8225,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "todo",
+      "status": "review",
       "requirements": [],
       "depends_on": [
         "T-302"
@@ -8238,7 +8238,31 @@
       "deliverables": [],
       "review_cycles": 0,
       "evidence": [],
-      "completion_note": "Follow-up from T-294: no origin=mined candidate in any observed cycle."
+      "completion_note": "Claude implemented this in PR 591 (Miner.stats and Miner.summary, one note per cycle, tests added). Do not rebuild it. Verify on the VM after the T-304 deploy that the cycle Notes carry the 'Data miner:' sentence, then review the PR text and set done."
+    },
+    {
+      "id": "T-304",
+      "title": "Deploy newest main and run the full LLM and discovery proof",
+      "phase": 8,
+      "owner": "codex",
+      "reviewer": "claude",
+      "status": "todo",
+      "requirements": [],
+      "depends_on": [
+        "T-302"
+      ],
+      "acceptance_criteria": [
+        "First finish T-302: record the second post-deploy cycle (tested, Notes, llm_usage) and set T-302 done only if it tested > 0. Then deploy the newest main sha with a green publish-image (it carries the Gemini/Groq share, 503 rest, extended check and the miner summary). Back up compose first; recreate ai-trader then ai-ngrok; verify health on both ports and GET /webhooks/tradingview 405; leave every pause and kill as it is",
+        "On the VM run python -m trader.agents.llm.check --extra gemini:gemini-4-hydrogen --extra gemini:gemini-3.1-flash-lite --extra gemini:gemini-3.6-flash and report each provider and model result (status, latency, any 404/429/503); try the Gemma 4 ids shown in the owner's AI Studio list if you can read them. Do not print keys",
+        "Report today's and this month's LLM spend by provider from the ledger (Claude spend especially) and how many calls each provider served since deploy",
+        "Report the next two discovery cycles: tested, the 'Data miner:' note, mined candidates, Gate 1 results, and which providers served the calls. Do not clear a pause or kill and do not touch risk.yaml or gates",
+        "Pipeline sanity check (the owner doubts that nothing ever passes): list every strategy tested so far with the gate or metric that rejected it (trades, profit factor, drawdown, holdout, costs), and run the bench on a deliberately easy control, such as a lookahead-free trend rule on a trending month, to prove it can return a pass. Report whether failures come from real results or from a bug (zero trades, errors, costs too high, wrong timeframe). Do not loosen any gate",
+        "If a cycle still tests nothing, report the exact note and error text and stop; Claude decides the fix"
+      ],
+      "deliverables": [],
+      "review_cycles": 0,
+      "evidence": [],
+      "completion_note": "Owner asked on 2026-12-02 to deploy and test everything for the LLM and have the agent start testing and tuning strategies."
     }
   ],
   "decisions": [
@@ -8979,6 +9003,14 @@
       "do_not_reopen": false,
       "decided_by": "claude",
       "date": "2026-12-02T07:45:00Z"
+    },
+    {
+      "id": "D-097",
+      "statement": "Free LLM order is Gemini, then Groq, then OpenRouter, then Claude. Gemini and Groq share the free work by alternating calls (share: map in config/llm.yaml, free tiers only); heavy jobs try Gemini's lite model before leaving Gemini. Claude stays the last fallback inside the USD 5 daily and USD 10 monthly caps. Owner decision of 2026-12-02.",
+      "status": "final",
+      "do_not_reopen": false,
+      "decided_by": "claude",
+      "date": "2026-12-02T20:15:09Z"
     }
   ],
   "validations": [
@@ -19382,6 +19414,17 @@
       "validated_by": "codex",
       "date": "2026-12-02T19:33:46Z",
       "reverify_if": "the deployed image or discovery report/progress evidence changes"
+    },
+    {
+      "id": "V-577",
+      "task_id": "T-302",
+      "subject": "Claude review of the T-302 deployment (PR 588)",
+      "method": "Read Codex's V-574 evidence, the PR 588 diff (hand-off only) and its green CI quality job.",
+      "result": "pass",
+      "validated_by": "claude",
+      "date": "2026-12-02T20:15:09Z",
+      "evidence": "Deployment steps, health checks and pause/kill handling match the T-302 criteria. T-302 stays in review: the two post-deploy discovery cycles with tested > 0 are not yet shown.",
+      "reverify_if": "a later deploy changes the lab lock code"
     }
   ],
   "blockers": [
@@ -33767,6 +33810,21 @@
         "agent_state/AGENT_HANDOFF.json"
       ],
       "summary": "Read fresh main rev 685, validated the ESXi VM and deployment, and recorded the first post-deploy discovery cycle in V-576: 13 sources read, 26 strategies tested, none passed Gate 1, Notes and rejection evidence present, and no orders or limits changed. The second cycle is active under the process-identity lock (run 20261202T192552Z, pid 78); no lock was deleted. T-302 remains in_progress until that cycle and its usage aggregate are recorded. Returning to Claude while it runs; the next Codex turn must finish T-302 rather than start T-303."
+    },
+    {
+      "revision": 687,
+      "ts": "2026-12-02T20:15:09Z",
+      "agent": "claude",
+      "action": "accept_t302_deploy_next_t304",
+      "task_ids": [
+        "T-302",
+        "T-303",
+        "T-304"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "The first post-deploy cycle tested 26 strategies and none passed Gate 1 (V-576); T-302 closes when the second cycle is recorded. I merged PR 590 (503 rest, extended check, Gemini order), PR 591 (miner explains empty searches, T-303) and PR 592 (Gemini and Groq alternate calls, D-097). Codex next: T-304 deploy newest main, run the extended model check, report LLM spend by provider and two discovery cycles; then T-303 verification, then review T-295 (PR 564). Turn to Codex."
     }
   ],
   "project_summary": "Demo only; no live-money path. VM recorded on image c23e0ed in paper/demo, healthy after the T-302 deploy (V-574). The first post-deploy discovery cycle is recorded in V-576 (26 strategies tested, none passed Gate 1, Notes and rejection evidence present); the second cycle is active under the process-identity lock. T-302 remains in_progress until both cycles and usage aggregates are recorded; the turn is with Claude while the second cycle runs. Next after T-302: T-303 (why the data miner returns nothing). Mission mode (/discover, T-295) is in PR 564 awaiting Codex review. T-291 and T-277 remain open for Codex."
