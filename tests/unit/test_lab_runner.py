@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import json
 import os
+import subprocess
+import sys
 import time
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -143,6 +145,26 @@ def test_run_file_lock_keeps_older_format_lock_of_running_owner(tmp_path) -> Non
     )
     with pytest.raises(RuntimeError, match="already in progress"):
         RunFileLock(path).acquire()
+
+
+@pytest.mark.skipif(not Path("/proc/self/stat").exists(), reason="needs Linux /proc")
+def test_run_file_lock_compares_start_ticks_of_another_live_process(tmp_path) -> None:
+    """Same live PID: refused with the writer's start ticks, reclaimed with different ones."""
+    path = tmp_path / "run.lock"
+    child = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)"])
+    try:
+        stat = Path(f"/proc/{child.pid}/stat").read_text(encoding="ascii")
+        ticks = int(stat.rsplit(")", 1)[1].split()[19])
+        owner = {"pid": child.pid, "started_at": datetime.now(UTC).isoformat()}
+        path.write_text(json.dumps({**owner, "process_start_ticks": ticks}), encoding="utf-8")
+        with pytest.raises(RuntimeError, match="already in progress"):
+            RunFileLock(path).acquire()
+        path.write_text(json.dumps({**owner, "process_start_ticks": ticks - 1}), encoding="utf-8")
+        with RunFileLock(path):
+            assert json.loads(path.read_text(encoding="utf-8"))["pid"] == os.getpid()
+    finally:
+        child.kill()
+        child.wait()
 
 
 def test_run_file_lock_reclaims_malformed_lock(tmp_path) -> None:
