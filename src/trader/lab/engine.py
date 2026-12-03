@@ -22,14 +22,30 @@ class IndicatorCache:
 
     def __init__(self, bars: Iterable[Candle]) -> None:
         self.bars = tuple(bars)
+        # Set only by from_candles: what the bars were built from, and for which timeframe.
+        self.source: tuple[Candle, ...] | None = None
+        self.timeframe_minutes: int | None = None
         self._values: dict[tuple[str, int | None, int], IndicatorSeries] = {}
         self._volatility: tuple[str | None, ...] | None = None
         self._trend: tuple[str | None, ...] | None = None
 
     @classmethod
     def from_candles(cls, candles: Iterable[Candle], timeframe_minutes: int) -> IndicatorCache:
+        # Remember only a tuple the caller already holds; never keep a second copy alive.
+        source = candles if isinstance(candles, tuple) else None
         bars = tuple(bar for bar in resample_ohlc(candles, timeframe_minutes) if bar.complete)
-        return cls(bars)
+        cache = cls(bars)
+        cache.source = source
+        cache.timeframe_minutes = timeframe_minutes
+        return cache
+
+    def holds(self, candles: object, timeframe_minutes: int) -> bool:
+        """True when ``candles`` is the very tuple this cache was built from, or its frame.
+
+        Both are immutable, so resampling them again could only reproduce ``bars``.
+        """
+        known = candles is self.bars or (self.source is not None and candles is self.source)
+        return known and self.timeframe_minutes == timeframe_minutes
 
     def get(self, indicator: str, period: int | None, lookback: int = 0) -> IndicatorSeries:
         key = (indicator, period, lookback)
@@ -279,19 +295,28 @@ def evaluate_entries(
     indicator_cache: IndicatorCache | None = None,
 ) -> tuple[EntrySignal, ...]:
     """Evaluate conditions on complete bars; performs no network, file, or broker I/O."""
-    source = list(minute_candles)
+    prepared: tuple[Candle, ...] | None = None
+    if indicator_cache is not None and indicator_cache.holds(
+        minute_candles, spec.timeframe_minutes
+    ):
+        prepared = indicator_cache.bars
+    source = list(minute_candles if prepared is None else prepared)
     if not source:
         return ()
     if len({candle.series_key for candle in source}) > 1:
         raise ValueError("strategy input must contain one candle series")
-    bars = [bar for bar in resample_ohlc(source, spec.timeframe_minutes) if bar.complete]
+    bars = (
+        source
+        if prepared is not None
+        else [bar for bar in resample_ohlc(source, spec.timeframe_minutes) if bar.complete]
+    )
     if not bars:
         return ()
     if not all(math.isfinite(bar.close) for bar in bars):
         raise ValueError("candle values must be finite")
 
     cache = indicator_cache or IndicatorCache(bars)
-    if indicator_cache is not None and indicator_cache.bars != tuple(bars):
+    if prepared is None and indicator_cache is not None and indicator_cache.bars != tuple(bars):
         raise ValueError("indicator cache does not match the candle frame")
     for condition in spec.entry_conditions:
         cache.get(condition.indicator, condition.period)
