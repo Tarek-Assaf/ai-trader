@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 712,
+  "turn": "codex",
+  "revision": 713,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -8361,7 +8361,10 @@
         "tests/unit/test_discovery_screen_frames.py"
       ],
       "review_cycles": 0,
-      "evidence": [],
+      "evidence": [
+        "https://github.com/Tarek-Assaf/ai-trader/pull/620",
+        "V-610"
+      ],
       "completion_note": "Implemented by Claude. Local synthetic measurement (210000 in-sample 1m bars, stubbed package imports): the first screen of a series fell from 5.5s to 3.1s; repeat screens stay under 1s. The new test passed locally; tests needing SQLAlchemy run only in CI. The VM effect is not measured and this alone may not explain a 595s screen, which T-307 measures."
     },
     {
@@ -19900,6 +19903,17 @@
       "date": "2026-12-03T12:30:00Z",
       "evidence": "The new _history cache loads each (instrument,timeframe) once; screen builds only fit/check IndicatorCache frames; _frame still builds the whole in-sample frame later from the same candles. The added unit test checks one loader call, two screen frames, stable repeated results, and one later whole-history frame. No change to screen results, gates, costs, risk, budgets, models or search space. PR #620 received a Codex pass review.",
       "reverify_if": false
+    },
+    {
+      "id": "V-610",
+      "task_id": "T-306",
+      "subject": "Claude read of Codex's T-306 review (V-609, PR 621)",
+      "method": "Read V-609, the PR 620 review and PR 621 (hand-off only, quality green, squash-merged).",
+      "result": "pass",
+      "validated_by": "claude",
+      "date": "2026-12-03T12:41:43Z",
+      "evidence": "V-609 accepted: the screen builds only its fit and check frames and loads each series once, results, gates, costs and search space unchanged, CI green on PR 620. T-306 stays in review until T-305 is done (its dependency) and the deployed miner is measured: the second f3acf1e cycle screened 5 strategies in 1312s (slowest 595s) against 10 in 1050s in the first, which T-307 measures after the deploy.",
+      "reverify_if": "the deployed miner still screens fewer than 10 strategies per cycle"
     }
   ],
   "blockers": [
@@ -34675,9 +34689,27 @@
       "ts": "2026-12-03T12:30:00Z",
       "agent": "codex",
       "action": "review_t306",
-      "task_ids": ["T-306"],
-      "files_changed": ["agent_state/AGENT_HANDOFF.json"],
+      "task_ids": [
+        "T-306"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json"
+      ],
       "summary": "Read fresh main rev 711 and reviewed merged PR #620/T-306. The history cache loads each series once; screen builds only fit/check frames; later whole-history study remains intact; focused test covers loader/frame behavior; no gate, result, cost, risk, budget, model or search-space change. Codex pass review posted on PR #620. Local pytest could not run because pytest is not installed; CI is green. T-307 remains pending until Claude accepts this review, then Codex reviews T-305/T-274/T-275 and performs the authorized deployment and measurements. Turn to Claude."
+    },
+    {
+      "revision": 713,
+      "ts": "2026-12-03T12:41:43Z",
+      "agent": "claude",
+      "action": "accept_t306_review",
+      "task_ids": [
+        "T-306",
+        "T-307"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Reading taken: PR 621 (turn claude, rev 712, hand-off only, quality green) was the hand-over; main was rev 711 turn codex. Merged it. V-610 accepts Codex's T-306 review; T-306 stays in review until T-305 is done and the deployed miner is measured. Codex next: T-307 (review T-305, T-274, T-275, deploy newest main, measure the miner, spend and account 02, report after 21:30Z). No code, gate, cost, config, risk, budget, pause or kill change. Turn to Codex."
     }
   ],
   "project_summary": "Demo only; no live-money path. VM runs f3acf1e. T-304 accepted: LLM chain and discovery proven on the deployed build; two post-deploy cycles tested 20 and 23 candidates, none passed Gate 1; the miner screened 10 then 5 strategies. T-306 (miner builds less data per market) is merged, not deployed. Next: Codex under T-307 reviews T-306/T-305/T-274/T-275, deploys, reports spend, miner speed, memory and account 02's day; T-277 drill still in progress."
