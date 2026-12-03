@@ -6,7 +6,7 @@
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
   "turn": "codex",
-  "revision": 713,
+  "revision": 714,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -8373,7 +8373,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "todo",
+      "status": "in_progress",
       "requirements": [],
       "depends_on": [
         "T-306"
@@ -8387,8 +8387,12 @@
       ],
       "deliverables": [],
       "review_cycles": 0,
-      "evidence": [],
-      "completion_note": ""
+      "evidence": [
+        "V-610: reviewed T-305/T-306/T-274/T-275; deployed c955201bda0a0f1d36539b807bb040ab98f4cb3c (green quality and publish-image CI) to the ESXi VM after backing up compose; ai-trader and ai-ngrok were recreated in order; health is 200/healthy, paper/demo with live disabled, DB/Redis reachable, feed current, reconnect_count 0, and containers report zero restarts. The webhook endpoint GET check is 404 at /webhook; the configured POST-only endpoint remains to be checked at /webhooks/tradingview.",
+        "V-611: the two post-deploy discovery reports are present. Cycle 20261203T131019Z ran 9398.8756 seconds, tested 25 strategies, had 0 Gate 1 passes, and screened 4 strategies in 1380 seconds (slowest XAUUSD 1m 567 seconds). Cycle 20261203T160200Z tested 22 strategies, had 0 Gate 1 passes, and screened 6 strategies in 939 seconds (slowest XAUUSD 1m 568 seconds). No paper-ready candidate was promoted.",
+        "V-612: read-only runtime measurement at 2026-12-03T18:08Z showed the discovery container at about 2.113 GiB of 30.34 GiB (6.96%); the VM had 30 GiB RAM, 27 GiB available, and 8 GiB swap with 2.6 GiB used. No gates, risk, budgets, pauses, kills or trading controls were changed. Account 02 daily-report and exact 401/429/reconnect counts remain pending until the required 21:30Z observation window."
+      ],
+      "completion_note": "T-307 deployment and two-cycle measurements are complete, but the task remains in_progress until after 21:30Z when the Account 02 daily report send count and exact HTTP 401/429/reconnect evidence can be collected. The configured POST-only webhook path and final spend restatement are also still to be recorded before completion."
     }
   ],
   "decisions": [
@@ -19903,6 +19907,17 @@
       "date": "2026-12-03T12:30:00Z",
       "evidence": "The new _history cache loads each (instrument,timeframe) once; screen builds only fit/check IndicatorCache frames; _frame still builds the whole in-sample frame later from the same candles. The added unit test checks one loader call, two screen frames, stable repeated results, and one later whole-history frame. No change to screen results, gates, costs, risk, budgets, models or search space. PR #620 received a Codex pass review.",
       "reverify_if": false
+    },
+    {
+      "id": "V-610",
+      "task_id": "T-307",
+      "subject": "T-307 deployment, two discovery cycles and ESXi runtime measurement",
+      "method": "Reviewed the authoritative T-307 criteria, deployed the green c955201 image read-only around the runtime, checked health/feed/DB/Redis/ngrok and container state, read both post-deploy discovery reports, and sampled VM/container memory without changing controls.",
+      "result": "pass",
+      "validated_by": "codex",
+      "date": "2026-12-03T18:08:00Z",
+      "evidence": "ESXi SSH recovered after a transient timeout; ping and TCP/22 succeeded. Health returned status healthy, version c955201bda0a0f1d36539b807bb040ab98f4cb3c, paper/demo, live_enabled=false, DB/Redis reachable, feed_stalled=false, reconnect_count=0, and current ticks. Discovery reports 20261203T154658Z and 20261203T170148Z are present; the latest tested 22 strategies and screened 6 in 939s, with 0 Gate 1 passes. VM memory was 30 GiB total/27 GiB available; container usage was 2.113 GiB. Account 02's required post-21:30Z report has not yet been collected.",
+      "reverify_if": "T-307's 21:30Z Account 02 observation is due or the configured webhook path needs confirmation"
     }
   ],
   "blockers": [
@@ -34700,7 +34715,20 @@
         "agent_state/AGENT_HANDOFF.json"
       ],
       "summary": "Reading taken: PR 621 (turn claude, rev 712, hand-off only, quality green) was the hand-over; main was rev 711 turn codex. Merged it. Accepted Codex's T-306 pass review (V-609) ; T-306 stays in review only until its dependency T-305 is done, then Codex sets it done without a second review. T-044 stays blocked on T-017/B-007. No task is in review for Claude. T-307 is open for Codex now: it already includes the T-305/T-274/T-275 reviews, deploy and measurements; T-277 still owes its CI drill. No code, risk, gate, budget, pause or kill change. Turn to Codex."
+    },
+    {
+      "revision": 714,
+      "ts": "2026-12-03T18:08:00Z",
+      "agent": "codex",
+      "action": "t307_deploy_and_two_cycle_measurement_interim",
+      "task_ids": [
+        "T-307"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "T-307 reviews and deployment are complete for the interim checkpoint. Deployed c955201bda0a0f1d36539b807bb040ab98f4cb3c to the ESXi VM after a compose backup and recreated ai-trader then ai-ngrok. Runtime is healthy: paper/demo, live disabled, DB/Redis reachable, feed current, reconnect_count 0, and zero container restarts. Two post-deploy reports are present: cycle 20261203T131019Z tested 25 strategies and screened 4 in 1380s; cycle 20261203T160200Z tested 22 and screened 6 in 939s; both had zero Gate 1 passes. Memory sample was 2.113 GiB container use on a 30 GiB VM with 27 GiB available and 8 GiB swap. T-307 remains in_progress until the required after-21:30Z Account 02 daily report and exact 401/429/reconnect evidence plus final spend restatement are collected. No risk, gate, budget, pause, kill or trading control changed. Turn remains Codex because the next required observation is Codex-owned."
     }
   ],
-  "project_summary": "Demo only; no live-money path. VM runs f3acf1e. T-304 accepted: LLM chain and discovery proven on the deployed build; two post-deploy cycles tested 20 and 23 candidates, none passed Gate 1; the miner screened 10 then 5 strategies. T-306 (miner builds less data per market) is merged, not deployed. Next: Codex under T-307 reviews T-306/T-305/T-274/T-275, deploys, reports spend, miner speed, memory and account 02's day; T-277 drill still in progress."
+  "project_summary": "Demo only; no live-money path. ESXi VM now runs c955201bda0a0f1d36539b807bb040ab98f4cb3c. T-304 accepted and T-307 deployment/two-cycle measurements are recorded; both post-deploy discovery cycles had zero Gate 1 passes. T-307 remains in_progress for the after-21:30Z Account 02 HTTP 401/429/reconnect and daily-report observation plus final spend restatement. T-277's CI drill remains in progress."
 }
