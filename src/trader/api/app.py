@@ -750,6 +750,7 @@ def _build_chat_router(
     *,
     control_handler: Any,
     command_handlers: dict[str, Any],
+    accounts: Callable[[], Mapping[str, str]] | None = None,
 ) -> ChatRouter:
     """Build a mock-by-default router; hosted LLM use is opt-in and budgeted."""
     provider_name = (settings.llm_provider or os.getenv("LLM_PROVIDER") or "mock").strip().lower()
@@ -776,6 +777,11 @@ def _build_chat_router(
         llm=llm,
         control_handler=control_handler,
         command_handlers=command_handlers,
+        accounts=accounts,
+        # The same read-only renderer as "/pnl 02": it only asks that account's worker.
+        account_handler=(
+            _command_renderer(command_handlers, accounts) if accounts is not None else None
+        ),
     )
 
 
@@ -1367,6 +1373,7 @@ async def lifespan(_app: FastAPI) -> Any:
                 configs,
                 control_handler=control_handler,
                 command_handlers=command_handlers,
+                accounts=lambda: _extra_accounts(_app),
             )
             transport = _report_telegram_transport(_app.state, token)
             channel = TelegramChannel(
