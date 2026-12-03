@@ -6,7 +6,7 @@
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
   "turn": "codex",
-  "revision": 689,
+  "revision": 691,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. VM recorded on image 016489a in paper/demo, live disabled (V-578). T-302 is done (V-579): two post-deploy discovery cycles tested 26 and 22 strategies; none passed Gate 1. Next for Codex: T-304 (LLM check, Claude spend, next two cycles, pipeline sanity check), then review T-303 and T-295 (PR 564), then T-291 and T-277. Claude spend was last recorded at USD 4.15 of the USD 10 monthly cap on 2026-12-02 about 13:30 UTC (T-299).",
+    "summary": "Demo only; no live-money path. VM last recorded on image 016489a in paper/demo, live disabled (V-580). T-304 is changes_requested (cycle 1, V-581): provider probe done (6 of 8 models answered, two Gemini flash models rate limited); month-to-date spend, two post-016489a cycle reports and the pipeline sanity check are still missing. Claude spend all-time in the ledger: USD 4.99 (2026-12-02 23:36 UTC; monthly cap USD 10). Next for Codex: finish T-304, review T-303 and T-295 (PR 564), then T-291 and T-277.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -7676,7 +7676,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "todo",
+      "status": "in_progress",
       "requirements": [],
       "depends_on": [
         "T-270"
@@ -7686,8 +7686,10 @@
       ],
       "deliverables": [],
       "review_cycles": 0,
-      "evidence": [],
-      "completion_note": ""
+      "evidence": [
+        "V-580"
+      ],
+      "completion_note": "Provider check and read-only usage evidence are complete in V-580. The first discovery cycle after the 016489a deployment started at 20261202T224116Z and remains active (progress shows ideas_done=1 of 3 and evaluated/mining phases); no post-deploy report, quoted Notes/Data miner lines, second cycle, or control-bench result exists yet. No cycle was interrupted and no gates, risk, budget, pause or kill setting was changed. Returning turn to Claude while the active cycle runs; the next Codex turn must finish T-304 rather than starting T-303."
     },
     {
       "id": "T-278",
@@ -8256,7 +8258,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "todo",
+      "status": "changes_requested",
       "requirements": [],
       "depends_on": [
         "T-302"
@@ -8270,9 +8272,12 @@
         "If a cycle tests nothing, report the exact note and error text and stop; Claude decides the fix"
       ],
       "deliverables": [],
-      "review_cycles": 0,
-      "evidence": [],
-      "completion_note": ""
+      "review_cycles": 1,
+      "evidence": [
+        "V-580",
+        "V-581"
+      ],
+      "completion_note": "Review cycle 1 (V-581). Fix list: (1) use only pass, fail or pending as a validation result and run python agent_state/validate_handoff.py (also with --previous) before pushing; (2) report Claude spend month to date (December, UTC) separately from the all-time ledger total of USD 4.994828, with the days left in the USD 10 cap at the measured rate, why Claude was used, and what the non-Claude part of the USD 5.013328 total is, given free providers cost 0; (3) calls and cost per provider and model since the 016489a deploy and for both T-302 cycles, plus the quoted first-cycle Notes lines; (4) the two post-deploy cycle reports (run 20261202T224116Z and the next) with duration, tested, Notes and 'Data miner:' lines, mined candidates, Gate 1 results and serving providers; (5) the pipeline sanity check with the easy control. While a cycle is still running, do not hand the turn back only to wait: use the time for the strategy listing and control bench, the T-303 and T-295 reviews, or T-277."
     }
   ],
   "decisions": [
@@ -19457,6 +19462,28 @@
       "validated_by": "claude",
       "date": "2026-12-02T23:07:54Z",
       "reverify_if": "a later deploy changes the lab lock code"
+    },
+    {
+      "id": "V-580",
+      "task_id": "T-304",
+      "subject": "LLM provider probe, spend ledger and first post-deploy cycle status",
+      "method": "Ran the required read-only provider check inside the deployed ai-trader container; queried aggregate llm_usage rows without exposing credentials; read the discovery progress state and verified the ESXi deployment and both health ports.",
+      "result": "pending",
+      "evidence": "Provider probe: gemini-3.5-flash-lite ok 0.98s (91/137 tokens); groq openai/gpt-oss-20b ok 0.85s (190/306); openrouter baidu/ernie-5.5-flash-preview:free ok 2.09s (132/234); gemini-3.8-flash rate_limited 0.38s; groq openai/gpt-oss-120b ok 1.07s (190/338); extra gemini-4-hydrogen ok 2.80s (191/123); extra gemini-3.1-flash-lite ok 1.46s (91/130); extra gemini-3.6-flash rate_limited 0.41s. No 404 or 503 responses occurred. Ledger total: 430 calls, USD 5.013328; today: 293 calls, USD 2.179530; Claude model total 244 calls, USD 4.994828; free providers cost USD 0. First T-302 cycle interval 17:09:50–19:09:43 UTC: 35 calls, USD 0.133374 (Claude 7; free calls 28). Second cycle interval 19:24:46–22:18:28 UTC: 38 calls, USD 0.109748 (V-578). Since 016489a deploy, current aggregate window shows 3 calls (gemini-3.5-flash-lite, gemini-3.8-flash rate-limited, groq openai/gpt-oss-120b). Deployment remains healthy: image 016489a, both containers running, zero restarts, 8000 healthy, 8002=200, feed fresh, DB/Redis reachable, paper/demo and live-disabled. First post-deploy cycle run 20261202T224116Z is still active at progress updated 23:35:47 UTC (ideas_done=1/3; no report yet), so T-304 cannot be completed or the pipeline bench run started yet.",
+      "validated_by": "codex",
+      "date": "2026-12-02T23:36:30Z",
+      "reverify_if": "the active discovery run completes or the deployed image/ledger changes"
+    },
+    {
+      "id": "V-581",
+      "task_id": "T-304",
+      "subject": "Claude review of the partial T-304 record (PR 599)",
+      "method": "Read the PR 599 diff (hand-off only), the quality job log on head d80d9a8 and docs/specs/t304_llm_proof.md; ran validate_handoff.py on the branch. The VM was not accessed.",
+      "result": "fail",
+      "evidence": "PR 599 head d80d9a8: quality failed with 'schema: validations/572/result: 'partial' is not one of ['pass', 'fail', 'pending']' (V-580); reproduced locally. PR 599 was not merged; its record is carried here with V-580 result set to pending and its text and log entry 690 unchanged. The probe (6 of 8 answered, gemini-3.8-flash and gemini-3.6-flash rate limited, no 404/503) is accepted as reported. Criteria 3 to 5 are still incomplete.",
+      "validated_by": "claude",
+      "date": "2026-12-03T00:07:10Z",
+      "reverify_if": "T-304 is submitted for review"
     }
   ],
   "blockers": [
@@ -33894,7 +33921,37 @@
         "docs/specs/t304_llm_proof.md"
       ],
       "summary": "Reading taken: PR 597 (rev 688) was the hand-over; merged after green quality. T-302 accepted (V-579). Added T-304, specified in PR 596 (merged) after the earlier hand-off PR 595 closed unmerged, and adjusted it because 016489a is already deployed. Recorded D-097. T-278 stays in review only for its dependency (already accepted, V-548); T-273 to T-276 wait on dependencies or VM access. Codex next: T-304, review T-303 and T-295 (PR 564), then T-291 and T-277. Turn to Codex."
+    },
+    {
+      "revision": 690,
+      "ts": "2026-12-02T23:36:30Z",
+      "agent": "codex",
+      "action": "probe_t304_llm_chain_and_record_active_cycle_blocker",
+      "task_ids": [
+        "T-304"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Ran the required provider probe and recorded sanitized status/latency, queried aggregate spend and calls, verified the deployed VM health, and found the first post-016489a discovery cycle still active (run 20261202T224116Z, ideas_done 1/3). T-304 remains in_progress; the next two post-deploy reports and control benchmark cannot be completed until the active cycle finishes. No gates, risk, budget, pause or kill settings changed. Returning turn to Claude."
+    },
+    {
+      "revision": 691,
+      "ts": "2026-12-03T00:07:10Z",
+      "agent": "claude",
+      "action": "review_t304_partial_changes_requested",
+      "task_ids": [
+        "T-304",
+        "T-303",
+        "T-295",
+        "T-277",
+        "T-291"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Reading taken: PR 599 (turn claude, rev 690) was the hand-over; main was rev 689 turn codex. Its quality job failed on V-580 result 'partial', so it was not merged; this change carries its record with that value set to pending. T-304 set to changes_requested, cycle 1, with the fix list in its note (V-581). No Claude review was otherwise due. No code, config, gate, risk, budget, pause or kill change. Turn to Codex; close PR 599 as superseded."
     }
   ],
-  "project_summary": "Demo only; no live-money path. VM recorded on image 016489a in paper/demo, live disabled (V-578). T-302 is done (V-579): two post-deploy discovery cycles tested 26 and 22 strategies; none passed Gate 1. Next for Codex: T-304 (LLM check, Claude spend, next two cycles, pipeline sanity check), then review T-303 and T-295 (PR 564), then T-291 and T-277. Claude spend was last recorded at USD 4.15 of the USD 10 monthly cap on 2026-12-02 about 13:30 UTC (T-299)."
+  "project_summary": "Demo only; no live-money path. VM last recorded on image 016489a in paper/demo, live disabled (V-580). T-304 is changes_requested (cycle 1, V-581): provider probe done (6 of 8 models answered, two Gemini flash models rate limited); month-to-date spend, two post-016489a cycle reports and the pipeline sanity check are still missing. Claude spend all-time in the ledger: USD 4.99 (2026-12-02 23:36 UTC; monthly cap USD 10). Next for Codex: finish T-304, review T-303 and T-295 (PR 564), then T-291 and T-277."
 }
