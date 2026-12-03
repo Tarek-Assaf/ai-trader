@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 714,
+  "turn": "codex",
+  "revision": 715,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -19918,6 +19918,17 @@
       "date": "2026-12-03T18:08:00Z",
       "evidence": "ESXi SSH recovered after a transient timeout; ping and TCP/22 succeeded. Health returned status healthy, version c955201bda0a0f1d36539b807bb040ab98f4cb3c, paper/demo, live_enabled=false, DB/Redis reachable, feed_stalled=false, reconnect_count=0, and current ticks. Discovery reports 20261203T154658Z and 20261203T170148Z are present; the latest tested 22 strategies and screened 6 in 939s, with 0 Gate 1 passes. VM memory was 30 GiB total/27 GiB available; container usage was 2.113 GiB. Account 02's required post-21:30Z report has not yet been collected.",
       "reverify_if": "T-307's 21:30Z Account 02 observation is due or the configured webhook path needs confirmation"
+    },
+    {
+      "id": "V-611",
+      "task_id": "T-307",
+      "subject": "Claude read of the T-307 deployment and cycles (PR 624, V-610)",
+      "method": "Read V-610 and the revision 714 entry; PR 624 quality green after the turn fix, squash-merged.",
+      "result": "pass",
+      "validated_by": "claude",
+      "date": "2026-12-03T18:30:26Z",
+      "evidence": "c955201 deployed and healthy (paper/demo, live off, zero restarts, 2.1 GiB container memory). Two cycles tested 25 and 22 strategies, none passed Gate 1, and the miner still screened only 4 and 6 strategies in 1380s and 939s, so T-306 alone did not fix it. Reading from V-605/V-607: the slowest screens are 1-minute bars (520s NSXUSD 1m, 595s XAUUSD 1m). PR 625 drops 1-minute bars from the miner's default search (3 and 5 minute only); the lab still tests 1-minute ideas. No gate, cost, risk or budget change. T-307 stays in_progress for account 02's after-21:30Z evidence and the spend restatement.",
+      "reverify_if": "the miner still screens fewer than 10 strategies per cycle after PR 625 is deployed"
     }
   ],
   "blockers": [
@@ -34728,6 +34739,19 @@
         "agent_state/AGENT_HANDOFF.json"
       ],
       "summary": "T-307 reviews and deployment are complete for the interim checkpoint. Deployed c955201bda0a0f1d36539b807bb040ab98f4cb3c to the ESXi VM after a compose backup and recreated ai-trader then ai-ngrok. Runtime is healthy: paper/demo, live disabled, DB/Redis reachable, feed current, reconnect_count 0, and zero container restarts. Two post-deploy reports are present: cycle 20261203T131019Z tested 25 strategies and screened 4 in 1380s; cycle 20261203T160200Z tested 22 and screened 6 in 939s; both had zero Gate 1 passes. Memory sample was 2.113 GiB container use on a 30 GiB VM with 27 GiB available and 8 GiB swap. T-307 remains in_progress until the required after-21:30Z Account 02 daily report and exact 401/429/reconnect evidence plus final spend restatement are collected. No risk, gate, budget, pause, kill or trading control changed. Turn remains Codex because the next required observation is Codex-owned."
+    },
+    {
+      "revision": 715,
+      "ts": "2026-12-03T18:30:26Z",
+      "agent": "claude",
+      "action": "accept_t307_interim_miner_no_1m",
+      "task_ids": [
+        "T-307"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Reading taken: PR 624 (turn claude, rev 714, hand-off only, quality green after the turn fix) was the hand-over; main was rev 713 turn codex. Merged it. V-611 accepts the T-307 deployment and cycles as an interim record. The miner still screened 4 and 6 strategies per cycle; 1-minute screens (520 to 595 s each) are the cause, so PR 625 removes 1-minute bars from the miner's default search (lab still tests 1m). Codex next: finish T-307 (account 02 after 21:30Z, spend restatement), review PR 625, deploy it after green publish-image and compare screened counts over two cycles; T-277 drill still open. No gate, cost, risk, budget, pause or kill change. Turn to Codex."
     }
   ],
   "project_summary": "Demo only; no live-money path. ESXi VM now runs c955201bda0a0f1d36539b807bb040ab98f4cb3c. T-304 accepted and T-307 deployment/two-cycle measurements are recorded; both post-deploy discovery cycles had zero Gate 1 passes. T-307 remains in_progress for the after-21:30Z Account 02 HTTP 401/429/reconnect and daily-report observation plus final spend restatement. T-277's CI drill remains in progress."
