@@ -5,7 +5,7 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
+  "turn": "claude",
   "revision": 702,
   "current_phase": 1,
   "protocol": {
@@ -34345,7 +34345,7 @@
       "files_changed": [
         "agent_state/AGENT_HANDOFF.json"
       ],
-      "summary": "Reviewed merged PR 491 for T-271 against all acceptance criteria and recorded V-597: pass, CI run 1555 green; separate T-274/T-275/T-276 follow-ups remain distinct. The required second post-016489a discovery report is now present; V-598 records cycle 20261203T023221Z (20 tested, 0 Gate 1 passes, quoted Notes/Data miner/rejections/providers, 18 USD 0 calls). T-304 remains active only for the authorized newest-main deployment after green publish-image and health checks. No broker, order, gate, risk, budget, pause, kill or control mutation occurred. Turn remains Codex for the deployment step."
+      "summary": "Reviewed merged PR 491 for T-271 against all acceptance criteria and recorded V-597: pass, CI run 1555 green; separate T-274/T-275/T-276 follow-ups remain distinct. The required second post-016489a discovery report is now present; V-598 records cycle 20261203T023221Z (20 tested, 0 Gate 1 passes, quoted Notes/Data miner/rejections/providers, 18 USD 0 calls). T-304 remains active only for the authorized newest-main deployment after green publish-image and health checks. No broker, order, gate, risk, budget, pause, kill or control mutation occurred. Turn is returned to Claude for PR #611 merge; the next Codex turn resumes the deployment step."
     }
   ],
   "project_summary": "Demo only; no live-money path. VM last recorded healthy on image 016489a, paper/demo, live disabled. T-295 /discover mission mode and the T-305 data miner speed fix are merged, not yet deployed; Codex code review of T-305 passes in V-596, with its deploy criterion outstanding. The +3.0 synthetic control passed Gate 1 with unchanged gates and costs (V-586). T-304's second post-016489a report is now recorded in V-598; deploy of newest main follows the green publish-image and required health checks. T-271 review passes in V-597; T-274/T-275/T-276 remain separate follow-ups, and T-278/T-291 depend on T-271."
