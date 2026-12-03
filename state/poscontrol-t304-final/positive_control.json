@@ -1,0 +1,251 @@
+{
+  "created_at": "2026-12-03T00:42:03.493738+00:00",
+  "spec": "docs/specs/lab_positive_control.md",
+  "synthetic": true,
+  "instrument_symbol": "NSXUSD",
+  "timeframe_minutes": 5,
+  "round_trip_cost_points": 3.0,
+  "seed": 20261012,
+  "days_per_series": 365,
+  "gates_changed": false,
+  "series": [
+    {
+      "name": "m=+2.0",
+      "mode": "planted",
+      "seconds": 61.5,
+      "memory": {
+        "rss_bytes": 235028480,
+        "worker_pss_bytes": 0,
+        "cgroup_anon_bytes": 3763712000,
+        "memory_current_bytes": 4155469824
+      },
+      "attempts": [
+        {
+          "source": "control:planted",
+          "verdict": "fail",
+          "reason": "cost_stress_failed",
+          "metrics": {
+            "trades": 1316,
+            "out_of_sample_trades": 349,
+            "walk_forward_windows": 8,
+            "validation_periods": 8,
+            "out_of_sample_profit_factor": 1.853590513255593,
+            "holdout_profit_factor": 1.853590513255593,
+            "profitable_walk_forward_share": 1.0,
+            "profitable_regimes": 3,
+            "backtest_drawdown_pct": 0.0739545851189032,
+            "top5pct_trades_profit_share": 0.11066801159290095,
+            "neighbor_parameters_profitable": true,
+            "multiple_testing_correction": true,
+            "p_value": 1.7376234473498907e-19,
+            "cost_stress_net_positive": false,
+            "diag_year_2021_net": 2140.6762336688153,
+            "diag_year_2021_trades": 1316.0,
+            "diag_years_traded": 1.0,
+            "diag_years_profitable": 1.0,
+            "diag_gross_pnl": 7404.676233668815,
+            "diag_total_costs": 5264.0,
+            "diag_net_pnl": 2140.6762336688153,
+            "diag_oos_net_pnl": 691.1557079700651,
+            "diag_avg_gross_per_trade": 5.62665367300062,
+            "diag_avg_cost_per_trade": 4.0,
+            "diag_win_rate": 0.7378419452887538,
+            "diag_trades_per_day": 3.9074198171077454,
+            "diag_oos_mean_pnl": 1.9803888480517626,
+            "diag_mean_pnl_p_trade": 4.705179657040697e-08,
+            "diag_mean_pnl_p_weekly": 7.662761448628193e-08
+          }
+        }
+      ],
+      "passes": 0,
+      "survivors": 0,
+      "multiple_of_cost": 2.0,
+      "calibration": {
+        "drift_per_minute": 0.14345703124999998,
+        "measured_gross_per_trade": 5.994933285028473,
+        "trades": 545,
+        "target_gross_per_trade": 6.0,
+        "seed": 20261012,
+        "calibration_days": 100
+      },
+      "months_written": 17,
+      "verdict": "fail"
+    },
+    {
+      "name": "m=+0.0",
+      "mode": "planted",
+      "seconds": 62.8,
+      "memory": {
+        "rss_bytes": 272375808,
+        "worker_pss_bytes": 0,
+        "cgroup_anon_bytes": 3951538176,
+        "memory_current_bytes": 4352077824
+      },
+      "attempts": [
+        {
+          "source": "control:planted",
+          "verdict": "fail",
+          "reason": "out_of_sample_profit_factor_below_gate,walk_forward_share_below_gate,too_few_profitable_regimes,neighbor_parameters_not_profitable,adjusted_significance_failed,",
+          "metrics": {
+            "trades": 1773,
+            "out_of_sample_trades": 442,
+            "walk_forward_windows": 8,
+            "validation_periods": 8,
+            "out_of_sample_profit_factor": 0.35596795302415873,
+            "holdout_profit_factor": 0.35596795302415873,
+            "profitable_walk_forward_share": 0.0,
+            "profitable_regimes": 0,
+            "backtest_drawdown_pct": 6.741113660659059,
+            "top5pct_trades_profit_share": 0.11345851286645221,
+            "neighbor_parameters_profitable": false,
+            "multiple_testing_correction": true,
+            "p_value": 0.9999999999080995,
+            "cost_stress_net_positive": false,
+            "diag_year_2021_net": -6717.50968088379,
+            "diag_year_2021_trades": 1773.0,
+            "diag_years_traded": 1.0,
+            "diag_years_profitable": 0.0,
+            "diag_gross_pnl": 374.49031911621023,
+            "diag_total_costs": 7092.0,
+            "diag_net_pnl": -6717.50968088379,
+            "diag_oos_net_pnl": -1586.4626562129833,
+            "diag_avg_gross_per_trade": 0.21121845409825732,
+            "diag_avg_cost_per_trade": 4.0,
+            "diag_win_rate": 0.3401015228426396,
+            "diag_trades_per_day": 5.26432776271431,
+            "diag_oos_mean_pnl": -3.589282027631184,
+            "diag_mean_pnl_p_trade": 1.0,
+            "diag_mean_pnl_p_weekly": 0.9999999999808717
+          }
+        }
+      ],
+      "passes": 0,
+      "survivors": 0,
+      "multiple_of_cost": 0.0,
+      "calibration": {
+        "drift_per_minute": 0.0,
+        "note": "pure null"
+      },
+      "months_written": 17,
+      "verdict": "fail"
+    },
+    {
+      "name": "m=-0.5",
+      "mode": "planted",
+      "seconds": 61.8,
+      "memory": {
+        "rss_bytes": 286470144,
+        "worker_pss_bytes": 0,
+        "cgroup_anon_bytes": 4047200256,
+        "memory_current_bytes": 4501209088
+      },
+      "attempts": [
+        {
+          "source": "control:planted",
+          "verdict": "fail",
+          "reason": "out_of_sample_profit_factor_below_gate,walk_forward_share_below_gate,too_few_profitable_regimes,neighbor_parameters_not_profitable,adjusted_significance_failed,",
+          "metrics": {
+            "trades": 2032,
+            "out_of_sample_trades": 505,
+            "walk_forward_windows": 8,
+            "validation_periods": 8,
+            "out_of_sample_profit_factor": 0.18618924775995876,
+            "holdout_profit_factor": 0.18618924775995876,
+            "profitable_walk_forward_share": 0.0,
+            "profitable_regimes": 0,
+            "backtest_drawdown_pct": 11.135191102442493,
+            "top5pct_trades_profit_share": 0.11052562255222975,
+            "neighbor_parameters_profitable": false,
+            "multiple_testing_correction": true,
+            "p_value": 1.0,
+            "cost_stress_net_positive": false,
+            "diag_year_2021_net": -11115.881205854364,
+            "diag_year_2021_trades": 2032.0,
+            "diag_years_traded": 1.0,
+            "diag_years_profitable": 0.0,
+            "diag_gross_pnl": -2987.8812058543463,
+            "diag_total_costs": 8128.0,
+            "diag_net_pnl": -11115.881205854346,
+            "diag_oos_net_pnl": -2730.770771385877,
+            "diag_avg_gross_per_trade": -1.4704139792590287,
+            "diag_avg_cost_per_trade": 4.0,
+            "diag_win_rate": 0.21604330708661418,
+            "diag_trades_per_day": 6.033341237357856,
+            "diag_oos_mean_pnl": -5.4074668740314396,
+            "diag_mean_pnl_p_trade": 1.0,
+            "diag_mean_pnl_p_weekly": 1.0
+          }
+        }
+      ],
+      "passes": 0,
+      "survivors": 0,
+      "multiple_of_cost": -0.5,
+      "calibration": {
+        "drift_per_minute": -0.04169921875,
+        "measured_gross_per_trade": -1.4711690767935224,
+        "trades": 847,
+        "target_gross_per_trade": -1.5,
+        "seed": 20261012,
+        "calibration_days": 100
+      },
+      "months_written": 17,
+      "verdict": "fail"
+    }
+  ],
+  "null_battery": {
+    "name": "null battery",
+    "mode": "null",
+    "seconds": 18.8,
+    "memory": {
+      "rss_bytes": 290197504,
+      "worker_pss_bytes": 0,
+      "cgroup_anon_bytes": 4376457216,
+      "memory_current_bytes": 4772708352
+    },
+    "attempts": [
+      {
+        "source": "null:seed:ema_pullback",
+        "verdict": "fail",
+        "reason": "out_of_sample_profit_factor_below_gate,walk_forward_share_below_gate,too_few_profitable_regimes,neighbor_parameters_not_profitable,adjusted_significance_failed,",
+        "metrics": {
+          "trades": 3326,
+          "out_of_sample_trades": 862,
+          "walk_forward_windows": 8,
+          "validation_periods": 8,
+          "out_of_sample_profit_factor": 0.01566488144377188,
+          "holdout_profit_factor": 0.01566488144377188,
+          "profitable_walk_forward_share": 0.0,
+          "profitable_regimes": 0,
+          "backtest_drawdown_pct": 13.56708714681954,
+          "top5pct_trades_profit_share": 0.19159998866640773,
+          "neighbor_parameters_profitable": false,
+          "multiple_testing_correction": true,
+          "p_value": 1.0,
+          "cost_stress_net_positive": false,
+          "diag_year_2021_net": -13567.087146819504,
+          "diag_year_2021_trades": 3326.0,
+          "diag_years_traded": 1.0,
+          "diag_years_profitable": 0.0,
+          "diag_gross_pnl": -263.0871468195037,
+          "diag_total_costs": 13304.0,
+          "diag_net_pnl": -13567.087146819504,
+          "diag_oos_net_pnl": -3136.2938688467057,
+          "diag_avg_gross_per_trade": -0.0791001644075477,
+          "diag_avg_cost_per_trade": 4.0,
+          "diag_win_rate": 0.08388454600120264,
+          "diag_trades_per_day": 9.875439446580822,
+          "diag_oos_mean_pnl": -3.6383919592189162,
+          "diag_mean_pnl_p_trade": 1.0,
+          "diag_mean_pnl_p_weekly": 1.0
+        }
+      }
+    ],
+    "passes": 0,
+    "survivors": 0
+  },
+  "expected": {
+    "m_2_passes": false,
+    "null_and_trap_fail": true,
+    "null_battery_passes": 0
+  }
+}

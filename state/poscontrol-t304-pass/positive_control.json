@@ -1,0 +1,86 @@
+{
+  "created_at": "2026-12-03T00:47:10.772562+00:00",
+  "spec": "docs/specs/lab_positive_control.md",
+  "synthetic": true,
+  "instrument_symbol": "NSXUSD",
+  "timeframe_minutes": 5,
+  "round_trip_cost_points": 3.0,
+  "seed": 20261012,
+  "days_per_series": 1044,
+  "gates_changed": false,
+  "series": [
+    {
+      "name": "m=+2.0",
+      "mode": "planted",
+      "seconds": 196.9,
+      "memory": {
+        "rss_bytes": 404533248,
+        "worker_pss_bytes": 0,
+        "cgroup_anon_bytes": 3938865152,
+        "memory_current_bytes": 4502876160
+      },
+      "attempts": [
+        {
+          "source": "control:planted",
+          "verdict": "pass",
+          "reason": "",
+          "metrics": {
+            "trades": 4389,
+            "out_of_sample_trades": 1123,
+            "walk_forward_windows": 8,
+            "validation_periods": 8,
+            "out_of_sample_profit_factor": 2.1288554665832202,
+            "holdout_profit_factor": 3.8198811798845154,
+            "profitable_walk_forward_share": 1.0,
+            "profitable_regimes": 3,
+            "backtest_drawdown_pct": 0.08182747804709652,
+            "top5pct_trades_profit_share": 0.11007713564599841,
+            "neighbor_parameters_profitable": true,
+            "multiple_testing_correction": true,
+            "p_value": 3.8665509162906713e-82,
+            "cost_stress_net_positive": true,
+            "diag_year_2021_net": 2909.7921641593257,
+            "diag_year_2021_trades": 1424.0,
+            "diag_year_2022_net": 2850.567641542395,
+            "diag_year_2022_trades": 1442.0,
+            "diag_year_2023_net": 2867.2393241287937,
+            "diag_year_2023_trades": 1420.0,
+            "diag_year_2024_net": 292.679155960519,
+            "diag_year_2024_trades": 103.0,
+            "diag_years_traded": 4.0,
+            "diag_years_profitable": 4.0,
+            "diag_gross_pnl": 26476.278285791035,
+            "diag_total_costs": 17556.0,
+            "diag_net_pnl": 8920.278285791035,
+            "diag_oos_net_pnl": 2524.4522389749764,
+            "diag_avg_gross_per_trade": 6.032417016584879,
+            "diag_avg_cost_per_trade": 4.0,
+            "diag_win_rate": 0.759626338573707,
+            "diag_trades_per_day": 3.92859096446953,
+            "diag_oos_mean_pnl": 2.2479539082591065,
+            "diag_mean_pnl_p_trade": 2.267047634129406e-31,
+            "diag_mean_pnl_p_weekly": 1.6638083153239908e-29
+          }
+        }
+      ],
+      "passes": 1,
+      "survivors": 1,
+      "multiple_of_cost": 2.0,
+      "calibration": {
+        "drift_per_minute": 0.15576171875,
+        "measured_gross_per_trade": 5.984302707443585,
+        "trades": 1362,
+        "target_gross_per_trade": 6.0,
+        "seed": 20261012,
+        "calibration_days": 250
+      },
+      "months_written": 49,
+      "verdict": "pass"
+    }
+  ],
+  "expected": {
+    "m_2_passes": true,
+    "null_and_trap_fail": true,
+    "null_battery_passes": null
+  }
+}
