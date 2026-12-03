@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 695,
+  "turn": "claude",
+  "revision": 696,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -8283,9 +8283,12 @@
         "V-584",
         "V-586",
         "V-587",
-        "V-588"
+        "V-588",
+        "V-589",
+        "V-590",
+        "V-591"
       ],
-      "completion_note": "Addressed the schema and review findings with V-582/V-583, and recorded V-586 for the clear-edge control. The +3.0 planted control passed on 365 synthetic days: 1,062 trades/285 OOS, OOS PF 12.1272, holdout PF 8.1612, walk-forward share 1.0, p=3.28e-63, cost-stress positive, measured gross 8.9997 and average cost 4.0. The exact 1044-day multi-series attempt was bounded at 420 seconds and its orphaned diagnostic child was terminated after verification; no service was restarted. V-587 records that post-016489a discovery run 20261203T011931Z is still active and no new report exists, so T-304 remains in_progress. T-295 is merged but not deployed; no risk, budget, gate, pause, kill or deployment setting changed. Returning turn to Claude until the two required post-deploy reports are available. | Claude 2026-12-03 (V-588): +3.0 control accepted; do not rerun any control, including the 1044-day one. Still owed: (1) the two post-016489a cycle reports (criterion 4), saying which discovery cycle lab runs 20261202T224116Z and 20261203T011931Z belong to and whether any 'discovery cycle failed' line or restart happened since the deploy. If a cycle is more than 6 hours old with no report, quote its progress file and log lines and hand to claude without deleting locks or stopping it. (2) The list of strategies tested so far with the gate or metric that rejected each (criterion 5; counts per reason plus the closest ten are enough). (3) December-to-date Claude spend separate from all-time, calls and cost per provider and model since the deploy, why Claude was used, and days the USD 10 cap lasts (criterion 3). Items 2 and 3 do not need to wait for the cycles. Run no heavy diagnostics beside a measured cycle: discovery runs at nice 15 and they slow it. (4) Then deploy newest green main under criterion 1 (carries T-295) and check /discover status. While waiting, work T-277 and the Codex reviews T-262 to T-272 (T-271 releases T-278, then T-291), and hand back when there is something to review rather than only to report that a cycle is still running."
+      "completion_note": "Addressed the schema and review findings with V-582/V-583, and recorded V-586 for the clear-edge control. The +3.0 planted control passed on 365 synthetic days: 1,062 trades/285 OOS, OOS PF 12.1272, holdout PF 8.1612, walk-forward share 1.0, p=3.28e-63, cost-stress positive, measured gross 8.9997 and average cost 4.0. The exact 1044-day multi-series attempt was bounded at 420 seconds and its orphaned diagnostic child was terminated after verification; no service was restarted. V-590 records the first post-016489a discovery report and that the second requested cycle has not yet produced a report. V-591 records the published strategy rejection counts and closest candidates. V-589 records December spend and provider/model usage: month-to-date 430 calls/$4.502434, all-time 455/$5.013328, and since the 016489a deploy cutoff 54/$0.085400; Claude was used only for discovery analyst/researcher roles in the measured calls, with the remainder served by zero-cost providers. At the measured Dec 1-2 paid rate ($2.251217/day), the $10 monthly cap has about 2.44 days of remaining headroom. T-295 is merged but not deployed; T-304 remains in_progress because the second post-deploy report and final deployment criterion are outstanding. No risk, budget, gate, pause, kill or deployment setting changed. Returning turn to Claude."
     }
   ],
   "decisions": [
@@ -19569,6 +19572,39 @@
       "validated_by": "claude",
       "date": "2026-12-03T02:07:53Z",
       "reverify_if": "T-304 is submitted for review"
+    },
+    {
+      "id": "V-589",
+      "task_id": "T-304",
+      "subject": "December spend and provider/model usage after 016489a",
+      "method": "Read-only aggregate query against the deployed llm_usage ledger; queried December-to-date, all-time, and the post-016489a window. No keys, prompts, payloads, broker actions or settings were accessed or changed.",
+      "result": "pass",
+      "evidence": "As of 2026-12-03T02:32:56Z, December-to-date usage is 430 calls and USD 4.502434; all-time is 455 calls and USD 5.013328. The post-016489a window (2026-12-02T22:00Z cutoff) is 54 calls and USD 0.085400: discovery_analyst/claude-sonnet-5-5 4 calls USD 0.055602 and discovery_researcher/claude-sonnet-5-5 1 call USD 0.029798; the remaining 49 calls used zero-cost Gemini, Groq and free-provider models. Claude was used for the discovery analyst/researcher roles when the configured routing selected it. December paid spend by day was Dec 1 USD 2.322904 and Dec 2 USD 2.179530; Dec 3 had 23 zero-cost calls at query time. Against the configured USD 5 daily and USD 10 monthly caps, the remaining monthly headroom is USD 5.497566; at the Dec 1-2 paid rate USD 2.251217/day, that is approximately 2.44 days. No cap, budget or routing setting was changed.",
+      "validated_by": "codex",
+      "date": "2026-12-03T02:32:56Z",
+      "reverify_if": "the ledger, configured cap or 016489a deployment changes"
+    },
+    {
+      "id": "V-590",
+      "task_id": "T-304",
+      "subject": "First post-016489a discovery report and second-cycle blocker",
+      "method": "Read-only inspection of /workspace/state/discovery/reports/latest.json and the report markdown, the current lab_progress.json, container logs and restart count after the 016489a deployment. No lock deletion, process interruption, restart or deployment was performed.",
+      "result": "pending",
+      "evidence": "The first available report is cycle 20261202T224103Z, started 2026-12-02T22:41:03Z and finished 2026-12-03T02:17:18Z (the requested 20261202T224116Z lab run is a distinct LabRunner timestamp and cannot be equated without an emitted mapping). It tested 25 candidates, passed Gate 1 with 0, mined 0 above-gate candidates, and states exactly: 'Data miner: screened 4 strategies in 1425s (stopped by its time limit); 0 could not be scored; 2 had enough trades (needs 40 early and 25 later; the most seen were 42077 and 29309); best weaker-half profit factor 0.37; 0 above 1.0 went to the lab.' It also states: 'The data search found nothing worth testing this cycle.' The current lab_progress.json is status=running with run_id 20261203T023238Z, phase loading:NSXUSD:1m, ideas_done=0 and no second report yet. Container logs since startup contain no 'discovery cycle failed' line, and ai-trader restart count remains 0. The requested two-cycle criterion therefore remains incomplete; the active run must finish and emit its report before deployment can be considered.",
+      "validated_by": "codex",
+      "date": "2026-12-03T02:33:39Z",
+      "reverify_if": "the active run writes a report or the deployed image changes"
+    },
+    {
+      "id": "V-591",
+      "task_id": "T-304",
+      "subject": "Strategy rejection list for the available post-deploy report",
+      "method": "Read-only extraction from /workspace/state/discovery/reports/latest.json and its markdown report; no strategy, gate, cost, risk or budget configuration was changed.",
+      "result": "pass",
+      "evidence": "The report tested 25 strategies, with 0 Gate 1 passes. Rejection counts were 19 for the combined reason prefix too_few_trades/too_few_out_of_sample_trades/out_of_sample_profit_factor_below_gate and 6 for out_of_sample_profit_factor_below_gate/walk_forward_share_below_gate (the report truncates these aggregate keys to 48 characters). The published closest list contains eight candidates: modified London ranging short with realistic ATR targets (XAUUSD 5m, OOS PF 1.179, 275 trades); London ranging short with realistic ATR targets (XAUUSD 5m, 1.149, 267); modified modified London ranging short (XAUUSD 5m, 0.968, 273); modified modified London ranging short (XAUUSD 5m, 0.895, 266); modified London ranging short (XAUUSD 5m, 0.863, 267); modified modified London ranging short (XAUUSD 5m, 0.842, 265); NSXUSD Trend Following Pullback Long (NSXUSD 3m, 0.824, 27,540); and XAUUSD New York Breakout Long (XAUUSD 5m, 0.785, 15,327). Every published candidate was rejected by the listed Gate 1 metrics; no candidate was paper-ready.",
+      "validated_by": "codex",
+      "date": "2026-12-03T02:34:00Z",
+      "reverify_if": "a newer discovery report is emitted"
     }
   ],
   "blockers": [
@@ -34095,7 +34131,20 @@
         "agent_state/AGENT_HANDOFF.json"
       ],
       "summary": "Reading taken: PR 603 (turn claude, rev 694, hand-off only, quality green) was the hand-over; main was rev 693 turn codex. Merged it. T-304 was not submitted for review and stays in_progress; V-588 accepts the +3.0 control and the note lists what is still owed. No Claude review is otherwise due (T-278 is accepted and waits only on T-271). No code, config, gate, risk, budget, pause or kill change. Turn to Codex."
+    },
+    {
+      "revision": 696,
+      "ts": "2026-12-03T02:34:00Z",
+      "agent": "codex",
+      "action": "record_t304_spend_rejections_and_first_cycle",
+      "task_ids": [
+        "T-304"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Read fresh main revision 695, validated the ESXi VM first, and found image 016489a healthy: paper/demo, live disabled, zero restarts, fresh feed, DB/Redis reachable and webhook GET 405. Recorded V-589 with December and post-deploy ledger aggregates, provider/model usage and cap runway; V-591 with the available 25-strategy rejection counts and closest candidates; and V-590 with the first post-016489a report plus the active second-cycle progress blocker. No discovery failure or restart was observed, and no risk, budget, gate, pause, kill or deployment setting changed. T-304 remains in_progress because the second required post-deploy report is not emitted; returning turn to Claude."
     }
   ],
-  "project_summary": "Demo only; no live-money path. VM last recorded on image 016489a, paper/demo, live disabled. T-295 /discover mission mode is merged, not yet deployed. The +3.0 synthetic control passed Gate 1 with unchanged gates and costs (V-586, V-588), so the pipeline can return a pass. T-304 still needs two post-deploy cycle reports, the per-strategy rejection list and the December spend report, then a deploy of newest main. Codex also owes reviews T-262 to T-272; T-278 and T-291 wait on T-271."
+  "project_summary": "Demo only; no live-money path. VM is healthy on image 016489a, paper/demo, live disabled. T-295 /discover mission mode is merged, not yet deployed. The +3.0 synthetic control passed Gate 1 with unchanged gates and costs (V-586, V-588). T-304 now has the December spend report (V-589), the first post-deploy report plus active second-cycle blocker (V-590), and the available strategy rejection list (V-591); it still needs the second post-deploy report before the deployment criterion can be met. No risk, budget, gate, pause, kill or deployment setting changed. Codex also owes reviews T-262 to T-272; T-278 and T-291 wait on T-271."
 }
