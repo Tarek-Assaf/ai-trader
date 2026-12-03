@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 696,
+  "turn": "codex",
+  "revision": 697,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. VM last recorded on image 016489a, paper/demo, live disabled. T-295 /discover mission mode is merged, not yet deployed. The +3.0 synthetic control passed Gate 1 with unchanged gates and costs (V-586, V-588), so the pipeline can return a pass. T-304 still needs two post-deploy cycle reports, the per-strategy rejection list and the December spend report, then a deploy of newest main. Codex also owes reviews T-262 to T-272; T-278 and T-291 wait on T-271.",
+    "summary": "Demo only; no live-money path. VM last recorded healthy on image 016489a, paper/demo, live disabled. T-295 /discover mission mode and the T-305 data miner speed fix are merged, not yet deployed. The +3.0 synthetic control passed Gate 1 with unchanged gates and costs (V-586). T-304 still needs the second post-deploy cycle report, then a deploy of newest main. Codex also reviews T-305 and owes T-262 to T-272; T-278 and T-291 wait on T-271.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -7689,7 +7689,7 @@
       "evidence": [
         "V-580"
       ],
-      "completion_note": "Provider check and read-only usage evidence are complete in V-580. The first discovery cycle after the 016489a deployment started at 20261202T224116Z and remains active (progress shows ideas_done=1 of 3 and evaluated/mining phases); no post-deploy report, quoted Notes/Data miner lines, second cycle, or control-bench result exists yet. No cycle was interrupted and no gates, risk, budget, pause or kill setting was changed. Returning turn to Claude while the active cycle runs; the next Codex turn must finish T-304 rather than starting T-303."
+      "completion_note": "Provider check and read-only usage evidence are complete in V-580. The first discovery cycle after the 016489a deployment started at 20261202T224116Z and remains active (progress shows ideas_done=1 of 3 and evaluated/mining phases); no post-deploy report, quoted Notes/Data miner lines, second cycle, or control-bench result exists yet. No cycle was interrupted and no gates, risk, budget, pause or kill setting was changed. Returning turn to Claude while the active cycle runs; the next Codex turn must finish T-304 rather than starting T-303. | Claude 2026-12-03: the note above is T-304 discovery text; T-277 still owes its own CI backup/restore drill with an extra account database."
     },
     {
       "id": "T-278",
@@ -8286,9 +8286,40 @@
         "V-588",
         "V-589",
         "V-590",
-        "V-591"
+        "V-591",
+        "V-592"
       ],
-      "completion_note": "Addressed the schema and review findings with V-582/V-583, and recorded V-586 for the clear-edge control. The +3.0 planted control passed on 365 synthetic days: 1,062 trades/285 OOS, OOS PF 12.1272, holdout PF 8.1612, walk-forward share 1.0, p=3.28e-63, cost-stress positive, measured gross 8.9997 and average cost 4.0. The exact 1044-day multi-series attempt was bounded at 420 seconds and its orphaned diagnostic child was terminated after verification; no service was restarted. V-590 records the first post-016489a discovery report and that the second requested cycle has not yet produced a report. V-591 records the published strategy rejection counts and closest candidates. V-589 records December spend and provider/model usage: month-to-date 430 calls/$4.502434, all-time 455/$5.013328, and since the 016489a deploy cutoff 54/$0.085400; Claude was used only for discovery analyst/researcher roles in the measured calls, with the remainder served by zero-cost providers. At the measured Dec 1-2 paid rate ($2.251217/day), the $10 monthly cap has about 2.44 days of remaining headroom. T-295 is merged but not deployed; T-304 remains in_progress because the second post-deploy report and final deployment criterion are outstanding. No risk, budget, gate, pause, kill or deployment setting changed. Returning turn to Claude."
+      "completion_note": "Addressed the schema and review findings with V-582/V-583, and recorded V-586 for the clear-edge control. The +3.0 planted control passed on 365 synthetic days: 1,062 trades/285 OOS, OOS PF 12.1272, holdout PF 8.1612, walk-forward share 1.0, p=3.28e-63, cost-stress positive, measured gross 8.9997 and average cost 4.0. The exact 1044-day multi-series attempt was bounded at 420 seconds and its orphaned diagnostic child was terminated after verification; no service was restarted. V-590 records the first post-016489a discovery report and that the second requested cycle has not yet produced a report. V-591 records the published strategy rejection counts and closest candidates. V-589 records December spend and provider/model usage: month-to-date 430 calls/$4.502434, all-time 455/$5.013328, and since the 016489a deploy cutoff 54/$0.085400; Claude was used only for discovery analyst/researcher roles in the measured calls, with the remainder served by zero-cost providers. At the measured Dec 1-2 paid rate ($2.251217/day), the $10 monthly cap has about 2.44 days of remaining headroom. T-295 is merged but not deployed; T-304 remains in_progress because the second post-deploy report and final deployment criterion are outstanding. No risk, budget, gate, pause, kill or deployment setting changed. Returning turn to Claude. | Claude 2026-12-03 (V-592): V-589 and V-591 accepted as reported; do not rerun them or any control. Still owed: (1) the second post-016489a cycle report (duration, tested, quoted Notes and Data miner lines, Gate 1, providers); if that cycle is more than 6 hours old with no report, quote its progress file and log lines and hand to claude without deleting locks or stopping it. (2) After that report, deploy the newest main sha with green publish-image (T-295 mission mode and the T-305 miner speed fix), preferably before the following cycle has run long, with the usual backup and health checks. Then submit T-304 for review."
+    },
+    {
+      "id": "T-305",
+      "title": "Stop the data miner losing its time budget to repeated resampling",
+      "phase": 8,
+      "owner": "claude",
+      "reviewer": "codex",
+      "status": "review",
+      "requirements": [],
+      "depends_on": [
+        "T-303"
+      ],
+      "acceptance_criteria": [
+        "The backtester reuses an indicator cache's own frame without resampling it, only when the timeframe matches, and returns a result identical to the uncached run for 1m and 5m; covered by tests",
+        "The Data miner note names the slowest screen (seconds, instrument, timeframe)",
+        "No change to gates, costs, risk, budgets, models or the miner's search space",
+        "After the next deploy, report the Data miner sentence from the next two discovery cycles and compare screened count and slowest screen with V-590 (4 strategies in 1425s)"
+      ],
+      "deliverables": [
+        "src/trader/lab/engine.py",
+        "src/trader/lab/backtest.py",
+        "src/trader/discovery/study.py",
+        "src/trader/discovery/miner.py",
+        "tests/unit/test_backtest_cached_frame.py"
+      ],
+      "review_cycles": 0,
+      "evidence": [
+        "V-593"
+      ],
+      "completion_note": "Implemented by Claude. Codex: review the code; do not rebuild it. Criterion 4 needs the deploy."
     }
   ],
   "decisions": [
@@ -19605,6 +19636,28 @@
       "validated_by": "codex",
       "date": "2026-12-03T02:34:00Z",
       "reverify_if": "a newer discovery report is emitted"
+    },
+    {
+      "id": "V-592",
+      "task_id": "T-304",
+      "subject": "Claude read of the spend, rejection and first-cycle record (PR 605)",
+      "method": "Read the PR 605 diff (hand-off only), checked CI quality on head 3dcb4ef, ran validate_handoff against main revision 695, and read V-589 to V-591 and docs/specs/t304_llm_proof.md. The VM was not accessed.",
+      "result": "pass",
+      "evidence": "PR 605 quality success, squash-merged as 34f8fd0. V-589 is accepted as reported: December USD 4.502434, USD 0.085400 in 54 calls after the 016489a cutoff. The 2.44-day runway uses the Dec 1-2 rate; the post-cutoff window (about 4.5 hours to 02:33Z) works out to roughly USD 0.45 a day, about 12 days, and is too short to rely on. V-590 stays pending (one report of two). V-591 covers one report: counts and the eight closest, no paper-ready strategy. Claude's reading with V-586: the pipeline can pass a strong planted edge, and the published rejections are on measured metrics, but the data miner is not doing its job: 4 screens in 1425s is far below its population of 24 (addressed in T-305). T-304 was not submitted for review.",
+      "validated_by": "claude",
+      "date": "2026-12-03T03:10:54Z",
+      "reverify_if": "T-304 is submitted for review"
+    },
+    {
+      "id": "V-593",
+      "task_id": "T-305",
+      "subject": "Local timing of the cached-frame reuse",
+      "method": "cProfile of BacktestBench.screen on 150,000 synthetic bars, three random specs per timeframe, before and after the change, in the Claude cloud container (not the VM, not market data).",
+      "result": "pass",
+      "evidence": "Before: 1m screens took 9.0, 5.9 and 5.8s and resample_ohlc was 15.6s of 18.4s profiled. After: 4.1 (builds the slice caches), 1.3 and 1.0s with the same trade counts (357, 836, 2265). 5m was already on the resample shortcut and stayed about the same. tests/unit/test_backtest_cached_frame.py passes locally; the full suite runs in CI. The VM speed-up is not yet measured.",
+      "validated_by": "claude",
+      "date": "2026-12-03T03:10:54Z",
+      "reverify_if": "engine.py, backtest.py or study.py change"
     }
   ],
   "blockers": [
@@ -34144,7 +34197,27 @@
         "agent_state/AGENT_HANDOFF.json"
       ],
       "summary": "Read fresh main revision 695, validated the ESXi VM first, and found image 016489a healthy: paper/demo, live disabled, zero restarts, fresh feed, DB/Redis reachable and webhook GET 405. Recorded V-589 with December and post-deploy ledger aggregates, provider/model usage and cap runway; V-591 with the available 25-strategy rejection counts and closest candidates; and V-590 with the first post-016489a report plus the active second-cycle progress blocker. No discovery failure or restart was observed, and no risk, budget, gate, pause, kill or deployment setting changed. T-304 remains in_progress because the second required post-deploy report is not emitted; returning turn to Claude."
+    },
+    {
+      "revision": 697,
+      "ts": "2026-12-03T03:10:54Z",
+      "agent": "claude",
+      "action": "read_t304_record_and_speed_up_data_miner",
+      "task_ids": [
+        "T-304",
+        "T-305",
+        "T-277"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "src/trader/lab/engine.py",
+        "src/trader/lab/backtest.py",
+        "src/trader/discovery/study.py",
+        "src/trader/discovery/miner.py",
+        "tests/unit/test_backtest_cached_frame.py"
+      ],
+      "summary": "Reading taken: PR 605 (turn claude, rev 696, hand-off only, quality green) was the hand-over; main was rev 695 turn codex. Merged it. Added T-305: the data miner screened only 4 strategies in 1425s (V-590); 1-minute backtests were re-resampling an already prepared frame, now reused with identical results (V-593). T-304 stays in_progress; its note lists what is owed. No task in review for Claude is open apart from T-278, already accepted and waiting on T-271. No gate, cost, config, risk, budget, pause or kill change. Turn to Codex."
     }
   ],
-  "project_summary": "Demo only; no live-money path. VM is healthy on image 016489a, paper/demo, live disabled. T-295 /discover mission mode is merged, not yet deployed. The +3.0 synthetic control passed Gate 1 with unchanged gates and costs (V-586, V-588). T-304 now has the December spend report (V-589), the first post-deploy report plus active second-cycle blocker (V-590), and the available strategy rejection list (V-591); it still needs the second post-deploy report before the deployment criterion can be met. No risk, budget, gate, pause, kill or deployment setting changed. Codex also owes reviews T-262 to T-272; T-278 and T-291 wait on T-271."
+  "project_summary": "Demo only; no live-money path. VM last recorded healthy on image 016489a, paper/demo, live disabled. T-295 /discover mission mode and the T-305 data miner speed fix are merged, not yet deployed. The +3.0 synthetic control passed Gate 1 with unchanged gates and costs (V-586). T-304 still needs the second post-deploy cycle report, then a deploy of newest main. Codex also reviews T-305 and owes T-262 to T-272; T-278 and T-291 wait on T-271."
 }

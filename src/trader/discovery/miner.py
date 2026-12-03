@@ -170,6 +170,8 @@ class Miner:
             f"{s['max_check_trades']}); best weaker-half profit factor {s['best_score']:.2f}; "
             f"{s['kept']} above 1.0 went to the lab."
         )
+        if s["slowest"]:
+            text += f" Slowest screen: {s['slowest_seconds']:.0f}s ({s['slowest']})."
         return text
 
     def run(
@@ -191,6 +193,8 @@ class Miner:
             "best_score": 0.0,
             "timed_out": False,
             "seconds": 0.0,
+            "slowest": "",
+            "slowest_seconds": 0.0,
             "kept": 0,
         }
         self.stats = stats
@@ -205,8 +209,13 @@ class Miner:
             if key in scored or skip(spec):
                 return
             stats["evaluated"] += 1
+            began = self._clock()
             try:
                 row = self._screen(spec)
+                took = self._clock() - began
+                if not stats["slowest"] or took > stats["slowest_seconds"]:
+                    stats["slowest_seconds"] = took
+                    stats["slowest"] = f"{spec.instrument} {spec.timeframe_minutes}m"
             except Exception as exc:  # noqa: BLE001 - one unusable strategy must not end the search
                 stats["errors"] += 1
                 kind = type(exc).__name__

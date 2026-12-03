@@ -347,8 +347,13 @@ def run_backtest(
     if not math.isfinite(cost_stress_pct) or cost_stress_pct < 0:
         raise ValueError("cost_stress_pct must be finite and non-negative")
     random.Random(seed)  # Validate the seed without introducing nondeterminism.
-    source = tuple(sorted(candles, key=lambda candle: candle.ts_utc))
-    bars = tuple(bar for bar in resample_ohlc(source, spec.timeframe_minutes) if bar.complete)
+    if indicator_cache is not None and indicator_cache.holds(candles, spec.timeframe_minutes):
+        # The caller passed the cache's own frame: resampling it again changes nothing and,
+        # for 1-minute series, costs most of the run.
+        bars = indicator_cache.bars
+    else:
+        source = tuple(sorted(candles, key=lambda candle: candle.ts_utc))
+        bars = tuple(bar for bar in resample_ohlc(source, spec.timeframe_minutes) if bar.complete)
     if not bars:
         return BacktestResult(
             spec.instrument,
