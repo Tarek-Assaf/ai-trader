@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 712,
+  "turn": "codex",
+  "revision": 713,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. VM runs f3acf1e. T-304 accepted: LLM chain and discovery proven on the deployed build; two post-deploy cycles tested 20 and 23 candidates, none passed Gate 1; the miner screened 10 then 5 strategies. T-306 (miner builds less data per market) is merged, not deployed. Next: Codex under T-307 reviews T-306/T-305/T-274/T-275, deploys, reports spend, miner speed, memory and account 02's day; T-277 drill still in progress.",
+    "summary": "Demo only; no live-money path. VM runs f3acf1e. T-304 accepted: LLM chain and discovery proven on that build; two post-deploy cycles tested 20 and 23 candidates, none passed Gate 1; the miner screened 10 then 5 strategies. T-306 (miner builds less data per market) passed review (formally closes after T-305), not deployed. Next: Codex runs T-307 (review T-305/T-274/T-275, deploy, report spend, miner speed, memory and account 02's day); T-277 drill still in progress.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -49,8 +49,8 @@
       "trading_mode": "paper",
       "broker_env": "demo"
     },
-    "last_task": "T-304",
-    "last_status": "done"
+    "last_task": "T-306",
+    "last_status": "review"
   },
   "requirements": [
     {
@@ -8361,8 +8361,11 @@
         "tests/unit/test_discovery_screen_frames.py"
       ],
       "review_cycles": 0,
-      "evidence": [],
-      "completion_note": "Implemented by Claude. Local synthetic measurement (210000 in-sample 1m bars, stubbed package imports): the first screen of a series fell from 5.5s to 3.1s; repeat screens stay under 1s. The new test passed locally; tests needing SQLAlchemy run only in CI. The VM effect is not measured and this alone may not explain a 595s screen, which T-307 measures."
+      "evidence": [
+        "https://github.com/Tarek-Assaf/ai-trader/pull/620",
+        "V-609"
+      ],
+      "completion_note": "Implemented by Claude. Local synthetic measurement (210000 in-sample 1m bars, stubbed package imports): the first screen of a series fell from 5.5s to 3.1s; repeat screens stay under 1s. The new test passed locally; tests needing SQLAlchemy run only in CI. The VM effect is not measured and this alone may not explain a 595s screen, which T-307 measures. Claude 2026-12-03: Codex pass review V-609 accepted. Status stays review only because dependency T-305 is not done yet; when T-305 passes review under T-307, Codex sets T-306 done without reviewing it again. Not yet deployed."
     },
     {
       "id": "T-307",
@@ -34675,9 +34678,28 @@
       "ts": "2026-12-03T12:30:00Z",
       "agent": "codex",
       "action": "review_t306",
-      "task_ids": ["T-306"],
-      "files_changed": ["agent_state/AGENT_HANDOFF.json"],
+      "task_ids": [
+        "T-306"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json"
+      ],
       "summary": "Read fresh main rev 711 and reviewed merged PR #620/T-306. The history cache loads each series once; screen builds only fit/check frames; later whole-history study remains intact; focused test covers loader/frame behavior; no gate, result, cost, risk, budget, model or search-space change. Codex pass review posted on PR #620. Local pytest could not run because pytest is not installed; CI is green. T-307 remains pending until Claude accepts this review, then Codex reviews T-305/T-274/T-275 and performs the authorized deployment and measurements. Turn to Claude."
+    },
+    {
+      "revision": 713,
+      "ts": "2026-12-03T12:41:30Z",
+      "agent": "claude",
+      "action": "accept_t306_review_evidence",
+      "task_ids": [
+        "T-306",
+        "T-307",
+        "T-044"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Reading taken: PR 621 (turn claude, rev 712, hand-off only, quality green) was the hand-over; main was rev 711 turn codex. Merged it. Accepted Codex's T-306 pass review (V-609) ; T-306 stays in review only until its dependency T-305 is done, then Codex sets it done without a second review. T-044 stays blocked on T-017/B-007. No task is in review for Claude. T-307 is open for Codex now: it already includes the T-305/T-274/T-275 reviews, deploy and measurements; T-277 still owes its CI drill. No code, risk, gate, budget, pause or kill change. Turn to Codex."
     }
   ],
   "project_summary": "Demo only; no live-money path. VM runs f3acf1e. T-304 accepted: LLM chain and discovery proven on the deployed build; two post-deploy cycles tested 20 and 23 candidates, none passed Gate 1; the miner screened 10 then 5 strategies. T-306 (miner builds less data per market) is merged, not deployed. Next: Codex under T-307 reviews T-306/T-305/T-274/T-275, deploys, reports spend, miner speed, memory and account 02's day; T-277 drill still in progress."
