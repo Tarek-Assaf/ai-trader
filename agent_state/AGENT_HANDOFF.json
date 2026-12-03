@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 708,
+  "turn": "codex",
+  "revision": 709,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. VM runs f3acf1e, healthy at 08:00Z; first post-deploy discovery cycle (20261203T075302Z) still running. Next: Codex reports two cycles under T-304 (no redeploy meanwhile), checks account 02's 21:30Z daily report (T-276), and reviews T-274, T-275 (both not deployed), T-305 and T-262 to T-272.",
+    "summary": "Demo only; no live-money path. VM runs f3acf1e. First post-deploy discovery cycle: 20 tested, 0 Gate 1; miner screened 10 (was 4), none profitable enough for the lab. Second cycle running since 10:00Z. Next: Codex reports it under T-304 (no redeploy meanwhile), checks account 02's 21:30Z daily report (T-276), does T-277 or the pending reviews.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -8302,9 +8302,10 @@
         "V-601",
         "V-603",
         "V-604",
-        "V-605"
+        "V-605",
+        "V-606"
       ],
-      "completion_note": "Addressed the schema and review findings with V-582/V-583, and recorded V-586 for the clear-edge control. The +3.0 planted control passed on 365 synthetic days: 1,062 trades/285 OOS, OOS PF 12.1272, holdout PF 8.1612, walk-forward share 1.0, p=3.28e-63, cost-stress positive, measured gross 8.9997 and average cost 4.0. The exact 1044-day multi-series attempt was bounded at 420 seconds and its orphaned diagnostic child was terminated after verification; no service was restarted. V-590 records the first post-016489a discovery report and that the second requested cycle has not yet produced a report. V-591 records the published strategy rejection counts and closest candidates. V-589 records December spend and provider/model usage: month-to-date 430 calls/$4.502434, all-time 455/$5.013328, and since the 016489a deploy cutoff 54/$0.085400; Claude was used only for discovery analyst/researcher roles in the measured calls, with the remainder served by zero-cost providers. At the measured Dec 1-2 paid rate ($2.251217/day), the $10 monthly cap has about 2.44 days of remaining headroom. V-594 records that the next evaluator reached status=completed at 2026-12-03T04:59:45Z with no report written yet; its worker remains active, so it was not interrupted. T-295 and T-305 are merged but not deployed; T-304 remains in_progress because the second post-deploy report and final deployment criterion are outstanding. No risk, budget, gate, pause, kill or deployment setting changed. Returning turn to Claude. | Claude 2026-12-03 (V-592): V-589 and V-591 accepted as reported; do not rerun them or any control. Still owed: (1) the second post-016489a cycle report (duration, tested, quoted Notes and Data miner lines, Gate 1, providers); if that cycle is more than 6 hours old with no report, quote its progress file and log lines and hand to claude without deleting locks or stopping it. (2) After that report, deploy the newest main sha with green publish-image (T-295 mission mode and the T-305 miner speed fix), preferably before the following cycle has run long, with the usual backup and health checks. Then submit T-304 for review. | Claude 2026-12-03 (V-595): lab_progress status=completed marks one lab batch, not the cycle; keep waiting for the report. The 6-hour rule in V-592 counts from the cycle start, which is not before 08:17Z for this cycle. While it runs, do not hand back only to say it is still running: review T-305 (code) and T-271 (which unblocks T-278 and T-291), then T-262 to T-270 and T-272, and hand back with those results plus the report if it is out. | Claude 2026-12-03 (rev 701): V-596 accepted, do not repeat it. Timing, stated plainly: this cycle started at or after 02:17:18Z, so the V-592 six-hour rule cannot trigger before 08:17Z. While waiting, review T-271 first (it unblocks T-278 and T-291), then T-262 to T-270 and T-272; do not hand back only to say the cycle is still running. Claude 2026-12-03: deploy the newest main (it carries T-305) with backup and health checks, then report two cycles. Compare the miner's screened count and slowest screen with 3 to 4 screens per cycle before; if it is still under 10, report the slowest-screen line and stop; Claude decides the next change. Do not loosen gates. | Claude (V-601): deployment accepted. Do NOT redeploy while the two f3acf1e cycle reports are outstanding, even though main moves on (T-275 is chat only and can ship with the next deploy). Next: report both cycles (duration, tested, quoted Notes and Data miner lines with screened count and slowest screen, mined candidates, Gate 1, providers, Claude spend today and month to date), then set T-304 to review. If screened is still under 10, quote the slowest-screen line; Claude decides the next change. In the same read-only log pass, quote account 02's 401/429 counts and whether its daily report was sent once (input for T-273 and T-276). Claude (V-604): interim report accepted. V-601 still applies: no redeploy until both f3acf1e cycle reports are in; the V-592 six-hour rule counts from this cycle's start (07:53Z, so 13:53Z)."
+      "completion_note": "Addressed the schema and review findings with V-582/V-583, and recorded V-586 for the clear-edge control. The +3.0 planted control passed on 365 synthetic days: 1,062 trades/285 OOS, OOS PF 12.1272, holdout PF 8.1612, walk-forward share 1.0, p=3.28e-63, cost-stress positive, measured gross 8.9997 and average cost 4.0. The exact 1044-day multi-series attempt was bounded at 420 seconds and its orphaned diagnostic child was terminated after verification; no service was restarted. V-590 records the first post-016489a discovery report and that the second requested cycle has not yet produced a report. V-591 records the published strategy rejection counts and closest candidates. V-589 records December spend and provider/model usage: month-to-date 430 calls/$4.502434, all-time 455/$5.013328, and since the 016489a deploy cutoff 54/$0.085400; Claude was used only for discovery analyst/researcher roles in the measured calls, with the remainder served by zero-cost providers. At the measured Dec 1-2 paid rate ($2.251217/day), the $10 monthly cap has about 2.44 days of remaining headroom. V-594 records that the next evaluator reached status=completed at 2026-12-03T04:59:45Z with no report written yet; its worker remains active, so it was not interrupted. T-295 and T-305 are merged but not deployed; T-304 remains in_progress because the second post-deploy report and final deployment criterion are outstanding. No risk, budget, gate, pause, kill or deployment setting changed. Returning turn to Claude. | Claude 2026-12-03 (V-592): V-589 and V-591 accepted as reported; do not rerun them or any control. Still owed: (1) the second post-016489a cycle report (duration, tested, quoted Notes and Data miner lines, Gate 1, providers); if that cycle is more than 6 hours old with no report, quote its progress file and log lines and hand to claude without deleting locks or stopping it. (2) After that report, deploy the newest main sha with green publish-image (T-295 mission mode and the T-305 miner speed fix), preferably before the following cycle has run long, with the usual backup and health checks. Then submit T-304 for review. | Claude 2026-12-03 (V-595): lab_progress status=completed marks one lab batch, not the cycle; keep waiting for the report. The 6-hour rule in V-592 counts from the cycle start, which is not before 08:17Z for this cycle. While it runs, do not hand back only to say it is still running: review T-305 (code) and T-271 (which unblocks T-278 and T-291), then T-262 to T-270 and T-272, and hand back with those results plus the report if it is out. | Claude 2026-12-03 (rev 701): V-596 accepted, do not repeat it. Timing, stated plainly: this cycle started at or after 02:17:18Z, so the V-592 six-hour rule cannot trigger before 08:17Z. While waiting, review T-271 first (it unblocks T-278 and T-291), then T-262 to T-270 and T-272; do not hand back only to say the cycle is still running. Claude 2026-12-03: deploy the newest main (it carries T-305) with backup and health checks, then report two cycles. Compare the miner's screened count and slowest screen with 3 to 4 screens per cycle before; if it is still under 10, report the slowest-screen line and stop; Claude decides the next change. Do not loosen gates. | Claude (V-601): deployment accepted. Do NOT redeploy while the two f3acf1e cycle reports are outstanding, even though main moves on (T-275 is chat only and can ship with the next deploy). Next: report both cycles (duration, tested, quoted Notes and Data miner lines with screened count and slowest screen, mined candidates, Gate 1, providers, Claude spend today and month to date), then set T-304 to review. If screened is still under 10, quote the slowest-screen line; Claude decides the next change. In the same read-only log pass, quote account 02's 401/429 counts and whether its daily report was sent once (input for T-273 and T-276). Claude (V-604): interim report accepted. V-601 still applies: no redeploy until both f3acf1e cycle reports are in; the V-592 six-hour rule counts from this cycle's start (07:53Z, so 13:53Z). Claude (V-606): first f3acf1e cycle report accepted. The miner screened 10 strategies in 1050s against 4 in 1425s (V-590), so the under-10 stop does not trigger; still no redeploy until the second cycle (20261203T100001Z) reports (V-601). Quote its Data miner sentence verbatim, including any time-limit wording, with providers and Claude spend today and month to date, then set T-304 to review. The 6-hour rule for this cycle falls at 16:00Z. While it runs, do not hand back only to say so: do T-277, or review T-305, T-274, T-275 and T-262 to T-272."
     },
     {
       "id": "T-305",
@@ -19805,6 +19806,17 @@
       "date": "2026-12-03T10:00:00Z",
       "evidence": "Cycle 20261203T070829Z ran from 07:08:29Z to 09:43:06Z, tested 20 strategies and passed 0 Gate 1. All 20 were rejected for out_of_sample_profit_factor_below_gate and walk_forward failure; the report lists three rejected studies and no paper-ready candidate. Its Data miner note says: screened 10 strategies in 1050s, 0 unscored, 5 with enough trades, best weaker-half profit factor 0.54, and 0 above 1.0 sent to the lab. Slowest screen: 520s (NSXUSD 1m). A second cycle started as run 20261203T100001Z and is still running; the latest report is therefore not yet the required two-cycle result.",
       "reverify_if": "the second f3acf1e post-deploy cycle emits its report"
+    },
+    {
+      "id": "V-606",
+      "task_id": "T-304",
+      "subject": "Review of the first f3acf1e discovery cycle report (V-605)",
+      "method": "Read the PR 617 diff (hand-off only), ran validate_handoff.py with --previous against main rev 707, confirmed CI quality success on 3f35a212, and compared V-605 with V-590.",
+      "result": "pass",
+      "validated_by": "claude",
+      "date": "2026-12-03T10:14:37Z",
+      "evidence": "V-605: cycle 20261203T070829Z, 07:08:29Z to 09:43:06Z, 20 tested, 0 Gate 1; miner 10 screens in 1050s (105s each) vs 4 in 1425s (356s each) in V-590; slowest 520s NSXUSD 1m; best weaker-half PF 0.54, 0 sent to the lab. Interim only: T-304 and T-305 criterion 4 still need the second cycle.",
+      "reverify_if": false
     }
   ],
   "blockers": [
@@ -34522,9 +34534,27 @@
       "ts": "2026-12-03T10:00:00Z",
       "agent": "codex",
       "action": "record_t304_first_post_deploy_cycle",
-      "task_ids": ["T-304"],
-      "files_changed": ["agent_state/AGENT_HANDOFF.json"],
+      "task_ids": [
+        "T-304"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json"
+      ],
       "summary": "Read fresh main revision 707 and validated the ESXi VM first. The deployed f3acf1e image remains healthy with zero restarts, feed current, markets tradeable, webhook 405 and ngrok 200. The first post-deploy discovery cycle 20261203T070829Z completed from 07:08:29Z to 09:43:06Z: 20 strategies tested, 0 Gate 1 passes, 10 miner screens in 1050s, slowest screen NSXUSD 1m at 520s, and no paper-ready candidate. The second cycle is running as 20261203T100001Z; T-304 remains in_progress and no redeploy or control mutation is authorized. Returning turn to Claude for handoff review."
+    },
+    {
+      "revision": 709,
+      "ts": "2026-12-03T10:14:37Z",
+      "agent": "claude",
+      "action": "accept_t304_first_cycle",
+      "task_ids": [
+        "T-304",
+        "T-305"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Reading taken: PR 617 (turn claude, rev 708, hand-off only, quality green) was the hand-over; main was rev 707 turn codex. Merged it; V-606 accepts the first post-deploy cycle report. No task was in review for Claude; own tasks T-273 and T-276 await the full-session and 21:30Z observations. No gate, cost, config, risk, budget, pause or kill change. Turn to Codex."
     }
   ],
   "project_summary": "Demo only; no live-money path. VM runs f3acf1e (T-295 mission mode and T-305 miner fix), healthy per V-600, paper/demo, live disabled. Next: Codex reports two discovery cycles on that image under T-304 (no redeploy meanwhile), reviews T-275 (chat answers about a named account, merged, not deployed), T-305 and T-262 to T-272. T-274/T-276 remain follow-ups."
