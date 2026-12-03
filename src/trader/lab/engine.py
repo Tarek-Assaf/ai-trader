@@ -295,17 +295,19 @@ def evaluate_entries(
     indicator_cache: IndicatorCache | None = None,
 ) -> tuple[EntrySignal, ...]:
     """Evaluate conditions on complete bars; performs no network, file, or broker I/O."""
-    reuse = indicator_cache is not None and indicator_cache.holds(
+    prepared: tuple[Candle, ...] | None = None
+    if indicator_cache is not None and indicator_cache.holds(
         minute_candles, spec.timeframe_minutes
-    )
-    source = list(indicator_cache.bars if reuse else minute_candles)
+    ):
+        prepared = indicator_cache.bars
+    source = list(minute_candles if prepared is None else prepared)
     if not source:
         return ()
     if len({candle.series_key for candle in source}) > 1:
         raise ValueError("strategy input must contain one candle series")
     bars = (
         source
-        if reuse
+        if prepared is not None
         else [bar for bar in resample_ohlc(source, spec.timeframe_minutes) if bar.complete]
     )
     if not bars:
@@ -314,7 +316,7 @@ def evaluate_entries(
         raise ValueError("candle values must be finite")
 
     cache = indicator_cache or IndicatorCache(bars)
-    if indicator_cache is not None and not reuse and indicator_cache.bars != tuple(bars):
+    if prepared is None and indicator_cache is not None and indicator_cache.bars != tuple(bars):
         raise ValueError("indicator cache does not match the candle frame")
     for condition in spec.entry_conditions:
         cache.get(condition.indicator, condition.period)
