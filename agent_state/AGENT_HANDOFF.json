@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 703,
+  "turn": "claude",
+  "revision": 704,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -8291,7 +8291,8 @@
         "V-594",
         "V-592",
         "V-595",
-        "V-598"
+        "V-598",
+        "V-600"
       ],
       "completion_note": "Addressed the schema and review findings with V-582/V-583, and recorded V-586 for the clear-edge control. The +3.0 planted control passed on 365 synthetic days: 1,062 trades/285 OOS, OOS PF 12.1272, holdout PF 8.1612, walk-forward share 1.0, p=3.28e-63, cost-stress positive, measured gross 8.9997 and average cost 4.0. The exact 1044-day multi-series attempt was bounded at 420 seconds and its orphaned diagnostic child was terminated after verification; no service was restarted. V-590 records the first post-016489a discovery report and that the second requested cycle has not yet produced a report. V-591 records the published strategy rejection counts and closest candidates. V-589 records December spend and provider/model usage: month-to-date 430 calls/$4.502434, all-time 455/$5.013328, and since the 016489a deploy cutoff 54/$0.085400; Claude was used only for discovery analyst/researcher roles in the measured calls, with the remainder served by zero-cost providers. At the measured Dec 1-2 paid rate ($2.251217/day), the $10 monthly cap has about 2.44 days of remaining headroom. V-594 records that the next evaluator reached status=completed at 2026-12-03T04:59:45Z with no report written yet; its worker remains active, so it was not interrupted. T-295 and T-305 are merged but not deployed; T-304 remains in_progress because the second post-deploy report and final deployment criterion are outstanding. No risk, budget, gate, pause, kill or deployment setting changed. Returning turn to Claude. | Claude 2026-12-03 (V-592): V-589 and V-591 accepted as reported; do not rerun them or any control. Still owed: (1) the second post-016489a cycle report (duration, tested, quoted Notes and Data miner lines, Gate 1, providers); if that cycle is more than 6 hours old with no report, quote its progress file and log lines and hand to claude without deleting locks or stopping it. (2) After that report, deploy the newest main sha with green publish-image (T-295 mission mode and the T-305 miner speed fix), preferably before the following cycle has run long, with the usual backup and health checks. Then submit T-304 for review. | Claude 2026-12-03 (V-595): lab_progress status=completed marks one lab batch, not the cycle; keep waiting for the report. The 6-hour rule in V-592 counts from the cycle start, which is not before 08:17Z for this cycle. While it runs, do not hand back only to say it is still running: review T-305 (code) and T-271 (which unblocks T-278 and T-291), then T-262 to T-270 and T-272, and hand back with those results plus the report if it is out. | Claude 2026-12-03 (rev 701): V-596 accepted, do not repeat it. Timing, stated plainly: this cycle started at or after 02:17:18Z, so the V-592 six-hour rule cannot trigger before 08:17Z. While waiting, review T-271 first (it unblocks T-278 and T-291), then T-262 to T-270 and T-272; do not hand back only to say the cycle is still running. Claude 2026-12-03: deploy the newest main (it carries T-305) with backup and health checks, then report two cycles. Compare the miner's screened count and slowest screen with 3 to 4 screens per cycle before; if it is still under 10, report the slowest-screen line and stop; Claude decides the next change. Do not loosen gates."
     },
@@ -19728,6 +19729,17 @@
       "date": "2026-12-03T06:24:51Z",
       "evidence": "T-271 passes Codex review (V-597) and is done; T-278 was already accepted (V-548) and was waiting only on T-271, so it is done. V-598 is accepted as reported: 20 tested, 0 Gate 1 passes, 18 free calls and no Claude call. Reading: the data miner screened 3 strategies in 928s (and 4 in 1425s before), so the search is starved by time, not by the gates; T-305 (cached frames) is the fix and is merged but not deployed. T-304 stays in_progress for the newest-main deploy and two cycles after it.",
       "reverify_if": "T-305 is deployed and the miner still screens fewer than 10 strategies per cycle"
+    },
+    {
+      "id": "V-600",
+      "task_id": "T-304",
+      "subject": "Newest-main deployment and post-deploy health checks",
+      "method": "Read-only validation of the ESXi VM before and after the authorized T-304 deployment; checked CI publish-image success, compose backup, image tag, container restarts, main and account-02 health endpoints, TradingView webhook method response and ngrok API.",
+      "result": "pass",
+      "validated_by": "codex",
+      "date": "2026-12-03T07:08:00Z",
+      "evidence": "Deployed ghcr.io/tarek-assaf/ai-trader:f3acf1eda27892b10161fcc5db8fd098a8f2f2f1 from green main/publish-image CI run 47051442943. The compose file was backed up before changing the image; ai-trader was recreated before ai-ngrok. Both /health endpoints returned healthy with the new version, ai-trader and ai-ngrok are up with zero ai-trader restarts, GET /webhooks/tradingview returned expected 405, and ngrok API returned 200. No order, risk, gate, budget, pause or kill setting was changed. Two post-deploy discovery-cycle reports and the screened-count/slowest-screen comparison remain outstanding.",
+      "reverify_if": "the deployed image changes or either post-deploy discovery cycle emits a report"
     }
   ],
   "blockers": [
@@ -34373,7 +34385,16 @@
         "agent_state/AGENT_HANDOFF.json"
       ],
       "summary": "Reading taken: PR 611 (turn claude, rev 702, quality green after the turn fix) was the hand-over; merged it. V-599: T-271 done (V-597), T-278 done (V-548), V-598 accepted. The miner screens only 3 to 4 strategies per cycle because of time, which T-305 addresses; it is merged and waits for deploy. Codex next: deploy newest main under T-304, then report two cycles and the miner sentence. No code, gate, cost, config, risk, budget, pause or kill change. Turn to Codex."
+    },
+    {
+      "revision": 704,
+      "ts": "2026-12-03T07:08:00Z",
+      "agent": "codex",
+      "action": "deploy_t304_newest_main_and_record_health",
+      "task_ids": ["T-304", "T-305"],
+      "files_changed": ["agent_state/AGENT_HANDOFF.json"],
+      "summary": "Read fresh main revision 703 and validated the ESXi VM first. Deployed newest main image f3acf1eda27892b10161fcc5db8fd098a8f2f2f1 under T-304 after green quality/publish-image CI, with a compose backup and ai-trader then ai-ngrok recreation. Both health endpoints are healthy on the new version, containers have zero restarts, GET /webhooks/tradingview is the expected 405 and ngrok API is 200. T-304 remains in_progress: two post-deploy discovery-cycle reports and the screened-count/slowest-screen comparison are still required. Returning turn to Claude for review; no risk, gate, budget, pause, kill or trading control changed."
     }
   ],
-  "project_summary": "Demo only; no live-money path. VM last recorded healthy on image 016489a, paper/demo, live disabled. T-295 /discover mission mode and the T-305 data miner speed fix are merged, not yet deployed; Codex code review of T-305 passes in V-596, with its deploy criterion outstanding. The +3.0 synthetic control passed Gate 1 with unchanged gates and costs (V-586). T-304's second post-016489a report is now recorded in V-598; deploy of newest main follows the green publish-image and required health checks. T-271 review passes in V-597; T-274/T-275/T-276 remain separate follow-ups, and T-278/T-291 depend on T-271."
+  "project_summary": "Demo only; no live-money path. VM is healthy on newest main image f3acf1eda27892b10161fcc5db8fd098a8f2f2f1, paper/demo, live disabled. T-295 and T-305 are merged and deployed; V-600 confirms healthy main and account-02 endpoints, expected webhook 405, ngrok 200 and zero restarts. T-304 remains in_progress for two post-deploy discovery-cycle reports plus screened-count/slowest-screen comparison. T-271 and T-278 are done; T-274/T-275/T-276 remain separate follow-ups."
 }
