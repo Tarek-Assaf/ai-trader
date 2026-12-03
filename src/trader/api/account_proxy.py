@@ -3,7 +3,7 @@
 The main process owns Telegram; each extra account runs its own broker connection, database and
 risk checks in a worker process on a loopback port.  To show an account's balance, positions, P&L
 and risk, the main process asks that worker for the text of the same command it would have run
-itself.  Only read-only commands are served, only to loopback callers, and never through the
+itself; account charts are fetched the same way, as a PNG drawn by that worker.  Only read-only commands are served, only to loopback callers, and never through the
 public tunnel (the tunnel middleware already refuses everything but the alert route).
 """
 
@@ -15,7 +15,7 @@ import urllib.request
 from collections.abc import Callable, Mapping
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Body, HTTPException, Request
+from fastapi import APIRouter, Body, HTTPException, Request, Response
 
 LOGGER = logging.getLogger(__name__)
 
@@ -25,6 +25,8 @@ ALL_ACCOUNT_COMMANDS = frozenset({"/positions", "/pnl", "/risk", "/report"})
 ASK_TIMEOUT_SECONDS = 8.0
 MAX_TEXT = 3500
 _LOOPBACK = frozenset({"127.0.0.1", "::1"})
+MAX_CHART_BYTES = 5_000_000
+_PNG_MAGIC = b"\x89PNG\r\n\x1a\n"
 
 router = APIRouter()
 
@@ -95,14 +97,80 @@ def render_for_accounts(
     return "\n\n".join(blocks)
 
 
+def ask_worker_chart(
+    number: str, argument: str = "", *, timeout: float = ASK_TIMEOUT_SECONDS
+) -> bytes | None:
+    """The worker's equity chart as a PNG, or None when it did not deliver one."""
+    from trader.runtime.account_workers import worker_port
+
+    body = json.dumps({"argument": argument[:200]}).encode()
+    request = urllib.request.Request(
+        f"http://127.0.0.1:{worker_port(number)}/internal/chart",
+        data=body,
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=timeout) as response:  # noqa: S310
+            image = response.read(MAX_CHART_BYTES + 1)
+    except Exception as exc:  # noqa: BLE001 - a silent worker must not break the main reply
+        LOGGER.warning("account worker %s did not draw a chart (%s)", number, type(exc).__name__)
+        return None
+    if not isinstance(image, bytes) or not image.startswith(_PNG_MAGIC):
+        return None
+    return image if len(image) <= MAX_CHART_BYTES else None
+
+
+def render_chart_for_accounts(
+    argument: str,
+    *,
+    local: Callable[[str], bytes],
+    workers: Callable[[], Mapping[str, str]],
+    ask: Callable[..., bytes | None] = ask_worker_chart,
+) -> bytes:
+    """Draw one account's chart; never answer for one account with another's figures."""
+    extra = workers()
+    number, rest = split_account(argument, extra)
+    if number is None:
+        first = argument.strip().partition(" ")[0].lower()
+        if first.removeprefix("acct-").removeprefix("account").isdigit():
+            raise RuntimeError("unknown account")
+        return local(argument)
+    if number == "01":
+        return local(rest)
+    image = ask(number, rest)
+    if image is None:
+        raise RuntimeError("account chart is unavailable")
+    return image
+
+
+def _require_loopback(request: Request) -> None:
+    host = request.client.host if request.client else ""
+    if host not in _LOOPBACK or request.headers.get("x-forwarded-for"):
+        raise HTTPException(status_code=404, detail="not found")
+
+
+@router.post("/internal/chart")
+def internal_chart(request: Request, payload: Annotated[dict[str, Any], Body()]) -> Response:
+    """Draw this process's own account chart (loopback callers only)."""
+    _require_loopback(request)
+    renderer = getattr(request.app.state, "local_chart_renderer", None)
+    if not callable(renderer):
+        raise HTTPException(status_code=404, detail="not available")
+    try:
+        image = renderer(str(payload.get("argument") or "")[:200])
+    except Exception as exc:  # noqa: BLE001 - bounded failure, details stay in the log
+        LOGGER.warning("internal chart failed (%s)", type(exc).__name__)
+        raise HTTPException(status_code=503, detail="unavailable") from exc
+    return Response(content=image, media_type="image/png")
+
+
 @router.post("/internal/command")
 def internal_command(
     request: Request, payload: Annotated[dict[str, Any], Body()]
 ) -> dict[str, str]:
     """Run a read-only command for this process's own account (loopback callers only)."""
-    host = request.client.host if request.client else ""
-    if host not in _LOOPBACK or request.headers.get("x-forwarded-for"):
-        raise HTTPException(status_code=404, detail="not found")
+    _require_loopback(request)
     command = str(payload.get("command") or "")
     argument = str(payload.get("argument") or "")[:200]
     handlers = getattr(request.app.state, "local_command_handlers", None) or {}

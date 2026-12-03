@@ -97,13 +97,15 @@ def test_model_path_takes_the_account_from_the_owners_words_only() -> None:
     assert asks[-1] == ("/report", "02 weekly")
 
 
-def test_two_accounts_in_one_question_and_account_charts_are_declined() -> None:
+def test_two_accounts_are_declined_and_account_charts_name_the_account() -> None:
     asks: list = []
     reply = _route(_router(asks, llm=FakeLLM("query")), "compare account 01 and account 02").reply
     assert reply == "Please ask about one account at a time."
     chart = _route(_router(asks, llm=FakeLLM("chart_request")), "draw gold for account 02")
-    assert chart.reply == "Charts for account 02 are not available yet."
-    assert chart.chart_argument is None
+    assert chart.chart_argument == "02"
+    unknown = _route(_router(asks, llm=FakeLLM("chart_request")), "draw gold for account 07")
+    assert unknown.reply == "I do not know account 07. Accounts: 01, 02."
+    assert unknown.chart_argument is None
     assert asks == []
 
 
