@@ -10,7 +10,7 @@ from __future__ import annotations
 import json
 import logging
 import re
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Collection, Mapping
 from dataclasses import dataclass
 from typing import Literal, Protocol
 
@@ -69,6 +69,26 @@ class IntentClient(Protocol):
 
 
 ControlHandler = Callable[[str], str]
+# (read-only command, argument starting with the account number) -> that account's answer
+AccountHandler = Callable[[str, str], str]
+
+_MAIN_ACCOUNT = "01"
+_ACCOUNT_TOPICS = frozenset({"status", "positions", "pnl", "risk"})
+_ACCOUNT_MENTION = re.compile(r"\b(?:account|acct)(?:\s+number)?[\s#-]*(\d{1,3})\b")
+_ACCOUNT = r"(?:account|acct)(?:\s+number)?[\s#-]*\d{1,3}"
+_TOPIC = r"(?P<topic>status|positions?|pnl|p&l|profit|risk)"
+# Whole-message questions only, so that an order or a control word never matches.
+_ACCOUNT_QUESTIONS: tuple[re.Pattern[str], ...] = (
+    re.compile(rf"^(?:please\s+)?how(?:'s|\s+is)\s+{_ACCOUNT}(?:\s+doing)?(?:\s+today)?[.!?]*$"),
+    re.compile(
+        rf"^(?:please\s+)?(?:(?:what(?:'s|\s+is|\s+are)|show(?:\s+me)?)\s+)?(?:the\s+)?"
+        rf"{_TOPIC}\s+(?:of|for|on|in)\s+{_ACCOUNT}[.!?]*$"
+    ),
+    re.compile(
+        rf"^(?:please\s+)?(?:(?:what(?:'s|\s+is|\s+are)|show(?:\s+me)?)\s+)?"
+        rf"{_ACCOUNT}(?:'s)?(?:\s+{_TOPIC})?[.!?]*$"
+    ),
+)
 
 
 class ChatRouter:
@@ -135,12 +155,16 @@ class ChatRouter:
         llm: IntentClient | None = None,
         control_handler: ControlHandler,
         command_handlers: Mapping[str, ControlHandler] | None = None,
+        accounts: Callable[[], Collection[str]] | None = None,
+        account_handler: AccountHandler | None = None,
     ) -> None:
         if not callable(control_handler):
             raise ValueError("a control handler is required")
         self._llm = llm
         self._control_handler = control_handler
         self._command_handlers = dict(command_handlers or {})
+        self._accounts = accounts
+        self._account_handler = account_handler
 
     async def route(self, text: str) -> RouteResult:
         """Return a decision, keeping deterministic phrases off the LLM path."""
@@ -170,6 +194,16 @@ class ChatRouter:
                 "Did you mean /stop or /kill? Send the command.",
                 used_llm=False,
                 flag="control_clarification",
+            )
+        mentioned = {number.zfill(2) for number in _ACCOUNT_MENTION.findall(normalized)}
+        topic = self._account_question(normalized)
+        if topic is not None and len(mentioned) == 1:
+            command = f"/{topic}"
+            return RouteResult(
+                intent=RoutedIntent(intent="query", confidence=1.0, flags=("fast_path",)),
+                reply=self._answer_for_account(next(iter(mentioned)), command),
+                used_llm=False,
+                fast_command=command,
             )
         if self._llm is None:
             return self._unknown(
@@ -211,7 +245,7 @@ class ChatRouter:
             )
             if value.clarifying_question:
                 return RouteResult(routed, value.clarifying_question, True)
-            reply, chart_argument = self._answer_intent(value)
+            reply, chart_argument = self._answer_intent(value, mentioned)
             return RouteResult(routed, reply, True, chart_argument=chart_argument)
         except Exception:
             return self._unknown(
@@ -242,9 +276,56 @@ class ChatRouter:
             return "Send /resume and press Confirm."
         return self._invoke(handler, "/resume")
 
-    def _answer_intent(self, value: RoutedIntent) -> tuple[str, str | None]:
-        """Answer a classified request through deterministic read-only paths."""
+    @staticmethod
+    def _account_question(text: str) -> str | None:
+        """The read-only topic of a plain question about one numbered account."""
+        for pattern in _ACCOUNT_QUESTIONS:
+            match = pattern.fullmatch(text)
+            if match:
+                topic = match.groupdict().get("topic") or "status"
+                aliases = {"position": "positions", "p&l": "pnl", "profit": "pnl"}
+                return aliases.get(topic, topic)
+        return None
+
+    def _answer_for_account(self, number: str, command: str, argument: str = "") -> str:
+        """Ask one named account; an unknown number never falls back to another account."""
+        extra = set(self._accounts()) if self._accounts is not None else set()
+        if number != _MAIN_ACCOUNT and number not in extra:
+            known = ", ".join(sorted(extra | {_MAIN_ACCOUNT}))
+            return f"I do not know account {number}. Accounts: {known}."
+        if not extra or self._account_handler is None:
+            if number != _MAIN_ACCOUNT:
+                return f"Account {number} is unavailable right now."
+            return self._invoke_command(command, f"{command} {argument}".strip())
+        try:
+            return str(self._account_handler(command, f"{number} {argument}".strip()))
+        except Exception as exc:
+            _LOG.warning("chat account handler failed command=%s (%s)", command, type(exc).__name__)
+            return f"{command} is unavailable for account {number} right now."
+
+    def _answer_intent(
+        self, value: RoutedIntent, mentioned: Collection[str] = ()
+    ) -> tuple[str, str | None]:
+        """Answer a classified request through deterministic read-only paths.
+
+        Account numbers come from the owner's own words, never from the model's arguments.
+        """
         arguments = value.arguments
+        if mentioned and value.intent in {"query", "report_request", "chart_request"}:
+            if len(mentioned) > 1:
+                return "Please ask about one account at a time.", None
+            number = next(iter(mentioned))
+            if value.intent == "query":
+                topic = self._argument(arguments, "topic").lower()
+                command = f"/{topic if topic in _ACCOUNT_TOPICS else 'status'}"
+                return self._answer_for_account(number, command), None
+            if value.intent == "report_request":
+                period = self._argument(arguments, "period").lower()
+                if period not in {"daily", "weekly", "monthly"}:
+                    period = ""
+                return self._answer_for_account(number, "/report", period), None
+            if number != _MAIN_ACCOUNT:
+                return f"Charts for account {number} are not available yet.", None
         if value.intent == "query":
             topic = self._argument(arguments, "topic").lower()
             allowed_topics = {"status", "positions", "pnl", "risk"}
