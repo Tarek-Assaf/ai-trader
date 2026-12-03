@@ -30,7 +30,9 @@ class MinerConfig:
     min_check_trades: int = 25
     results: int = 6
     max_seconds: float = 900.0
-    timeframes: tuple[int, ...] = (5, 5, 3, 1)  # repeated values weight the faster bars
+    # 1-minute screens took 520-595 s each on the VM, using the whole time budget on 3 to 6
+    # strategies; the lab itself still tests 1-minute ideas.
+    timeframes: tuple[int, ...] = (5, 5, 5, 3)  # repeated values weight the faster bars
 
 
 def _vs(

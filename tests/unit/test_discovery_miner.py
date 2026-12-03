@@ -150,3 +150,12 @@ def test_the_cycle_note_carries_the_miner_summary(tmp_path: Path) -> None:
     agent._miner_report = lambda: "Data miner: screened 5 strategies."
     report = asyncio.run(agent.run_cycle())
     assert "Data miner: screened 5 strategies." in report.notes
+
+
+def test_the_miner_does_not_search_one_minute_bars_by_default() -> None:
+    assert 1 not in MinerConfig().timeframes
+    seen = {
+        random_spec(random.Random(i), ("XAUUSD",), MinerConfig().timeframes).timeframe_minutes
+        for i in range(60)
+    }
+    assert seen <= {3, 5}
