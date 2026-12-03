@@ -17,8 +17,10 @@ unchanged.
 - Every Tai decision now journals the closed bar's canonical OHLC, market flags,
   timeframe, volume, reason, action, and a deterministic SHA-256 fingerprint.
   This makes a screenshot/replay bar directly comparable to the live decision.
-- Focused regression tests cover the keepalive bound, queued recorder draining,
-  invalid drain limits, and deterministic decision audit fields.
+- Focused regression tests cover the keepalive bound, a ten-minute quiet-socket
+  soak with pings no more than 60 seconds apart, queued recorder draining,
+  invalid drain limits, deterministic decision audit fields, and parity between
+  a screenshot-shaped 3M bar and the equivalent recorder-built bar.
 
 ## Verification
 
@@ -27,6 +29,9 @@ unchanged.
 - Focused pytest execution was attempted but cannot run in this checkout because
   the dev environment is not installed (`pytest` is unavailable). CI or a
   checkout with `uv sync --extra dev` must run the focused tests before merge.
+
+The two review-requested tests are `test_keepalive_soak_sends_json_ping_at_most_sixty_seconds_apart`
+and `test_screenshot_bar_and_live_builder_have_identical_decision_audit`.
 
 ## Remaining operational check
 

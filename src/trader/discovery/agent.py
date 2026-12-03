@@ -168,12 +168,14 @@ class DiscoveryAgent:
         ]
         | None = None,
         missions: MissionBoard | None = None,
+        miner_report: Callable[[], str] | None = None,
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
         config: DiscoveryConfig | None = None,
     ) -> None:
         self._bench = bench
         self._miner = miner
         self._missions = missions
+        self._miner_report = miner_report
         self._llm = llm
         self._evaluator = evaluator
         self._memory = memory
@@ -452,7 +454,12 @@ class DiscoveryAgent:
             outcomes = await asyncio.to_thread(self._evaluator.evaluate, list(batch))
         except Exception as exc:  # noqa: BLE001 - one failed run must not lose the cycle
             LOGGER.exception("lab evaluation failed")
-            cycle.notes.append(f"The lab run failed ({type(exc).__name__}); no result recorded.")
+            reason = " ".join(str(exc).split())[
+                :160
+            ]  # lab errors name files and states, not secrets
+            cycle.notes.append(
+                f"The lab run failed ({type(exc).__name__}: {reason}); no result recorded."
+            )
             return
         for item in batch:
             cycle.outcomes[item.spec_hash] = outcomes.get(
@@ -556,6 +563,8 @@ class DiscoveryAgent:
             return self._memory.was_tested(candidate_hash(spec))
 
         found = await asyncio.to_thread(self._miner, rng, known)
+        if self._miner_report is not None:
+            cycle.notes.append(self._miner_report())
         fresh: list[Candidate] = []
         for number, (spec, score) in enumerate(found, start=1):
             item = self._admit(

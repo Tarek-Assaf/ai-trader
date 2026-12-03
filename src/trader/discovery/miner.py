@@ -151,27 +151,81 @@ class Miner:
         self._instruments = tuple(instruments)
         self._config = config or MinerConfig()
         self._clock = clock
+        self.stats: dict[str, Any] = {}
+
+    def summary(self) -> str:
+        """One plain sentence on what the last search did, so an empty result can be understood."""
+        s = self.stats
+        if not s:
+            return "The data miner has not run yet."
+        config = self._config
+        types = ", ".join(f"{name} x{count}" for name, count in sorted(s["error_types"].items()))
+        text = (
+            f"Data miner: screened {s['evaluated']} strategies in {s['seconds']:.0f}s"
+            f"{' (stopped by its time limit)' if s['timed_out'] else ''}; "
+            f"{s['errors']} could not be scored"
+            f"{' (first: ' + s['error_sample'] + '; types: ' + types + ')' if types else ''}; "
+            f"{s['met_floors']} had enough trades (needs {config.min_fit_trades} early and "
+            f"{config.min_check_trades} later; the most seen were {s['max_fit_trades']} and "
+            f"{s['max_check_trades']}); best weaker-half profit factor {s['best_score']:.2f}; "
+            f"{s['kept']} above 1.0 went to the lab."
+        )
+        return text
 
     def run(
         self, rng: random.Random, skip: Callable[[StrategySpec], bool] = lambda _s: False
     ) -> list[tuple[StrategySpec, float]]:
         """Return the best strategies found as (spec, fitness), best first."""
         config = self._config
-        deadline = self._clock() + config.max_seconds
+        started = self._clock()
+        deadline = started + config.max_seconds
         scored: dict[str, tuple[StrategySpec, float]] = {}
+        stats: dict[str, Any] = {
+            "evaluated": 0,
+            "errors": 0,
+            "error_sample": "",
+            "error_types": {},
+            "met_floors": 0,
+            "max_fit_trades": 0,
+            "max_check_trades": 0,
+            "best_score": 0.0,
+            "timed_out": False,
+            "seconds": 0.0,
+            "kept": 0,
+        }
+        self.stats = stats
 
         def evaluate(spec: StrategySpec | None) -> None:
-            if spec is None or self._clock() > deadline:
+            if spec is None:
+                return
+            if self._clock() > deadline:
+                stats["timed_out"] = True
                 return
             key = spec.model_dump_json()
             if key in scored or skip(spec):
                 return
+            stats["evaluated"] += 1
             try:
                 row = self._screen(spec)
-            except Exception:  # noqa: BLE001 - one unusable strategy must not end the search
+            except Exception as exc:  # noqa: BLE001 - one unusable strategy must not end the search
+                stats["errors"] += 1
+                kind = type(exc).__name__
+                stats["error_types"][kind] = stats["error_types"].get(kind, 0) + 1
+                if not stats["error_sample"]:
+                    reason = " ".join(str(exc).split())[:100]
+                    stats["error_sample"] = f"{type(exc).__name__}: {reason}"
                 scored[key] = (spec, 0.0)
                 return
-            scored[key] = (spec, fitness(row, config))
+            score = fitness(row, config)
+            fit, check = row.get("fit") or {}, row.get("check") or {}
+            stats["max_fit_trades"] = max(stats["max_fit_trades"], int(fit.get("trades") or 0))
+            stats["max_check_trades"] = max(
+                stats["max_check_trades"], int(check.get("trades") or 0)
+            )
+            if score > 0.0:
+                stats["met_floors"] += 1
+            stats["best_score"] = max(stats["best_score"], score)
+            scored[key] = (spec, score)
 
         for _ in range(config.population * 3):
             if len(scored) >= config.population:
@@ -195,4 +249,7 @@ class Miner:
             for _ in range(config.keep // 2):
                 evaluate(random_spec(rng, self._instruments, config.timeframes))
         ranked = sorted(scored.values(), key=lambda item: item[1], reverse=True)
-        return [(spec, score) for spec, score in ranked if score > 1.0][: config.results]
+        kept = [(spec, score) for spec, score in ranked if score > 1.0][: config.results]
+        stats["kept"] = len(kept)
+        stats["seconds"] = max(0.0, self._clock() - started)
+        return kept

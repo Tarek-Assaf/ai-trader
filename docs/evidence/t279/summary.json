@@ -1,27 +1,29 @@
 {
   "task": "T-279",
-  "generated_at": "2026-12-01T03:40:00Z",
+  "run_task": "T-298",
+  "generated_at": "2026-12-02T00:00:00Z",
   "read_only": true,
   "broker_orders": 0,
-  "runtime_image": "0a0f32813b9ca09b1d3b4380925de253b7416f32",
-  "alerts": {
-    "account_01": {"database": "trader", "count": 167, "newest_utc": "2026-12-01T01:06:03.860954Z"},
-    "account_02": {"database": "trader_02", "count": 59, "newest_utc": "2026-11-23T22:51:07.982484Z"}
-  },
+  "raw_artifact": "t279_native_vs_alert_parity_20261202.json",
+  "comparison_start": "2026-11-03T16:19:00Z",
+  "warmup": {"bounded_days": 3, "input_window_start": "2026-10-31T16:19:00Z"},
+  "alerts": {"distinct": 151, "merged_rows": 196, "database-1": 148, "database-2": 48},
   "replay": {
-    "US100": {
-      "closed": {"window_utc": ["2026-11-26T12:57:00Z", "2026-12-01T03:30:00Z"], "native_signals": 1, "alerts_matched": {"account_01": 0, "account_02": 0}},
-      "forming": {"window_utc": ["2026-11-26T13:00:00Z", "2026-12-01T03:33:00Z"], "native_signals": 3, "alerts_matched": {"account_01": 0, "account_02": 0}}
-    },
     "GOLD": {
-      "closed": {"window_utc": ["2026-11-27T12:00:00Z", "2026-12-01T03:30:00Z"], "native_signals": 0},
-      "forming": {"window_utc": ["2026-11-27T12:03:00Z", "2026-12-01T03:33:00Z"], "native_signals": 0}
+      "closed": {"native_signals": 68, "alert_rows": 77, "matched_within_one_bar": 27, "matched_on_signal_bar": 18, "unmatched": 50, "native_without_alert": 41, "largest_cause": "adx"},
+      "forming": {"native_signals": 68, "alert_rows": 77, "matched_within_one_bar": 27, "matched_on_signal_bar": 18, "unmatched": 50, "native_without_alert": 41, "largest_cause": "adx"}
+    },
+    "US100": {
+      "closed": {"native_signals": 82, "alert_rows": 74, "matched_within_one_bar": 28, "matched_on_signal_bar": 14, "unmatched": 46, "native_without_alert": 54, "largest_cause": "adx"},
+      "forming": {"native_signals": 81, "alert_rows": 74, "matched_within_one_bar": 29, "matched_on_signal_bar": 15, "unmatched": 45, "native_without_alert": 52, "largest_cause": "adx"}
     }
   },
-  "account_02_control": {"global_key": null, "account_key": "pause", "first_post_cutoff_cause": "pnl_limit_daily at 2026-11-23T23:01:15Z", "cleared": false},
-  "t272_v527": {"status": "proven_from_recorded_entries", "cycle_id": "tai-tv-20261103T180902-GOLD", "epic": "GOLD", "direction": "BUY", "entry": "3934.56", "account_01_start_balance": "20987.63", "account_01_size": "1.0", "account_02_start_balance": "1000.0", "account_02_size": "0.97", "account_02_label": "02 Abody's Account", "fresh_live_observation": "blocked_by_owner_controlled_pause"},
-  "t278": {"status": "fixed", "implementation": "services._broker_pnl_provider uses TradeLedger.day_total(period_start) when a ledger is supplied; balance delta is compatibility fallback", "test": "broker_pnl_provider_uses_closed_trade_ledger_not_cash_balance_delta"},
-  "replay_script": "scripts/t279_native_vs_alert_parity.py",
-  "remaining_tasks": {"T-273": "claude_todo_blocked_on_T-272", "T-274": "claude_todo", "T-275": "claude_todo", "T-276": "claude_todo", "T-277": "codex_todo_blocked_on_T-270"},
-  "verdict": "Account 02 runtime control/dependency initialization and durable alert journaling must be fixed before two-account acceptance can be proven"
+  "best_mode": {"US100": "forming", "GOLD": "tie"},
+  "proposed_fix": {"applied": false, "text": "Investigate TradingView/native parity; do not loosen gates or alter prices/risk from this diagnostic."},
+  "pine_notes": [
+    "TP is tested before SL on the same bar (optimistic).",
+    "A BE exit after TP1/TP2 is booked +1R/+2R.",
+    "request.security(..., lookahead_off) shows the forming HTF bar live but only the finished bar in history; live signals can repaint vs history."
+  ],
+  "verdict": "Corrected read-only parity artifact is complete; TradingView remains the external entry authority and no broker/runtime state was changed."
 }

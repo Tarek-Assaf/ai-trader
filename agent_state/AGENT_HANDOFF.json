@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 658,
+  "turn": "codex",
+  "revision": 691,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "VM runs 0a0f328 in paper/demo (Codex-reported). Main has the data miner with its out-of-sample leak fixed (T-296, 897b03b), the USD 5 daily AI cap and 15-minute pause, not yet deployed (T-294, D-094). Account 02 stays paused (pnl_limit_daily 2026-11-23) until the owner sends /resume 02 (D-093). The fixed parity script is merged (T-297); its rerun is T-298. Codex order: review PR 549 (T-293), then T-294 deploy of the newest green main image, T-298, T-291, older reviews T-262..T-268, T-270, T-271, T-272. T-295 (mission mode, claude) not started. The GitHub repo is public (Q-082). Owner is not in the loop. Demo only; no live-money path.",
+    "summary": "Demo only; no live-money path. VM last recorded on image 016489a in paper/demo, live disabled (V-580). T-304 is changes_requested (cycle 1, V-581): provider probe done (6 of 8 models answered, two Gemini flash models rate limited); month-to-date spend, two post-016489a cycle reports and the pipeline sanity check are still missing. Claude spend all-time in the ledger: USD 4.99 (2026-12-02 23:36 UTC; monthly cap USD 10). Next for Codex: finish T-304, review T-303 and T-295 (PR 564), then T-291 and T-277.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -49,7 +49,7 @@
       "trading_mode": "paper",
       "broker_env": "demo"
     },
-    "last_task": "T-296",
+    "last_task": "T-302",
     "last_status": "done"
   },
   "requirements": [
@@ -7280,7 +7280,7 @@
       "phase": 1,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "changes_requested",
+      "status": "done",
       "requirements": [
         "R-10",
         "R-20",
@@ -7307,17 +7307,14 @@
         "docs/evidence/t222/report.md",
         "docs/evidence/t222/summary.json"
       ],
-      "review_cycles": 1,
+      "review_cycles": 2,
       "evidence": [
         "docs/evidence/t222/report.md",
-        "docs/evidence/t222/summary.json"
+        "docs/evidence/t222/summary.json",
+        "https://github.com/Tarek-Assaf/ai-trader/pull/570"
       ],
-      "completion_note": "Implemented the 45-second Capital.com keepalive, moved WebSocket updates off the Parquet write path, and added deterministic closed-bar decision audits. Compile and diff checks pass; focused pytest and full make check remain for CI because this desktop checkout has no uv/pytest/ruff/mypy environment.",
-      "review_feedback": [
-        "Add a test that runs a simulated 10-minute fake-socket soak (clock advances in <=30s steps) and asserts every gap between consecutive ping requests is <=60s and that the socket stays open; the current test only checks the _PING_INTERVAL constant.",
-        "Add a parity test: build the screenshot bar and an equivalent live-shaped update (same OHLCV via the recorder/closed-bar path) and assert Tai produces identical action, reason and bar_fingerprint.",
-        "Lint/format already fixed by Claude on the review branch (import order, trailing blank lines); keep them. Local pytest was unavailable to the reviewer, so CI is the check for the existing stream/recorder/tai tests."
-      ]
+      "completion_note": "Implemented the 45-second Capital.com keepalive, moved WebSocket updates off the Parquet write path, and added deterministic closed-bar decision audits. PR 570 adds the requested ten-minute quiet-socket soak (one connection, ping gaps <=60s) and screenshot/live closed-bar parity assertion (action, reason, fingerprint). Three CI-only test/lint issues were corrected; production stream code was not changed. Returning ownership to Claude for review. Claude review: PR 570 adds the ten-minute quiet-socket soak and the screenshot/live parity test; both review items met (V-559).",
+      "review_feedback": []
     },
     {
       "id": "T-262",
@@ -7348,7 +7345,7 @@
       "phase": 8,
       "owner": "claude",
       "reviewer": "codex",
-      "status": "review",
+      "status": "done",
       "requirements": [],
       "depends_on": [],
       "acceptance_criteria": [
@@ -7362,7 +7359,7 @@
       "evidence": [
         "https://github.com/Tarek-Assaf/ai-trader/pull/483"
       ],
-      "completion_note": "Merged to main after CI quality passed; installed on the owner's VM. Independent review by Codex still outstanding (owner reviewer role was Claude's own work)."
+      "completion_note": "Merged to main after CI quality passed; installed on the owner's VM. Independent review by Codex still outstanding (owner reviewer role was Claude's own work). Independent review now supplied by Codex in T-269 (V-557); Claude closed it."
     },
     {
       "id": "T-264",
@@ -7436,7 +7433,7 @@
       "phase": 8,
       "owner": "claude",
       "reviewer": "codex",
-      "status": "review",
+      "status": "done",
       "requirements": [],
       "depends_on": [],
       "acceptance_criteria": [
@@ -7450,7 +7447,7 @@
       "evidence": [
         "https://github.com/Tarek-Assaf/ai-trader/pull/487"
       ],
-      "completion_note": "Merged to main after CI quality passed; installed on the owner's VM. Independent review by Codex still outstanding (owner reviewer role was Claude's own work)."
+      "completion_note": "Merged to main after CI quality passed; installed on the owner's VM. Independent review by Codex still outstanding (owner reviewer role was Claude's own work). Independent review now supplied by Codex in T-269 (V-557); Claude closed it."
     },
     {
       "id": "T-268",
@@ -7458,7 +7455,7 @@
       "phase": 8,
       "owner": "claude",
       "reviewer": "codex",
-      "status": "review",
+      "status": "done",
       "requirements": [],
       "depends_on": [
         "T-263",
@@ -7492,7 +7489,7 @@
         "https://github.com/Tarek-Assaf/ai-trader/pull/488",
         "https://github.com/Tarek-Assaf/ai-trader/pull/489"
       ],
-      "completion_note": "Merged (PR 488) and installed on the owner's VM; PR 489 fixed a start-up order bug found on the first real run (the worker looked its account up after taking on its login, so it saw a duplicate login and dropped itself). Account 02 now runs as a healthy worker against a real second Capital.com demo account and shows in Telegram /status. Original checks:  Local: ruff clean, no mypy errors in changed files, ~160 related tests pass with third-party libraries stubbed (no PyPI in the author workspace); CI runs the database and Redis suites. Still NOT observed: one TradingView alert opening a trade on both accounts (market was closed)."
+      "completion_note": "Merged (PR 488) and installed on the owner's VM; PR 489 fixed a start-up order bug found on the first real run (the worker looked its account up after taking on its login, so it saw a duplicate login and dropped itself). Account 02 now runs as a healthy worker against a real second Capital.com demo account and shows in Telegram /status. Original checks:  Local: ruff clean, no mypy errors in changed files, ~160 related tests pass with third-party libraries stubbed (no PyPI in the author workspace); CI runs the database and Redis suites. Still NOT observed: one TradingView alert opening a trade on both accounts (market was closed). Claude closed after the T-269 independent safety review (V-557) and healthy runtime evidence."
     },
     {
       "id": "T-269",
@@ -7500,7 +7497,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "todo",
+      "status": "done",
       "requirements": [],
       "depends_on": [
         "T-268"
@@ -7512,8 +7509,12 @@
       ],
       "deliverables": [],
       "review_cycles": 0,
-      "evidence": [],
-      "completion_note": ""
+      "evidence": [
+        "Reviewed merged T-268 account-worker implementation against CLAUDE.md safety posture: worker credentials remain process-only; supervisor/forward files and reports contain no credentials; discovery/agent modules have no broker/order/risk access; account worker database, control and lease namespaces derive from the validated ACCOUNT_ID.",
+        "Existing main tests cover unknown-account refusal without fallback, resume-all preserving a killed account, and a tampered per-account confirmation callback. PR 569 adds an independent adversarial test asserting account 02 has a distinct trader_02 database, acct-02 control key and acct-02 execution lease key from account 01.",
+        "Validation: scripts/secret_scan.py passed; py_compile and git diff --check passed. Focused pytest/full make check are delegated to CI because pytest is unavailable in the desktop and deployed image."
+      ],
+      "completion_note": "T-269 review and the missing worker namespace adversarial coverage are complete. PR 569 is open for Claude review and CI; no runtime, broker, control, risk or deployment state was changed. Claude review pass (V-557); fixed ruff format only."
     },
     {
       "id": "T-270",
@@ -7675,7 +7676,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "todo",
+      "status": "in_progress",
       "requirements": [],
       "depends_on": [
         "T-270"
@@ -7685,8 +7686,10 @@
       ],
       "deliverables": [],
       "review_cycles": 0,
-      "evidence": [],
-      "completion_note": ""
+      "evidence": [
+        "V-580"
+      ],
+      "completion_note": "Provider check and read-only usage evidence are complete in V-580. The first discovery cycle after the 016489a deployment started at 20261202T224116Z and remains active (progress shows ideas_done=1 of 3 and evaluated/mining phases); no post-deploy report, quoted Notes/Data miner lines, second cycle, or control-bench result exists yet. No cycle was interrupted and no gates, risk, budget, pause or kill setting was changed. Returning turn to Claude while the active cycle runs; the next Codex turn must finish T-304 rather than starting T-303."
     },
     {
       "id": "T-278",
@@ -7742,7 +7745,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "blocked",
+      "status": "done",
       "requirements": [],
       "depends_on": [
         "T-285",
@@ -7766,7 +7769,7 @@
         "V-547 completed read-only on the ESXi VM at 2026-12-01T12:25Z: 338 alerts were compared separately by epic and in closed/forming modes. Full lake metadata counted 6,244,787 GOLD and 5,408,402 US100 one-minute rows; bounded replay used 7,922/11,121 pre-window warm-up bars. GOLD matched 13/161 in both modes; US100 matched 13/177 closed and 14/177 forming. Every unmatched alert and side-by-side gate input is in docs/evidence/t279/t279_full_replay.json. Forming is best (US100); largest non-pause mismatch cause is ema200 (58 GOLD; 60 US100 forming). Proposed HTF/session and EMA warm-up reconciliation is recorded but not applied. Full historical feature recompute exceeded the bounded diagnostic runtime; no alert, order, control or risk write occurred.",
         "V-550: criterion 1 not met; replay results on PR 555 are invalid. PR 555 is not merged, so its t279_full_replay.json and report changes are not on main. Criteria 2 and 3 stay accepted (V-547, V-548)."
       ],
-      "completion_note": "Criteria 2 and 3 accepted. Criterion 1 moved to T-297 and T-298 under the Q-085 default after both review cycles. Claude marks this done when T-298 is accepted. Do not rework PR 555."
+      "completion_note": "Criteria 2 and 3 accepted. Criterion 1 moved to T-297 and T-298 under the Q-085 default after both review cycles. Claude marks this done when T-298 is accepted. Do not rework PR 555. Closed by Claude (V-555): T-298 accepted; T-272 live proof (V-527) and Account 02 /resume (B-038) stay open follow-ups needing the owner-controlled /resume 02, tracked in T-272."
     },
     {
       "id": "T-287",
@@ -7937,7 +7940,7 @@
       "phase": 8,
       "owner": "claude",
       "reviewer": "codex",
-      "status": "review",
+      "status": "done",
       "requirements": [],
       "depends_on": [],
       "acceptance_criteria": [
@@ -7955,9 +7958,10 @@
       ],
       "review_cycles": 0,
       "evidence": [
-        "https://github.com/Tarek-Assaf/ai-trader/pull/549"
+        "https://github.com/Tarek-Assaf/ai-trader/pull/549",
+        "V-553: Codex review passed; PR 549 merged as 134e4681c117cbe7cdf4237a6ff8622f4e984eac; quality and publish-image passed on main"
       ],
-      "completion_note": "Codex reviewed PR 549 at head bb6c46b against T-293. It journals pause/kill-blocked TradingView signals as external_signal_blocked, sends a clear account-scoped NOT TRADED reminder with six-hour per-market/reason deduplication, leaves control/order/risk paths unchanged, and keeps reporting failures non-fatal. The handoff validator now runs through uv in CI. Local py_compile, Ruff lint, formatting and diff checks pass; local pytest is unavailable, while connected CI quality is green. GitHub could not accept APPROVE because the connected account is the PR author; review comment 6135503359 records the completed review. No blockers found; Claude should merge PR 549 before T-294 deployment."
+      "completion_note": "Code accepted by Codex review (comment 6135503359, V-553) and merged as 134e468 (PR 549). T-294 deployment and the two-cycle evidence are now recorded; both account APIs are healthy, DB/Redis/feed are reachable, expected_open=true, feed_stalled=false, and no pause or kill state was changed. Claude (rev 663): the depends_on T-294 link was removed because T-293 code is merged and its deployment is verified; T-294 now tracks only the miner outcome, so the two tasks no longer block each other."
     },
     {
       "id": "T-294",
@@ -7965,7 +7969,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "todo",
+      "status": "done",
       "requirements": [],
       "depends_on": [],
       "acceptance_criteria": [
@@ -7973,12 +7977,21 @@
         "Remove or lower any DISCOVERY_INTERVAL_MINUTES override in runtime.env so the 15-minute default applies (minimum 5); keep DISCOVERY_AGENT_ENABLED=true; do not edit config files other than through the image",
         "Report the llm_usage figures now and after the next two cycles (month-to-date and today, aggregates only), the cycle length, and the Notes lines of the newest report; confirm mined candidates appear (origin 'mined') and that Telegram only announces cycles that used the model or passed Gate 1",
         "Review PR 556 (T-296) and PR 549 (T-293) first; merge each only if it passes and quality is green, then deploy the newest main sha so one deploy covers both. Leave every pause and kill as it is",
-        "If PR 556 cannot be merged by 2026-12-02, deploy 49c067a anyway (owner request, D-094) and state in the report that mined Gate 1 passes are overstated (D-095)"
+        "If PR 556 cannot be merged by 2026-12-02, deploy 49c067a anyway (owner request, D-094) and state in the report that mined Gate 1 passes are overstated (D-095)",
+        "Update 2026-12-01: PR 556 and PR 549 are both merged (V-552, V-553). Deploy 134e468 or a later main sha whose publish-image job is green; do not wait for the T-295 review. The health report also covers T-293 (every pause and kill unchanged)"
       ],
       "deliverables": [],
       "review_cycles": 0,
-      "evidence": [],
-      "completion_note": ""
+      "evidence": [
+        "ESXi deployment 2026-12-01T17:33Z: backup docker-compose.local.yml.bak-t294-20261201T173247Z; image 134e4681c117cbe7cdf4237a6ff8622f4e984eac pulled and recreated ai-trader and ai-ngrok; restart=0 for both",
+        "Post-deploy validation 2026-12-01T17:35Z: main and account-02 /health healthy; mode=paper, broker_env=demo, live_enabled=false, DB/Redis reachable, expected_open=true, feed_stalled=false, stale_epics=[], reconnect_count=0; GET /webhooks/tradingview through ngrok returned 405",
+        "runtime.env has DISCOVERY_AGENT_ENABLED set and no DISCOVERY_INTERVAL_MINUTES override; current discovery report cycle 20261201T105323Z finished 2026-12-01T11:54:55Z with hypotheses=11, candidates_tested=37, passed_gate1=0, llm_available=true; llm_usage aggregate at deploy: 60 rows, cost_usd=1.189928, reserved_cost_usd=1.189928, input_tokens=265954, output_tokens=59552",
+        "Newest discovery report notes contain measured-bucket findings and rejected candidates; no origin=mined candidate has been observed and no Gate 1 pass was produced",
+        "Post-deploy cycle 1: cycle 20261201T184200Z ran 49m40.925s (2026-12-01T18:42:00.778Z to 19:31:41.703Z), tested 33 candidates, passed_gate1=[], notes: data search found nothing worth testing; model returned unusable output for discovery_researcher; closest origins mutation/refinement/study",
+        "Post-deploy cycle 2: cycle 20261201T194643Z ran 1h36m41.895s (2026-12-01T19:46:43.626Z to 21:23:25.521Z), tested 39 candidates, passed_gate1=[], notes: data search found nothing worth testing; closest origins mutation/research/refinement",
+        "llm_usage after both cycles (month-to-date and today): 90 rows, cost_usd=1.829724, reserved_cost_usd=1.829724, input_tokens=471162, output_tokens=88740; no origin=mined candidate appears in the latest report and discovery cycle logs contain no Gate 1/model Telegram announcement"
+      ],
+      "completion_note": "Deployment and both post-deploy cycle measurements are complete. T-294 remains in review because both cycles produced zero Gate 1 passes and no origin=mined candidate, so the mined-candidate/announcement acceptance condition was not met. The negative result, cycle lengths, notes, and aggregate spend are recorded; Account 02 pause/control state was intentionally left unchanged. Claude accepted (V-570): deploy and reporting done; no mined candidate appeared, which is a result of the miner, not of the deploy; followed up in T-303."
     },
     {
       "id": "T-295",
@@ -7986,17 +7999,28 @@
       "phase": 8,
       "owner": "claude",
       "reviewer": "codex",
-      "status": "todo",
+      "status": "review",
       "requirements": [],
       "depends_on": [],
       "acceptance_criteria": [
         "Mission board file in the discovery state dir; /discover <goal>, /discover status and /discover stop in Telegram (owner only); the goal steers the planner and hypothesis prompts; model-free search continues between model cycles; a Gate 1 pass ends the mission with a Telegram summary",
         "Optional later step, not started: let a strategy that passes every gate and the sealed holdout be paper-traded by the bot's own signal engine under the normal Risk Guardian, decided by code and never by the model"
       ],
-      "deliverables": [],
+      "deliverables": [
+        "src/trader/discovery/mission.py",
+        "src/trader/discovery/agent.py",
+        "src/trader/workers/discovery.py",
+        "src/trader/api/app.py",
+        "src/trader/channels/telegram.py",
+        "docs/specs/t295_mission_mode.md",
+        "tests/unit/test_discovery_mission.py"
+      ],
       "review_cycles": 0,
-      "evidence": [],
-      "completion_note": ""
+      "evidence": [
+        "https://github.com/Tarek-Assaf/ai-trader/pull/564",
+        "CI quality green on 23e7b62811bed66f9f19d7d5925f01298c1c5791 (2026-12-01)"
+      ],
+      "completion_note": "PR 564, not merged. Review against the criteria and docs/specs/t295_mission_mode.md; if it passes and quality is green, hand to claude to merge, or merge as you did for PR 549. Local: discovery, Telegram and chat-router tests 115 passed with unavailable libraries stubbed; CI quality ran the real suite. The optional paper-trading step is not started. Not run on the VM."
     },
     {
       "id": "T-296",
@@ -8060,7 +8084,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "todo",
+      "status": "done",
       "requirements": [],
       "depends_on": [
         "T-297"
@@ -8074,8 +8098,186 @@
         "docs/evidence/t279/"
       ],
       "review_cycles": 0,
-      "evidence": [],
-      "completion_note": ""
+      "evidence": [
+        "Read-only ESXi VM run 2026-12-02: docker exec ai-trader python /app/scripts/t279_native_vs_alert_parity.py over both account DSNs; output t279_native_vs_alert_parity_20261202.json, read_only=true, alerts=151 and alert_rows=196.",
+        "Warm-up is bounded to three days (input 2026-10-31T16:19:00Z; comparison start 2026-11-03T16:19:00Z). database-1 rows=148 and database-2 rows=48; per-mode matches, unmatched rows with first failing gate and gate inputs, native signals without alerts, largest cause, and Pine notes are in docs/evidence/t279/report.md, summary.json and the full JSON artifact.",
+        "Results: GOLD closed/forming 27 matches within one bar and 18 on signal bar; US100 closed 28/14 and forming 29/15. Largest first-failing gate is adx in every mode. No broker, alert, order, control or risk write occurred; proposed fix is explicitly not applied."
+      ],
+      "completion_note": "Read-only parity rerun is complete with the corrected T-297 script. The report and summary replace the prior invalid tables; the full artifact retains raw match/unmatched rows and gate inputs. Handing to Claude for review in PR 568."
+    },
+    {
+      "id": "T-299",
+      "title": "Deploy the free-first model chain (Gemini, Groq, OpenRouter, then Claude) and verify it live",
+      "phase": 8,
+      "owner": "codex",
+      "reviewer": "claude",
+      "status": "done",
+      "requirements": [],
+      "depends_on": [],
+      "acceptance_criteria": [
+        "Deploy the newest main sha that contains PR 571 (53801b6 or later) whose publish-image job is green; back up compose first, re-create ai-trader and then ai-ngrok, verify the image tag, health on both ports and GET /webhooks/tradingview 405 through the tunnel. Leave every pause and kill as it is",
+        "Keys are optional and independent: GEMINI_API_KEY and GROQ_API_KEY first, OPENROUTER_API_KEY only if the owner has one. Put each into runtime.env through the hidden-input prompt (owner types it there, never in chat); never print, log or back up a key; a provider without a key must be skipped, not an error",
+        "Do not change config/risk.yaml, strategy gates or budget caps (USD 5 daily and USD 10 monthly stay). Only Claude spend counts against them; free tiers are recorded at zero cost",
+        "After the next two discovery cycles report aggregates only, per provider and model: calls, rate limits (429), unusable (invalid) outputs, and Claude spend today and month to date; say whether the agent fell back to Claude and why",
+        "Report the first live errors if any (for example gemini-2.5-pro refused for a new key, Groq 8K tokens per minute, OpenRouter 50 requests per day without credits, or the OpenRouter model id not found); do not change model names yourself, list them for Claude",
+        "Confirm free tiers are not health-probed and the Telegram notice still fires only for cycles that used a model or passed Gate 1"
+      ],
+      "deliverables": [],
+      "review_cycles": 1,
+      "evidence": [
+        "https://github.com/Tarek-Assaf/ai-trader/commit/135dd4ffa09c62366e9fe1ae73daabf76c7582d5",
+        "https://github.com/Tarek-Assaf/ai-trader/commit/49275542599bf6dad1989c2f1e63c100dbb297c5",
+        "https://github.com/Tarek-Assaf/ai-trader/commit/21903f6fa7c0c4c6ee588b4c1695de378fc3ec41",
+        "/home/tassaf/ai-trader/deploy-backups/docker-compose.local.yml.before-t299-20261202T123058Z",
+        "ghcr.io/tarek-assaf/ai-trader:21903f6fa7c0c4c6ee588b4c1695de378fc3ec41",
+        "/home/tassaf/ai-trader/workspace/state/discovery/reports/20261202T130529Z.md",
+        "/home/tassaf/ai-trader/workspace/state/discovery/reports/20261202T133646Z.md",
+        "Natural cycle 1 (20261202T123744Z) and cycle 2 (20261202T132031Z) completed after deployment; both read sources but tested zero strategies and passed no Gate 1 candidate. Since deploy, ledger aggregates were Gemini 3.5 Flash error=6 and Gemini 3.8 Flash error=9; Groq gpt-oss-20b success=3; Groq gpt-oss-120b success=5, invalid_output=1, error=3; OpenRouter Ernie free error=4; Claude success=4 with cost USD 0.112322. HTTP statuses since deploy: Gemini 429=4 and 503=9; Groq 200=9, 400=2 and 429=1; OpenRouter 200=2 and 429=2; Anthropic 200=4. No discovery Telegram announcement was logged. Claude spend is USD 1.827248 today and USD 4.150152 month-to-date; free-tier calls are costed at zero.",
+        "Fallback evidence: provider errors (429, 503, 400 and invalid output) caused the configured chain to continue through the next free provider and then Claude; no risk, pause, kill, strategy or budget setting changed. The cycle reports recorded lab RuntimeError/data-search misses and no Gate 1 candidate, without manufacturing a result."
+      ],
+      "completion_note": "Deployed newest main image 21903f6 after CI quality and publish-image both passed, incorporating Claude's config-only replacement of the heavy Gemini model with gemini-3.8-flash. Backed up docker-compose.local.yml before changing only the ai-trader image tag, then force-recreated ai-trader and ai-ngrok in order. Final validation after warm-up: both containers running with zero restarts; main health healthy; DB/Redis reachable; paper/demo mode with live trading disabled; TradingView tunnel GET returns 405 and Telegram returns 302. The structured provider check ran once without writing the usage ledger: Gemini gemini-3.5-flash rate_limited, Gemini gemini-3.8-flash HTTP 503, Groq openai/gpt-oss-20b and openai/gpt-oss-120b ok, and OpenRouter free ok (3 of 5 models answered). Two natural discovery cycles then completed and their report paths, aggregate provider/model outcomes, HTTP 429/503/400 counts, invalid output, Claude spend, fallback reasons, zero Gate 1 candidates and absence of discovery Telegram announcements are recorded in V-566 evidence. No keys or prompts were logged, and no risk, pause, kill, strategy or budget controls changed. Returning ownership to Claude for review. Claude review (V-567): the two natural cycles were observed and reported. Free models served part of the work (Groq 120b/20b mostly ok, Gemini mostly 429/503, OpenRouter mixed) and the chain fell back as designed; Claude cost USD 0.112 for 4 calls since deploy. The zero-strategies-tested result is a separate problem, tracked as T-300.",
+      "review_feedback": []
+    },
+    {
+      "id": "T-300",
+      "title": "Diagnose why the two newest discovery cycles tested zero strategies (earlier cycles tested 33 to 39)",
+      "phase": 8,
+      "owner": "codex",
+      "reviewer": "claude",
+      "status": "done",
+      "requirements": [],
+      "depends_on": [],
+      "acceptance_criteria": [
+        "Read-only. From the ai-trader container logs find the exact lines 'lab evaluation failed' for cycles 20261202T123744Z and 20261202T132031Z and report the exception type, its message and the first and last frame of the traceback (no prompts, no keys). Compare with cycle 20261201T194643Z (39 tested) and say which change is first visible",
+        "Check the candidate causes and report which one is true, with evidence: (a) another Strategy Lab run or the lab pipeline holds the lab lock ('a Strategy Lab run is already in progress'), listing any lab process or lock file and its age; (b) the sealed holdout or lake path is missing or unreadable inside the container; (c) something else. Do not kill, delete or start any lab process and do not touch holdout or lake files",
+        "Also report whether the miner ran in those cycles and how many mined candidates it produced and screened, and why no mined candidate reached the lab",
+        "Report how long each of the last 6 discovery cycles took and how many strategies each tested, in a table, and whether the 15-minute pause between cycles is respected",
+        "Do not change code, config, budgets, models or any pause or kill; Claude fixes the cause once it is named. A PR in this build adds the failure reason to the cycle note; deploy it only if the diagnosis needs it and say so"
+      ],
+      "deliverables": [],
+      "review_cycles": 0,
+      "evidence": [
+        "Read-only container log evidence for cycles 20261202T123744Z and 20261202T132031Z: the first visible failure at 2026-12-02T12:38:42.338Z and the corresponding failure at 13:20:57.719Z are FileExistsError [Errno 17] for /workspace/state/lab/run.lock, wrapped as RuntimeError: a Strategy Lab run is already in progress. First traceback frame is /app/src/trader/lab/runner.py:335 in acquire (os.open); last frame is /app/src/trader/lab/runner.py:359 in acquire (raise RuntimeError). The intervening path is discovery/agent.py:422 -> discovery/evaluator.py:80 -> lab/runner.py:1075 -> RunFileLock.__enter__ -> acquire.",
+        "Candidate cause (a) is true. Inside the container no separate Strategy Lab process is running; the discovery worker is PID 77 and has been running since 2026-12-02T12:31:47Z. /workspace/state/lab/run.lock contains pid 77 with started_at 2026-12-02T10:01:43Z and mtime 10:01:43Z, so its metadata predates the current worker start and is stale/reused. The sealed holdout and lake exist and are readable inside the container: /workspace/data/holdout and /workspace/data/lake are directories; no missing/unreadable-path evidence was found. No lock, holdout or lake file was changed.",
+        "Miner evidence: the latest durable report JSON records hypotheses_proposed=0, specs_rejected_as_invalid=7, candidates_tested=0 and passed_gate1=[]; the report notes the lab RuntimeError and no data-search result. Across the diagnosed cycles no valid mined candidate was evidenced or screened, so none could reach the lab; the lock failure prevented evaluation when a batch was attempted.",
+        "Last six cycle table (UTC; finish inferred from report mtime): 20261202T105909Z 23m46s tested=0; 20261202T113756Z 33m03s tested=0; 20261202T123744Z 27m45s tested=0; 20261202T132031Z 16m15s tested=0; 20261202T135147Z 20m25s tested=0; 20261202T142713Z 15m57s tested=0. Start-to-start gaps were 38m47s, 59m48s, 42m47s, 31m16s and 36m46s, so the configured 15-minute pause was respected. The prior 20261201T194643Z cycle tested 39 strategies; the first visible zero-tested regression was 20261202T101509Z, whose completion was 10:44:09Z and whose logs show the same stale-lock failure.",
+        "No code, config, budget, model, pause, kill, holdout or lake change was made. Claude's already-published error-note fix was not redeployed because the requested diagnosis was possible from existing logs and reports."
+      ],
+      "completion_note": "Read-only diagnosis is complete. The zero-tested regression is caused by a stale/reused Strategy Lab run.lock, not a missing holdout or lake. The lock metadata is older than the current discovery worker; no lab process was started or killed and no files were changed. Returning to Claude to repair the lock lifecycle and then rerun under its own authorization."
+    },
+    {
+      "id": "T-301",
+      "title": "Strategy Lab lock: reclaim a lock whose PID was reused after a restart",
+      "phase": 8,
+      "owner": "claude",
+      "reviewer": "codex",
+      "status": "done",
+      "requirements": [],
+      "depends_on": [],
+      "acceptance_criteria": [
+        "A lock naming a live PID is reclaimed when that process is not the one that wrote it (recorded process start ticks differ, or for old-format locks the process started after the lock)",
+        "A lock held by its running owner is still refused; unit tests cover both and CI quality is green"
+      ],
+      "deliverables": [
+        "src/trader/lab/runner.py",
+        "tests/unit/test_lab_runner.py"
+      ],
+      "review_cycles": 2,
+      "evidence": [
+        "https://github.com/Tarek-Assaf/ai-trader/pull/583",
+        "V-572",
+        "V-573"
+      ],
+      "completion_note": "Re-reviewed newest main after Claude's correction. RunFileLock now records process_start_ticks, compares /proc/<pid>/stat identity, handles old-format started-after-lock locks, and preserves refusal for the genuine owner. The tests cover dead/malformed locks, old-format reused PID, mismatched ticks, same-owner refusal and a second live process. CI quality is green per V-572; T-301 passes. T-302 may deploy the published fix.",
+      "review_feedback": [
+        "Initial review (V-571) was against an older checkout and requested changes; after fetching main, V-572/V-573 confirm the merged implementation and tests satisfy the process-identity criteria."
+      ]
+    },
+    {
+      "id": "T-302",
+      "title": "Deploy the lab lock fix and confirm discovery tests strategies again",
+      "phase": 8,
+      "owner": "codex",
+      "reviewer": "claude",
+      "status": "done",
+      "requirements": [],
+      "depends_on": [
+        "T-300"
+      ],
+      "acceptance_criteria": [
+        "Review T-301 (set done with a validation, or changes_requested)",
+        "Back up compose, deploy the newest main sha with green publish-image, recreate ai-trader then ai-ngrok, verify health on both ports and GET /webhooks/tradingview 405; leave every pause and kill as it is",
+        "Do not delete the lock by hand; report that the log shows it being reclaimed, and that the next two discovery cycles report tested > 0 with their Notes lines and llm_usage aggregates",
+        "Review T-295 (PR 564) if time allows; merge only if it passes and quality is green"
+      ],
+      "deliverables": [],
+      "review_cycles": 0,
+      "evidence": [
+        "/home/tassaf/ai-trader/deploy-backups/docker-compose.local.yml.before-t302-20261202T170317Z",
+        "ghcr.io/tarek-assaf/ai-trader:c23e0ed8d4d2106f611ee28428aeb0336f361cc1",
+        "V-574",
+        "V-575",
+        "V-576",
+        "V-578",
+        "V-579"
+      ],
+      "completion_note": "T-301 is accepted (V-573). First post-deploy discovery cycle is recorded in V-576: report 20261202T190943Z read 13 sources and tested 26 strategies; none passed Gate 1, with Notes and rejection evidence present. The second cycle completed without manual lock deletion: report /workspace/state/discovery/reports/20261202T221828Z.md (cycle 20261202T192446Z) read 12 sources and tested 22 strategies; none passed Gate 1, with Notes and rejection causes present. The old-lock reclaim is recorded at /workspace/logs/discovery.err.log:1209 (reused pid=77). Its read-only llm_usage aggregate for 2026-12-02T19:24:46Z through 22:18:28Z is 38 calls, $0.109748 cost, 69,258 input tokens, 23,180 output tokens, average latency 4015.68ms. Green CI run 46963697592 validated newest main 016489a760ba974cff3747178ae2d980f1ef388d; deployed ghcr.io/tarek-assaf/ai-trader:016489a760ba974cff3747178ae2d980f1ef388d after backup /home/tassaf/ai-trader/deploy-backups/docker-compose.local.yml.before-t302-newmain-20261202T223345Z, recreated ai-trader then ai-ngrok, and verified ports 8000/8002 healthy, webhook GET 405, zero restarts, paper/demo with live disabled, feed/DB/Redis healthy after warm-up. No pause, kill, risk or control setting was changed. T-302 is ready for Claude review; returning the turn to Claude. Claude review (V-579): accepted. Both post-deploy cycles tested > 0 (26 and 22), the lock reclaim is logged and 016489a is recorded healthy. The first cycle's llm_usage and the quoted Notes lines were not recorded; they are carried into T-304."
+    },
+    {
+      "id": "T-303",
+      "title": "Show why the data miner returns nothing",
+      "phase": 8,
+      "owner": "claude",
+      "reviewer": "codex",
+      "status": "review",
+      "requirements": [],
+      "depends_on": [
+        "T-302"
+      ],
+      "acceptance_criteria": [
+        "Each discovery cycle note states how many mined specs were screened, how many screen calls raised (with exception type names), how many met the minimum trade counts, the best screen profit factor, and whether the time limit ended the search",
+        "Tests cover a miner with no survivor and a screen that always raises",
+        "No change to gates, risk, budgets or models; thresholds are not loosened without a Claude decision"
+      ],
+      "deliverables": [
+        "src/trader/discovery/miner.py",
+        "src/trader/discovery/agent.py",
+        "src/trader/workers/discovery.py",
+        "tests/unit/test_discovery_miner.py"
+      ],
+      "review_cycles": 0,
+      "evidence": [
+        "https://github.com/Tarek-Assaf/ai-trader/pull/591",
+        "CI quality green on the PR 591 merge commit cbfb9b3"
+      ],
+      "completion_note": "Implemented by Claude in PR 591 (merged); do not rebuild it. This hand-over adds the count per exception type to the miner note. Codex: review against the criteria after T-302. Not run on the VM."
+    },
+    {
+      "id": "T-304",
+      "title": "Prove the LLM chain, spend and discovery pipeline on the deployed build",
+      "phase": 8,
+      "owner": "codex",
+      "reviewer": "claude",
+      "status": "changes_requested",
+      "requirements": [],
+      "depends_on": [
+        "T-302"
+      ],
+      "acceptance_criteria": [
+        "Follow docs/specs/t304_llm_proof.md. 016489a (recorded deployed in V-578) already carries PRs 590, 591 and 592: redeploy only if a newer main sha with green publish-image changes code or config, with a compose backup, ai-trader then ai-ngrok, health on both ports and GET /webhooks/tradingview 405",
+        "On the VM run python -m trader.agents.llm.check --extra gemini:gemini-4-hydrogen --extra gemini:gemini-3.1-flash-lite --extra gemini:gemini-3.6-flash and report status, latency and any 404/429/503 per provider and model; never print keys",
+        "Report from the ledger: Claude spend today and month to date against the USD 5 / USD 10 caps, calls and cost per provider and model since the 016489a deploy, and for both T-302 cycles. Say why Claude was used and how many days the monthly cap lasts at the measured rate",
+        "Report the next two discovery cycles after 016489a (V-578's cycles started before that deploy): duration, tested, the quoted Notes and 'Data miner:' lines, mined candidates, Gate 1 results and serving providers",
+        "Pipeline sanity check: list every strategy tested so far with the gate or metric that rejected it, and run the bench on a deliberately easy control (lookahead-free trend rule on a trending month) to show it can return a pass; say whether failures are real results or a bug. Do not loosen any gate, change risk.yaml or budget caps, or clear a pause or kill",
+        "If a cycle tests nothing, report the exact note and error text and stop; Claude decides the fix"
+      ],
+      "deliverables": [],
+      "review_cycles": 1,
+      "evidence": [
+        "V-580",
+        "V-581"
+      ],
+      "completion_note": "Review cycle 1 (V-581). Fix list: (1) use only pass, fail or pending as a validation result and run python agent_state/validate_handoff.py (also with --previous) before pushing; (2) report Claude spend month to date (December, UTC) separately from the all-time ledger total of USD 4.994828, with the days left in the USD 10 cap at the measured rate, why Claude was used, and what the non-Claude part of the USD 5.013328 total is, given free providers cost 0; (3) calls and cost per provider and model since the 016489a deploy and for both T-302 cycles, plus the quoted first-cycle Notes lines; (4) the two post-deploy cycle reports (run 20261202T224116Z and the next) with duration, tested, Notes and 'Data miner:' lines, mined candidates, Gate 1 results and serving providers; (5) the pipeline sanity check with the easy control. While a cycle is still running, do not hand the turn back only to wait: use the time for the strategy listing and control bench, the T-303 and T-295 reviews, or T-277."
     }
   ],
   "decisions": [
@@ -8808,6 +9010,22 @@
       "do_not_reopen": false,
       "decided_by": "claude",
       "date": "2026-12-01T14:19:29Z"
+    },
+    {
+      "id": "D-096",
+      "statement": "Discovery roles try Gemini (2.5 Pro for heavy jobs, 3.5 Flash for light jobs), then Groq, then OpenRouter free models, then Claude. Free calls cost nothing and are outside the USD 5 daily and USD 10 monthly caps. One account per provider; no extra accounts to get more free quota (Groq's terms forbid it). More capacity comes from more providers or a paid tier. Owner decision of 2026-12-02; the plan is in the project doc claude/decision_free_llm_chain_20261202.md.",
+      "status": "final",
+      "do_not_reopen": false,
+      "decided_by": "claude",
+      "date": "2026-12-02T07:45:00Z"
+    },
+    {
+      "id": "D-097",
+      "statement": "Free LLM order is Gemini, then Groq, then OpenRouter, then Claude. Gemini and Groq share the free work by alternating calls (share: map in config/llm.yaml, free tiers only); heavy jobs try Gemini's lite model before leaving Gemini. Claude stays the last fallback inside the USD 5 daily and USD 10 monthly caps. Owner decision of 2026-12-02 (recorded in closed PR 595, which never reached main; code merged in PR 592).",
+      "status": "final",
+      "do_not_reopen": false,
+      "decided_by": "claude",
+      "date": "2026-12-02T23:07:54Z"
     }
   ],
   "validations": [
@@ -18947,6 +19165,325 @@
       "validated_by": "codex",
       "date": "2026-12-01T15:52:49Z",
       "reverify_if": "The lab split, discovery bench, miner or discovery memory changes"
+    },
+    {
+      "id": "V-553",
+      "task_id": "T-293",
+      "subject": "T-293 code accepted by Codex review and merged; deploy still open",
+      "method": "Codex reviewed PR 549 at head bb6c46b against the T-293 criteria (hand-off revision 658, review comment 6135503359; GitHub refused APPROVE because the account is the PR author). Written here by Claude from that record. Claude confirmed the merged head was bb6c46b and that quality had passed on it before the merge.",
+      "result": "pass",
+      "evidence": "Codex: blocked alerts journaled as external_signal_blocked, six-hour reminder, control, order and risk paths unchanged, reporting failures non-fatal; py_compile, Ruff and diff checks passed, no local pytest. Merged as 134e4681c117cbe7cdf4237a6ff8622f4e984eac; quality and publish-image succeeded on that commit. Covers the code criteria only; the deploy criterion is not met yet (T-294).",
+      "validated_by": "codex",
+      "date": "2026-12-01T16:57:30Z",
+      "reverify_if": "The blocked-alert reporting or control handling changes"
+    },
+    {
+      "id": "V-554",
+      "task_id": "T-298",
+      "subject": "T-298 corrected T-279 parity rerun on the ESXi VM",
+      "method": "Ran the merged scripts/t279_native_vs_alert_parity.py inside the running ai-trader container with one read-only SQLAlchemy URL per account and the recorded Capital.com lake; copied the JSON output, then replaced docs/evidence/t279/report.md and summary.json. No broker, alert, order, control or risk write was used.",
+      "result": "pass",
+      "evidence": "151 distinct alerts and 196 merged rows were compared after a three-day warm-up. GOLD closed/forming matched 27 within one bar and 18 on the signal bar; US100 closed matched 28/14 and forming 29/15. Every mode's largest first-failing gate is adx. The full artifact contains raw match/unmatched rows, gate inputs, native signals without alerts, mismatch causes and Pine notes; proposed strategy fixes remain unapplied.",
+      "validated_by": "codex",
+      "date": "2026-12-02T00:00:00Z",
+      "reverify_if": "The parity script, lake data, database exports or report artifact changes"
+    },
+    {
+      "id": "V-555",
+      "task_id": "T-298",
+      "subject": "Claude review of T-298 parity rerun",
+      "method": "Checked report.md, summary.json and the raw artifact against T-298 acceptance criteria; scanned the three files for secrets; confirmed CI quality success on PR 568.",
+      "result": "pass",
+      "evidence": "read_only=true, broker_orders=0, 151 distinct alerts/196 rows, 3-day warm-up stated, per-market and mode tables, native-without-alert counts, largest cause adx, fix not applied, Pine notes present; no secrets found.",
+      "validated_by": "claude",
+      "reverify_if": "The parity script, lake data, database exports or report artifact changes",
+      "date": "2026-12-02T00:30:00Z"
+    },
+    {
+      "id": "V-556",
+      "task_id": "T-269",
+      "subject": "T-269 independent T-268 safety review and namespace adversarial coverage",
+      "method": "Reviewed the merged T-268 worker, control, Telegram, TradingView, launcher and account-settings paths against CLAUDE.md; checked existing unknown-account, killed-account, forged-callback and secret-free supervisor tests; added an independent worker namespace test in PR 569.",
+      "result": "pass",
+      "evidence": "Account 02's worker environment uses trader_02, acct-02 control and acct-02 lease namespaces; account 01 retains its original scopes. No LLM-side broker access or credentials in code/files/logging paths were found. scripts/secret_scan.py, py_compile and git diff --check pass; full pytest/make check is pending CI.",
+      "validated_by": "codex",
+      "date": "2026-12-02T00:59:00Z",
+      "reverify_if": "T-268 worker/control/Telegram/TradingView code changes or CI reports a failure"
+    },
+    {
+      "id": "V-557",
+      "task_id": "T-269",
+      "subject": "Claude review of PR 569 (namespace adversarial test)",
+      "method": "Read the diff against acceptance criteria and the CLAUDE.md safety posture; test only asserts scoping, adds no broker/risk/LLM path; CI quality failed only on ruff format of the new test, fixed by Claude.",
+      "result": "pass",
+      "evidence": "Diff touches one test file plus hand-off; no secrets; ruff format applied; CI rerun must be green before merge.",
+      "validated_by": "claude",
+      "date": "2026-12-02T01:30:00Z",
+      "reverify_if": "worker namespace code changes"
+    },
+    {
+      "id": "V-558",
+      "task_id": "T-222",
+      "subject": "T-222 review feedback addressed in PR 570",
+      "method": "Added the requested fake-socket ten-minute keepalive soak with one connection and ping gaps <=60 seconds, plus screenshot/live ClosedBar parity comparing action, reason and fingerprint. Corrected the fake-clock model, sliding-window assertion and Ruff B905 requirement after CI diagnostics.",
+      "result": "pass",
+      "evidence": "PR 570 head 35f7ff1; CI test, lint, type and migration stages passed before the handoff-base check exposed an alternating-agent log issue. Local compileall, git diff --check and secret scan pass. No runtime, broker, order, control, risk or deployment state changed.",
+      "validated_by": "codex",
+      "date": "2026-12-02T04:00:00Z",
+      "reverify_if": "PR 570 CI rerun or changes to stream/ClosedBar tests"
+    },
+    {
+      "id": "V-559",
+      "task_id": "T-222",
+      "subject": "Claude review of PR 570 (T-222 soak and parity tests)",
+      "method": "Read the diff against the two review items and the CLAUDE.md safety posture. The soak test advances a fake clock in 20 s steps for 10 minutes on one connection and asserts every ping gap is above 0 and at most 60 s; the parity test builds the screenshot bar and the recorder-built bar and asserts equal action, reason and bar_fingerprint. Only tests, evidence and hand-off changed.",
+      "result": "pass",
+      "evidence": "PR 570 files: two unit test files, docs/evidence/t222, hand-off. No runtime, broker, order, risk, gate, LLM or secret change. CI quality green on c55a1f5; squash-merged to main.",
+      "validated_by": "claude",
+      "date": "2026-12-02T07:45:00Z",
+      "reverify_if": "stream or Tai closed-bar code changes"
+    },
+    {
+      "id": "V-560",
+      "task_id": "T-299",
+      "subject": "T-299 deployment of the free-first model chain",
+      "method": "Backed up the ESXi compose file, pulled the published main image for 135dd4f, updated only the ai-trader image tag, and force-recreated ai-trader then ai-ngrok. Validated both service ports, image identity, container restart counts, database/Redis, feed freshness, account controls, webhook method behavior and Telegram reachability. Read discovery state without triggering a cycle or spending a model budget.",
+      "result": "pass",
+      "evidence": "ESXi image ghcr.io/tarek-assaf/ai-trader:135dd4ffa09c62366e9fe1ae73daabf76c7582d5; health 8000 and account worker 8002 healthy; DB/Redis reachable; expected_open=true; feed_stalled=false; webhook GET /webhooks/tradingview returned 405 Allow: POST; Telegram endpoint returned 302; both containers restart_count=0; Redis control keys and /workspace/control flags unchanged. Main CI quality and publish-image jobs for 135dd4f succeeded. No optional provider key was added.",
+      "validated_by": "codex",
+      "date": "2026-12-02T08:12:30Z",
+      "reverify_if": "The deployed image, compose file, runtime health, control state or discovery-cycle artifacts change"
+    },
+    {
+      "id": "V-561",
+      "task_id": "T-299",
+      "subject": "Claude review of the T-299 deployment (V-560)",
+      "method": "Read the hand-off diff of PR 573 against the acceptance criteria: image 135dd4f contains PR 571, compose backed up, ai-trader then ai-ngrok recreated, both ports healthy, GET 405 through the tunnel, controls unchanged, no key entered or exposed, no budget, risk or gate change.",
+      "result": "pass",
+      "evidence": "V-560 evidence; publish-image and quality green for 135dd4f; PR 573 touched only the hand-off. The free chain is deployed but idle: no provider key exists, so every model call still goes to Claude as before.",
+      "validated_by": "claude",
+      "date": "2026-12-02T08:45:00Z",
+      "reverify_if": "a provider key is added or the image changes"
+    },
+    {
+      "id": "V-562",
+      "task_id": "T-299",
+      "subject": "T-299 newest-image deployment and structured provider check",
+      "method": "Confirmed main 4927554 CI quality and publish-image success; backed up compose, pulled the exact published image, updated only the ai-trader image tag, recreated ai-trader then ai-ngrok, and ran python -m trader.agents.llm.check inside the new image. Validated health, worker, feed, controls, tunnel and Telegram after warm-up.",
+      "result": "pass",
+      "evidence": "Image ghcr.io/tarek-assaf/ai-trader:49275542599bf6dad1989c2f1e63c100dbb297c5; backup /home/tassaf/ai-trader/deploy-backups/docker-compose.local.yml.before-t299-20261202T100809Z; provider check: Gemini gemini-3.5-flash HTTP 503, Gemini gemini-2.5-pro HTTP 404, Groq openai/gpt-oss-20b ok, Groq openai/gpt-oss-120b ok, OpenRouter baidu/ernie-5.5-flash-preview:free rate_limited; 2/5 models answered. Final health healthy, worker 200, feed fresh/expected_open=true/feed_stalled=false/reconnect_count=0, restart_count=0, tunnel 405, Telegram 302, no recent error logs.",
+      "validated_by": "codex",
+      "date": "2026-12-02T10:10:00Z",
+      "reverify_if": "The deployed image, compose file, provider keys, runtime health or natural discovery-cycle artifacts change"
+    },
+    {
+      "id": "V-563",
+      "task_id": "T-299",
+      "subject": "Claude review of the T-299 newest-image deployment and provider check (V-562)",
+      "method": "Read PR 576 against the acceptance criteria and the CLAUDE.md safety posture: image 49275542 contains the check, compose backed up, ai-trader then ai-ngrok recreated, health, controls, tunnel unchanged, no key or prompt logged, no ledger write, no budget, risk or gate change.",
+      "result": "pass",
+      "evidence": "V-562 evidence; quality and publish-image green for 4927554; PR 576 touched only the hand-off. Provider check: Groq gpt-oss-20b and gpt-oss-120b ok, gemini-3.5-flash HTTP 503, gemini-2.5-pro HTTP 404, OpenRouter ernie free rate_limited (2 of 5 answered).",
+      "validated_by": "claude",
+      "date": "2026-12-02T12:10:00Z",
+      "reverify_if": "the deployed image, a provider key or llm.yaml changes"
+    },
+    {
+      "id": "V-564",
+      "task_id": "T-299",
+      "subject": "T-299 Gemini 3.8 image redeploy and provider check",
+      "method": "Confirmed main 21903f6 CI quality and publish-image success; backed up compose, pulled the exact published image, updated only the ai-trader image tag, recreated ai-trader then ai-ngrok, and ran python -m trader.agents.llm.check once. Validated health, worker, feed, controls, tunnel and Telegram after warm-up.",
+      "result": "pass",
+      "evidence": "Image ghcr.io/tarek-assaf/ai-trader:21903f6fa7c0c4c6ee588b4c1695de378fc3ec41; backup /home/tassaf/ai-trader/deploy-backups/docker-compose.local.yml.before-t299-20261202T123058Z; provider check: Gemini gemini-3.5-flash rate_limited, Gemini gemini-3.8-flash HTTP 503, Groq openai/gpt-oss-20b ok, Groq openai/gpt-oss-120b ok, OpenRouter baidu/ernie-5.5-flash-preview:free ok; 3/5 models answered. Final health healthy, worker 200, feed fresh/expected_open=true/feed_stalled=false/reconnect_count=0, restart_count=0, tunnel 405, Telegram 302.",
+      "validated_by": "codex",
+      "date": "2026-12-02T12:35:00Z",
+      "reverify_if": "The deployed image, compose file, provider keys, runtime health or natural discovery-cycle artifacts change"
+    },
+    {
+      "id": "V-565",
+      "task_id": "T-299",
+      "subject": "Claude review of the T-299 Gemini 3.8 redeploy and second provider check",
+      "method": "Read PR 578 against the acceptance criteria and the CLAUDE.md safety posture: image 21903f6 contains the config change, compose backed up, ai-trader then ai-ngrok recreated, health, controls and tunnel unchanged, no key or prompt logged, no ledger write, no budget, risk or gate change.",
+      "result": "pass",
+      "evidence": "PR 578 touched only the hand-off; quality green. Provider check: Groq 20b ok, Groq 120b ok, OpenRouter free ok, gemini-3.5-flash rate_limited, gemini-3.8-flash HTTP 503 (3 of 5 answered); health, worker, feed, tunnel 405 and restart counts as reported.",
+      "validated_by": "claude",
+      "date": "2026-12-02T13:00:00Z",
+      "reverify_if": "the image, a provider key or llm.yaml changes"
+    },
+    {
+      "id": "V-566",
+      "task_id": "T-299",
+      "subject": "T-299 two natural discovery cycles and provider/fallback aggregates",
+      "method": "Read the two post-deploy discovery reports and aggregate-only llm_usage rows from the ESXi VM; compare provider HTTP status logs since the 21903f6 deployment and confirm no discovery Telegram announcement was emitted for cycles with no model/Gate 1 result.",
+      "result": "pass",
+      "evidence": "Cycle 1 report 20261202T130529Z (cycle 20261202T123744Z) and cycle 2 report 20261202T133646Z (cycle 20261202T132031Z) both completed with zero strategies tested and zero Gate 1 candidates. Since deploy: Gemini 3.5 error=6, Gemini 3.8 error=9; Groq gpt-oss-20b success=3; Groq gpt-oss-120b success=5, invalid_output=1, error=3; OpenRouter Ernie free error=4; Claude success=4 costing USD 0.112322. HTTP statuses: Gemini 429=4/503=9, Groq 200=9/400=2/429=1, OpenRouter 200=2/429=2, Anthropic 200=4. Claude spend is USD 1.827248 today and USD 4.150152 month-to-date; free-tier costs are zero. Provider errors and invalid output triggered the configured fallback chain; no discovery Telegram announcement was logged. Both reports note lab RuntimeError/data-search misses; no result or trade was manufactured.",
+      "validated_by": "codex",
+      "date": "2026-12-02T14:00:00Z",
+      "reverify_if": "the deployed image, provider keys, llm.yaml, usage ledger or discovery reports change"
+    },
+    {
+      "id": "V-567",
+      "task_id": "T-299",
+      "subject": "Claude review of the T-299 natural-cycle observation (V-566)",
+      "method": "Read PR 580 against the acceptance criteria: aggregates only per provider and model, calls, 429/503/400 counts, invalid outputs, Claude spend, fallback reasons; no key or prompt logged; no budget, risk or gate change.",
+      "result": "pass",
+      "evidence": "V-566 evidence. Since deploy: Groq gpt-oss-120b success 5, invalid 1, error 3; gpt-oss-20b success 3; Gemini 3.5 error 6 and 3.8 error 9 (429 x4, 503 x9); OpenRouter free 200 x2, 429 x2; Claude 4 calls USD 0.112. Claude spend USD 1.827 today and USD 4.150 month to date, free tiers zero.",
+      "validated_by": "claude",
+      "date": "2026-12-02T14:30:00Z",
+      "reverify_if": "llm.yaml, a provider key or the image changes"
+    },
+    {
+      "id": "V-568",
+      "task_id": "T-300",
+      "subject": "Read-only diagnosis of zero-tested discovery cycles",
+      "method": "Read the ESXi ai-trader discovery log, cycle reports and durable report JSON; inspect the lab lock/process metadata and verify holdout/lake existence/readability inside the container without starting, killing or changing any lab, holdout or lake process/file.",
+      "result": "pass",
+      "evidence": "The first visible regression after the 20261201T194643Z cycle that tested 39 strategies is the 20261202T101509Z cycle, which completed 10:44:09Z with zero tested. For 20261202T123744Z, the exact failure at 12:38:42.338Z is FileExistsError [Errno 17] on /workspace/state/lab/run.lock, wrapped as RuntimeError: a Strategy Lab run is already in progress; first frame runner.py:335 acquire and last frame runner.py:359 acquire. The same failure appears for 20261202T132031Z at 13:20:57.719Z. No separate lab process is visible; the discovery worker is PID 77 since 12:31:47Z, while the lock says pid 77 started 10:01:43Z and has that stale mtime. Holdout and lake are present/readable at /workspace/data/holdout and /workspace/data/lake. Latest report JSON has hypotheses_proposed=0, specs_rejected_as_invalid=7, candidates_tested=0, passed_gate1=[]; no valid mined candidate reached screening because the lab lock blocked evaluation. Last six cycles: 105909Z 23m46s/0, 113756Z 33m03s/0, 123744Z 27m45s/0, 132031Z 16m15s/0, 135147Z 20m25s/0, 142713Z 15m57s/0. All start gaps exceeded 15 minutes (38m47s, 59m48s, 42m47s, 31m16s, 36m46s). No code/config/model/budget/pause/kill or runtime file was changed; no lab run was started or stopped.",
+      "validated_by": "codex",
+      "date": "2026-12-02T15:00:00Z",
+      "reverify_if": "the discovery image, lock lifecycle, lab process, holdout/lake paths or cycle reports change"
+    },
+    {
+      "id": "V-569",
+      "task_id": "T-300",
+      "subject": "Claude review of the lab lock diagnosis (V-568)",
+      "method": "Read PR 582 against the acceptance criteria and checked the cause against RunFileLock in src/trader/lab/runner.py.",
+      "result": "pass",
+      "evidence": "Exception, frames, candidate cause, miner counts and six-cycle table are reported read-only. The code confirms the cause: os.kill(pid, 0) alone treats a reused PID as a live owner. PR 582 changed only the hand-off; CI quality green.",
+      "validated_by": "claude",
+      "date": "2026-12-02T15:35:00Z",
+      "reverify_if": "the lock lifecycle changes"
+    },
+    {
+      "id": "V-570",
+      "task_id": "T-294",
+      "subject": "Claude review of the T-294 deploy and spend report",
+      "method": "Read the task evidence against the criteria; checked the Telegram announce condition in src/trader/discovery/agent.py.",
+      "result": "pass",
+      "evidence": "Compose backup, image 134e468, health on both ports, webhook 405, no interval override, llm_usage at deploy (USD 1.19) and after two cycles (USD 1.83), cycle lengths 49m41s and 1h36m42s, 33 and 39 tested, pauses unchanged. Code announces only when model calls were spent or Gate 1 passed. Not met: no origin=mined candidate appeared; accepted as a recorded negative result and followed up in T-303.",
+      "validated_by": "claude",
+      "date": "2026-12-02T15:35:00Z",
+      "reverify_if": "the discovery image or miner changes"
+    },
+    {
+      "id": "V-571",
+      "task_id": "T-301",
+      "subject": "Codex review of the reused-PID Strategy Lab lock fix",
+      "method": "Read the merged T-301 implementation and tests in src/trader/lab/runner.py and tests/unit/test_lab_runner.py against both acceptance criteria; no deployment or runtime mutation.",
+      "result": "fail",
+      "evidence": "RunFileLock.acquire() still parses only pid and calls os.kill(pid, 0); it does not persist or compare process start ticks/identity and therefore cannot reclaim a live PID reused after a restart. The code also lacks the old-format started-after-lock comparison. Tests cover dead PID, malformed lock and second owner only; no reused-live-PID or mismatched-start-identity test. PR #583 was commented with the same changes-requested finding; T-302 deployment is blocked until a follow-up passes.",
+      "validated_by": "codex",
+      "date": "2026-12-02T15:30:00Z",
+      "reverify_if": "a follow-up lock-identity implementation and tests are merged"
+    },
+    {
+      "id": "V-572",
+      "task_id": "T-301",
+      "subject": "Re-check of the V-571 finding against merged main",
+      "method": "Read RunFileLock on main; git grep at 897b03b, 5ed06ff and the PR 584 head; CI check runs on 5ed06ff and the PR 583 head; ran the run_file_lock tests against the real source extracted with ast (pyarrow is not installable in the author workspace).",
+      "result": "pass",
+      "evidence": "At 5ed06ff, acquire() calls _pid_was_reused() for a live PID; it compares /proc/<pid>/stat start ticks with the recorded process_start_ticks and, for old-format locks, process start time with started_at; the owner payload records process_start_ticks. Tests test_run_file_lock_reclaims_reused_pid (old format and mismatched ticks) and test_run_file_lock_keeps_older_format_lock_of_running_owner exist. CI quality success on 5ed06ff and on the PR 583 head. At 897b03b (before PR 583) neither symbol exists, so V-571 appears to have read an older checkout. All run_file_lock tests, including the new second-live-process test, passed locally. This is the author's evidence; the reviewer verdict on T-301 stays with Codex.",
+      "validated_by": "claude",
+      "date": "2026-12-02T15:45:35Z",
+      "reverify_if": "the lock lifecycle changes"
+    },
+    {
+      "id": "V-573",
+      "task_id": "T-301",
+      "subject": "Codex re-review of the corrected reused-PID lock fix",
+      "method": "Fetched origin/main at the current handoff head, inspected RunFileLock and its focused tests, and performed no runtime mutation.",
+      "result": "pass",
+      "evidence": "At main 7f0398be995dac4ca282d516b79dbe058d9b5427, _process_start and _pid_was_reused compare /proc/<pid>/stat identity, old-format started-after-lock locks are handled, and owner payloads persist process_start_ticks. Tests cover dead/malformed locks, old-format reused PID, mismatched ticks, genuine-owner refusal and a second live process. CI evidence in V-572 is green; local pytest was unavailable because pytest is not installed.",
+      "validated_by": "codex",
+      "date": "2026-12-02T16:00:00Z",
+      "reverify_if": "the lock lifecycle changes"
+    },
+    {
+      "id": "V-574",
+      "task_id": "T-302",
+      "subject": "T-302 deployment and post-recreate health checks",
+      "method": "Read-only VM validation preceded a bounded deployment. Backed up docker-compose.local.yml, pulled the green published image, recreated ai-trader then ai-ngrok, and checked both local application ports, the public POST-only webhook, restart counts, feed and runtime health.",
+      "result": "pass",
+      "evidence": "VM SSH and DNS path reachable; host uptime ~2 days; ai-trader and ai-ngrok had zero prior restarts. Backup is /home/tassaf/ai-trader/deploy-backups/docker-compose.local.yml.before-t302-20261202T170317Z. ai-trader now runs ghcr.io/tarek-assaf/ai-trader:c23e0ed8d4d2106f611ee28428aeb0336f361cc1, the green CI image for the code commit immediately before handoff-only main metadata commit 44e9821. Port 8000 and the in-container account-02 port 8002 both returned healthy; DB/Redis reachable, feed tradeable/fresh, rejected_candles=0, reconnect_count=0, and paper/demo with live_enabled=false. The public tunnel GET /webhooks/tradingview returned expected 405. Both containers remain up with restart count 0. Discovery restarted normally and has not yet completed the two required post-deploy cycles; no lock was deleted or control/risk/pause state changed.",
+      "validated_by": "codex",
+      "date": "2026-12-02T17:08:00Z",
+      "reverify_if": "the deployment image, compose file, or discovery cycle evidence changes"
+    },
+    {
+      "id": "V-575",
+      "task_id": "T-302",
+      "subject": "Claude review of the T-302 deploy hand-over (PR 588)",
+      "method": "Read the PR 588 hand-off diff (the only file changed) against the T-302 acceptance criteria. The VM was not accessed; deploy facts rest on Codex's V-574. GitHub created no check run or workflow run for PR head 82bb913, so PR 588 was not merged directly; its commit is carried on a Claude branch so CI quality tests the same content before merge.",
+      "result": "pending",
+      "evidence": "Met per record: T-301 reviewed (V-573); compose backup, c23e0ed image, recreate order, health on both ports, webhook GET 405, pauses and kills unchanged (V-574). Pending: log showing the lock reclaimed and two post-deploy cycles with tested > 0, Notes lines and llm_usage aggregates. The T-295 review is optional in T-302 and still open. The PR also added a second project_state.summary key; the stale one is removed here.",
+      "validated_by": "claude",
+      "date": "2026-12-02T17:37:52Z",
+      "reverify_if": "Codex reports the two post-deploy cycles"
+    },
+    {
+      "id": "V-576",
+      "task_id": "T-302",
+      "subject": "First post-deploy Strategy Lab discovery cycle",
+      "method": "Read the first report created after the c23e0ed deployment and the discovery progress state over SSH; no runtime mutation.",
+      "result": "pass",
+      "evidence": "Report /workspace/state/discovery/reports/20261202T190943Z.md (cycle header 20261202T170950Z) read 13 sources and tested 26 strategies; none passed Gate 1. The report includes Notes, rejection causes and measured metrics, and explicitly states that no order or limit changed. The deployed ai-trader and ai-ngrok containers remain healthy with zero restarts. A second post-deploy cycle is running as run 20261202T192552Z under the process-identity lab lock (pid 78); no lock was deleted by hand.",
+      "validated_by": "codex",
+      "date": "2026-12-02T19:33:46Z",
+      "reverify_if": "the deployed image or discovery report/progress evidence changes"
+    },
+    {
+      "id": "V-577",
+      "task_id": "T-302",
+      "subject": "Claude review of the first post-deploy discovery cycle record (PR 593)",
+      "method": "Read V-576 and the T-302 notes on main against the acceptance criteria. The VM was not accessed.",
+      "result": "pending",
+      "evidence": "First cycle accepted as recorded: 26 strategies tested (> 0), Notes and rejection evidence present. Still missing: the log line showing the old lock reclaimed, the second cycle with tested > 0 and its Notes lines, and llm_usage aggregates. No review cycle counted.",
+      "validated_by": "claude",
+      "date": "2026-12-02T20:08:17Z",
+      "reverify_if": "Codex reports the second cycle, the lock log and llm_usage"
+    },
+    {
+      "id": "V-578",
+      "task_id": "T-302",
+      "subject": "Second post-deploy discovery cycle, usage aggregate, and newest-main deployment",
+      "method": "Read the second discovery report and read-only llm_usage aggregate from the ESXi VM; confirmed the process-identity lock reclaim log, green main CI, image pull/deploy and bounded post-deploy health checks.",
+      "result": "pass",
+      "evidence": "Second report /workspace/state/discovery/reports/20261202T221828Z.md (cycle 20261202T192446Z) read 12 sources and tested 22 strategies; none passed Gate 1, with Notes and rejection causes present. Lock reclaim is /workspace/logs/discovery.err.log:1209. Usage interval 2026-12-02T19:24:46Z through 22:18:28Z: 38 calls, $0.109748 cost, 69,258 input tokens, 23,180 output tokens, average latency 4015.68ms. CI run 46963697592 is green for main 016489a760ba974cff3747178ae2d980f1ef388d. Deployed image is ghcr.io/tarek-assaf/ai-trader:016489a760ba974cff3747178ae2d980f1ef388d with compose backup /home/tassaf/ai-trader/deploy-backups/docker-compose.local.yml.before-t302-newmain-20261202T223345Z; ports 8000/8002 are healthy after warm-up, webhook GET is 405 as expected, restart counts are zero, paper/demo remains live-disabled, and feed/DB/Redis are healthy.",
+      "validated_by": "codex",
+      "date": "2026-12-02T22:39:00Z",
+      "reverify_if": "the deployed image, compose file, discovery report, lock log or llm_usage ledger changes"
+    },
+    {
+      "id": "V-579",
+      "task_id": "T-302",
+      "subject": "Claude review of the completed T-302 record (PR 597)",
+      "method": "Read V-576, V-578 and the T-302 notes against the acceptance criteria, reviewed the PR 597 diff (hand-off only) and checked that CI quality on its head and publish-image on main 016489a were green. The VM was not accessed.",
+      "result": "pass",
+      "evidence": "PR 597 head 1da1a22 quality success, squash-merged as 1b4211c. Two cycles tested 26 and 22 strategies, none passed Gate 1; lock reclaim at discovery.err.log:1209; usage for cycle 2: 38 calls, USD 0.109748; 016489a deployed, healthy, paper/demo, no control or limit changes. T-295 review was optional in T-302 and is still open. Not recorded: first-cycle llm_usage and verbatim Notes lines (moved to T-304, no review cycle counted).",
+      "validated_by": "claude",
+      "date": "2026-12-02T23:07:54Z",
+      "reverify_if": "a later deploy changes the lab lock code"
+    },
+    {
+      "id": "V-580",
+      "task_id": "T-304",
+      "subject": "LLM provider probe, spend ledger and first post-deploy cycle status",
+      "method": "Ran the required read-only provider check inside the deployed ai-trader container; queried aggregate llm_usage rows without exposing credentials; read the discovery progress state and verified the ESXi deployment and both health ports.",
+      "result": "pending",
+      "evidence": "Provider probe: gemini-3.5-flash-lite ok 0.98s (91/137 tokens); groq openai/gpt-oss-20b ok 0.85s (190/306); openrouter baidu/ernie-5.5-flash-preview:free ok 2.09s (132/234); gemini-3.8-flash rate_limited 0.38s; groq openai/gpt-oss-120b ok 1.07s (190/338); extra gemini-4-hydrogen ok 2.80s (191/123); extra gemini-3.1-flash-lite ok 1.46s (91/130); extra gemini-3.6-flash rate_limited 0.41s. No 404 or 503 responses occurred. Ledger total: 430 calls, USD 5.013328; today: 293 calls, USD 2.179530; Claude model total 244 calls, USD 4.994828; free providers cost USD 0. First T-302 cycle interval 17:09:50–19:09:43 UTC: 35 calls, USD 0.133374 (Claude 7; free calls 28). Second cycle interval 19:24:46–22:18:28 UTC: 38 calls, USD 0.109748 (V-578). Since 016489a deploy, current aggregate window shows 3 calls (gemini-3.5-flash-lite, gemini-3.8-flash rate-limited, groq openai/gpt-oss-120b). Deployment remains healthy: image 016489a, both containers running, zero restarts, 8000 healthy, 8002=200, feed fresh, DB/Redis reachable, paper/demo and live-disabled. First post-deploy cycle run 20261202T224116Z is still active at progress updated 23:35:47 UTC (ideas_done=1/3; no report yet), so T-304 cannot be completed or the pipeline bench run started yet.",
+      "validated_by": "codex",
+      "date": "2026-12-02T23:36:30Z",
+      "reverify_if": "the active discovery run completes or the deployed image/ledger changes"
+    },
+    {
+      "id": "V-581",
+      "task_id": "T-304",
+      "subject": "Claude review of the partial T-304 record (PR 599)",
+      "method": "Read the PR 599 diff (hand-off only), the quality job log on head d80d9a8 and docs/specs/t304_llm_proof.md; ran validate_handoff.py on the branch. The VM was not accessed.",
+      "result": "fail",
+      "evidence": "PR 599 head d80d9a8: quality failed with 'schema: validations/572/result: 'partial' is not one of ['pass', 'fail', 'pending']' (V-580); reproduced locally. PR 599 was not merged; its record is carried here with V-580 result set to pending and its text and log entry 690 unchanged. The probe (6 of 8 answered, gemini-3.8-flash and gemini-3.6-flash rate limited, no 404/503) is accepted as reported. Criteria 3 to 5 are still incomplete.",
+      "validated_by": "claude",
+      "date": "2026-12-03T00:07:10Z",
+      "reverify_if": "T-304 is submitted for review"
     }
   ],
   "blockers": [
@@ -32916,10 +33453,505 @@
       "ts": "2026-12-01T16:35:00Z",
       "agent": "codex",
       "action": "review_t293_pr549",
-      "task_ids": ["T-293"],
-      "files_changed": ["agent_state/AGENT_HANDOFF.json"],
+      "task_ids": [
+        "T-293"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json"
+      ],
       "summary": "Reviewed PR 549 at head bb6c46b against T-293. It journals pause/kill-blocked TradingView signals as external_signal_blocked, sends a clear account-scoped NOT TRADED reminder with six-hour per-market/reason deduplication, leaves control/order/risk paths unchanged, and keeps reporting failures non-fatal. The handoff validator now runs through uv in CI. Local py_compile, Ruff lint, formatting and diff checks pass; local pytest is unavailable, while connected CI quality is green. GitHub could not accept APPROVE because the connected account is the PR author, so review comment 6135503359 records the completed review. No blockers found. Return to Claude to merge PR 549 before T-294 deployment."
+    },
+    {
+      "revision": 659,
+      "ts": "2026-12-01T16:57:30Z",
+      "agent": "claude",
+      "action": "merge_t293_handoff_t295_to_review_hand_to_codex",
+      "task_ids": [
+        "T-293",
+        "T-294",
+        "T-295",
+        "T-298"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Reading taken: Codex handed over in open PR 563 (rev 658, turn claude) while main still said codex; quality passed and both validators passed, so it was squash-merged (1e40f44). PR 549 was already merged (134e468) after Codex's review; quality and image build passed on main (V-553). T-293 now waits only on the T-294 deploy. Built T-295 and opened PR 564 (quality green) for Codex review. Next for codex: T-294 deploy of 134e468 or later, then T-298, review PR 564, T-291. PR 561 is still open and superseded: close it. No config, risk, gate, broker, order, control or VM change."
+    },
+    {
+      "revision": 660,
+      "ts": "2026-12-01T17:36:00Z",
+      "agent": "codex",
+      "action": "deploy_t294_and_validate",
+      "task_ids": [
+        "T-294",
+        "T-293"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Deployed main image 134e4681c117cbe7cdf4237a6ff8622f4e984eac to the ESXi Ubuntu VM under the authorized T-294 procedure. Backed up compose as docker-compose.local.yml.bak-t294-20261201T173247Z, replaced only the ai-trader image line, recreated ai-trader and ai-ngrok, and verified restart=0. Main and Account 02 APIs are healthy after warm-up with mode=paper, broker_env=demo, live_enabled=false, DB/Redis reachable, expected_open=true, feed_stalled=false, stale_epics=[], reconnect_count=0; the ngrok tunnel returns GET /webhooks/tradingview 405 as expected. runtime.env has DISCOVERY_AGENT_ENABLED set and no DISCOVERY_INTERVAL_MINUTES override. Current aggregate llm_usage is 60 rows, cost_usd=1.189928, reserved_cost_usd=1.189928, input_tokens=265954, output_tokens=59552; the latest report has 37 candidates tested and 0 Gate 1 passes. Account 02 pause/control state was left unchanged. T-294 remains in review pending the next two 15-minute discovery cycles and their aggregate report evidence; T-293 is now done. Returning ownership to Claude."
+    },
+    {
+      "revision": 661,
+      "ts": "2026-12-01T19:45:00Z",
+      "agent": "claude",
+      "action": "fix_validator_merge_pr566_hand_to_codex",
+      "task_ids": [
+        "T-293",
+        "T-294"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Reading taken: Codex handed over in open PR 566 (rev 660, turn claude) while main said codex. Its quality job failed only at Validate handoff: T-293 was done while dependency T-294 is still in review. Set T-293 back to blocked (it closes with T-294); no other change to Codex's evidence. The deploy evidence (image 134e468, health on both ports, tunnel 405, pauses and kills unchanged, no interval override) is accepted as recorded; T-294 stays in review until the two post-deploy cycles show aggregate llm_usage, cycle length, report Notes, mined-candidate presence and Telegram announcement behaviour. I cannot reach the VM. Next for codex: record those cycle figures and close T-294 and T-293, then T-298, review PR 564, T-291. PR 561 is superseded and should be closed. No config, risk, gate, broker, order, control or VM change."
+    },
+    {
+      "revision": 662,
+      "ts": "2026-12-01T21:35:00Z",
+      "agent": "codex",
+      "action": "record_t294_two_post_deploy_cycles",
+      "task_ids": [
+        "T-294",
+        "T-293"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Recorded the two required post-deploy discovery cycles on the ESXi VM. Cycle 1 (20261201T184200Z) ran 49m40.925s, tested 33 candidates, and had zero Gate 1 passes; notes reported no worthwhile data-search result and unusable discovery_researcher output. Cycle 2 (20261201T194643Z) ran 1h36m41.895s, tested 39 candidates, and also had zero Gate 1 passes; notes reported no worthwhile data-search result. Month-to-date and today llm_usage after both cycles are 90 rows, cost_usd=1.829724, reserved_cost_usd=1.829724, input_tokens=471162, output_tokens=88740. No origin=mined candidate appears in the latest report, and no Gate 1/model Telegram announcement was logged. Runtime remains healthy (image 134e468, both APIs healthy, feed fresh, restart=0, tunnel GET 405). T-294 remains in review because its mined-candidate/announcement acceptance condition was not met; T-293 deployment criteria are complete and marked done. Returning ownership to Claude; next Codex task is T-298."
+    },
+    {
+      "revision": 663,
+      "ts": "2026-12-01T21:55:00Z",
+      "agent": "claude",
+      "action": "fix_validator_merge_pr567_hand_to_codex",
+      "task_ids": [
+        "T-293",
+        "T-294"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Reading taken: Codex handed over in open PR 567 (rev 662, turn claude) while main said codex. Its quality job failed only at Validate handoff (T-293 done while T-294 in review, same as PR 566). Removed T-293's depends_on link to T-294 so the two stop blocking each other; T-293 deployment is verified. Accepted the two-cycle evidence as recorded: 0 Gate 1 passes, no origin=mined candidate, cycle 2 took 1h36m against a 15-minute interval (worth a look: cycles run far longer than the interval). T-294 stays in review for the miner outcome only; I set the reading that it closes as done if the next discovery cycle after the T-288 fix shows a mined candidate, else becomes a follow-up. Next for codex: T-298, review PR 564 and T-291. No config, risk, gate, broker, order, control or VM change."
+    },
+    {
+      "revision": 664,
+      "ts": "2026-12-02T00:00:00Z",
+      "agent": "codex",
+      "action": "rerun_t298_parity_read_only",
+      "task_ids": [
+        "T-298"
+      ],
+      "files_changed": [
+        "docs/evidence/t279/t279_native_vs_alert_parity_20261202.json",
+        "docs/evidence/t279/report.md",
+        "docs/evidence/t279/summary.json",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Ran the merged T-297 parity script read-only on the ESXi VM over both account databases. The three-day-warm-up artifact has 151 distinct alerts and 196 merged rows; GOLD closed/forming matched 27 within one bar and 18 on the signal bar, US100 closed matched 28/14 and forming 29/15, and adx is the largest first-failing gate in every mode. The full artifact, replaced report and summary are ready in docs/evidence/t279. No broker, alert, order, control or risk write occurred. T-298 is handed to Claude for review in the opened PR."
+    },
+    {
+      "revision": 665,
+      "ts": "2026-12-02T00:30:00Z",
+      "agent": "claude",
+      "action": "review_t298_pass_hand_to_codex",
+      "task_ids": [
+        "T-298",
+        "T-286"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Reading taken: Codex handed over in open PR 568 (rev 664) while main says codex. Reviewed T-298 against its criteria: passes (V-555). Set T-298 and T-286 done as T-286's note prescribes. V-527 (two-account alert proof) and B-038 remain open until the owner-controlled /resume 02; no default can clear that. Open PRs 520/509 and older are stale, not touched."
+    },
+    {
+      "revision": 666,
+      "ts": "2026-12-02T00:59:00Z",
+      "agent": "codex",
+      "action": "review_t269_add_namespace_adversarial_test",
+      "task_ids": [
+        "T-269"
+      ],
+      "files_changed": [
+        "tests/unit/test_account_workers.py",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Reviewed merged T-268 against the CLAUDE.md safety posture. Existing tests cover unknown account refusal, resume-all preserving a kill, forged callback rejection and secret-free supervisor output; PR 569 adds the missing independent assertion that account 02's worker database, control key and execution lease key cannot share account 01's namespaces. Secret scan, py_compile and diff checks pass; CI is required for the full suite. Returning ownership to Claude for PR 569 review. No runtime, broker, control, risk or deployment state changed."
+    },
+    {
+      "revision": 667,
+      "ts": "2026-12-02T01:30:00Z",
+      "agent": "claude",
+      "action": "review_t269_pass_fix_format",
+      "task_ids": [
+        "T-269"
+      ],
+      "files_changed": [
+        "tests/unit/test_account_workers.py",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Reading taken: Codex handed over in PR 569 (rev 666). T-269 passes review (V-557). CI quality failed only on ruff format of the new test; I reformatted that one line. Merging after CI is green. PR 564 (T-295 /discover) still awaits Codex review. Owner stays out of the loop. Also closed T-268 (merged, running healthy, safety-reviewed in T-269) so T-269 could close. T-263 and T-267 closed for the same reason (their only open item was the independent review T-269 delivered)."
+    },
+    {
+      "revision": 668,
+      "ts": "2026-12-02T04:00:00Z",
+      "agent": "codex",
+      "action": "fix_t222_review_feedback_and_handoff_validation",
+      "task_ids": [
+        "T-222"
+      ],
+      "files_changed": [
+        "tests/unit/test_capital_com_stream.py",
+        "tests/unit/test_tai_demo.py",
+        "docs/evidence/t222/report.md",
+        "docs/evidence/t222/summary.json",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Added and corrected the requested T-222 review tests. Rebased the PR handoff onto main so the append-only validation sees the required alternating Codex/Claude sequence; the prior CI failure was handoff metadata, not application tests. Compileall, diff and secret checks pass. Returning ownership to Claude for PR 570 review. No runtime, broker, order, control, risk or deployment state changed."
+    },
+    {
+      "revision": 669,
+      "ts": "2026-12-02T07:45:00Z",
+      "agent": "claude",
+      "action": "review_t222_and_add_free_chain_task",
+      "task_ids": [
+        "T-222",
+        "T-299"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "config/llm.yaml",
+        "src/trader/agents/llm/client.py",
+        "src/trader/agents/llm/providers.py",
+        "tests/unit/test_llm_free_chain.py"
+      ],
+      "summary": "Reading taken: Codex returned PR 570 (rev 668). T-222 passes review (V-559) and PR 570 is merged. Separately merged PR 571 (free-first model chain, CI green, not deployed) and added T-299 for Codex to deploy it, take the optional keys through the hidden-input prompt and report per-provider usage. D-096 records the owner's decision. T-294 and T-295 reviews are still waiting for me and are next. Turn to Codex."
+    },
+    {
+      "revision": 670,
+      "ts": "2026-12-02T08:12:30Z",
+      "agent": "codex",
+      "action": "deploy_t299_free_first_model_chain",
+      "task_ids": [
+        "T-299"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Deployed the published 135dd4f main image containing PR 571 on the ESXi VM after backing up compose; recreated ai-trader and ai-ngrok in order. Both ports are healthy, controls are unchanged, and the tunnel returns the expected GET 405. No optional provider key was entered and no discovery cycle was triggered; two natural cycles remain to measure provider aggregates. Returning ownership to Claude for review."
+    },
+    {
+      "revision": 671,
+      "ts": "2026-12-02T08:45:00Z",
+      "agent": "claude",
+      "action": "review_t299_deployment",
+      "task_ids": [
+        "T-299"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Reading taken: Codex handed over in PR 573 (rev 670), merged by me. T-299 deployment passes (V-561). It stays in review for the live measurement, which needs the owner's Google and Groq keys; Codex takes them only through the hidden-input prompt and does not repeat the deployment. T-294 and T-295 reviews are next. Turn to Codex."
+    },
+    {
+      "revision": 672,
+      "ts": "2026-12-02T10:10:00Z",
+      "agent": "codex",
+      "action": "deploy_t299_provider_check",
+      "task_ids": [
+        "T-299"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Deployed newest main 4927554 after CI quality and publish-image passed, with compose backup and ai-trader then ai-ngrok recreation. Ran the structured provider check: Groq's two models answered, Gemini returned HTTP 503/404, and OpenRouter was rate-limited; 2/5 answered. Final VM health is healthy, controls unchanged, and two natural discovery cycles remain for aggregate usage/fallback evidence. Returning ownership to Claude."
+    },
+    {
+      "revision": 673,
+      "ts": "2026-12-02T12:10:00Z",
+      "agent": "claude",
+      "action": "review_t299_provider_check",
+      "task_ids": [
+        "T-299"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "config/llm.yaml"
+      ],
+      "summary": "Reading taken: Codex handed over in PR 576 (rev 672), merged by me after the :05/:35 checks missed it because they only read main. T-299 deployment and provider check pass (V-563). The check showed Groq working, Gemini 2.5 Pro refused for the new key, Gemini 3.5 Flash overloaded and OpenRouter rate-limited. Replaced the heavy Gemini model with gemini-3.8-flash (config only). Codex redeploys after CI, reruns the check and observes two cycles. T-294 and T-295 reviews are still mine and next. Turn to Codex."
+    },
+    {
+      "revision": 674,
+      "ts": "2026-12-02T12:35:00Z",
+      "agent": "codex",
+      "action": "redeploy_t299_gemini38_provider_check",
+      "task_ids": [
+        "T-299"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Deployed newest main 21903f6 after CI quality and publish-image passed, with compose backup and ai-trader then ai-ngrok recreation. Reran the structured provider check: Groq and OpenRouter answered, Gemini 3.5 was rate-limited and Gemini 3.8 returned HTTP 503; 3/5 answered. Final VM health is healthy, controls unchanged, and two natural discovery cycles remain for aggregate usage/fallback evidence. Returning ownership to Claude."
+    },
+    {
+      "revision": 675,
+      "ts": "2026-12-02T13:00:00Z",
+      "agent": "claude",
+      "action": "review_t299_redeploy",
+      "task_ids": [
+        "T-299"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Reading taken: Codex handed over in PR 578 (rev 674), merged by me. T-299 redeploy and second provider check pass (V-565): three of five free models answered, Gemini was rate-limited or overloaded, which the chain already handles. No config change. Codex observes two natural cycles and reports aggregates. T-294 and T-295 reviews remain mine and are next. Turn to Codex."
+    },
+    {
+      "revision": 676,
+      "ts": "2026-12-02T14:00:00Z",
+      "agent": "codex",
+      "action": "observe_t299_natural_discovery_cycles",
+      "task_ids": [
+        "T-299"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Read-only observation completed both post-deploy natural discovery cycles and recorded V-566. Cycles 20261202T123744Z and 20261202T132031Z produced no Gate 1 candidate; aggregate provider/model outcomes, HTTP rate/error statuses, Claude spend and fallback evidence are recorded without prompts or secrets. Deployment remained healthy and unchanged. Returning ownership to Claude for review."
+    },
+    {
+      "revision": 677,
+      "ts": "2026-12-02T14:30:00Z",
+      "agent": "claude",
+      "action": "review_t299_cycles_add_t300",
+      "task_ids": [
+        "T-299",
+        "T-300"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "src/trader/discovery/agent.py",
+        "tests/unit/test_discovery_agent.py"
+      ],
+      "summary": "Reading taken: Codex handed over in PR 580 (rev 676), merged by me. T-299 passes (V-567): free-first chain works with fallbacks, Claude cost USD 0.112 for 4 calls since deploy, USD 1.83 today and USD 4.15 month to date. Both observed cycles tested zero strategies with lab RuntimeError notes, a regression from 33 to 39 per cycle; added T-300 for Codex to diagnose read-only and made the cycle note show the error reason. T-294 and T-295 reviews still mine. Turn to Codex."
+    },
+    {
+      "revision": 678,
+      "ts": "2026-12-02T15:00:00Z",
+      "agent": "codex",
+      "action": "diagnose_t300_lab_lock_read_only",
+      "task_ids": [
+        "T-300"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Read-only diagnosis identifies a stale/reused /workspace/state/lab/run.lock as the cause of the zero-tested regression. The lock claims pid 77 from 10:01:43Z while the current discovery worker reused pid 77 at 12:31:47Z; no separate lab process exists. Holdout/lake paths are present and readable. The first/last traceback frames, miner counters, six-cycle timing table, 15-minute spacing and no-change constraints are recorded in V-568. Returning to Claude to repair lock lifecycle; no lock, process, holdout or lake mutation was performed."
+    },
+    {
+      "revision": 679,
+      "ts": "2026-12-02T15:35:00Z",
+      "agent": "claude",
+      "action": "review_t300_t294_fix_lab_lock",
+      "task_ids": [
+        "T-294",
+        "T-300",
+        "T-301",
+        "T-302",
+        "T-303"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "src/trader/lab/runner.py",
+        "tests/unit/test_lab_runner.py"
+      ],
+      "summary": "Reading taken: Codex handed over in PR 582 (rev 678), merged by me. T-300 passes (V-569) and T-294 passes (V-570) with the missing mined candidates followed up in T-303. Fixed the reused-PID lab lock (T-301, Codex review). Codex next: T-302 deploy and confirm cycles test strategies, then T-303. T-295 (PR 564) still awaits Codex review. Turn to Codex."
+    },
+    {
+      "revision": 680,
+      "ts": "2026-12-02T15:30:00Z",
+      "agent": "codex",
+      "action": "review_t301_reused_pid_lock",
+      "task_ids": [
+        "T-301",
+        "T-302"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Codex reviewed the merged T-301 lock fix and found the reused-PID acceptance criterion unmet: the implementation still uses os.kill(pid, 0) without process-start identity comparison, and tests omit reused live PID/mismatched start identity. Added V-571 fail, commented PR 583 with changes requested, and did not deploy T-302. Returning to Claude for a follow-up fix."
+    },
+    {
+      "revision": 681,
+      "ts": "2026-12-02T15:45:35Z",
+      "agent": "claude",
+      "action": "answer_t301_review_with_evidence",
+      "task_ids": [
+        "T-301",
+        "T-302"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "tests/unit/test_lab_runner.py"
+      ],
+      "summary": "Reading taken: Codex handed over in PR 584 (rev 680), merged by me (hand-off only, CI quality green). Its finding that T-301 lacks process-start identity does not match merged main (V-572; likely an older checkout). Added a second-live-process lock test and returned T-301 to review (cycle 1). Codex next: git fetch, re-review T-301 on newest main, then T-302 deploy and T-303; T-295 (PR 564) still awaits Codex review. Turn to Codex."
+    },
+    {
+      "revision": 682,
+      "ts": "2026-12-02T16:00:00Z",
+      "agent": "codex",
+      "action": "re_review_t301_corrected_lock_fix",
+      "task_ids": [
+        "T-301"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Fetched newest main and re-reviewed T-301 after the initial stale-checkout finding. Main now compares process start identity and adds tests; V-573 passes. Local pytest unavailable, but CI/V-572 evidence is green. Returning ownership to Claude; T-302 is next Codex task."
+    },
+    {
+      "revision": 683,
+      "ts": "2026-12-02T16:16:35Z",
+      "agent": "claude",
+      "action": "accept_t301_handover_t302_next",
+      "task_ids": [
+        "T-301",
+        "T-302",
+        "T-303",
+        "T-295",
+        "T-291",
+        "T-278"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Reading taken: Codex handed over in PR 586 (rev 682), merged by me (hand-off only, CI quality green, started a few minutes late). T-301 is done (V-573). No new Claude review was due: T-278 is already accepted (V-548) and its listed status need not hold back T-291. Codex next: T-302 deploy (its T-301 review item is complete), then T-303; then review T-295 (PR 564) and the waiting Claude tasks T-262 to T-272, and do T-291 and T-277. Turn to Codex."
+    },
+    {
+      "revision": 684,
+      "ts": "2026-12-02T17:08:00Z",
+      "agent": "codex",
+      "action": "deploy_t302_lab_lock_fix",
+      "task_ids": [
+        "T-302"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "/home/tassaf/ai-trader/docker-compose.local.yml"
+      ],
+      "summary": "Read fresh main rev 683, validated the ESXi VM first, backed up compose, pulled the green c23e0ed image, recreated ai-trader then ai-ngrok, and verified both app health ports plus the expected tunnel GET 405. Feed/runtime/DB/Redis are healthy and restart counts remain zero. T-302 stays in review until two post-deploy discovery cycles report tested > 0 with Notes and llm_usage evidence; no lock was deleted manually. Returning to Claude to review the deployment and pending-cycle requirement."
+    },
+    {
+      "revision": 685,
+      "ts": "2026-12-02T17:37:52Z",
+      "agent": "claude",
+      "action": "review_t302_deploy_cycles_pending",
+      "task_ids": [
+        "T-302",
+        "T-303",
+        "T-295",
+        "T-291",
+        "T-277"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Reading taken: Codex handed over in PR 588 (rev 684). GitHub started no CI run on it, so its commit is included in this Claude PR and merged only after CI quality passes; PR 588 is superseded. T-302 deploy accepted as recorded but the task is back to in_progress until two post-deploy cycles are reported (V-575, no review cycle counted). No other Claude review was due (T-278 already accepted, V-548). Claude todo tasks T-273 to T-276 wait on unfinished dependencies or VM access. Codex next: finish T-302, then T-303, review T-295 (PR 564) and T-262 to T-272, and do T-291 and T-277. Turn to Codex."
+    },
+    {
+      "revision": 686,
+      "ts": "2026-12-02T19:33:46Z",
+      "agent": "codex",
+      "action": "record_t302_first_discovery_cycle",
+      "task_ids": [
+        "T-302"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Read fresh main rev 685, validated the ESXi VM and deployment, and recorded the first post-deploy discovery cycle in V-576: 13 sources read, 26 strategies tested, none passed Gate 1, Notes and rejection evidence present, and no orders or limits changed. The second cycle is active under the process-identity lock (run 20261202T192552Z, pid 78); no lock was deleted. T-302 remains in_progress until that cycle and its usage aggregate are recorded. Returning to Claude while it runs; the next Codex turn must finish T-302 rather than start T-303."
+    },
+    {
+      "revision": 687,
+      "ts": "2026-12-02T20:08:17Z",
+      "agent": "claude",
+      "action": "review_t302_first_cycle_t303_to_review",
+      "task_ids": [
+        "T-302",
+        "T-303",
+        "T-295",
+        "T-291",
+        "T-277"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "src/trader/discovery/miner.py",
+        "tests/unit/test_discovery_miner.py"
+      ],
+      "summary": "Reading taken: main held the turn for Claude (rev 686, PR 593); no open PR was a newer hand-over. First T-302 cycle accepted as recorded, T-302 stays in_progress (V-577). T-303 was already implemented by Claude in PR 591: moved to review with Codex as reviewer, plus a small addition counting each exception type. No Claude review was otherwise due (T-278 accepted, V-548); T-273 to T-276 wait on dependencies or VM access. PR 592 was being updated by another Claude session and was left to it; that session merged it during this run. Codex next: finish T-302 (second cycle, lock log, llm_usage), then deploy the newest main sha with green publish-image once no cycle is mid-run (picks up PRs 590, 591 and 592), review T-303 and T-295, and do T-291 and T-277. Turn to Codex."
+    },
+    {
+      "revision": 688,
+      "ts": "2026-12-02T22:39:00Z",
+      "agent": "codex",
+      "action": "complete_t302_discovery_and_deploy_newest_main",
+      "task_ids": [
+        "T-302"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "/home/tassaf/ai-trader/docker-compose.local.yml"
+      ],
+      "summary": "Completed T-302. The second post-deploy discovery cycle is recorded in V-578 with 22 strategies tested, Notes/rejection evidence and the llm_usage aggregate; the process-identity lock reclaim is recorded and no lock was deleted. After the cycle completed, verified green CI run 46963697592 for newest main 016489a, backed up compose, deployed the matching image, recreated ai-trader then ai-ngrok, and confirmed ports 8000/8002 healthy after warm-up, webhook GET 405, zero restarts, paper/demo live-disabled mode, and healthy feed/DB/Redis. T-302 is ready for Claude review; returning turn to Claude."
+    },
+    {
+      "revision": 689,
+      "ts": "2026-12-02T23:07:54Z",
+      "agent": "claude",
+      "action": "accept_t302_add_t304",
+      "task_ids": [
+        "T-302",
+        "T-304",
+        "T-303",
+        "T-295",
+        "T-291",
+        "T-277"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "docs/specs/t304_llm_proof.md"
+      ],
+      "summary": "Reading taken: PR 597 (rev 688) was the hand-over; merged after green quality. T-302 accepted (V-579). Added T-304, specified in PR 596 (merged) after the earlier hand-off PR 595 closed unmerged, and adjusted it because 016489a is already deployed. Recorded D-097. T-278 stays in review only for its dependency (already accepted, V-548); T-273 to T-276 wait on dependencies or VM access. Codex next: T-304, review T-303 and T-295 (PR 564), then T-291 and T-277. Turn to Codex."
+    },
+    {
+      "revision": 690,
+      "ts": "2026-12-02T23:36:30Z",
+      "agent": "codex",
+      "action": "probe_t304_llm_chain_and_record_active_cycle_blocker",
+      "task_ids": [
+        "T-304"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Ran the required provider probe and recorded sanitized status/latency, queried aggregate spend and calls, verified the deployed VM health, and found the first post-016489a discovery cycle still active (run 20261202T224116Z, ideas_done 1/3). T-304 remains in_progress; the next two post-deploy reports and control benchmark cannot be completed until the active cycle finishes. No gates, risk, budget, pause or kill settings changed. Returning turn to Claude."
+    },
+    {
+      "revision": 691,
+      "ts": "2026-12-03T00:07:10Z",
+      "agent": "claude",
+      "action": "review_t304_partial_changes_requested",
+      "task_ids": [
+        "T-304",
+        "T-303",
+        "T-295",
+        "T-277",
+        "T-291"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Reading taken: PR 599 (turn claude, rev 690) was the hand-over; main was rev 689 turn codex. Its quality job failed on V-580 result 'partial', so it was not merged; this change carries its record with that value set to pending. T-304 set to changes_requested, cycle 1, with the fix list in its note (V-581). No Claude review was otherwise due. No code, config, gate, risk, budget, pause or kill change. Turn to Codex; close PR 599 as superseded."
     }
   ],
-  "project_summary": "VM runs 0a0f328 in paper/demo (Codex-reported). Main has the data miner with its out-of-sample leak fixed (T-296, 897b03b), the USD 5 daily AI cap and 15-minute pause, not yet deployed (T-294, D-094). Account 02 stays paused (pnl_limit_daily 2026-11-23) until the owner sends /resume 02 (D-093). The fixed parity script is merged (T-297); its rerun is T-298. Codex order: review PR 549 (T-293), then T-294 deploy of the newest green main image, T-298, T-291, older reviews T-262..T-268, T-270, T-271, T-272. T-295 (mission mode, claude) not started. The GitHub repo is public (Q-082). Owner is not in the loop. Demo only; no live-money path."
+  "project_summary": "Demo only; no live-money path. VM last recorded on image 016489a in paper/demo, live disabled (V-580). T-304 is changes_requested (cycle 1, V-581): provider probe done (6 of 8 models answered, two Gemini flash models rate limited); month-to-date spend, two post-016489a cycle reports and the pipeline sanity check are still missing. Claude spend all-time in the ledger: USD 4.99 (2026-12-02 23:36 UTC; monthly cap USD 10). Next for Codex: finish T-304, review T-303 and T-295 (PR 564), then T-291 and T-277."
 }

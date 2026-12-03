@@ -14,6 +14,19 @@ providers:
     kind: openai_compatible
     base_url: http://127.0.0.1:11434/v1
     api_key_env: ""
+  # Free-tier providers. A provider without its key is skipped, never an error.
+  gemini:
+    kind: openai_compatible
+    base_url: https://generativelanguage.googleapis.com/v1beta/openai
+    api_key_env: GEMINI_API_KEY
+  groq:
+    kind: openai_compatible
+    base_url: https://api.groq.com/openai/v1
+    api_key_env: GROQ_API_KEY
+  openrouter:
+    kind: openai_compatible
+    base_url: https://openrouter.ai/api/v1
+    api_key_env: OPENROUTER_API_KEY
 
 tiers:
   cheap:
@@ -46,11 +59,72 @@ tiers:
     input_usd_per_million: 2.0
     output_usd_per_million: 10.0
 
+  # Free tiers (free: true) cost nothing and are not counted in the budget below.
+  # Free models used by the discovery agent, light jobs first (planning queries) ...
+  # Daily free quotas on the owner's key (AI Studio, 2026-12-02): gemini-3.8-flash 20 per day,
+  # gemini-3.5-flash-lite 500 per day, Groq gpt-oss-120b about 1,000 per day. 2.5 Pro has none.
+  free_light_gemini:
+    provider: gemini
+    model: gemini-3.5-flash-lite
+    free: true
+    max_input_tokens: 16000
+    max_output_tokens: 4000
+  free_light_groq:
+    provider: groq
+    model: openai/gpt-oss-20b
+    free: true
+    max_input_tokens: 16000
+    max_output_tokens: 2000
+  free_light_openrouter:
+    provider: openrouter
+    model: baidu/ernie-5.5-flash-preview:free
+    free: true
+    max_input_tokens: 16000
+    max_output_tokens: 2000
+  # ... and the heavy jobs (writing strategy specs, deciding the next move).
+  free_heavy_gemini:
+    provider: gemini
+    model: gemini-3.8-flash
+    free: true
+    max_input_tokens: 16000
+    max_output_tokens: 8000
+  free_heavy_lite:
+    provider: gemini
+    model: gemini-3.5-flash-lite
+    free: true
+    max_input_tokens: 16000
+    max_output_tokens: 4000
+  free_heavy_groq:
+    provider: groq
+    model: openai/gpt-oss-120b
+    free: true
+    max_input_tokens: 16000
+    max_output_tokens: 3000
+  free_heavy_openrouter:
+    provider: openrouter
+    model: baidu/ernie-5.5-flash-preview:free
+    free: true
+    max_input_tokens: 16000
+    max_output_tokens: 3000
+
 fallback:
   cheap: mid
   mid: cheap
   strong: mid
   discovery: strong
+  # Free first; Claude only when every free model is limited, missing a key or returns bad output.
+  free_light_gemini: free_light_groq
+  free_light_groq: free_light_openrouter
+  free_light_openrouter: mid
+  free_heavy_gemini: free_heavy_lite
+  free_heavy_lite: free_heavy_groq
+  free_heavy_groq: free_heavy_openrouter
+  free_heavy_openrouter: discovery
+
+# Free tiers that alternate: every other call starts on the partner, so Gemini and Groq both carry work.
+share:
+  free_light_gemini: free_light_groq
+  free_heavy_gemini: free_heavy_groq
 
 roles:
   router_intent: cheap
@@ -61,9 +135,9 @@ roles:
   critic: strong
   performance_analyst: mid
   reporter_commentary: cheap
-  discovery_planner: mid
-  discovery_researcher: discovery
-  discovery_analyst: discovery
+  discovery_planner: free_light_gemini
+  discovery_researcher: free_heavy_gemini
+  discovery_analyst: free_heavy_gemini
 
 budget:
   daily_usd_cap: 5.0

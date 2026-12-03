@@ -1,4 +1,4 @@
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
 
@@ -17,6 +17,7 @@ from trader.experiments.tai_demo import (
     TaiSignal,
     _ManagedPosition,
 )
+from trader.experiments.tai_wiring import TaiMinuteBar, ThreeMinuteBarBuilder
 
 
 class Control:
@@ -311,6 +312,69 @@ def test_each_outcome_has_deterministic_bar_audit() -> None:
     assert decisions[0]["bar_fingerprint"]
     assert decisions[0]["at"] == bar().at.isoformat()
     assert decisions[0]["epic"] == "NSXUSD"
+
+
+def test_screenshot_bar_and_live_builder_have_identical_decision_audit() -> None:
+    """A TradingView-shaped 3M bar and recorder-built bar must decide identically."""
+    at = datetime(2026, 10, 19, 8, 0, tzinfo=UTC)
+    screenshot_bar = ClosedBar(
+        at,
+        "NSXUSD",
+        Decimal("100"),
+        Decimal("103"),
+        Decimal("99"),
+        Decimal("102"),
+        volume=Decimal("3"),
+    )
+    live_bar = ThreeMinuteBarBuilder("NSXUSD").extend(
+        (
+            TaiMinuteBar(
+                at,
+                "NSXUSD",
+                Decimal("100"),
+                Decimal("101"),
+                Decimal("99"),
+                Decimal("100.5"),
+                volume=Decimal("1"),
+            ),
+            TaiMinuteBar(
+                at + timedelta(minutes=1),
+                "NSXUSD",
+                Decimal("100.5"),
+                Decimal("103"),
+                Decimal("100"),
+                Decimal("102"),
+                volume=Decimal("1"),
+            ),
+            TaiMinuteBar(
+                at + timedelta(minutes=2),
+                "NSXUSD",
+                Decimal("102"),
+                Decimal("102.5"),
+                Decimal("101"),
+                Decimal("102"),
+                volume=Decimal("1"),
+            ),
+        )
+    )
+    assert live_bar == (screenshot_bar,)
+
+    screenshot_events: list[dict[str, object]] = []
+    live_events: list[dict[str, object]] = []
+    screenshot_runner, _ = runner(Gateway(), journal=screenshot_events.append)
+    live_runner, _ = runner(Gateway(), journal=live_events.append)
+    screenshot_outcome = screenshot_runner.on_bar(screenshot_bar)
+    live_outcome = live_runner.on_bar(live_bar[0])
+
+    screenshot_decision = next(
+        event for event in screenshot_events if event.get("event") == "decision"
+    )
+    live_decision = next(event for event in live_events if event.get("event") == "decision")
+    assert (screenshot_outcome.action, screenshot_outcome.reason) == (
+        live_outcome.action,
+        live_outcome.reason,
+    )
+    assert screenshot_decision["bar_fingerprint"] == live_decision["bar_fingerprint"]
 
 
 def test_kill_flattens_and_alerts():

@@ -118,3 +118,35 @@ def test_the_agent_tests_what_the_search_finds_without_any_model(tmp_path: Path)
     report = asyncio.run(agent.run_cycle())
     assert any(item.origin == "mined" for batch in lab.seen for item in batch)
     assert report.candidates_tested >= 1
+
+
+def test_the_miner_explains_an_empty_result() -> None:
+    def broken(spec: StrategySpec) -> dict[str, Any]:
+        raise KeyError("no candles for NSXUSD")
+
+    miner = Miner(broken, instruments=("NSXUSD",), config=MinerConfig(population=6, generations=1))
+    assert miner.run(random.Random(3)) == []
+    text = miner.summary()
+    assert "could not be scored (first: KeyError" in text
+    assert f"types: KeyError x{miner.stats['errors']}" in text
+    assert "0 above 1.0" in text
+    assert miner.stats["errors"] == miner.stats["evaluated"] > 0
+
+
+def test_the_miner_reports_how_many_trades_it_could_find() -> None:
+    def thin(spec: StrategySpec) -> dict[str, Any]:
+        return _row(1.6, 1.4, fit_n=12, check_n=7)
+
+    miner = Miner(thin, instruments=("XAUUSD",), config=MinerConfig(population=6, generations=1))
+    assert miner.run(random.Random(4)) == []
+    assert miner.stats["met_floors"] == 0
+    assert (miner.stats["max_fit_trades"], miner.stats["max_check_trades"]) == (12, 7)
+    assert "most seen were 12 and 7" in miner.summary()
+
+
+def test_the_cycle_note_carries_the_miner_summary(tmp_path: Path) -> None:
+    agent, _memory, _sent = _agent(tmp_path, FakeLLM(_replies()), FakeLab())
+    agent._miner = lambda _rng, _skip: []
+    agent._miner_report = lambda: "Data miner: screened 5 strategies."
+    report = asyncio.run(agent.run_cycle())
+    assert "Data miner: screened 5 strategies." in report.notes
