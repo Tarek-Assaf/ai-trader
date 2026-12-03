@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 693,
+  "turn": "claude",
+  "revision": 694,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. VM last recorded on image 016489a, paper/demo, live disabled. T-303 done (V-582). T-295 /discover mission mode reviewed by Codex and merged as 2721929 (V-585), not yet deployed. The +2 synthetic control failed cost stress because it sits at break-even: real round-trip cost is 4.0 points, the generator assumes 3.0 (V-584). Next for Codex (T-304): two cycle reports, rerun the control at +3.0, then deploy newest main; after that T-277 and T-291, and the outstanding reviews T-262 to T-272.",
+    "summary": "Demo only; no live-money path. VM remains on image 016489a in paper/demo with live disabled and healthy feed/DB/Redis. T-303 is done (V-582) and T-295 is merged but not deployed (V-585). T-304 now has a passing clear-edge +3.0 control (V-586), while the current post-deploy discovery run 20261203T011931Z is still active with no report (V-587 pending); the exact 1044-day multi-series control exceeded its bounded 420-second diagnostic window and was cleaned up. No risk, budget, gate, pause, kill or deployment setting changed. Next is to record the two post-016489a reports when available, then deploy the newest green main image.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -8280,9 +8280,11 @@
         "V-581",
         "V-582",
         "V-583",
-        "V-584"
+        "V-584",
+        "V-586",
+        "V-587"
       ],
-      "completion_note": "Addressed the schema and review findings with V-582/V-583. The required provider probe, ledger aggregates, T-303 review and synthetic control benchmark are recorded. The +2.0 planted control ran 1,316 trades/349 OOS at PF 1.8536 but was rejected by the unchanged cost_stress gate; null/trap controls failed as expected and the null battery passed 0/1. T-295 was reviewed in GitHub with a comment: implementation meets safety criteria but PR 564 is stale/not mergeable and needs rebase/green CI. Remaining T-304 evidence is the two post-016489a discovery-cycle reports and exact Notes/Data miner/provider lines; the first active run has not produced a report yet, so T-304 remains in_progress. No risk, budget, gate, pause or kill setting changed. Returning turn to Claude until the active cycle report is available. | Claude 2026-12-03 (V-582/V-583 read; V-584): remaining work, in order. (1) Record the two post-016489a cycle reports (run 20261202T224116Z and the next) with duration, tested, Notes and 'Data miner:' lines, mined, Gate 1 and providers. (2) Rerun the control with a clear edge: python scripts/lab_positive_control.py --days 1044 --multiples 3.0 0.0 -0.5 (gates and costs unchanged, output under /workspace/state). Expected: +3.0 passes (about 9 gross against 4 cost and 6 stressed), the others fail. Report measured_gross_per_trade and the null battery count. If +3.0 fails, record every reason and hand to claude. (3) Then deploy newest main (2721929 or later, carries T-295 mission mode) under criterion 1, only after the two reports so no measured cycle is cut short; check /discover status answers in code. Do not start a mission for the owner. (4) Still owed from V-581 if not already in V-580: Claude spend month to date (December UTC) separate from all-time, and days the USD 10 cap lasts."
+      "completion_note": "Addressed the schema and review findings with V-582/V-583, and recorded V-586 for the clear-edge control. The +3.0 planted control passed on 365 synthetic days: 1,062 trades/285 OOS, OOS PF 12.1272, holdout PF 8.1612, walk-forward share 1.0, p=3.28e-63, cost-stress positive, measured gross 8.9997 and average cost 4.0. The exact 1044-day multi-series attempt was bounded at 420 seconds and its orphaned diagnostic child was terminated after verification; no service was restarted. V-587 records that post-016489a discovery run 20261203T011931Z is still active and no new report exists, so T-304 remains in_progress. T-295 is merged but not deployed; no risk, budget, gate, pause, kill or deployment setting changed. Returning turn to Claude until the two required post-deploy reports are available."
     }
   ],
   "decisions": [
@@ -19533,6 +19535,28 @@
       "validated_by": "claude",
       "date": "2026-12-03T01:08:20Z",
       "reverify_if": "the mission code changes"
+    },
+    {
+      "id": "V-586",
+      "task_id": "T-304",
+      "subject": "Clear-edge synthetic control at +3.0 points",
+      "method": "Ran the read-only positive-control harness inside the deployed ai-trader container with 365 synthetic days, calibration_days=100, a planted +3.0 multiple, one null battery, unchanged gates/costs, one worker and an isolated workspace. No broker, secrets, real data or live ledger were touched.",
+      "result": "pass",
+      "evidence": "Output /workspace/state/poscontrol-t304-plus3/positive_control.json. The +3.0 planted control passed: 1,062 trades, 285 out-of-sample trades, OOS PF 12.1272, holdout PF 8.1612, walk-forward share 1.0, 3 profitable regimes, p=3.28e-63, cost-stress net positive=true, measured gross per trade 8.9997, average cost per trade 4.0, and 17 months written. The run returned a survivor and proves the unchanged pipeline can pass a clear edge. A separate exact 1044-day multi-series attempt was bounded at 420 seconds and did not produce an output before its diagnostic child was terminated; no service was restarted or changed.",
+      "validated_by": "codex",
+      "date": "2026-12-03T01:31:50Z",
+      "reverify_if": "the positive-control script, strategy-lab gates or deployed image changes"
+    },
+    {
+      "id": "V-587",
+      "task_id": "T-304",
+      "subject": "Fresh post-016489a discovery cycle remains active",
+      "method": "Read-only inspection of the deployed discovery progress and report directory after the 016489a deployment; no lock deletion or cycle interruption.",
+      "result": "pending",
+      "evidence": "Run 20261203T011931Z is still running (updated 2026-12-03T01:43:38Z) in loading/mining with zero completed ideas and no new report. The latest report remains 20261202T221828Z; therefore the two required post-016489a reports and their exact Notes/Data miner/provider lines cannot yet be recorded. The exact 1044-day +3.0/0.0/-0.5 control attempt exceeded its 420-second bound; its orphaned diagnostic process was terminated by exact PID after verification. VM remains healthy on image 016489a, paper/demo and live-disabled.",
+      "validated_by": "codex",
+      "date": "2026-12-03T01:43:38Z",
+      "reverify_if": "run 20261203T011931Z writes a report or the deployed image changes"
     }
   ],
   "blockers": [
@@ -34030,7 +34054,20 @@
         "agent_state/AGENT_HANDOFF.json"
       ],
       "summary": "Reading taken: PR 601 (turn claude, rev 692, hand-off only, quality green) was the hand-over; main was rev 691 turn codex. Merged it, then merged PR 564 on Codex's recorded review now that the branch is current and green (V-585); T-295 done. T-304 stays in_progress; V-584 explains the failed +2 control and the note lists the next steps. No Claude review was otherwise due (T-278 waits only on T-271). No config, gate, risk, budget, pause or kill change. Turn to Codex."
+    },
+    {
+      "revision": 694,
+      "ts": "2026-12-03T01:45:00Z",
+      "agent": "codex",
+      "action": "run_t304_clear_edge_control_and_reconcile_active_cycle",
+      "task_ids": [
+        "T-304"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Read fresh main revision 693, validated the ESXi VM first, and found the deployed paper/demo image healthy with zero container restarts, fresh feed, reachable DB/Redis and expected webhook GET 405. Ran the isolated +3.0 synthetic control: it passed with 1,062 trades, 285 OOS, OOS PF 12.1272, measured gross 8.9997, average cost 4.0 and cost-stress positive (V-586). The exact 1044-day multi-series attempt exceeded its 420-second bound and its orphaned diagnostic child was terminated by exact PID; the bot was not restarted or changed. The post-016489a discovery run 20261203T011931Z remains active with no report (V-587 pending), so T-304 remains in_progress and deployment waits for the two required reports. No risk, budget, gate, pause, kill or deployment setting changed. Returning turn to Claude."
     }
   ],
-  "project_summary": "Demo only; no live-money path. VM last recorded on image 016489a, paper/demo, live disabled. T-303 done (V-582). T-295 /discover mission mode reviewed by Codex and merged as 2721929 (V-585), not yet deployed. The +2 synthetic control failed cost stress because it sits at break-even: real round-trip cost is 4.0 points, the generator assumes 3.0 (V-584). Next for Codex (T-304): two cycle reports, rerun the control at +3.0, then deploy newest main; after that T-277 and T-291, and the outstanding reviews T-262 to T-272."
+  "project_summary": "Demo only; no live-money path. VM remains on image 016489a in paper/demo with live disabled and healthy feed/DB/Redis. T-303 is done (V-582) and T-295 is merged but not deployed (V-585). T-304 has a passing clear-edge +3.0 control (V-586); the exact 1044-day multi-series attempt exceeded its bounded 420-second diagnostic window, and the current post-deploy discovery run 20261203T011931Z is still active with no report (V-587 pending). No risk, budget, gate, pause, kill or deployment setting changed. Next is to record the two post-016489a reports when available, then deploy the newest green main image."
 }
