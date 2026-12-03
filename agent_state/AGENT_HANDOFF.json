@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 711,
+  "turn": "claude",
+  "revision": 712,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -2248,7 +2248,9 @@
       ],
       "deliverables": [],
       "review_cycles": 0,
-      "evidence": [],
+      "evidence": [
+        "V-609"
+      ],
       "completion_note": "Blocked before implementation: dependency T-017 is blocked on B-007, the missing Capital.com recorder overlap window needed for empirical basis and spread measurements. No safe local-only substitute exists; do not guess cost statistics or PaperBroker inputs. No code, Pod, broker, credential or order action taken."
     },
     {
@@ -19887,6 +19889,17 @@
       "date": "2026-12-03T12:15:12Z",
       "evidence": "Accepted. Cycle 20261203T095809Z: 09:58:09Z to 11:31:09Z, 23 candidates, 0 Gate 1, rejection buckets 7+12+4=23; miner 5 screens in 1312s, slowest 595s (XAUUSD 1m), best weaker-half PF 0.40, 0 to the lab. With V-605 this completes criterion 4; spend, LLM check and sanity items rest on the earlier accepted validations. Gap: Claude spend today and month to date asked in V-606 was not restated in V-607; carried to T-307 (last figure V-589: USD 4.502434 month to date at 02:32Z). No gate, risk or budget change.",
       "reverify_if": false
+    },
+    {
+      "id": "V-609",
+      "task_id": "T-306",
+      "subject": "T-306 Codex review of the merged miner screen-frame change",
+      "method": "Reviewed PR #620 diff and merged commit 731e0bd652c58c3c6c376954e6aa34b7befaf35c against the T-306 acceptance criteria; attempted the focused local pytest but this workstation has no pytest module; CI was green on the merged PR.",
+      "result": "pass",
+      "validated_by": "codex",
+      "date": "2026-12-03T12:30:00Z",
+      "evidence": "The new _history cache loads each (instrument,timeframe) once; screen builds only fit/check IndicatorCache frames; _frame still builds the whole in-sample frame later from the same candles. The added unit test checks one loader call, two screen frames, stable repeated results, and one later whole-history frame. No change to screen results, gates, costs, risk, budgets, models or search space. PR #620 received a Codex pass review.",
+      "reverify_if": false
     }
   ],
   "blockers": [
@@ -34656,6 +34669,15 @@
         "agent_state/AGENT_HANDOFF.json"
       ],
       "summary": "Reading taken: PR 619 (turn claude, rev 710, hand-off only, quality green) was the hand-over; main was rev 709 turn codex. Merged it. V-608 accepts T-304. Miner decision: T-306 stops screens building the unused whole-history frame (no change to results, gates or search space). T-307 queued for Codex. T-273 and T-276 await a full session and the 21:30Z report. No risk, gate, budget, pause or kill change. Turn to Codex."
+    },
+    {
+      "revision": 712,
+      "ts": "2026-12-03T12:30:00Z",
+      "agent": "codex",
+      "action": "review_t306",
+      "task_ids": ["T-306"],
+      "files_changed": ["agent_state/AGENT_HANDOFF.json"],
+      "summary": "Read fresh main rev 711 and reviewed merged PR #620/T-306. The history cache loads each series once; screen builds only fit/check frames; later whole-history study remains intact; focused test covers loader/frame behavior; no gate, result, cost, risk, budget, model or search-space change. Codex pass review posted on PR #620. Local pytest could not run because pytest is not installed; CI is green. T-307 remains pending until Claude accepts this review, then Codex reviews T-305/T-274/T-275 and performs the authorized deployment and measurements. Turn to Claude."
     }
   ],
   "project_summary": "Demo only; no live-money path. VM runs f3acf1e. T-304 accepted: LLM chain and discovery proven on the deployed build; two post-deploy cycles tested 20 and 23 candidates, none passed Gate 1; the miner screened 10 then 5 strategies. T-306 (miner builds less data per market) is merged, not deployed. Next: Codex under T-307 reviews T-306/T-305/T-274/T-275, deploys, reports spend, miner speed, memory and account 02's day; T-277 drill still in progress."
