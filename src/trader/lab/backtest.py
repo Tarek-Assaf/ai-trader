@@ -348,8 +348,8 @@ def run_backtest(
         raise ValueError("cost_stress_pct must be finite and non-negative")
     random.Random(seed)  # Validate the seed without introducing nondeterminism.
     if indicator_cache is not None and indicator_cache.holds(candles, spec.timeframe_minutes):
-        # The caller passed the cache's own frame: resampling it again changes nothing and,
-        # for 1-minute series, costs most of the run.
+        # The cache was built from exactly these candles: resampling them again changes
+        # nothing and, for 1-minute series, costs most of the run.
         bars = indicator_cache.bars
     else:
         source = tuple(sorted(candles, key=lambda candle: candle.ts_utc))

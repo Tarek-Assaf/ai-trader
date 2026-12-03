@@ -114,12 +114,12 @@ class BacktestBench:
     def _backtest(self, spec: StrategySpec, stress: float = 0.0) -> BacktestResult:
         key = (spec.model_dump_json(), stress)
         if key not in self._results:
-            _candles, cache = self._frame(spec.instrument, spec.timeframe_minutes)
+            candles, cache = self._frame(spec.instrument, spec.timeframe_minutes)
             if len(self._results) > 64:
                 self._results.clear()
             self._results[key] = run_backtest(
                 spec,
-                cache.bars,
+                candles,
                 cost_model=self._costs,
                 size=self._size,
                 cost_stress_pct=stress,
@@ -139,10 +139,10 @@ class BacktestBench:
                     part,
                     IndicatorCache.from_candles(part, spec.timeframe_minutes),
                 )
-            _window, cache = self._slices[key]
+            window, cache = self._slices[key]
             result = run_backtest(
                 spec,
-                cache.bars,
+                window,
                 cost_model=self._costs,
                 size=self._size,
                 indicator_cache=cache,

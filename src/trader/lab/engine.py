@@ -22,7 +22,8 @@ class IndicatorCache:
 
     def __init__(self, bars: Iterable[Candle]) -> None:
         self.bars = tuple(bars)
-        # Set only by from_candles: the timeframe the bars are known to be resampled to.
+        # Set only by from_candles: what the bars were built from, and for which timeframe.
+        self.source: tuple[Candle, ...] | None = None
         self.timeframe_minutes: int | None = None
         self._values: dict[tuple[str, int | None, int], IndicatorSeries] = {}
         self._volatility: tuple[str | None, ...] | None = None
@@ -30,14 +31,21 @@ class IndicatorCache:
 
     @classmethod
     def from_candles(cls, candles: Iterable[Candle], timeframe_minutes: int) -> IndicatorCache:
+        # Remember only a tuple the caller already holds; never keep a second copy alive.
+        source = candles if isinstance(candles, tuple) else None
         bars = tuple(bar for bar in resample_ohlc(candles, timeframe_minutes) if bar.complete)
         cache = cls(bars)
+        cache.source = source
         cache.timeframe_minutes = timeframe_minutes
         return cache
 
     def holds(self, candles: object, timeframe_minutes: int) -> bool:
-        """True when ``candles`` is this cache's own resampled frame, so it can be reused."""
-        return candles is self.bars and self.timeframe_minutes == timeframe_minutes
+        """True when ``candles`` is the very tuple this cache was built from, or its frame.
+
+        Both are immutable, so resampling them again could only reproduce ``bars``.
+        """
+        known = candles is self.bars or (self.source is not None and candles is self.source)
+        return known and self.timeframe_minutes == timeframe_minutes
 
     def get(self, indicator: str, period: int | None, lookback: int = 0) -> IndicatorSeries:
         key = (indicator, period, lookback)
@@ -290,7 +298,7 @@ def evaluate_entries(
     reuse = indicator_cache is not None and indicator_cache.holds(
         minute_candles, spec.timeframe_minutes
     )
-    source = list(minute_candles)
+    source = list(indicator_cache.bars if reuse else minute_candles)
     if not source:
         return ()
     if len({candle.series_key for candle in source}) > 1:

@@ -1,4 +1,4 @@
-"""Passing an indicator cache's own frame back to the backtester must not change any result."""
+"""Reusing the frame an indicator cache already built must not change any backtest result."""
 
 from __future__ import annotations
 
@@ -68,11 +68,14 @@ def test_reusing_the_cached_frame_gives_the_same_result_without_resampling(
     monkeypatch.setattr(engine, "resample_ohlc", forbidden)
 
     assert expected.trades
+    assert run_backtest(spec, candles, indicator_cache=cache) == expected
     assert run_backtest(spec, cache.bars, indicator_cache=cache) == expected
 
 
 def test_a_cached_frame_of_another_timeframe_is_not_reused() -> None:
-    cache = IndicatorCache.from_candles(_candles(), 1)
+    candles = _candles()
+    cache = IndicatorCache.from_candles(candles, 1)
 
-    with pytest.raises(ValueError, match="does not match"):
-        run_backtest(_spec(5), cache.bars, indicator_cache=cache)
+    for frame in (candles, cache.bars):
+        with pytest.raises(ValueError, match="does not match"):
+            run_backtest(_spec(5), frame, indicator_cache=cache)
