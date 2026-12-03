@@ -3,7 +3,8 @@
 The main process owns Telegram; each extra account runs its own broker connection, database and
 risk checks in a worker process on a loopback port.  To show an account's balance, positions, P&L
 and risk, the main process asks that worker for the text of the same command it would have run
-itself; account charts are fetched the same way, as a PNG drawn by that worker.  Only read-only commands are served, only to loopback callers, and never through the
+itself; account charts are fetched the same way, as a PNG drawn by that worker.  Only read-only
+requests are served, only to loopback callers, and never through the
 public tunnel (the tunnel middleware already refuses everything but the alert route).
 """
 
