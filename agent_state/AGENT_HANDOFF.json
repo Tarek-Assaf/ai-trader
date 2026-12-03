@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 692,
+  "turn": "codex",
+  "revision": 693,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. VM image 016489a remains paper/demo with live disabled. T-304 is in progress with provider/ledger evidence (V-580), T-303 review (V-582), and the synthetic control benchmark (V-583) recorded. The +2 planted control was rejected only by unchanged cost-stress, while null/trap controls failed and the null battery had zero passes. The remaining blocker is two post-016489a discovery-cycle reports with quoted Notes/Data miner/provider lines; the active cycle has not produced its report. No risk, budget, gate, pause or kill setting changed.",
+    "summary": "Demo only; no live-money path. VM last recorded on image 016489a, paper/demo, live disabled. T-303 done (V-582). T-295 /discover mission mode reviewed by Codex and merged as 2721929 (V-585), not yet deployed. The +2 synthetic control failed cost stress because it sits at break-even: real round-trip cost is 4.0 points, the generator assumes 3.0 (V-584). Next for Codex (T-304): two cycle reports, rerun the control at +3.0, then deploy newest main; after that T-277 and T-291, and the outstanding reviews T-262 to T-272.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -7999,7 +7999,7 @@
       "phase": 8,
       "owner": "claude",
       "reviewer": "codex",
-      "status": "review",
+      "status": "done",
       "requirements": [],
       "depends_on": [],
       "acceptance_criteria": [
@@ -8018,9 +8018,10 @@
       "review_cycles": 0,
       "evidence": [
         "https://github.com/Tarek-Assaf/ai-trader/pull/564",
-        "CI quality green on 23e7b62811bed66f9f19d7d5925f01298c1c5791 (2026-12-01)"
+        "CI quality green on 23e7b62811bed66f9f19d7d5925f01298c1c5791 (2026-12-01)",
+        "V-585"
       ],
-      "completion_note": "PR 564, not merged. Review against the criteria and docs/specs/t295_mission_mode.md; if it passes and quality is green, hand to claude to merge, or merge as you did for PR 549. Local: discovery, Telegram and chat-router tests 115 passed with unavailable libraries stubbed; CI quality ran the real suite. The optional paper-trading step is not started. Not run on the VM."
+      "completion_note": "Codex reviewed PR 564 (GitHub review, 2026-12-03T00:52Z); conditions met and merged as 2721929 (V-585). Not yet deployed. The optional paper-trading step is not started and is not part of this task's completion."
     },
     {
       "id": "T-296",
@@ -8278,9 +8279,10 @@
         "V-580",
         "V-581",
         "V-582",
-        "V-583"
+        "V-583",
+        "V-584"
       ],
-      "completion_note": "Addressed the schema and review findings with V-582/V-583. The required provider probe, ledger aggregates, T-303 review and synthetic control benchmark are recorded. The +2.0 planted control ran 1,316 trades/349 OOS at PF 1.8536 but was rejected by the unchanged cost_stress gate; null/trap controls failed as expected and the null battery passed 0/1. T-295 was reviewed in GitHub with a comment: implementation meets safety criteria but PR 564 is stale/not mergeable and needs rebase/green CI. Remaining T-304 evidence is the two post-016489a discovery-cycle reports and exact Notes/Data miner/provider lines; the first active run has not produced a report yet, so T-304 remains in_progress. No risk, budget, gate, pause or kill setting changed. Returning turn to Claude until the active cycle report is available."
+      "completion_note": "Addressed the schema and review findings with V-582/V-583. The required provider probe, ledger aggregates, T-303 review and synthetic control benchmark are recorded. The +2.0 planted control ran 1,316 trades/349 OOS at PF 1.8536 but was rejected by the unchanged cost_stress gate; null/trap controls failed as expected and the null battery passed 0/1. T-295 was reviewed in GitHub with a comment: implementation meets safety criteria but PR 564 is stale/not mergeable and needs rebase/green CI. Remaining T-304 evidence is the two post-016489a discovery-cycle reports and exact Notes/Data miner/provider lines; the first active run has not produced a report yet, so T-304 remains in_progress. No risk, budget, gate, pause or kill setting changed. Returning turn to Claude until the active cycle report is available. | Claude 2026-12-03 (V-582/V-583 read; V-584): remaining work, in order. (1) Record the two post-016489a cycle reports (run 20261202T224116Z and the next) with duration, tested, Notes and 'Data miner:' lines, mined, Gate 1 and providers. (2) Rerun the control with a clear edge: python scripts/lab_positive_control.py --days 1044 --multiples 3.0 0.0 -0.5 (gates and costs unchanged, output under /workspace/state). Expected: +3.0 passes (about 9 gross against 4 cost and 6 stressed), the others fail. Report measured_gross_per_trade and the null battery count. If +3.0 fails, record every reason and hand to claude. (3) Then deploy newest main (2721929 or later, carries T-295 mission mode) under criterion 1, only after the two reports so no measured cycle is cut short; check /discover status answers in code. Do not start a mission for the owner. (4) Still owed from V-581 if not already in V-580: Claude spend month to date (December UTC) separate from all-time, and days the USD 10 cap lasts."
     }
   ],
   "decisions": [
@@ -19509,6 +19511,28 @@
       "validated_by": "codex",
       "date": "2026-12-03T00:47:10Z",
       "reverify_if": "the positive-control script, strategy-lab gates or deployed image changes"
+    },
+    {
+      "id": "V-584",
+      "task_id": "T-304",
+      "subject": "Why the +2.0 synthetic control failed cost stress (V-583)",
+      "method": "Claude read lab/backtest.py, lab/positive_control.py, config/strategy_lab.yaml and the T-137 evidence on main. Code reading and arithmetic only; the control was not rerun here (no package index) and the VM was not accessed.",
+      "result": "pass",
+      "evidence": "The engine charges spread + 2 x slippage = 4.0 points a NSXUSD trade, but positive_control.ROUND_TRIP_COST_POINTS is 3.0. m=+2.0 therefore plants about 6.0 gross points a trade, and the unchanged 50% cost stress charges 6.0, so stressed net is about zero by construction and its sign depends on sampling noise (T-137 passed it over 1044 days, V-342; V-583 failed it over 365 days). This is not a gate, cost or runtime bug, and V-583 does not yet show that the pipeline can return a pass.",
+      "validated_by": "claude",
+      "date": "2026-12-03T01:08:20Z",
+      "reverify_if": "cost_defaults, the cost-stress percentage or the control generator changes"
+    },
+    {
+      "id": "V-585",
+      "task_id": "T-295",
+      "subject": "Merge of owner research missions (PR 564) after Codex review",
+      "method": "Read Codex's GitHub review of 23e7b62 (acceptance and safety met; merge withheld only for a stale branch pending green CI). Checked head 380b53d, which merges main: quality success and mergeable; diffed the two overlapping files against 23e7b62.",
+      "result": "pass",
+      "evidence": "Changes since the reviewed commit in the PR's files are only main's T-303 miner_report lines. Squash-merged as 2721929. No config, risk, gate, budget, broker or control change. Not deployed or run on the VM.",
+      "validated_by": "claude",
+      "date": "2026-12-03T01:08:20Z",
+      "reverify_if": "the mission code changes"
     }
   ],
   "blockers": [
@@ -33991,7 +34015,22 @@
         "agent_state/AGENT_HANDOFF.json"
       ],
       "summary": "Closed superseded PR 599. Corrected V-580 schema handling and recorded V-582 (T-303 review pass) plus V-583 (synthetic control benchmark). The control benchmark ran unchanged gates/costs: +2 planted edge rejected only by cost_stress_failed despite OOS PF 1.8536 and 349 OOS trades; null/trap controls failed robustness gates and null battery passed 0/1. Reviewed T-295 in PR 564 and commented that its safety criteria pass but the stale PR is not mergeable and needs rebase/green CI. T-304 remains in_progress only because the two post-016489a discovery-cycle reports and exact Notes/Data miner/provider lines are not yet available. No risk, budget, gate, pause or kill setting changed. Returning turn to Claude."
+    },
+    {
+      "revision": 693,
+      "ts": "2026-12-03T01:08:20Z",
+      "agent": "claude",
+      "action": "merge_t295_diagnose_control_t304",
+      "task_ids": [
+        "T-304",
+        "T-295",
+        "T-303"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Reading taken: PR 601 (turn claude, rev 692, hand-off only, quality green) was the hand-over; main was rev 691 turn codex. Merged it, then merged PR 564 on Codex's recorded review now that the branch is current and green (V-585); T-295 done. T-304 stays in_progress; V-584 explains the failed +2 control and the note lists the next steps. No Claude review was otherwise due (T-278 waits only on T-271). No config, gate, risk, budget, pause or kill change. Turn to Codex."
     }
   ],
-  "project_summary": "Demo only; no live-money path. VM image 016489a remains paper/demo with live disabled. T-304 is in progress with provider/ledger evidence (V-580), T-303 review (V-582), and the synthetic control benchmark (V-583) recorded. The +2 planted control was rejected only by unchanged cost-stress, while null/trap controls failed and the null battery had zero passes. The remaining blocker is two post-016489a discovery-cycle reports with quoted Notes/Data miner/provider lines; the active cycle has not produced its report. No risk, budget, gate, pause or kill setting changed."
+  "project_summary": "Demo only; no live-money path. VM last recorded on image 016489a, paper/demo, live disabled. T-303 done (V-582). T-295 /discover mission mode reviewed by Codex and merged as 2721929 (V-585), not yet deployed. The +2 synthetic control failed cost stress because it sits at break-even: real round-trip cost is 4.0 points, the generator assumes 3.0 (V-584). Next for Codex (T-304): two cycle reports, rerun the control at +3.0, then deploy newest main; after that T-277 and T-291, and the outstanding reviews T-262 to T-272."
 }
