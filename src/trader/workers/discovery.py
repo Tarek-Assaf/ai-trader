@@ -22,9 +22,10 @@ import yaml
 
 from trader.core.logging import configure_logging
 from trader.core.settings import EnvironmentSettings
+from trader.discovery.mission import MissionBoard, state_dir
 
 _LOG = logging.getLogger(__name__)
-STATE_DIR = Path(os.environ.get("DISCOVERY_STATE_DIR", "/workspace/state/discovery"))
+STATE_DIR = state_dir()
 DEFAULT_INTERVAL_MINUTES = 15
 RETRY_AFTER_FAILURE_MINUTES = 30
 FIRST_RUN_DELAY_SECONDS = 300  # let the API and the recorder finish starting
@@ -153,6 +154,7 @@ def build_agent(settings: EnvironmentSettings) -> Any:
             stop_file=STATE_DIR / "stop",
         ),
         memory=memory,
+        missions=MissionBoard(STATE_DIR / "mission.json"),
         report_dir=STATE_DIR / "reports",
         notify=_telegram_notifier(settings),
         config=DiscoveryConfig(),
