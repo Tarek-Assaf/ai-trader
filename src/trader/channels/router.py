@@ -324,8 +324,13 @@ class ChatRouter:
                 if period not in {"daily", "weekly", "monthly"}:
                     period = ""
                 return self._answer_for_account(number, "/report", period), None
-            if number != _MAIN_ACCOUNT:
-                return f"Charts for account {number} are not available yet.", None
+            symbol = self._argument(arguments, "symbol")
+            extra = set(self._accounts()) if self._accounts is not None else set()
+            if number != _MAIN_ACCOUNT and number not in extra:
+                known = ", ".join(sorted({_MAIN_ACCOUNT, *extra}))
+                return f"I do not know account {number}. Accounts: {known}.", None
+            chart_argument = f"{number} {symbol}".strip() if extra else symbol
+            return f"Chart for account {number}.", chart_argument
         if value.intent == "query":
             topic = self._argument(arguments, "topic").lower()
             allowed_topics = {"status", "positions", "pnl", "risk"}

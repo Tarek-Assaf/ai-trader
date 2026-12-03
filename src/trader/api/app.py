@@ -20,6 +20,7 @@ from typing import Any, cast
 
 from fastapi import FastAPI
 
+from trader.api.account_proxy import render_chart_for_accounts
 from trader.api.account_proxy import router as account_command_router
 from trader.api.control import router as control_router
 from trader.api.health import (
@@ -1359,13 +1360,24 @@ async def lifespan(_app: FastAPI) -> Any:
             # A worker answers the main process's read-only questions from these same handlers.
             _app.state.local_command_handlers = command_handlers
 
+            # A worker draws only from its own data; without data it serves no chart at all.
+            if isinstance(command_service, CommandDataService):
+                chart_service = command_service
+                _app.state.local_chart_renderer = lambda argument: chart_service.chart(
+                    "/chart", argument
+                )
+
             def render_chart(command: str, argument: str) -> bytes:
                 if command == "/lab" and isinstance(lab_manager, LabJobManager):
                     return lab_manager.chart(command, argument)
-                return (
-                    command_service.chart(command, argument)
-                    if isinstance(command_service, CommandDataService)
-                    else _chart_png(command, argument)
+
+                def local(rest: str) -> bytes:
+                    if isinstance(command_service, CommandDataService):
+                        return command_service.chart(command, rest)
+                    return _chart_png(command, rest)
+
+                return render_chart_for_accounts(
+                    argument, local=local, workers=lambda: _extra_accounts(_app)
                 )
 
             router = _build_chat_router(
