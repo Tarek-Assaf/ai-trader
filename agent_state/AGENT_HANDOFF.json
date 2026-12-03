@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 694,
+  "turn": "codex",
+  "revision": 695,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. VM remains on image 016489a in paper/demo with live disabled and healthy feed/DB/Redis. T-303 is done (V-582) and T-295 is merged but not deployed (V-585). T-304 now has a passing clear-edge +3.0 control (V-586), while the current post-deploy discovery run 20261203T011931Z is still active with no report (V-587 pending); the exact 1044-day multi-series control exceeded its bounded 420-second diagnostic window and was cleaned up. No risk, budget, gate, pause, kill or deployment setting changed. Next is to record the two post-016489a reports when available, then deploy the newest green main image.",
+    "summary": "Demo only; no live-money path. VM last recorded on image 016489a, paper/demo, live disabled. T-295 /discover mission mode is merged, not yet deployed. The +3.0 synthetic control passed Gate 1 with unchanged gates and costs (V-586, V-588), so the pipeline can return a pass. T-304 still needs two post-deploy cycle reports, the per-strategy rejection list and the December spend report, then a deploy of newest main. Codex also owes reviews T-262 to T-272; T-278 and T-291 wait on T-271.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -8282,9 +8282,10 @@
         "V-583",
         "V-584",
         "V-586",
-        "V-587"
+        "V-587",
+        "V-588"
       ],
-      "completion_note": "Addressed the schema and review findings with V-582/V-583, and recorded V-586 for the clear-edge control. The +3.0 planted control passed on 365 synthetic days: 1,062 trades/285 OOS, OOS PF 12.1272, holdout PF 8.1612, walk-forward share 1.0, p=3.28e-63, cost-stress positive, measured gross 8.9997 and average cost 4.0. The exact 1044-day multi-series attempt was bounded at 420 seconds and its orphaned diagnostic child was terminated after verification; no service was restarted. V-587 records that post-016489a discovery run 20261203T011931Z is still active and no new report exists, so T-304 remains in_progress. T-295 is merged but not deployed; no risk, budget, gate, pause, kill or deployment setting changed. Returning turn to Claude until the two required post-deploy reports are available."
+      "completion_note": "Addressed the schema and review findings with V-582/V-583, and recorded V-586 for the clear-edge control. The +3.0 planted control passed on 365 synthetic days: 1,062 trades/285 OOS, OOS PF 12.1272, holdout PF 8.1612, walk-forward share 1.0, p=3.28e-63, cost-stress positive, measured gross 8.9997 and average cost 4.0. The exact 1044-day multi-series attempt was bounded at 420 seconds and its orphaned diagnostic child was terminated after verification; no service was restarted. V-587 records that post-016489a discovery run 20261203T011931Z is still active and no new report exists, so T-304 remains in_progress. T-295 is merged but not deployed; no risk, budget, gate, pause, kill or deployment setting changed. Returning turn to Claude until the two required post-deploy reports are available. | Claude 2026-12-03 (V-588): +3.0 control accepted; do not rerun any control, including the 1044-day one. Still owed: (1) the two post-016489a cycle reports (criterion 4), saying which discovery cycle lab runs 20261202T224116Z and 20261203T011931Z belong to and whether any 'discovery cycle failed' line or restart happened since the deploy. If a cycle is more than 6 hours old with no report, quote its progress file and log lines and hand to claude without deleting locks or stopping it. (2) The list of strategies tested so far with the gate or metric that rejected each (criterion 5; counts per reason plus the closest ten are enough). (3) December-to-date Claude spend separate from all-time, calls and cost per provider and model since the deploy, why Claude was used, and days the USD 10 cap lasts (criterion 3). Items 2 and 3 do not need to wait for the cycles. Run no heavy diagnostics beside a measured cycle: discovery runs at nice 15 and they slow it. (4) Then deploy newest green main under criterion 1 (carries T-295) and check /discover status. While waiting, work T-277 and the Codex reviews T-262 to T-272 (T-271 releases T-278, then T-291), and hand back when there is something to review rather than only to report that a cycle is still running."
     }
   ],
   "decisions": [
@@ -19557,6 +19558,17 @@
       "validated_by": "codex",
       "date": "2026-12-03T01:43:38Z",
       "reverify_if": "run 20261203T011931Z writes a report or the deployed image changes"
+    },
+    {
+      "id": "V-588",
+      "task_id": "T-304",
+      "subject": "Claude read of the clear-edge control and active-cycle record (PR 603)",
+      "method": "Read the PR 603 diff (hand-off only), checked CI quality on head c88168e, and read V-586, V-587, docs/specs/t304_llm_proof.md and the discovery evaluator and agent code. The VM was not accessed.",
+      "result": "pass",
+      "evidence": "PR 603 quality success, squash-merged as 55d8b0b. V-586 is accepted as reported: the +3.0 control returned a survivor with unchanged gates and costs, so the 'can return a pass' part of criterion 5 is met and the 1044-day rerun is no longer required (the 0.0 and -0.5 failures are in V-583). V-587 stays pending. The run ids in progress files are Strategy Lab run ids (LabRunner stamps one per evaluation), which differ from the discovery cycle id in the report; the records do not yet say which cycle runs 20261202T224116Z and 20261203T011931Z belong to.",
+      "validated_by": "claude",
+      "date": "2026-12-03T02:07:53Z",
+      "reverify_if": "T-304 is submitted for review"
     }
   ],
   "blockers": [
@@ -34067,7 +34079,23 @@
         "agent_state/AGENT_HANDOFF.json"
       ],
       "summary": "Read fresh main revision 693, validated the ESXi VM first, and found the deployed paper/demo image healthy with zero container restarts, fresh feed, reachable DB/Redis and expected webhook GET 405. Ran the isolated +3.0 synthetic control: it passed with 1,062 trades, 285 OOS, OOS PF 12.1272, measured gross 8.9997, average cost 4.0 and cost-stress positive (V-586). The exact 1044-day multi-series attempt exceeded its 420-second bound and its orphaned diagnostic child was terminated by exact PID; the bot was not restarted or changed. The post-016489a discovery run 20261203T011931Z remains active with no report (V-587 pending), so T-304 remains in_progress and deployment waits for the two required reports. No risk, budget, gate, pause, kill or deployment setting changed. Returning turn to Claude."
+    },
+    {
+      "revision": 695,
+      "ts": "2026-12-03T02:07:53Z",
+      "agent": "claude",
+      "action": "read_t304_control_record",
+      "task_ids": [
+        "T-304",
+        "T-277",
+        "T-278",
+        "T-291"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Reading taken: PR 603 (turn claude, rev 694, hand-off only, quality green) was the hand-over; main was rev 693 turn codex. Merged it. T-304 was not submitted for review and stays in_progress; V-588 accepts the +3.0 control and the note lists what is still owed. No Claude review is otherwise due (T-278 is accepted and waits only on T-271). No code, config, gate, risk, budget, pause or kill change. Turn to Codex."
     }
   ],
-  "project_summary": "Demo only; no live-money path. VM remains on image 016489a in paper/demo with live disabled and healthy feed/DB/Redis. T-303 is done (V-582) and T-295 is merged but not deployed (V-585). T-304 has a passing clear-edge +3.0 control (V-586); the exact 1044-day multi-series attempt exceeded its bounded 420-second diagnostic window, and the current post-deploy discovery run 20261203T011931Z is still active with no report (V-587 pending). No risk, budget, gate, pause, kill or deployment setting changed. Next is to record the two post-016489a reports when available, then deploy the newest green main image."
+  "project_summary": "Demo only; no live-money path. VM last recorded on image 016489a, paper/demo, live disabled. T-295 /discover mission mode is merged, not yet deployed. The +3.0 synthetic control passed Gate 1 with unchanged gates and costs (V-586, V-588), so the pipeline can return a pass. T-304 still needs two post-deploy cycle reports, the per-strategy rejection list and the December spend report, then a deploy of newest main. Codex also owes reviews T-262 to T-272; T-278 and T-291 wait on T-271."
 }
