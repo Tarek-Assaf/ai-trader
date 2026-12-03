@@ -98,16 +98,24 @@ class BacktestBench:
         self._costs = cost_model
         self._size = size
         self._runs = monte_carlo_runs
+        self._histories: dict[tuple[str, int], Sequence[Candle]] = {}
         self._caches: dict[tuple[str, int], tuple[Sequence[Candle], IndicatorCache]] = {}
         self._results: dict[tuple[str, float], BacktestResult] = {}
         self._slices: dict[tuple[str, int, str], tuple[Sequence[Candle], IndicatorCache]] = {}
 
     # -- plumbing ----------------------------------------------------------------------------
+    def _history(self, instrument: str, timeframe: int) -> Sequence[Candle]:
+        """The lab's in-sample candles for one series, loaded once."""
+        key = (instrument, timeframe)
+        if key not in self._histories:
+            history = self._loader(instrument, timeframe)
+            self._histories[key] = history[: train_bar_count(len(history))]
+        return self._histories[key]
+
     def _frame(self, instrument: str, timeframe: int) -> tuple[Sequence[Candle], IndicatorCache]:
         key = (instrument, timeframe)
         if key not in self._caches:
-            history = self._loader(instrument, timeframe)
-            candles = history[: train_bar_count(len(history))]
+            candles = self._history(instrument, timeframe)
             self._caches[key] = (candles, IndicatorCache.from_candles(candles, timeframe))
         return self._caches[key]
 
@@ -129,7 +137,9 @@ class BacktestBench:
 
     def screen(self, spec: StrategySpec, fraction: float = 0.6) -> dict[str, Any]:
         """Score a strategy on an earlier and a later part of the lab's in-sample history."""
-        candles, _cache = self._frame(spec.instrument, spec.timeframe_minutes)
+        # Screening works on the two parts only: building the whole-history frame here would
+        # resample every bar a second time and keep a copy that no screen reads.
+        candles = self._history(spec.instrument, spec.timeframe_minutes)
         cut = int(len(candles) * fraction)
         out: dict[str, Any] = {}
         for label, part in (("fit", candles[:cut]), ("check", candles[cut:])):
