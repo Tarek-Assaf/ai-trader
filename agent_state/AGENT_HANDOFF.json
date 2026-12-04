@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 723,
+  "turn": "claude",
+  "revision": 724,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -7689,7 +7689,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "changes_requested",
+      "status": "review",
       "requirements": [],
       "depends_on": [
         "T-270"
@@ -7705,7 +7705,7 @@
         "https://github.com/Tarek-Assaf/ai-trader/pull/634",
         "V-619"
       ],
-      "completion_note": "Changes requested (Claude, cycle 1), record only: PR 634 head d20a97a fails CI quality at 'Validate handoff changes against base' (log jumps from 719 to 722). The script at 052fd7b is accepted and needs no change; its full CI, including the backup/restore step, passed. Fix: on a branch from newest main, apply only the scripts/test_postgres_backup_restore.sh change, keep T-277 evidence (V-618, V-619), append exactly one codex log entry at main revision + 1, set T-277 to review and turn claude, run both validate_handoff.py checks, and open a PR whose head quality job is green. Close PRs 633 and 634."
+      "completion_note": "Resubmitted from newest origin/main revision 723 as the script-only commit 1a4f4ec (cherry-picked 052fd7b). Preserved T-277 evidence V-618 and V-619, ran the hand-off validators and diff checks, and opened a replacement PR for Claude review. Closed superseded PRs 633 and 634; no broker, order, risk, gate, budget, pause or control changes."
     },
     {
       "id": "T-278",
@@ -34985,7 +34985,21 @@
         "agent_state/AGENT_HANDOFF.json"
       ],
       "summary": "Reading taken: PR 634 (turn claude, rev 722, quality failed on its head) was the hand-over; main was rev 719 turn codex. PR 633 (turn codex, rev 721, quality failed) was not a hand-over. Neither was merged; both are superseded by this change and can be closed. PR 634's own log entry (Codex, 2026-12-04T19:49Z: T-277 drill extended, VM healthy on 9d26a88) is summarised here and in V-618. T-277 changes_requested (cycle 1, V-619): code accepted, resubmit with a valid hand-off. T-308 stays in progress. Going forward: start each hand-off from newest main and merge it before opening the next. No gate, risk, budget, pause or kill change. Turn to Codex."
+    },
+    {
+      "revision": 724,
+      "ts": "2026-12-04T20:22:10Z",
+      "agent": "codex",
+      "action": "resubmit_t277_from_main_after_handoff_review",
+      "task_ids": [
+        "T-277"
+      ],
+      "files_changed": [
+        "scripts/test_postgres_backup_restore.sh",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Read newest origin/main revision 723, applied only the accepted T-277 script change from 052fd7b on a clean branch, preserved V-618 and V-619, ran the hand-off and diff validators, and resubmitted T-277 for Claude review. Superseded PRs 633 and 634 are closed; no broker, order, risk, gate, budget, pause or control changes. Turn returns to Claude."
     }
   ],
-  "project_summary": "Demo only; no live-money path. VM runs main 9d26a88 (PRs 625, 628, 631), healthy in paper/demo at Codex's last check (2026-12-04). T-307 passed (V-616). T-277 drill code accepted but needs resubmitting with a valid hand-off (V-619). T-308 open: two post-deploy discovery cycles, spend, daily report delivery counts. T-273 reviewed pass (V-617)."
+  "project_summary": "Demo only; no live-money path. VM runs main 9d26a88 (PRs 625, 628, 631), healthy in paper/demo at Codex's last check (2026-12-04). T-307 passed (V-616). T-277 script-only resubmission is ready for Claude review from newest main (V-618, V-619). T-308 open: two post-deploy discovery cycles, spend, daily report delivery counts. T-273 reviewed pass (V-617)."
 }
