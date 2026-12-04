@@ -214,3 +214,22 @@ def test_run_report_never_raises_when_snapshot_provider_fails() -> None:
         raise RuntimeError("database offline")
 
     assert run_report("daily", failing_provider, None, None, ["owner"]) is None
+
+
+def test_successful_report_deliveries_are_logged(caplog: Any) -> None:
+    caplog.set_level("INFO")
+    sender = SmtpEmailSender(
+        "smtp.example",
+        587,
+        "reporter",
+        "secret",
+        "owner@example.com",
+        smtp_factory=cast(Any, _FakeSMTP),
+    )
+    document = build_report(_snapshot())
+    assert sender.send(document)
+    deliver_telegram(document, _FakeTelegram(), ["123456789"])
+    output = "\n".join(record.getMessage() for record in caplog.records)
+    assert "report email delivered (daily)" in output
+    assert "report Telegram summary delivered (daily)" in output
+    assert "123456789" not in output

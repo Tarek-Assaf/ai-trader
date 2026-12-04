@@ -257,6 +257,11 @@ def deliver_telegram(
         chat_hash = hashlib.sha256(chat_id.encode("utf-8")).hexdigest()[:16]
         try:
             transport.send_message(chat_id, document.plain_text)
+            LOGGER.info(
+                "report Telegram summary delivered (%s)",
+                document.period,
+                extra={"chat_hash": chat_hash},
+            )
         except Exception:
             failures += 1
             LOGGER.warning(
@@ -352,6 +357,7 @@ class SmtpEmailSender:
         except Exception as exc:  # noqa: BLE001 - delivery must not escape the scheduler
             LOGGER.warning("report email delivery failed during %s (%s)", stage, type(exc).__name__)
             return False
+        LOGGER.info("report email delivered (%s)", document.period)
         return True
 
 
