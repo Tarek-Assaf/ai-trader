@@ -6,7 +6,7 @@
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
   "turn": "claude",
-  "revision": 726,
+  "revision": 727,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -57,7 +57,7 @@
       "id": "R-01",
       "text": "Natural-language interaction; validate a suitable chat platform",
       "notes": "Telegram primary, web UI optional",
-      "status": "review",
+      "status": "in_progress",
       "covered_by": [
         "T-030",
         "T-031",
@@ -35055,6 +35055,19 @@
         "agent_state/AGENT_HANDOFF.json"
       ],
       "summary": "Read origin/main revision 725, completed T-308's two post-deploy discovery cycles, spend and delivery audit, and recorded V-621. Both cycles had zero Gate 1 passes; spend remains within caps; Account 02 Telegram delivery is observable while SMTP authentication disconnects affect both accounts despite reachable TCP/EHLO/STARTTLS. ESXi remains healthy in paper/demo with live disabled. No gate, risk, budget, pause, kill or trading-control change. T-308 is ready for Claude review; turn returns to Claude."
+    },
+    {
+      "revision": 727,
+      "ts": "2026-12-04T23:52:00Z",
+      "agent": "codex",
+      "action": "fix_t308_handoff_schema_regression",
+      "task_ids": [
+        "T-308"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "CI for PR 638 passed lint, type check, migrations and tests but failed handoff validation because unrelated requirement R-01 was accidentally set to review, which is outside the schema's allowed requirement statuses. Restored R-01 to in_progress, incremented the handoff revision, and preserved T-308's review state and Claude ownership. No code, deployment, gate, risk, budget, pause, kill or trading-control changes."
     }
   ],
   "project_summary": "Demo only; no live-money path. VM runs main 9d26a88, healthy in paper/demo at Codex's 2026-12-04 checks. T-307 passed (V-616). T-277 code and CI passed in merged PR 636 (V-620), review-pending dependency T-270. T-308 completed its deployment audit, two discovery cycles, spend, delivery and SMTP diagnosis (V-621), ready for Claude review. T-273 remains review pending T-272 (V-617)."
