@@ -204,6 +204,36 @@ def test_claude_is_the_last_resort_and_only_it_costs_money() -> None:
     assert paid == ["claude-model"]
 
 
+def test_paid_fallback_waits_until_all_three_free_models_fail() -> None:
+    cfg = config()
+    cfg["tiers"]["openrouter"] = {
+        "provider": "openrouter",
+        "model": "or-model",
+        "free": True,
+        "max_input_tokens": 1000,
+        "max_output_tokens": 50,
+    }
+    cfg["fallback"] = {"gem": "groq", "groq": "openrouter", "openrouter": "claude"}
+    ledger = Ledger()
+    providers = {
+        "gemini": Scripted(BAD),
+        "groq": Scripted(BAD),
+        "openrouter": Scripted(BAD),
+        "anthropic": Scripted(GOOD),
+    }
+    client = LLMClient(config=cfg, providers=providers, ledger=ledger, clock=Clock())
+    result = asyncio.run(
+        client.complete("analyst", (Message(role="user", content="go"),), Decision)
+    )
+    assert result.model == "claude-model"
+    assert [model for model, _cost in ledger.reserved] == [
+        "gem-model",
+        "groq-model",
+        "or-model",
+        "claude-model",
+    ]
+
+
 def test_a_provider_without_a_key_is_skipped() -> None:
     result = ask(build({"anthropic": Scripted(GOOD)}))
     assert result.model == "claude-model"
@@ -263,7 +293,7 @@ def test_the_openai_style_reply_may_arrive_in_a_code_fence() -> None:
     assert Decision.model_validate_json(reply.text).action == "study"
 
 
-def test_the_checked_in_config_routes_discovery_free_first_without_paid_fallback() -> None:
+def test_the_checked_in_config_uses_all_free_providers_before_paid_fallback() -> None:
     path = Path(__file__).resolve().parents[2] / "config" / "llm.yaml"
     raw = yaml.safe_load(path.read_text(encoding="utf-8"))
     client = LLMClient(config=raw, providers={}, ledger=Ledger())
@@ -274,8 +304,10 @@ def test_the_checked_in_config_routes_discovery_free_first_without_paid_fallback
             chain.append(name)
             name = client.fallback.get(name)
         assert client.tiers[chain[0]].free
-        assert all(client.tiers[item].free for item in chain)
-        assert chain[-1] in {"free_light_openrouter", "free_heavy_openrouter"}
+        free_prefix = [item for item in chain if client.tiers[item].free]
+        assert len(free_prefix) >= 3
+        assert chain[-1] in {"mid", "discovery"}
+        assert not client.tiers[chain[-1]].free
         assert client.input_limit(role) >= 16000
 
 

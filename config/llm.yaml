@@ -115,15 +115,15 @@ fallback:
   mid: cheap
   strong: mid
   discovery: strong
-  # Free first. Discovery is intentionally fail-closed when all free providers are
-  # unavailable; it must not silently spend on Claude as a recovery path.
+  # Free first. Claude is used only after every configured free provider in the
+  # applicable chain has failed or is unavailable.
   free_light_gemini: free_light_groq
   free_light_groq: free_light_openrouter
-  free_light_openrouter: null
+  free_light_openrouter: mid
   free_heavy_gemini: free_heavy_lite
   free_heavy_lite: free_heavy_groq
   free_heavy_groq: free_heavy_openrouter
-  free_heavy_openrouter: null
+  free_heavy_openrouter: discovery
 
 # Free tiers that alternate: every other call starts on the partner, so Gemini and Groq both carry work.
 share:
