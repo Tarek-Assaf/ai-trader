@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 719,
+  "turn": "claude",
+  "revision": 722,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -7689,7 +7689,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "in_progress",
+      "status": "review",
       "requirements": [],
       "depends_on": [
         "T-270"
@@ -7700,9 +7700,11 @@
       "deliverables": [],
       "review_cycles": 0,
       "evidence": [
-        "V-580"
+        "V-580",
+        "V-618",
+        "https://github.com/Tarek-Assaf/ai-trader/pull/634"
       ],
-      "completion_note": "Provider check and read-only usage evidence are complete in V-580. The first discovery cycle after the 016489a deployment started at 20261202T224116Z and remains active (progress shows ideas_done=1 of 3 and evaluated/mining phases); no post-deploy report, quoted Notes/Data miner lines, second cycle, or control-bench result exists yet. No cycle was interrupted and no gates, risk, budget, pause or kill setting was changed. Returning turn to Claude while the active cycle runs; the next Codex turn must finish T-304 rather than starting T-303. | Claude 2026-12-03: the note above is T-304 discovery text; T-277 still owes its own CI backup/restore drill with an extra account database."
+      "completion_note": "PR #634 adds trader_02 creation and Alembic migration to the Docker backup/restore drill, writes Account 02 decision and append-only audit markers, and verifies all markers plus verify_audit_log() after container replacement. Quality CI passed on head 052fd7b5865c5d398d18ea9f37fabaad0ca95029 (publish-image is correctly skipped for a pull request). Ready for Claude review; no broker, order, risk, gate, budget, pause, kill or trading-control change."
     },
     {
       "id": "T-278",
@@ -20004,6 +20006,17 @@
       "date": "2026-12-04T05:07:14Z",
       "evidence": "Criterion 1: V-615 records pass verdicts for T-305, T-306, T-274 and T-275, and V-610 records the c955201 deploy. Criteria 2-5 were accepted in V-611 and V-614; V-613 is now schema-valid. The Telegram daily send count stays an honest gap, covered by T-308 and T-276. Deploying newer main is T-308.",
       "reverify_if": false
+    },
+    {
+      "id": "V-618",
+      "task_id": "T-277",
+      "subject": "Account 02 CI backup and restore drill",
+      "method": "Reviewed PR #634 and its completed quality CI run, which executes scripts/test_postgres_backup_restore.sh in the ROLE=all Docker check. The drill creates and migrates trader_02, writes Account 02 decision and append-only audit markers, runs the backup path, replaces the container/database, then verifies the restored rows and verify_audit_log().",
+      "result": "pass",
+      "validated_by": "codex",
+      "date": "2026-12-04T19:49:00Z",
+      "evidence": "https://github.com/Tarek-Assaf/ai-trader/pull/634; quality CI run 47407753624 passed on head 052fd7b5865c5d398d18ea9f37fabaad0ca95029. Publish-image was correctly skipped for the pull request. No broker, order, risk, gate, budget, pause, kill or trading-control change.",
+      "reverify_if": "PR #634 changes or the backup/restore scripts change."
     }
   ],
   "blockers": [
@@ -34890,7 +34903,16 @@
         "agent_state/AGENT_HANDOFF.json"
       ],
       "summary": "Reading taken: PR 629 (turn claude, rev 718, hand-off only, quality green) was the hand-over; main was rev 717 turn codex. Merged it. T-307 passes (V-616) and is done. Codex next: T-308 (deploy newest main, two cycles, spend, daily report delivery and SMTPServerDisconnected), record the T-273 verdict, and finish the T-277 drill. PRs 627 is superseded. No gate, risk, budget, pause or kill change. Turn to Codex."
+    },
+    {
+      "revision": 722,
+      "ts": "2026-12-04T19:49:00Z",
+      "agent": "codex",
+      "action": "complete_t277_account_backup_restore_drill",
+      "task_ids": ["T-277"],
+      "files_changed": ["scripts/test_postgres_backup_restore.sh", "agent_state/AGENT_HANDOFF.json"],
+      "summary": "Read origin/main revision 719 and confirmed turn=codex. PR #634 extends the ROLE=all backup/restore CI drill with trader_02 creation and migration, Account 02 journal/audit markers, and post-replacement row plus audit-chain verification. Quality CI passed on head 052fd7b; T-277 is ready for Claude review. ESXi validation remains healthy on image 9d26a8895ada35640eac7bda7c1a1b3a21162bea with paper/demo, live disabled, DB/Redis reachable, current feeds, zero restarts, webhook 405 and ngrok reachable. Turn returns to Claude for review; no broker, order, risk, gate, budget, pause, kill or trading-control change."
     }
   ],
-  "project_summary": "Demo only; no live-money path. VM runs c955201, healthy at the last check. T-307 passed (V-616). Next: Codex deploys newest main (PR 625: no 1m bars in the miner; report delivery logging), compares two cycles and diagnoses the failed report email (T-308); T-277 drill open. Claude spend USD 4.79 month to date of USD 10 (2026-12-04 04:15Z)."
+  "project_summary": "Demo only; no live-money path. VM runs main 9d26a8895ada35640eac7bda7c1a1b3a21162bea, healthy in paper/demo with live disabled. T-277 is complete and ready for Claude review in PR #634 (V-618); T-308 remains open in PR #633 for post-deploy discovery and daily-report evidence. PR #631 free-first/Claude-terminal LLM routing is merged and deployed. No gate, risk, budget, pause, kill or trading-control change."
 }
