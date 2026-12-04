@@ -112,8 +112,9 @@ class LLMClient:
             self.roles: dict[str, str] = {
                 str(role): str(tier) for role, tier in config["roles"].items()
             }
-            self.fallback: dict[str, str] = {
-                str(name): str(fallback) for name, fallback in config["fallback"].items()
+            self.fallback: dict[str, str | None] = {
+                str(name): (None if fallback is None else str(fallback))
+                for name, fallback in config["fallback"].items()
             }
             # Optional: tier -> partner tier. Calls to the first alternate with the partner so both
             # providers carry the work and each stays further from its own rate limit.
@@ -176,6 +177,11 @@ class LLMClient:
                 providers[name] = OpenAICompatibleProvider(
                     base_url=base_url,
                     api_key=key,
+                    reasoning_effort=(
+                        str(provider_config["reasoning_effort"])
+                        if provider_config.get("reasoning_effort") is not None
+                        else None
+                    ),
                     client=client,
                     timeout_seconds=timeout_seconds,
                 )
@@ -212,7 +218,11 @@ class LLMClient:
             if not role or tier_name not in self.tiers:
                 raise ValueError("each role must reference a configured tier")
         for name, fallback_tier in self.fallback.items():
-            if name not in self.tiers or fallback_tier not in self.tiers or name == fallback_tier:
+            if name not in self.tiers:
+                raise ValueError("fallbacks must reference configured tiers")
+            if fallback_tier is not None and (
+                fallback_tier not in self.tiers or name == fallback_tier
+            ):
                 raise ValueError("fallbacks must reference a different configured tier")
         for name, partner in self.share.items():
             if name not in self.tiers or partner not in self.tiers or name == partner:

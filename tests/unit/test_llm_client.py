@@ -265,6 +265,35 @@ def test_openai_provider_maps_chat_completion_response() -> None:
     assert asyncio.run(run()) == ProviderReply('{"action":"hold"}', 2, 1)
 
 
+def test_openai_provider_can_set_reasoning_effort() -> None:
+    async def handler(request: httpx.Request) -> httpx.Response:
+        payload = json.loads(request.content)
+        assert payload["reasoning_effort"] == "low"
+        return httpx.Response(
+            200,
+            json={
+                "choices": [{"message": {"content": '{"action":"hold"}'}}],
+                "usage": {"prompt_tokens": 2, "completion_tokens": 1},
+            },
+        )
+
+    async def run() -> ProviderReply:
+        async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as transport:
+            provider = OpenAICompatibleProvider(
+                base_url="https://api.example.test/v1",
+                reasoning_effort="low",
+                client=transport,
+            )
+            return await provider.complete(
+                model="m",
+                messages=(Message("user", "review"),),
+                schema=Decision,
+                max_output_tokens=2,
+            )
+
+    assert asyncio.run(run()) == ProviderReply('{"action":"hold"}', 2, 1)
+
+
 def test_openai_provider_rejects_redirect_and_endpoint_credentials() -> None:
     async def handler(request: httpx.Request) -> httpx.Response:
         del request

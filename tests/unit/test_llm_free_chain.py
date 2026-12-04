@@ -1,4 +1,4 @@
-"""Free-first model chain: zero-cost tiers, rate-limit cooldowns and fallback to Claude."""
+"""Free-first model chain: zero-cost tiers and rate-limit cooldowns."""
 
 from __future__ import annotations
 
@@ -263,7 +263,7 @@ def test_the_openai_style_reply_may_arrive_in_a_code_fence() -> None:
     assert Decision.model_validate_json(reply.text).action == "study"
 
 
-def test_the_checked_in_config_routes_discovery_free_first_and_ends_on_claude() -> None:
+def test_the_checked_in_config_routes_discovery_free_first_without_paid_fallback() -> None:
     path = Path(__file__).resolve().parents[2] / "config" / "llm.yaml"
     raw = yaml.safe_load(path.read_text(encoding="utf-8"))
     client = LLMClient(config=raw, providers={}, ledger=Ledger())
@@ -274,10 +274,8 @@ def test_the_checked_in_config_routes_discovery_free_first_and_ends_on_claude() 
             chain.append(name)
             name = client.fallback.get(name)
         assert client.tiers[chain[0]].free
-        assert not client.tiers[chain[-1]].free or any(
-            not client.tiers[item].free for item in chain
-        )
-        assert any(not client.tiers[item].free for item in chain)
+        assert all(client.tiers[item].free for item in chain)
+        assert chain[-1] in {"free_light_openrouter", "free_heavy_openrouter"}
         assert client.input_limit(role) >= 16000
 
 
@@ -372,3 +370,11 @@ def test_a_looping_fallback_chain_ends_when_nothing_is_available(shared: bool) -
     for _ in range(2):
         with pytest.raises(ModelUnavailable):
             client._select_tier("gem")
+
+
+def test_a_null_fallback_is_a_valid_free_only_chain_terminator() -> None:
+    cfg = config()
+    cfg["fallback"] = {"gem": "groq", "groq": None}
+    client = LLMClient(config=cfg, providers={}, ledger=Ledger(), clock=Clock())
+    with pytest.raises(ModelUnavailable):
+        client._select_tier("gem")

@@ -27,6 +27,9 @@ providers:
     kind: openai_compatible
     base_url: https://openrouter.ai/api/v1
     api_key_env: OPENROUTER_API_KEY
+    # The free Baidu endpoint otherwise spends the entire JSON budget on reasoning,
+    # producing a length-truncated response and needlessly falling through to Claude.
+    reasoning_effort: low
 
 tiers:
   cheap:
@@ -112,14 +115,15 @@ fallback:
   mid: cheap
   strong: mid
   discovery: strong
-  # Free first; Claude only when every free model is limited, missing a key or returns bad output.
+  # Free first. Discovery is intentionally fail-closed when all free providers are
+  # unavailable; it must not silently spend on Claude as a recovery path.
   free_light_gemini: free_light_groq
   free_light_groq: free_light_openrouter
-  free_light_openrouter: mid
+  free_light_openrouter: null
   free_heavy_gemini: free_heavy_lite
   free_heavy_lite: free_heavy_groq
   free_heavy_groq: free_heavy_openrouter
-  free_heavy_openrouter: discovery
+  free_heavy_openrouter: null
 
 # Free tiers that alternate: every other call starts on the partner, so Gemini and Groq both carry work.
 share:
