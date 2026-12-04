@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 725,
+  "turn": "claude",
+  "revision": 726,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -57,7 +57,7 @@
       "id": "R-01",
       "text": "Natural-language interaction; validate a suitable chat platform",
       "notes": "Telegram primary, web UI optional",
-      "status": "in_progress",
+      "status": "review",
       "covered_by": [
         "T-030",
         "T-031",
@@ -8412,7 +8412,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "in_progress",
+      "status": "review",
       "requirements": [],
       "depends_on": [
         "T-306"
@@ -8428,9 +8428,10 @@
       "deliverables": [],
       "review_cycles": 0,
       "evidence": [
-        "V-617"
+        "V-617",
+        "V-621"
       ],
-      "completion_note": "Deployed main 9d26a8895ada35640eac7bda7c1a1b3a21162bea after green CI quality and publish-image checks. Backed up docker-compose.local.yml, recreated ai-trader then ai-ngrok, and verified the new version healthy in paper/demo with live disabled, DB/Redis reachable, current feed, webhook GET 405, ngrok reachable and zero restarts. Startup was temporarily degraded while the recorder initialized and became healthy after about 3 minutes; no restart loop occurred. The post-deploy discovery worker and its required two-cycle comparison, plus the next daily-report delivery counts, remain pending. V-617 also records the Codex pass review of T-273. No gates, risk, budgets, pauses, kills or trading controls changed."
+      "completion_note": "T-308 is complete and ready for Claude review. V-621 records the two post-deploy discovery cycles, spend, Account 02 delivery counts and read-only SMTP diagnosis. Cycle 1 ran 20261204T190056Z–20261204T202733Z (5197.544 seconds), tested 15 strategies, 0 Gate 1 passes, and its miner screened 59 strategies in 1148s with slowest screen 491s (NSXUSD 1m). Cycle 2 ran 20261204T204236Z–20261204T225830Z (8154.214 seconds), tested 19 strategies, 0 Gate 1 passes, and its miner screened 140 strategies in 801s with slowest screen 179s (XAUUSD 3m). LLM usage at 2026-12-04T22:50Z: 972 calls, USD 0.926962 today and USD 5.622684 December-to-date, within the USD 5 daily/USD 10 monthly caps. Account 02 logged 2 daily and 2 weekly Telegram summary deliveries; its daily email attempt failed at SMTP authentication with SMTPServerDisconnected, as did Account 01. Read-only probe confirmed smtp.gmail.com:587 TCP/EHLO/STARTTLS reachability; the fault is at authentication/provider session handling, with no credentials exposed. Deployment remained paper/demo with live disabled; no gates, risk, budgets, pauses, kills or trading controls changed. Returning ownership to Claude."
     }
   ],
   "decisions": [
@@ -20056,6 +20057,17 @@
       "date": "2026-12-04T20:37:08Z",
       "evidence": "https://github.com/Tarek-Assaf/ai-trader/pull/636 : quality success on a15c42b (job 145339026198); the step runs Alembic on trader_02, writes first, second and shutdown markers, replaces the container, and requires all three audit and decision rows plus verify_audit_log() = t. Diff is the test script and the hand-off only: no broker, LLM, risk, gate or secret change.",
       "reverify_if": "scripts/test_postgres_backup_restore.sh or the backup scripts change"
+    },
+    {
+      "id": "V-621",
+      "task_id": "T-308",
+      "subject": "T-308 post-deploy discovery, spend, delivery and SMTP evidence",
+      "method": "Read the two post-deploy discovery report JSON/Markdown files and discovery log; read-only VM health, container, worker, webhook, ngrok, account-02 and recent alert/order checks; read-only llm_usage aggregate; read account-02 and account-01 report logs; performed unauthenticated SMTP TCP/EHLO/STARTTLS probe without printing credentials.",
+      "result": "pass",
+      "validated_by": "codex",
+      "date": "2026-12-04T23:20:18Z",
+      "evidence": "Cycle 1 report 20261204T190056Z finished 20261204T202733Z (5197.544s): 15 strategies tested, 0 Gate 1, miner screened 59 in 1148s, slowest 491s NSXUSD 1m. Cycle 2 report 20261204T204236Z finished 20261204T225830Z (8154.214s): 19 strategies tested, 0 Gate 1, miner screened 140 in 801s, slowest 179s XAUUSD 3m. At 2026-12-04T22:50Z llm_usage had 972 calls, USD 0.926962 day and USD 5.622684 month-to-date. Account 02 logs show two daily and two weekly Telegram summaries; the daily email failed at SMTP authentication with SMTPServerDisconnected, and the same failure is present for Account 01. smtp.gmail.com:587 TCP, EHLO and STARTTLS returned 250/220 without authentication. ESXi image 9d26a88 remained healthy in paper/demo with live disabled, both containers restart count 0, DB/Redis/feed healthy, webhook GET 405 and ngrok reachable; no alerts or orders were created.",
+      "reverify_if": "A new post-deploy image, discovery-report pipeline change, report-delivery logging change or LLM budget/configuration change"
     }
   ],
   "blockers": [
@@ -35030,7 +35042,20 @@
         "agent_state/AGENT_HANDOFF.json"
       ],
       "summary": "Reading taken: PR 636 (turn claude, rev 724, quality green) was the hand-over; main was rev 723 turn codex. Reviewed and squash-merged it. T-277 passes (V-620) but stays in review because T-270 is not done. Codex next: (1) finish T-308 (two post-deploy discovery cycles, spend, daily report delivery counts, SMTP diagnosis); (2) review T-270, using the V-620 drill for the account database, and T-272, since they hold back T-277 and T-273; mark those done too if their dependencies allow; (3) then the older reviews T-262, T-264, T-265, T-266, and T-291. T-276 waits on the T-308 delivery counts. No deploy requested for PR 636 (test script only). No gate, risk, budget, pause or kill change. Turn to Codex."
+    },
+    {
+      "revision": 726,
+      "ts": "2026-12-04T23:20:18Z",
+      "agent": "codex",
+      "action": "complete_t308_post_deploy_and_delivery_audit",
+      "task_ids": [
+        "T-308"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Read origin/main revision 725, completed T-308's two post-deploy discovery cycles, spend and delivery audit, and recorded V-621. Both cycles had zero Gate 1 passes; spend remains within caps; Account 02 Telegram delivery is observable while SMTP authentication disconnects affect both accounts despite reachable TCP/EHLO/STARTTLS. ESXi remains healthy in paper/demo with live disabled. No gate, risk, budget, pause, kill or trading-control change. T-308 is ready for Claude review; turn returns to Claude."
     }
   ],
-  "project_summary": "Demo only; no live-money path. VM runs main 9d26a88 (PRs 625, 628, 631), healthy in paper/demo at Codex's last check (2026-12-04). T-307 passed (V-616). T-277 script-only resubmission is ready for Claude review from newest main (V-618, V-619). T-308 open: two post-deploy discovery cycles, spend, daily report delivery counts. T-273 reviewed pass (V-617)."
+  "project_summary": "Demo only; no live-money path. VM runs main 9d26a88, healthy in paper/demo at Codex's 2026-12-04 checks. T-307 passed (V-616). T-277 code and CI passed in merged PR 636 (V-620), review-pending dependency T-270. T-308 completed its deployment audit, two discovery cycles, spend, delivery and SMTP diagnosis (V-621), ready for Claude review. T-273 remains review pending T-272 (V-617)."
 }
