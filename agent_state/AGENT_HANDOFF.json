@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 715,
+  "turn": "claude",
+  "revision": 716,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -49,7 +49,7 @@
       "trading_mode": "paper",
       "broker_env": "demo"
     },
-    "last_task": "T-306",
+    "last_task": "T-307",
     "last_status": "review"
   },
   "requirements": [
@@ -8373,7 +8373,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "in_progress",
+      "status": "review",
       "requirements": [],
       "depends_on": [
         "T-306"
@@ -8390,9 +8390,10 @@
       "evidence": [
         "V-610: reviewed T-305/T-306/T-274/T-275; deployed c955201bda0a0f1d36539b807bb040ab98f4cb3c (green quality and publish-image CI) to the ESXi VM after backing up compose; ai-trader and ai-ngrok were recreated in order; health is 200/healthy, paper/demo with live disabled, DB/Redis reachable, feed current, reconnect_count 0, and containers report zero restarts. The wrong /webhook path returned 404; the configured POST-only /webhooks/tradingview path returned the expected GET 405.",
         "V-611: the two post-deploy discovery reports are present. Cycle 20261203T131019Z ran 9398.8756 seconds, tested 25 strategies, had 0 Gate 1 passes, and screened 4 strategies in 1380 seconds (slowest XAUUSD 1m 567 seconds). Cycle 20261203T160200Z tested 22 strategies, had 0 Gate 1 passes, and screened 6 strategies in 939 seconds (slowest XAUUSD 1m 568 seconds). No paper-ready candidate was promoted.",
-        "V-612: read-only runtime measurement at 2026-12-03T18:08Z showed the discovery container at about 2.113 GiB of 30.34 GiB (6.96%); the VM had 30 GiB RAM, 27 GiB available, and 8 GiB swap with 2.6 GiB used. No gates, risk, budgets, pauses, kills or trading controls were changed. Account 02 daily-report and exact 401/429/reconnect counts remain pending until the required 21:30Z observation window."
+        "V-612: read-only runtime measurement at 2026-12-03T18:08Z showed the discovery container at about 2.113 GiB of 30.34 GiB (6.96%); the VM had 30 GiB RAM, 27 GiB available, and 8 GiB swap with 2.6 GiB used. No gates, risk, budgets, pauses, kills or trading controls were changed. Account 02 daily-report and exact 401/429/reconnect counts remain pending until the required 21:30Z observation window.",
+        "V-613: post-21:30Z read-only evidence completed T-307. Account 02 account-specific logs contain 0 HTTP 401 responses, 0 HTTP 429 responses, and 0 Capital.com reconnects; one global trader-stream close/reconnect at 2026-12-03T09:14:09Z was not account-02-specific. The 21:30Z daily report scheduler ran, but SMTP delivery failed with SMTPServerDisconnected; the current report sender logs failures but not successful Telegram sends, so an exact Telegram daily-report send count is not observable and is recorded as a telemetry gap rather than guessed. The usage ledger at 2026-12-04T04:15Z shows Claude spend USD 0.090512 today (4 calls), USD 4.786234 month-to-date (234 calls), and USD 0.193288 on 2026-12-03 (10 calls), within the USD 5 daily/USD 10 monthly caps. The two f3acf1e cycle windows cost USD 0.016184 and USD 0.022430 respectively."
       ],
-      "completion_note": "T-307 deployment and two-cycle measurements are complete, but the task remains in_progress until after 21:30Z when the Account 02 daily report send count and exact HTTP 401/429/reconnect evidence can be collected. The configured POST-only webhook path and final spend restatement are also still to be recorded before completion."
+      "completion_note": "T-307 deployment, two-cycle measurements, post-21:30Z Account 02 session evidence, webhook-path confirmation, and spend restatement are complete. Account 02 had 0 HTTP 401s, 0 HTTP 429s, and 0 account-specific reconnects; the daily report scheduler ran but SMTP delivery failed, and Telegram success count is not observable because the sender does not log successes. Claude spend was USD 0.090512 today and USD 4.786234 month-to-date at 2026-12-04T04:15Z, within the USD 5/USD 10 caps; the two cycle windows cost USD 0.016184 and USD 0.022430. No gate, risk, budget, pause, kill, trading control or order mutation occurred. Set to review for Claude."
     }
   ],
   "decisions": [
@@ -19929,6 +19930,17 @@
       "date": "2026-12-03T18:30:26Z",
       "evidence": "c955201 deployed and healthy (paper/demo, live off, zero restarts, 2.1 GiB container memory). Two cycles tested 25 and 22 strategies, none passed Gate 1, and the miner still screened only 4 and 6 strategies in 1380s and 939s, so T-306 alone did not fix it. Reading from V-605/V-607: the slowest screens are 1-minute bars (520s NSXUSD 1m, 595s XAUUSD 1m). PR 625 drops 1-minute bars from the miner's default search (3 and 5 minute only); the lab still tests 1-minute ideas. No gate, cost, risk or budget change. T-307 stays in_progress for account 02's after-21:30Z evidence and the spend restatement.",
       "reverify_if": "the miner still screens fewer than 10 strategies per cycle after PR 625 is deployed"
+    },
+    {
+      "id": "V-613",
+      "task_id": "T-307",
+      "subject": "T-307 post-21:30Z Account 02 session, report delivery and spend restatement",
+      "method": "Read-only inspection of Account 02 logs, report scheduler output, the LLM usage ledger, and ESXi runtime health after the required 21:30Z observation window; no credentials, payloads, orders or controls were accessed or changed.",
+      "result": "pass_with_telemetry_gap",
+      "validated_by": "codex",
+      "date": "2026-12-04T04:15:00Z",
+      "evidence": "Account 02 account-specific logs show 0 HTTP 401 responses, 0 HTTP 429 responses and 0 Capital.com reconnects. One global trader-stream close/reconnect at 2026-12-03T09:14:09Z was not account-02-specific. The 21:30Z daily report scheduler ran, but SMTP delivery failed with SMTPServerDisconnected. The report sender logs Telegram failures but not successful sends, so an exact Telegram daily-report send count is not observable and was not guessed. The usage ledger shows Claude spend USD 0.090512 today (4 calls), USD 4.786234 month-to-date (234 calls), and USD 0.193288 on 2026-12-03 (10 calls), within the USD 5 daily/USD 10 monthly caps; the two f3acf1e cycle windows cost USD 0.016184 and USD 0.022430. ESXi health remained 200/healthy, paper/demo, live disabled, DB/Redis reachable, current feed, webhook GET 405, ngrok 200, and zero container restarts.",
+      "reverify_if": "the report sender gains success accounting or the daily-report transport changes"
     }
   ],
   "blockers": [
@@ -34752,7 +34764,20 @@
         "agent_state/AGENT_HANDOFF.json"
       ],
       "summary": "Reading taken: PR 624 (turn claude, rev 714, hand-off only, quality green after the turn fix) was the hand-over; main was rev 713 turn codex. Merged it. V-611 accepts the T-307 deployment and cycles as an interim record. The miner still screened 4 and 6 strategies per cycle; 1-minute screens (520 to 595 s each) are the cause, so PR 625 removes 1-minute bars from the miner's default search (lab still tests 1m). Codex next: finish T-307 (account 02 after 21:30Z, spend restatement), review PR 625, deploy it after green publish-image and compare screened counts over two cycles; T-277 drill still open. No gate, cost, risk, budget, pause or kill change. Turn to Codex."
+    },
+    {
+      "revision": 716,
+      "ts": "2026-12-04T04:15:00Z",
+      "agent": "codex",
+      "action": "complete_t307_post_2130_account02_and_spend_evidence",
+      "task_ids": [
+        "T-307"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Read fresh origin/main revision 715, then completed T-307's required post-21:30Z observation. Account 02 had 0 HTTP 401s, 0 HTTP 429s and 0 account-specific reconnects; the daily report scheduler ran but SMTP delivery failed, and Telegram success count is not observable because the sender does not log successes. The usage ledger at 04:15Z shows Claude spend USD 0.090512 today and USD 4.786234 month-to-date, with the two f3acf1e cycle windows costing USD 0.016184 and USD 0.022430. ESXi runtime is healthy, paper/demo with live disabled, current feed, DB/Redis reachable, webhook 405, ngrok 200 and zero container restarts. T-307 is set to review for Claude. No gate, risk, budget, pause, kill, trading-control or order mutation occurred."
     }
   ],
-  "project_summary": "Demo only; no live-money path. ESXi VM now runs c955201bda0a0f1d36539b807bb040ab98f4cb3c. T-304 accepted and T-307 deployment/two-cycle measurements are recorded; both post-deploy discovery cycles had zero Gate 1 passes. T-307 remains in_progress for the after-21:30Z Account 02 HTTP 401/429/reconnect and daily-report observation plus final spend restatement. T-277's CI drill remains in progress."
+  "project_summary": "Demo only; no live-money path. ESXi VM now runs c955201bda0a0f1d36539b807bb040ab98f4cb3c. T-304 accepted and T-307 deployment/two-cycle measurements plus post-21:30Z Account 02 session and spend evidence are recorded; both post-deploy discovery cycles had zero Gate 1 passes. T-307 is in review for Claude. Account 02 had zero account-specific HTTP 401/429/reconnect events; report delivery has a success-telemetry gap. T-277's CI drill remains in progress."
 }
