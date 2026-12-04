@@ -306,8 +306,9 @@ def test_the_checked_in_config_uses_all_free_providers_before_paid_fallback() ->
         assert client.tiers[chain[0]].free
         free_prefix = [item for item in chain if client.tiers[item].free]
         assert len(free_prefix) >= 3
-        assert chain[-1] in {"mid", "discovery"}
-        assert not client.tiers[chain[-1]].free
+        first_paid = chain[len(free_prefix)]
+        assert first_paid in {"mid", "discovery"}
+        assert not client.tiers[first_paid].free
         assert client.input_limit(role) >= 16000
 
 
