@@ -207,6 +207,7 @@ class OpenAICompatibleProvider:
         *,
         base_url: str,
         api_key: str | None = None,
+        reasoning_effort: str | None = None,
         client: httpx.AsyncClient | None = None,
         timeout_seconds: float = 30,
     ) -> None:
@@ -214,6 +215,16 @@ class OpenAICompatibleProvider:
             raise ValueError("model timeout must be positive and finite")
         self._url = _endpoint(base_url, "/chat/completions", allow_local_http=True)
         self._api_key = api_key
+        if reasoning_effort is not None and reasoning_effort not in {
+            "none",
+            "minimal",
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+        }:
+            raise ValueError("reasoning effort must be a supported value")
+        self._reasoning_effort = reasoning_effort
         self._client = client
         self._timeout = timeout_seconds
 
@@ -239,6 +250,10 @@ class OpenAICompatibleProvider:
             "max_tokens": max_output_tokens,
             "response_format": {"type": "json_object"},
         }
+        if self._reasoning_effort is not None:
+            # OpenRouter-compatible endpoints otherwise spend the whole small JSON budget
+            # on hidden reasoning tokens and return a length-truncated response.
+            payload["reasoning_effort"] = self._reasoning_effort
         headers = {"content-type": "application/json"}
         if self._api_key:
             headers["authorization"] = f"Bearer {self._api_key}"

@@ -27,6 +27,9 @@ providers:
     kind: openai_compatible
     base_url: https://openrouter.ai/api/v1
     api_key_env: OPENROUTER_API_KEY
+    # The free Baidu endpoint otherwise spends the entire JSON budget on reasoning,
+    # producing a length-truncated response and needlessly falling through to Claude.
+    reasoning_effort: low
 
 tiers:
   cheap:
@@ -112,7 +115,8 @@ fallback:
   mid: cheap
   strong: mid
   discovery: strong
-  # Free first; Claude only when every free model is limited, missing a key or returns bad output.
+  # Free first. Claude is used only after every configured free provider in the
+  # applicable chain has failed or is unavailable.
   free_light_gemini: free_light_groq
   free_light_groq: free_light_openrouter
   free_light_openrouter: mid
