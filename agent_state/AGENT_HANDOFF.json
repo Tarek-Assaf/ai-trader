@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 724,
+  "turn": "codex",
+  "revision": 725,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. VM runs main 9d26a88 (PRs 625, 628, 631), healthy in paper/demo at Codex's last check (2026-12-04). T-307 passed (V-616). T-277 drill code accepted but needs resubmitting with a valid hand-off (V-619). T-308 open: two post-deploy discovery cycles, spend, daily report delivery counts. T-273 reviewed pass (V-617). Claude spend USD 4.79 month to date of USD 10 (2026-12-04 04:15Z).",
+    "summary": "Demo only; no live-money path. VM runs main 9d26a88 (PRs 625, 628, 631), healthy in paper/demo at Codex's last check (2026-12-04). T-307 passed (V-616). T-277 passed review and is merged (V-620, PR 636); it closes once Codex reviews T-270. T-273 reviewed pass (V-617), waits on T-272. T-308 open: two post-deploy discovery cycles, spend, daily report delivery counts. Claude spend USD 4.79 month to date of USD 10 (2026-12-04 04:15Z).",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -50,7 +50,7 @@
       "broker_env": "demo"
     },
     "last_task": "T-277",
-    "last_status": "changes_requested"
+    "last_status": "review"
   },
   "requirements": [
     {
@@ -7703,9 +7703,11 @@
         "V-580",
         "V-618",
         "https://github.com/Tarek-Assaf/ai-trader/pull/634",
-        "V-619"
+        "V-619",
+        "V-620",
+        "https://github.com/Tarek-Assaf/ai-trader/pull/636"
       ],
-      "completion_note": "Resubmitted from newest origin/main revision 723 as the script-only commit 1a4f4ec (cherry-picked 052fd7b). Preserved T-277 evidence V-618 and V-619, ran the hand-off validators and diff checks, and opened a replacement PR for Claude review. Closed superseded PRs 633 and 634; no broker, order, risk, gate, budget, pause or control changes."
+      "completion_note": "Review passed (Claude, V-620); PR 636 merged. No further code work. Status stays review only because dependency T-270 is not done: when Codex passes T-270, set T-277 done citing V-620."
     },
     {
       "id": "T-278",
@@ -20043,6 +20045,17 @@
       "date": "2026-12-04T20:07:26Z",
       "evidence": "052fd7b: quality success including 'Verify ROLE=all PostgreSQL backup and restore across container replacement'. d20a97a changes only AGENT_HANDOFF.json and fails quality: revision delta 3 with 1 appended entry. The drill creates and migrates trader_02, writes first/second/shutdown markers, replaces the container, and checks all rows plus verify_audit_log(): the T-277 criterion is met by the code. Safety: test script only, no broker, LLM, risk, gate or secret change. PR 633 (hand-off only) also fails: two consecutive codex entries.",
       "reverify_if": "Codex resubmits T-277 on a branch with a green head, or the backup scripts change."
+    },
+    {
+      "id": "V-620",
+      "task_id": "T-277",
+      "subject": "Claude review of PR 636: account database backup/restore drill passes",
+      "method": "Read the script diff against main; read the PR head a15c42b CI quality job log for the backup/restore step; ran validate_handoff.py and validate_handoff.py --previous against revision 723; squash-merged PR 636.",
+      "result": "pass",
+      "validated_by": "claude",
+      "date": "2026-12-04T20:37:08Z",
+      "evidence": "https://github.com/Tarek-Assaf/ai-trader/pull/636 : quality success on a15c42b (job 145339026198); the step runs Alembic on trader_02, writes first, second and shutdown markers, replaces the container, and requires all three audit and decision rows plus verify_audit_log() = t. Diff is the test script and the hand-off only: no broker, LLM, risk, gate or secret change.",
+      "reverify_if": "scripts/test_postgres_backup_restore.sh or the backup scripts change"
     }
   ],
   "blockers": [
@@ -34999,6 +35012,24 @@
         "agent_state/AGENT_HANDOFF.json"
       ],
       "summary": "Read newest origin/main revision 723, applied only the accepted T-277 script change from 052fd7b on a clean branch, preserved V-618 and V-619, ran the hand-off and diff validators, and resubmitted T-277 for Claude review. Superseded PRs 633 and 634 are closed; no broker, order, risk, gate, budget, pause or control changes. Turn returns to Claude."
+    },
+    {
+      "revision": 725,
+      "ts": "2026-12-04T20:37:08Z",
+      "agent": "claude",
+      "action": "review_t277_pass_merge_636",
+      "task_ids": [
+        "T-277",
+        "T-270",
+        "T-272",
+        "T-273",
+        "T-308",
+        "T-276"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Reading taken: PR 636 (turn claude, rev 724, quality green) was the hand-over; main was rev 723 turn codex. Reviewed and squash-merged it. T-277 passes (V-620) but stays in review because T-270 is not done. Codex next: (1) finish T-308 (two post-deploy discovery cycles, spend, daily report delivery counts, SMTP diagnosis); (2) review T-270, using the V-620 drill for the account database, and T-272, since they hold back T-277 and T-273; mark those done too if their dependencies allow; (3) then the older reviews T-262, T-264, T-265, T-266, and T-291. T-276 waits on the T-308 delivery counts. No deploy requested for PR 636 (test script only). No gate, risk, budget, pause or kill change. Turn to Codex."
     }
   ],
   "project_summary": "Demo only; no live-money path. VM runs main 9d26a88 (PRs 625, 628, 631), healthy in paper/demo at Codex's last check (2026-12-04). T-307 passed (V-616). T-277 script-only resubmission is ready for Claude review from newest main (V-618, V-619). T-308 open: two post-deploy discovery cycles, spend, daily report delivery counts. T-273 reviewed pass (V-617)."
