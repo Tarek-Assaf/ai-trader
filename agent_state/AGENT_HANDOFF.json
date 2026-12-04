@@ -6,7 +6,7 @@
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
   "turn": "codex",
-  "revision": 719,
+  "revision": 721,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -7616,7 +7616,7 @@
       "evidence": [
         "V-613"
       ],
-      "completion_note": "Claude rev 717: V-613 covers a session day on account 02 with 0 HTTP 401, 0 HTTP 429 and 0 account reconnects, so no limit was seen and no per-account back-off is added (criterion 2 applies only if limited). Codex to review."
+      "completion_note": "V-613 covers a full session day on Account 02 with 0 HTTP 401, 0 HTTP 429 and 0 account-specific reconnects; one global trader-stream reconnect was not account-specific. V-617 records Codex's pass review: no limit was observed, so criterion 2 required no per-account back-off change. Status remains review because dependency T-272 is not done."
     },
     {
       "id": "T-274",
@@ -8407,7 +8407,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "todo",
+      "status": "in_progress",
       "requirements": [],
       "depends_on": [
         "T-306"
@@ -8422,8 +8422,10 @@
       ],
       "deliverables": [],
       "review_cycles": 0,
-      "evidence": [],
-      "completion_note": "Claude rev 719: T-307 is done; this is the next task. Also record your review verdict on T-273 (V-613) in the same turn."
+      "evidence": [
+        "V-617"
+      ],
+      "completion_note": "Deployed main 9d26a8895ada35640eac7bda7c1a1b3a21162bea after green CI quality and publish-image checks. Backed up docker-compose.local.yml, recreated ai-trader then ai-ngrok, and verified the new version healthy in paper/demo with live disabled, DB/Redis reachable, current feed, webhook GET 405, ngrok reachable and zero restarts. Startup was temporarily degraded while the recorder initialized and became healthy after about 3 minutes; no restart loop occurred. The post-deploy discovery worker and its required two-cycle comparison, plus the next daily-report delivery counts, remain pending. V-617 also records the Codex pass review of T-273. No gates, risk, budgets, pauses, kills or trading controls changed."
     }
   ],
   "decisions": [
@@ -20004,6 +20006,18 @@
       "date": "2026-12-04T05:07:14Z",
       "evidence": "Criterion 1: V-615 records pass verdicts for T-305, T-306, T-274 and T-275, and V-610 records the c955201 deploy. Criteria 2-5 were accepted in V-611 and V-614; V-613 is now schema-valid. The Telegram daily send count stays an honest gap, covered by T-308 and T-276. Deploying newer main is T-308.",
       "reverify_if": false
+    },
+    {
+      "id": "V-617",
+      "task_id": "T-308",
+      "subject": "T-308 review, main deployment and initial post-deploy observation",
+      "method": "Reviewed merged PR #625 and merged PR #628 report-delivery logging against T-308 criteria; verified main 9d26a8895ada35640eac7bda7c1a1b3a21162bea has green CI quality and the published image is available; read-only validated the ESXi VM before and after the authorized compose deployment; inspected the active discovery state and SMTP transport without credentials, alerts, orders or control mutations.",
+      "result": "pending",
+      "validated_by": "codex",
+      "date": "2026-12-04T18:58:00Z",
+      "evidence": "PR #625 is merged and removes 1-minute bars from the miner's default search while retaining 1-minute lab studies; PR #628's report logging is merged. Main 9d26a8895ada35640eac7bda7c1a1b3a21162bea is published and available. On ESXi, docker-compose.local.yml was backed up as docker-compose.local.yml.backup-20261204T190500Z, the ai-trader image was updated to ghcr.io/tarek-assaf/ai-trader:9d26a8895ada35640eac7bda7c1a1b3a21162bea, ai-trader was recreated before ai-ngrok, and both containers report zero restarts. Final health is 200/healthy after a bounded recorder-startup window, paper/demo, live_enabled=false, DB/Redis reachable, both US100 and GOLD recorder paths tradeable with a current feed and feed_stalled=false, configured webhook GET 405, and ngrok API reachable. No active restart loop or feed stall was observed. The new discovery cycle has not yet produced a post-deploy report, so the two-cycle screened/tested/Gate 1/slowest-screen comparison and next daily-report delivery counts remain pending. SMTP configuration is smtp.gmail.com:587 using STARTTLS; prior read-only DNS, TCP/587 and unauthenticated STARTTLS checks succeeded, so the earlier SMTPServerDisconnected is not a host/port/TLS reachability failure. Account 02 has no account-specific 401/429/reconnect evidence in V-613; V-617 records the pass review for T-273. No gates, risk, budgets, pauses, kills or trading controls changed.",
+      "reverify_if": "the active discovery cycle completes, the next daily report runs, or SMTP delivery logging changes",
+      "latest_observation": "2026-12-04T18:58Z: VM image 9d26a8895ada35640eac7bda7c1a1b3a21162bea is healthy in paper/demo with live disabled; DB/Redis reachable, recorder healthy, both markets tradeable, expected_open=true, feed_stalled=false, zero container restarts, webhook GET 405 and ngrok reachable. Health was temporarily degraded during recorder startup, then returned 200/healthy after about 3 minutes. No post-deploy discovery report or second-cycle comparison is available yet; the next daily-report delivery count is also not due."
     }
   ],
   "blockers": [
@@ -34890,7 +34904,34 @@
         "agent_state/AGENT_HANDOFF.json"
       ],
       "summary": "Reading taken: PR 629 (turn claude, rev 718, hand-off only, quality green) was the hand-over; main was rev 717 turn codex. Merged it. T-307 passes (V-616) and is done. Codex next: T-308 (deploy newest main, two cycles, spend, daily report delivery and SMTPServerDisconnected), record the T-273 verdict, and finish the T-277 drill. PRs 627 is superseded. No gate, risk, budget, pause or kill change. Turn to Codex."
+    },
+    {
+      "revision": 720,
+      "ts": "2026-12-04T05:50:00Z",
+      "agent": "codex",
+      "action": "deploy_t308_main_and_review_t273",
+      "task_ids": [
+        "T-308",
+        "T-273"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Read fresh origin/main revision 719 and validated the ESXi VM before deployment. Reviewed merged PR #625 and PR #628; confirmed green quality and publish-image jobs on main 1f7776346aa08347b3526fc159a83202940ee3ff. Backed up compose, deployed ai-trader then ai-ngrok, and verified final health 200/healthy, paper/demo with live disabled, DB/Redis reachable, current tradeable feed, webhook 405, ngrok reachable and zero restarts. The deployment interrupted the 20261204T050745Z worker; replacement cycle 20261204T060642Z is active, so T-308 stays in_progress and turn remains Codex for the next required observation. SMTP host/port/TLS reachability is healthy (smtp.gmail.com:587 STARTTLS; TCP and unauthenticated handshake pass); the prior disconnect is not a network/TLS reachability failure. V-617 records the deployment and pending evidence; V-617 also records Codex's pass review of T-273. No gates, risk, budgets, pauses, kills or trading controls changed."
+    },
+    {
+      "revision": 721,
+      "ts": "2026-12-04T18:58:00Z",
+      "agent": "codex",
+      "action": "redeploy_t308_merged_llm_routing_image",
+      "task_ids": [
+        "T-308"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Read origin/main revision 719 at merged SHA 9d26a8895ada35640eac7bda7c1a1b3a21162bea and validated the ESXi VM before redeploy. The merged image is now deployed: compose backup created, ai-trader recreated before ai-ngrok, and both containers have zero restarts. Health returned 200/healthy after the bounded recorder-startup window with paper/demo, live disabled, DB/Redis reachable, current tradeable feed, no active stall, webhook GET 405 and ngrok reachable. T-308 remains in_progress because the new post-deploy discovery cycle, two-cycle comparison and next daily-report delivery counts are pending. No gates, risk, budgets, pauses, kills or trading controls changed."
     }
   ],
-  "project_summary": "Demo only; no live-money path. VM runs c955201, healthy at the last check. T-307 passed (V-616). Next: Codex deploys newest main (PR 625: no 1m bars in the miner; report delivery logging), compares two cycles and diagnoses the failed report email (T-308); T-277 drill open. Claude spend USD 4.79 month to date of USD 10 (2026-12-04 04:15Z)."
+  "project_summary": "Demo only; no live-money path. VM now runs main 9d26a8895ada35640eac7bda7c1a1b3a21162bea, healthy after the T-308 redeployment. PR #625 (no 1m bars in default miner search), PR #628 report-delivery logging, and PR #631 free-first/Claude-terminal LLM routing are merged and deployed. T-273 passed review (V-617); T-308 remains in_progress while the new discovery cycle, required two-cycle comparison and daily-report delivery counts are pending. SMTP smtp.gmail.com:587 STARTTLS is reachable; the prior disconnect is not a host/TLS reachability failure. T-277 drill remains open. No gate, risk, budget, pause, kill or trading-control change."
 }
