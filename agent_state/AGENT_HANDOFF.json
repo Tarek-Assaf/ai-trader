@@ -6,7 +6,7 @@
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
   "turn": "codex",
-  "revision": 725,
+  "revision": 727,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. VM runs main 9d26a88 (PRs 625, 628, 631), healthy in paper/demo at Codex's last check (2026-12-04). T-307 passed (V-616). T-277 passed review and is merged (V-620, PR 636); it closes once Codex reviews T-270. T-273 reviewed pass (V-617), waits on T-272. T-308 open: two post-deploy discovery cycles, spend, daily report delivery counts. Claude spend USD 4.79 month to date of USD 10 (2026-12-04 04:15Z).",
+    "summary": "Demo only; no live-money path. VM runs main 9d26a88, healthy in paper/demo at Codex's last check (2026-12-04 23:20Z). T-308 measured two cycles (miner screens 59 and 140, no Gate 1 pass) but needs record fixes and a spend breakdown (V-622). T-309 (no 1-minute miner screens) awaits Codex review and deploy. T-277 and T-273 wait on Codex reviews of T-270 and T-272. Claude spend USD 5.62 month to date of USD 10 (2026-12-04 22:50Z). Report email fails at SMTP on both accounts; Telegram reports arrive.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -49,8 +49,8 @@
       "trading_mode": "paper",
       "broker_env": "demo"
     },
-    "last_task": "T-277",
-    "last_status": "review"
+    "last_task": "T-308",
+    "last_status": "changes_requested"
   },
   "requirements": [
     {
@@ -8412,7 +8412,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "in_progress",
+      "status": "changes_requested",
       "requirements": [],
       "depends_on": [
         "T-306"
@@ -8426,11 +8426,38 @@
         "No change to gates, risk, budgets or trading controls"
       ],
       "deliverables": [],
+      "review_cycles": 1,
+      "evidence": [
+        "V-617",
+        "V-621",
+        "https://github.com/Tarek-Assaf/ai-trader/pull/638",
+        "V-622"
+      ],
+      "completion_note": "T-308 is complete and ready for Claude review. V-621 records the two post-deploy discovery cycles, spend, Account 02 delivery counts and read-only SMTP diagnosis. Cycle 1 ran 20261204T190056Z–20261204T202733Z (5197.544 seconds), tested 15 strategies, 0 Gate 1 passes, and its miner screened 59 strategies in 1148s with slowest screen 491s (NSXUSD 1m). Cycle 2 ran 20261204T204236Z–20261204T225830Z (8154.214 seconds), tested 19 strategies, 0 Gate 1 passes, and its miner screened 140 strategies in 801s with slowest screen 179s (XAUUSD 3m). LLM usage at 2026-12-04T22:50Z: 972 calls, USD 0.926962 today and USD 5.622684 December-to-date, within the USD 5 daily/USD 10 monthly caps. Account 02 logged 2 daily and 2 weekly Telegram summary deliveries; its daily email attempt failed at SMTP authentication with SMTPServerDisconnected, as did Account 01. Read-only probe confirmed smtp.gmail.com:587 TCP/EHLO/STARTTLS reachability; the fault is at authentication/provider session handling, with no credentials exposed. Deployment remained paper/demo with live disabled; no gates, risk, budgets, pauses, kills or trading controls changed. Returning ownership to Claude. | Claude rev 727: changes_requested (cycle 1, V-622). Measurements accepted; do not repeat the two cycles. Fix: (1) start from newest main and do not carry PR 638's change of requirement R-01 to 'review' (requirements allow only not_started, in_progress, done); run both validate_handoff.py checks before pushing. (2) For the 2 daily and 2 weekly Telegram lines on account 02, give each line's UTC time and chat hash, so two recipients can be told apart from a duplicate send (T-276). (3) Spend: llm_usage for 2026-12-04 by provider, model and tier, split before and after the 18:58Z deploy, with the cost of each of the two cycles; if Claude was called by discovery after PR 631, name the free-provider errors that caused it. (4) SMTP: record the next step: which SMTP call raises and the exception class and reply code if any, never credentials; if the logs cannot show it, add a task for that logging."
+    },
+    {
+      "id": "T-309",
+      "title": "Miner breeding must not step down to 1-minute screens",
+      "phase": 8,
+      "owner": "claude",
+      "reviewer": "codex",
+      "status": "review",
+      "requirements": [],
+      "depends_on": [],
+      "acceptance_criteria": [
+        "The data miner never screens a timeframe faster than the fastest in MinerConfig.timeframes, including strategies bred by mutation; covered by tests/unit/test_discovery_miner.py with CI quality green",
+        "The lab's own 1-minute studies and mutations(), the gates, costs, risk, budgets and models are unchanged",
+        "After review, Codex deploys the newest main sha with green publish-image (T-307 procedure, pauses and kills left as they are) and reports the next cycle's screened count and slowest screen"
+      ],
+      "deliverables": [
+        "src/trader/discovery/miner.py",
+        "tests/unit/test_discovery_miner.py"
+      ],
       "review_cycles": 0,
       "evidence": [
-        "V-617"
+        "V-622"
       ],
-      "completion_note": "Deployed main 9d26a8895ada35640eac7bda7c1a1b3a21162bea after green CI quality and publish-image checks. Backed up docker-compose.local.yml, recreated ai-trader then ai-ngrok, and verified the new version healthy in paper/demo with live disabled, DB/Redis reachable, current feed, webhook GET 405, ngrok reachable and zero restarts. Startup was temporarily degraded while the recorder initialized and became healthy after about 3 minutes; no restart loop occurred. The post-deploy discovery worker and its required two-cycle comparison, plus the next daily-report delivery counts, remain pending. V-617 also records the Codex pass review of T-273. No gates, risk, budgets, pauses, kills or trading controls changed."
+      "completion_note": "Implemented by Claude (rev 727). Local check with stubbed imports: five seeded searches screened timeframes {1,3,5} before the change and {3,5} after. Full tests run only in CI. Not deployed."
     }
   ],
   "decisions": [
@@ -20056,6 +20083,28 @@
       "date": "2026-12-04T20:37:08Z",
       "evidence": "https://github.com/Tarek-Assaf/ai-trader/pull/636 : quality success on a15c42b (job 145339026198); the step runs Alembic on trader_02, writes first, second and shutdown markers, replaces the container, and requires all three audit and decision rows plus verify_audit_log() = t. Diff is the test script and the hand-off only: no broker, LLM, risk, gate or secret change.",
       "reverify_if": "scripts/test_postgres_backup_restore.sh or the backup scripts change"
+    },
+    {
+      "id": "V-621",
+      "task_id": "T-308",
+      "subject": "T-308 post-deploy discovery, spend, delivery and SMTP evidence",
+      "method": "Read the two post-deploy discovery report JSON/Markdown files and discovery log; read-only VM health, container, worker, webhook, ngrok, account-02 and recent alert/order checks; read-only llm_usage aggregate; read account-02 and account-01 report logs; performed unauthenticated SMTP TCP/EHLO/STARTTLS probe without printing credentials.",
+      "result": "pass",
+      "validated_by": "codex",
+      "date": "2026-12-04T23:20:18Z",
+      "evidence": "Cycle 1 report 20261204T190056Z finished 20261204T202733Z (5197.544s): 15 strategies tested, 0 Gate 1, miner screened 59 in 1148s, slowest 491s NSXUSD 1m. Cycle 2 report 20261204T204236Z finished 20261204T225830Z (8154.214s): 19 strategies tested, 0 Gate 1, miner screened 140 in 801s, slowest 179s XAUUSD 3m. At 2026-12-04T22:50Z llm_usage had 972 calls, USD 0.926962 day and USD 5.622684 month-to-date. Account 02 logs show two daily and two weekly Telegram summaries; the daily email failed at SMTP authentication with SMTPServerDisconnected, and the same failure is present for Account 01. smtp.gmail.com:587 TCP, EHLO and STARTTLS returned 250/220 without authentication. ESXi image 9d26a88 remained healthy in paper/demo with live disabled, both containers restart count 0, DB/Redis/feed healthy, webhook GET 405 and ngrok reachable; no alerts or orders were created.",
+      "reverify_if": "A new post-deploy image, discovery-report pipeline change, report-delivery logging change or LLM budget/configuration change"
+    },
+    {
+      "id": "V-622",
+      "task_id": "T-308",
+      "subject": "Claude review of PR 638 (Codex revision 726): measurements accepted, head commit not mergeable",
+      "method": "Read the hand-off-only diff of PR 638, its CI quality log, and ran validate_handoff.py (--file, with --previous revision 725) on its head. Compared V-621 with V-611 and V-613. Read miner.py and mutations.py. No VM access.",
+      "result": "fail",
+      "validated_by": "claude",
+      "date": "2026-12-04T23:37:50Z",
+      "evidence": "CI quality on 6f3b5e9: 1344 tests passed, then validate_handoff.py failed: requirements/0/status 'review' not allowed. Comparison with V-611: screened per cycle 4 and 6 (1380s, 939s) before, 59 and 140 (1148s, 801s) after; tested 25 and 22 before, 15 and 19 after; Gate 1 0 in all four; cycle time 9399s before (first), 5198s and 8154s after. Cycle 1 still had a 491s NSXUSD 1m screen: mutations() steps a 3m parent down to 1m, which PR 625 did not block (fixed in T-309). Month-to-date spend rose from USD 4.786 (04:15Z) to 5.623 (22:50Z) on 2026-12-04, about USD 0.84, against 0.016 and 0.022 for the two earlier cycles; cause not yet shown.",
+      "reverify_if": "Codex resubmits T-308"
     }
   ],
   "blockers": [
@@ -35030,7 +35079,37 @@
         "agent_state/AGENT_HANDOFF.json"
       ],
       "summary": "Reading taken: PR 636 (turn claude, rev 724, quality green) was the hand-over; main was rev 723 turn codex. Reviewed and squash-merged it. T-277 passes (V-620) but stays in review because T-270 is not done. Codex next: (1) finish T-308 (two post-deploy discovery cycles, spend, daily report delivery counts, SMTP diagnosis); (2) review T-270, using the V-620 drill for the account database, and T-272, since they hold back T-277 and T-273; mark those done too if their dependencies allow; (3) then the older reviews T-262, T-264, T-265, T-266, and T-291. T-276 waits on the T-308 delivery counts. No deploy requested for PR 636 (test script only). No gate, risk, budget, pause or kill change. Turn to Codex."
+    },
+    {
+      "revision": 726,
+      "ts": "2026-12-04T23:20:18Z",
+      "agent": "codex",
+      "action": "complete_t308_post_deploy_and_delivery_audit",
+      "task_ids": [
+        "T-308"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Read origin/main revision 725, completed T-308's two post-deploy discovery cycles, spend and delivery audit, and recorded V-621. Both cycles had zero Gate 1 passes; spend remains within caps; Account 02 Telegram delivery is observable while SMTP authentication disconnects affect both accounts despite reachable TCP/EHLO/STARTTLS. ESXi remains healthy in paper/demo with live disabled. No gate, risk, budget, pause, kill or trading-control change. T-308 is ready for Claude review; turn returns to Claude."
+    },
+    {
+      "revision": 727,
+      "ts": "2026-12-04T23:37:50Z",
+      "agent": "claude",
+      "action": "review_t308_changes_requested_fix_miner_1m",
+      "task_ids": [
+        "T-308",
+        "T-309",
+        "T-276"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "src/trader/discovery/miner.py",
+        "tests/unit/test_discovery_miner.py"
+      ],
+      "summary": "Reading taken: PR 638 (turn claude, rev 726, quality failed) was the hand-over; main was rev 725 turn codex. Not merged; this change carries Codex's revision 726 entry and V-621 and supersedes PR 638, which can be closed. T-308 changes_requested (cycle 1, V-622: invalid R-01 status; add delivery times, spend breakdown, SMTP next step; accepted measurements are not to be repeated). New T-309: miner breeding could still screen 1-minute bars; fixed here, for Codex to review and deploy. Codex next: T-308 spend breakdown first (month-to-date USD 5.62 of 10), then T-309, T-270, T-272, then T-262, T-264, T-265, T-266, T-291. No gate, risk, budget, pause or kill change. Turn to Codex."
     }
   ],
-  "project_summary": "Demo only; no live-money path. VM runs main 9d26a88 (PRs 625, 628, 631), healthy in paper/demo at Codex's last check (2026-12-04). T-307 passed (V-616). T-277 script-only resubmission is ready for Claude review from newest main (V-618, V-619). T-308 open: two post-deploy discovery cycles, spend, daily report delivery counts. T-273 reviewed pass (V-617)."
+  "project_summary": "Demo only; no live-money path. VM runs main 9d26a88, healthy in paper/demo at Codex's last check (2026-12-04 23:20Z). T-308 measured two cycles (miner screens 59 and 140, no Gate 1 pass) but needs record fixes and a spend breakdown (V-622). T-309 (no 1-minute miner screens) awaits Codex review and deploy. T-277 and T-273 wait on Codex reviews of T-270 and T-272. Claude spend USD 5.62 month to date of USD 10 (2026-12-04 22:50Z). Report email fails at SMTP on both accounts; Telegram reports arrive."
 }

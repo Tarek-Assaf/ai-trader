@@ -202,7 +202,8 @@ class Miner:
         self.stats = stats
 
         def evaluate(spec: StrategySpec | None) -> None:
-            if spec is None:
+            # Breeding can step down to a faster neighbouring timeframe than any searched here.
+            if spec is None or spec.timeframe_minutes < min(config.timeframes):
                 return
             if self._clock() > deadline:
                 stats["timed_out"] = True

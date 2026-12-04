@@ -159,3 +159,17 @@ def test_the_miner_does_not_search_one_minute_bars_by_default() -> None:
         for i in range(60)
     }
     assert seen <= {3, 5}
+
+
+def test_breeding_never_steps_down_to_one_minute_bars() -> None:
+    screened: set[int] = set()
+
+    def screen(spec: StrategySpec) -> dict[str, Any]:
+        screened.add(spec.timeframe_minutes)
+        edge = 1.5 if spec.timeframe_minutes == 3 else 1.2
+        return _row(edge, edge)
+
+    for seed in range(5):
+        Miner(screen, instruments=("XAUUSD",)).run(random.Random(seed))
+    assert 3 in screened
+    assert 1 not in screened
