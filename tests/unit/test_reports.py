@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 from decimal import Decimal
-from email.message import EmailMessage
+from email.message import EmailMessage\nimport smtplib
 from typing import Any, ClassVar, cast
 
 from trader.execution.pnl import BrokerAccountFigures, PnlEngine
@@ -143,6 +143,22 @@ class _FakeSMTPSSL(_FakeSMTP):
         raise AssertionError("SMTP_SSL must not negotiate STARTTLS")
 
 
+class _DisconnectingSMTP:
+    def __init__(self, host: str, port: int, timeout: int) -> None:
+        self.host, self.port, self.timeout = host, port, timeout
+
+    def __enter__(self) -> _DisconnectingSMTP:
+        raise smtplib.SMTPServerDisconnected("connection dropped")
+
+    def __exit__(self, *_args: object) -> None:
+        return None
+
+
+class _AuthFailureSMTP(_FakeSMTP):
+    def login(self, user: str, password: str) -> None:
+        raise smtplib.SMTPAuthenticationError(535, b"5.7.8 authentication failed")
+
+
 def test_smtp_sender_uses_plain_and_html_parts_without_secret_logging() -> None:
     sender = SmtpEmailSender(
         "smtp.example",
@@ -173,6 +189,42 @@ def test_smtp_sender_uses_ssl_for_port_465_without_starttls() -> None:
 
     assert sender.send(build_report(_snapshot()))
     assert _FakeSMTPSSL.used == 1
+
+
+def test_smtp_disconnect_logs_stage_and_exception_without_reply(caplog: Any) -> None:
+    caplog.set_level("WARNING")
+    sender = SmtpEmailSender(
+        "smtp.example",
+        587,
+        "reporter",
+        "secret",
+        "owner@example.com",
+        smtp_factory=cast(Any, _DisconnectingSMTP),
+    )
+    assert not sender.send(build_report(_snapshot()))
+    output = "\n".join(record.getMessage() for record in caplog.records)
+    assert "SMTP connection" in output
+    assert "SMTPServerDisconnected" in output
+    assert "reply_code=unavailable" in output
+    assert "connection dropped" not in output
+
+
+def test_smtp_auth_failure_logs_sanitized_reply_code(caplog: Any) -> None:
+    caplog.set_level("WARNING")
+    sender = SmtpEmailSender(
+        "smtp.example",
+        587,
+        "reporter",
+        "secret",
+        "owner@example.com",
+        smtp_factory=cast(Any, _AuthFailureSMTP),
+    )
+    assert not sender.send(build_report(_snapshot()))
+    output = "\n".join(record.getMessage() for record in caplog.records)
+    assert "SMTP authentication" in output
+    assert "SMTPAuthenticationError" in output
+    assert "reply_code=535" in output
+    assert "authentication failed" not in output
 
 
 def test_missing_smtp_configuration_warns_once_and_telegram_still_delivers(caplog: Any) -> None:
