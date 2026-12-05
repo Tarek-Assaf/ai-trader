@@ -418,6 +418,10 @@ def _build_tai_demo_runtime(
             settings=settings,
         ),
     )
+    # The relaxed TradingView path still needs the two account-safety rules.  Keep
+    # a broker-hours callback separate from the recorder/strategy context so a
+    # stale or unavailable bar cannot block the safety-only check.
+    app.state.tai_market_open_callbacks = {}
     market_sources: dict[str, Any] = {}
     adapters: dict[str, Any] = {}
     tailers: list[Any] = []
@@ -464,6 +468,9 @@ def _build_tai_demo_runtime(
             else None
         )
         rules_provider = CapitalInstrumentRulesProvider(capital_client, epic)
+        market_open = _tai_market_open(capital_client, epic)
+        app.state.tai_market_open_callbacks[epic.upper()] = market_open
+        app.state.tai_market_open_callbacks[configured[epic].upper()] = market_open
         market_source = TaiMarketSource(rules_provider, signal, epic)
         market_sources[epic] = market_source
         market_sources[configured[epic].upper()] = market_source
@@ -486,6 +493,7 @@ def _build_tai_demo_runtime(
             journal=journal if callable(append_audit) else None,
             alert=alert,
             start_balance_store=start_balances,
+            market_open=market_open,
             state_path=workspace
             / "state"
             / (
@@ -510,7 +518,7 @@ def _build_tai_demo_runtime(
                 lake_root,
                 epic,
                 adapter,
-                market_open=_tai_market_open(capital_client, epic),
+                market_open=market_open,
                 seed_after=seed_after,
             )
         )
@@ -904,6 +912,39 @@ def _lazy_market_source(app: FastAPI) -> Callable[[str], Any]:
     return source
 
 
+def _lazy_safety_market_source(app: FastAPI) -> Callable[[str], Any]:
+    """Build the minimal broker-hours snapshot used by TradingView safety checks."""
+
+    def source(instrument: str) -> Any:
+        from trader.risk.guardian import MarketSnapshot
+        from trader.runtime.context import ContextUnavailable
+
+        callbacks = getattr(app.state, "tai_market_open_callbacks", None) or {}
+        callback = callbacks.get(str(instrument).strip().upper())
+        if callback is None:
+            raise ContextUnavailable("broker market-hours source is not ready")
+        now = datetime.now(UTC)
+        try:
+            opened = callback(now)
+        except Exception as exc:  # noqa: BLE001 - unknown broker hours fail closed
+            raise ContextUnavailable("broker market hours are unavailable") from exc
+        if not isinstance(opened, bool):
+            raise ContextUnavailable("broker market hours are unavailable")
+        # Guardian's market-open rule only needs these fields.  Quotes/ATR are
+        # deliberately neutral because safety_only never evaluates quote, spread,
+        # stale-data, sizing, or recorder rules.
+        return MarketSnapshot(
+            latest_data_at=now,
+            market_open=opened,
+            in_break=False,
+            bid=Decimal("1"),
+            ask=Decimal("1"),
+            atr=Decimal("1"),
+        )
+
+    return source
+
+
 def _install_runtime_services(
     app: FastAPI,
     settings: EnvironmentSettings,
@@ -925,6 +966,7 @@ def _install_runtime_services(
             "instrument_mapper": app.state.instrument_mapper,
             "market_details_client": capital_client,
             "market_context_source": _lazy_market_source(app),
+            "safety_market_context_source": _lazy_safety_market_source(app),
             "soak_monitor": app.state.soak_monitor,
             **(
                 {"broker": execution_broker}

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from typing import Any
 
@@ -138,6 +139,110 @@ def _order(size: str = "0.004") -> OrderRequest:
 
 def _runtime(client: FakeCapital) -> CapitalRuntimeBroker:
     return CapitalRuntimeBroker(client, FIELDS, contract_size=lambda _epic: Decimal("1"))
+
+
+def test_runtime_cash_flow_uses_only_deposits_and_withdrawals() -> None:
+    client = FakeCapital()
+    client.get_transactions = lambda _start, _end: [  # type: ignore[attr-defined]
+        {"transactionType": "DEPOSIT", "size": "25", "dateUtc": "2026-01-01T00:00:01.250"},
+        {"transactionType": "TRADE", "size": "-100", "dateUtc": "2026-01-01T00:00:01.250"},
+        {"transactionType": "WITHDRAWAL", "size": "-7", "dateUtc": "2026-01-01T00:00:01.500"},
+    ]
+    assert _runtime(client).get_non_trading_cash_flow(
+        datetime(2026, 1, 1, tzinfo=UTC), datetime(2026, 1, 1, 0, 1, tzinfo=UTC)
+    ) == Decimal("18")
+
+
+def test_runtime_cash_flow_catches_up_long_gaps_in_one_day_windows() -> None:
+    client = FakeCapital()
+    calls: list[tuple[datetime, datetime]] = []
+
+    def transactions(start: datetime, end: datetime) -> list[dict[str, str]]:
+        calls.append((start, end))
+        return [
+            {
+                "transactionType": "DEPOSIT",
+                "reference": start.isoformat(),
+                "dateUtc": (start + timedelta(seconds=1)).isoformat(),
+                "amount": "10",
+            }
+        ]
+
+    client.get_transactions = transactions  # type: ignore[attr-defined]
+    runtime = _runtime(client)
+    start = datetime(2026, 1, 1, tzinfo=UTC)
+    assert runtime.get_non_trading_cash_flow(start, start + timedelta(hours=30)) == Decimal("20")
+    assert len(calls) == 2
+    assert all(end - begin <= timedelta(days=1) for begin, end in calls)
+
+
+def test_runtime_cash_flow_rereads_for_late_postings_without_double_counting() -> None:
+    client = FakeCapital()
+    start = datetime(2026, 1, 1, tzinfo=UTC)
+    rows = [
+        {
+            "transactionType": "DEPOSIT",
+            "reference": "deposit-1",
+            "dateUtc": "2026-01-01T00:00:01",
+            "size": "25",
+        }
+    ]
+    calls: list[tuple[datetime, datetime]] = []
+
+    def transactions(begin: datetime, end: datetime) -> list[dict[str, str]]:
+        calls.append((begin, end))
+        return list(rows)
+
+    client.get_transactions = transactions  # type: ignore[attr-defined]
+    runtime = _runtime(client)
+    clock = [start + timedelta(minutes=1)]
+    runtime._clock = lambda: clock[0]
+    runtime.get_account()
+
+    def flow() -> Decimal:
+        return runtime.get_non_trading_cash_flow(start, clock[0])
+
+    assert flow() == Decimal("25")
+    # The window ends before the broker's clock, and a second call at once reads nothing.
+    assert calls[-1][1] == clock[0] - timedelta(seconds=15)
+    assert flow() == Decimal("25")
+    assert len(calls) == 1
+
+    rows.append(
+        {
+            "transactionType": "WITHDRAWAL",
+            "reference": "withdrawal-late",
+            "dateUtc": "2026-01-01T00:00:05",
+            "size": "-7",
+        }
+    )
+    clock[0] += timedelta(seconds=5)
+    client.available -= Decimal("7")
+    client.balance -= Decimal("7")  # a moved cash balance forces an early re-read
+    runtime.get_account()
+    assert flow() == Decimal("18")
+    assert len(calls) == 2
+    clock[0] += timedelta(seconds=31)
+    assert flow() == Decimal("18")
+    assert len(calls) == 3
+
+
+def test_runtime_cash_flow_broker_failure_is_a_broker_error_and_recovers() -> None:
+    client = FakeCapital()
+    start = datetime(2026, 1, 1, tzinfo=UTC)
+    failing = [True]
+
+    def transactions(begin: datetime, _end: datetime) -> list[dict[str, str]]:
+        if begin > start and failing[0]:
+            raise RuntimeError("history down")
+        return []
+
+    client.get_transactions = transactions  # type: ignore[attr-defined]
+    runtime = _runtime(client)
+    with pytest.raises(BrokerError, match="cash-flow history unavailable"):
+        runtime.get_non_trading_cash_flow(start, start + timedelta(hours=72))
+    failing[0] = False
+    assert runtime.get_non_trading_cash_flow(start, start + timedelta(hours=72)) == Decimal("0")
 
 
 def test_account_is_normalized_with_the_verified_mapping() -> None:

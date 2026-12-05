@@ -233,6 +233,91 @@ def test_account_baseline_seeds_reloads_and_rolls_the_utc_day() -> None:
     assert rolled.peak_equity == Decimal("10100")
 
 
+def test_account_peak_adjusts_for_non_trading_cash_flows() -> None:
+    class CashFlowBroker(Broker):
+        def __init__(self) -> None:
+            self.equity = Decimal("10000")
+
+        def get_account(self) -> dict[str, object]:
+            account = super().get_account()
+            account["equity"] = str(self.equity)
+            return account
+
+    broker, journal = CashFlowBroker(), Journal()
+    current = [NOW]
+    flows: list[tuple[datetime, Decimal]] = []
+    source = AccountContextSource(
+        broker,
+        journal,
+        clock=lambda: current[0],
+        cash_flow_provider=lambda start, end: sum(
+            (amount for when, amount in flows if start < when <= end), Decimal("0")
+        ),
+    )
+
+    def peak(equity: str) -> Decimal:
+        current[0] += timedelta(minutes=1)
+        broker.equity = Decimal(equity)
+        return source().peak_equity
+
+    assert peak("10000") == Decimal("10000")
+
+    # A deposit raises both cash and the peak; it is not a drawdown.
+    flows.append((current[0] + timedelta(seconds=30), Decimal("100")))
+    assert peak("10100") == Decimal("10100")
+
+    # A withdrawal posted late is picked up on a later read and not counted twice.
+    withdrawn_at = current[0] + timedelta(seconds=30)
+    assert peak("8100") == Decimal("10100")
+    flows.append((withdrawn_at, Decimal("-2000")))
+    assert peak("8100") == Decimal("8100")
+    assert peak("8100") == Decimal("8100")
+
+    # A deposit visible in equity before history must not be added a second time.
+    deposited_at = current[0] + timedelta(seconds=30)
+    assert peak("9100") == Decimal("9100")
+    flows.append((deposited_at, Decimal("1000")))
+    assert peak("9100") == Decimal("9100")
+
+    # A real trading loss is still measured, also after gaps of 30 and 72 hours.
+    for hours in (30, 72):
+        current[0] += timedelta(hours=hours)
+        assert peak("8000") == Decimal("9100")
+    flows.append((current[0] + timedelta(seconds=30), Decimal("-500")))
+    assert peak("7500") == Decimal("8600")
+    current[0] += timedelta(hours=30)
+    assert peak("7500") == Decimal("8600")
+
+
+def test_account_cash_flow_broker_error_is_normalized() -> None:
+    class BrokenCashFlow(RuntimeError):
+        pass
+
+    journal = Journal()
+    journal.snapshots["runtime:pnl-baseline"] = {
+        "day": "2026-10-07",
+        "week": "2026-W41",
+        "day_equity": "10000",
+        "week_equity": "10000",
+        "peak_equity": "10000",
+        "peak_at": "2026-10-07T11:59:00+00:00",
+    }
+    source = AccountContextSource(
+        Broker(),
+        journal,
+        clock=lambda: NOW,
+        cash_flow_provider=lambda _start, _end: (_ for _ in ()).throw(
+            BrokenCashFlow("history unavailable")
+        ),
+    )
+    try:
+        source()
+    except ContextUnavailable as exc:
+        assert str(exc) == "account cash flow is unavailable"
+    else:
+        raise AssertionError("broker cash-flow errors must fail closed")
+
+
 def test_missing_account_fields_and_stale_market_reject_without_defaults() -> None:
     class IncompleteBroker:
         def get_account(self) -> dict[str, object]:
