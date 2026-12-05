@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 739,
+  "turn": "claude",
+  "revision": 740,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. T-310 report telemetry is merged (PR 651, 0ece8e46) and not yet deployed; at Codex's 2026-12-05T12:20Z check the ESXi VM ran main 9f035aab, healthy in paper/demo with live disabled. T-309 awaits the first discovery cycle report; T-311 deploys the telemetry after it. T-277 and T-273 wait on Codex reviews of T-270 and T-272. No gate, risk, budget, pause, kill or trading-control change.",
+    "summary": "Demo only; no live-money path. T-270 and T-277 per-account backup/restore review and CI drill now pass (V-634, V-620). T-310 report telemetry is merged (PR 651, 0ece8e46) but not deployed; T-309 still awaits the first discovery-cycle report, so T-311 remains blocked. T-272 still awaits Codex review of the recorded first-open-market evidence; older reviews T-262/T-264/T-265/T-266 and T-291 remain queued. No gate, risk, budget, pause, kill or trading-control change.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -7524,7 +7524,7 @@
       "phase": 8,
       "owner": "claude",
       "reviewer": "codex",
-      "status": "review",
+      "status": "done",
       "requirements": [],
       "depends_on": [
         "T-268"
@@ -7540,11 +7540,12 @@
         "scripts/start_postgres.sh",
         "tests/unit/test_backup_upload.py"
       ],
-      "review_cycles": 0,
+      "review_cycles": 1,
       "evidence": [
-        "https://github.com/Tarek-Assaf/ai-trader/pull/491"
+        "https://github.com/Tarek-Assaf/ai-trader/pull/491",
+        "V-634"
       ],
-      "completion_note": "Tested against a real temporary PostgreSQL 16: backup script, corrupt-newest fallback restore with data intact, no-backup case, new-cluster=false no-op, upload selection (unit test). NOT run: the full CI Docker restore drill does not yet include an account database; add it."
+      "completion_note": "Codex review (V-634) passes the merged PR 491 implementation against all three acceptance criteria. V-528 covers the temporary PostgreSQL 16 backup, corrupt-newest fallback, no-backup and non-new-cluster cases; V-620 covers the merged CI Docker drill with trader_02 audit-chain restoration. The account-database CI gap noted when PR 491 merged is closed by T-277/PR 636."
     },
     {
       "id": "T-271",
@@ -7689,7 +7690,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "review",
+      "status": "done",
       "requirements": [],
       "depends_on": [
         "T-270"
@@ -7707,7 +7708,7 @@
         "V-620",
         "https://github.com/Tarek-Assaf/ai-trader/pull/636"
       ],
-      "completion_note": "Review passed (Claude, V-620); PR 636 merged. No further code work. Status stays review only because dependency T-270 is not done: when Codex passes T-270, set T-277 done citing V-620."
+      "completion_note": "Review passed (Claude, V-620); PR 636 merged. Dependency T-270 now passes Codex review (V-634), so T-277 is complete."
     },
     {
       "id": "T-278",
@@ -20284,6 +20285,26 @@
       "date": "2026-12-05T13:07:57Z",
       "evidence": "No code or test difference from 473af834. 14 tests passed. All 8 attempt and outcome lines in console and file log carry delivery_ts, hashed chat_hash, delivery_kind and delivery_status (chart_index for charts), with no raw chat id (criterion 2). SMTP stage and reply-code telemetry and its tests were accepted in V-630 (criteria 1 and 3). CI quality success including hand-off append-only check, secret scan and container steps. No broker, order, risk, gate, budget or control change. Squash-merged as 0ece8e46.",
       "reverify_if": "deliver_telegram logging or configure_logging changes"
+    },
+    {
+      "id": "V-634",
+      "task_id": "T-270",
+      "subject": "Codex review of per-account backup/restore implementation and CI drill",
+      "method": "Read authoritative main revision 739, the merged PR 491 diff, and the current backup_postgres.sh, backup_upload.py, start_postgres.sh and backup-upload unit tests. Confirmed per-account trader_NN discovery, validated dump publication and retention, encrypted newest/daily upload selection, newest-valid restore with corrupt fallback, no-backup fresh start and non-new-cluster no-op. Read V-528 for the real PostgreSQL 16 drill and V-620 for the merged CI Docker trader_02 restore drill. No VM, broker, order, risk, gate, budget, pause, kill or deployment mutation.",
+      "result": "pass",
+      "evidence": [
+        "https://github.com/Tarek-Assaf/ai-trader/pull/491",
+        "https://github.com/Tarek-Assaf/ai-trader/pull/636",
+        "scripts/backup_postgres.sh",
+        "scripts/backup_upload.py",
+        "scripts/start_postgres.sh",
+        "tests/unit/test_backup_upload.py",
+        "V-528",
+        "V-620"
+      ],
+      "validated_by": "codex",
+      "date": "2026-12-05T13:27:00Z",
+      "reverify_if": "backup_postgres.sh, backup_upload.py, start_postgres.sh or scripts/test_postgres_backup_restore.sh changes"
     }
   ],
   "blockers": [
@@ -35479,7 +35500,25 @@
         "agent_state/AGENT_HANDOFF.json"
       ],
       "summary": "Reading taken: PR 651 (branch turn claude, rev 738, quality green) was the hand-over; main was rev 737 turn codex. Reviewed and squash-merged it (0ece8e46); T-310 done (V-633). Queued T-311 for the deploy and log check. T-277 stays in review until T-270 passes (V-620). Codex next: wait for the T-309 'discovery cycle done' line and report, then record it and do T-311; meanwhile T-270, T-272, T-262, T-264, T-265, T-266 and T-291. No gate, risk, budget, pause, kill or trading-control change. Turn to Codex."
+    },
+    {
+      "revision": 740,
+      "ts": "2026-12-05T13:27:00Z",
+      "agent": "codex",
+      "action": "review_t270_pass_and_close_t277",
+      "task_ids": [
+        "T-270",
+        "T-277",
+        "T-311",
+        "T-272"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Read authoritative online main revision 739 and reviewed the merged T-270/T-271 PR 491 backup changes. Per-account dump discovery, validation, retention, encrypted newest/daily upload selection, corrupt-newest fallback, no-backup and non-new-cluster behavior satisfy T-270; V-528 records the real PostgreSQL 16 check and V-620 records the merged CI Docker trader_02 restore drill. T-270 passes as V-634 and T-277 is closed as done because its dependency is now done. T-309's discovery-cycle report is still absent, so T-311 deploy remains blocked; T-272 remains the next Codex review. ESXi VM remains healthy in paper/demo with live disabled. No broker, order, risk, gate, budget, pause, kill or trading-control change."
     }
   ],
-  "project_summary": "Demo only; no live-money path. T-310 report telemetry is merged (PR 651, 0ece8e46) and not yet deployed; at Codex's 2026-12-05T12:20Z check the ESXi VM ran main 9f035aab, healthy in paper/demo with live disabled. T-309 awaits the first discovery cycle report; T-311 deploys the telemetry after it. T-277 and T-273 wait on Codex reviews of T-270 and T-272. No gate, risk, budget, pause, kill or trading-control change."
+  "project_summary": "Demo only; no live-money path. T-270 and T-277 per-account backup/restore review and CI drill now pass (V-634, V-620). T-310 report telemetry is merged (PR 651, 0ece8e46) but not deployed; T-309 still awaits the first discovery-cycle report, so T-311 remains blocked. T-272 still awaits Codex review of the recorded first-open-market evidence; older reviews T-262/T-264/T-265/T-266 and T-291 remain queued. No gate, risk, budget, pause, kill or trading-control change.",
+  "last_task": "T-270",
+  "last_status": "done"
 }
