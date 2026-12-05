@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from typing import Any
 
@@ -149,8 +149,63 @@ def test_runtime_cash_flow_uses_only_deposits_and_withdrawals() -> None:
         {"transactionType": "WITHDRAWAL", "size": "7"},
     ]
     assert _runtime(client).get_non_trading_cash_flow(
-        datetime(2026, 1, 1), datetime(2026, 1, 1)
+        datetime(2026, 1, 1, tzinfo=UTC), datetime(2026, 1, 1, 0, 0, 1, tzinfo=UTC)
     ) == Decimal("18")
+
+
+def test_runtime_cash_flow_catches_up_long_gaps_in_one_day_windows() -> None:
+    client = FakeCapital()
+    calls: list[tuple[datetime, datetime]] = []
+
+    def transactions(start: datetime, end: datetime) -> list[dict[str, str]]:
+        calls.append((start, end))
+        return [
+            {
+                "transactionType": "DEPOSIT",
+                "reference": start.isoformat(),
+                "dateUtc": start.isoformat(),
+                "amount": "10",
+            }
+        ]
+
+    client.get_transactions = transactions  # type: ignore[attr-defined]
+    runtime = _runtime(client)
+    start = datetime(2026, 1, 1, tzinfo=UTC)
+    assert runtime.get_non_trading_cash_flow(start, start + timedelta(hours=30)) == Decimal("20")
+    assert len(calls) == 2
+    assert all(end - begin <= timedelta(days=1) for begin, end in calls)
+
+
+def test_runtime_cash_flow_deduplicates_overlap_and_sees_late_posting() -> None:
+    client = FakeCapital()
+    late = {"value": None}
+
+    def transactions(start: datetime, end: datetime) -> list[dict[str, str]]:
+        rows = [
+            {
+                "transactionType": "DEPOSIT",
+                "reference": "deposit-1",
+                "dateUtc": (start + timedelta(seconds=1)).isoformat(),
+                "amount": "25",
+            }
+        ]
+        if late["value"] is not None:
+            rows.append(late["value"])
+        return rows
+
+    client.get_transactions = transactions  # type: ignore[attr-defined]
+    runtime = _runtime(client)
+    start = datetime(2026, 1, 1, tzinfo=UTC)
+    end = start + timedelta(seconds=10)
+    assert runtime.get_non_trading_cash_flow(start, end) == Decimal("25")
+    # A new end second forces an overlap query; the original reference is not doubled.
+    late["value"] = {
+        "transactionType": "WITHDRAWAL",
+        "reference": "withdrawal-late",
+        "dateUtc": (start + timedelta(seconds=5)).isoformat(),
+        "amount": "7",
+    }
+    assert runtime.get_non_trading_cash_flow(start, end + timedelta(seconds=1)) == Decimal("18")
 
 
 def test_account_is_normalized_with_the_verified_mapping() -> None:

@@ -271,6 +271,35 @@ def test_account_peak_adjusts_for_non_trading_cash_flows() -> None:
     assert journal.snapshots["runtime:pnl-baseline"]["peak_at"]
 
 
+def test_account_cash_flow_broker_error_is_normalized() -> None:
+    class BrokenCashFlow(RuntimeError):
+        pass
+
+    journal = Journal()
+    journal.snapshots["runtime:pnl-baseline"] = {
+        "day": "2026-10-07",
+        "week": "2026-W41",
+        "day_equity": "10000",
+        "week_equity": "10000",
+        "peak_equity": "10000",
+        "peak_at": "2026-10-07T11:59:00+00:00",
+    }
+    source = AccountContextSource(
+        Broker(),
+        journal,
+        clock=lambda: NOW,
+        cash_flow_provider=lambda _start, _end: (_ for _ in ()).throw(
+            BrokenCashFlow("history unavailable")
+        ),
+    )
+    try:
+        source()
+    except ContextUnavailable as exc:
+        assert str(exc) == "account cash flow is unavailable"
+    else:
+        raise AssertionError("broker cash-flow errors must fail closed")
+
+
 def test_missing_account_fields_and_stale_market_reject_without_defaults() -> None:
     class IncompleteBroker:
         def get_account(self) -> dict[str, object]:

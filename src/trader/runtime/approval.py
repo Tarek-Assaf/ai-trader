@@ -145,22 +145,39 @@ class RuntimeApproval:
         guardian: RiskGuardian,
         *,
         context_provider: Callable[..., GuardianInputs | None] | None = None,
+        safety_context_provider: Callable[..., GuardianInputs | None] | None = None,
     ) -> None:
         self.guardian = guardian
         self._context_provider = context_provider
+        self._safety_context_provider = safety_context_provider
         self._bound: dict[str, BoundApproval] = {}
 
     def _context(
-        self, cycle_id: str, supplied: object, intent: GraphTradeIntent
+        self,
+        cycle_id: str,
+        supplied: object,
+        intent: GraphTradeIntent,
+        *,
+        safety_only: bool = False,
     ) -> GuardianInputs | None:
         value = _inputs(supplied)
         if value is not None:
             return value
-        if self._context_provider is not None:
+        provider = (
+            self._safety_context_provider if safety_only else None
+        ) or self._context_provider
+        if provider is not None:
             try:
-                return self._context_provider(cycle_id, intent)
+                return provider(cycle_id, intent)
             except TypeError:
-                return self._context_provider(cycle_id)
+                try:
+                    return provider(cycle_id)
+                except Exception:  # noqa: BLE001 - unavailable trusted inputs fail closed
+                    LOGGER.warning("Guardian context provider unavailable", exc_info=True)
+                    return None
+            except Exception:  # noqa: BLE001 - unavailable trusted inputs fail closed
+                LOGGER.warning("Guardian context provider unavailable", exc_info=True)
+                return None
         return None
 
     async def evaluate(
@@ -177,8 +194,8 @@ class RuntimeApproval:
         relaxed: bool = False,
         safety_only: bool = False,
     ) -> GuardianDecision:
-        inputs = self._context(cycle_id, context, intent)
-        if inputs is None or inputs.sizing is None:
+        inputs = self._context(cycle_id, context, intent, safety_only=safety_only)
+        if inputs is None or (not safety_only and inputs.sizing is None):
             return _reject("guardian_context_or_sizing_missing")
         try:
             guardian = self.guardian
@@ -607,7 +624,7 @@ class PnlLossGuard:
             if peak_at < now:
                 try:
                     flow = Decimal(str(self.cash_flow_provider(peak_at, now)))
-                except (ArithmeticError, TypeError, ValueError):
+                except (ArithmeticError, RuntimeError, TypeError, ValueError):
                     raise RuntimeError("account cash flow is unavailable") from None
                 if not flow.is_finite():
                     raise RuntimeError("account cash flow is unavailable")

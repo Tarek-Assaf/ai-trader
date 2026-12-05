@@ -769,6 +769,38 @@ def test_loss_guard_cash_flows_shift_peak_without_hiding_trading_loss() -> None:
     assert journal.snapshot["peak_equity"] == "100"
 
 
+def test_loss_guard_broker_cash_flow_error_is_normalized() -> None:
+    import pytest
+
+    class Broker:
+        def get_account(self) -> dict[str, object]:
+            return {"equity": "100"}
+
+    class Journal:
+        snapshot: dict[str, object] | None = None
+
+        def get_snapshot(self, _snapshot_id: str) -> dict[str, object] | None:
+            return self.snapshot
+
+        def save_snapshot(self, _snapshot_id: str, payload: dict[str, object]) -> None:
+            self.snapshot = payload
+
+    guard = PnlLossGuard(
+        Broker(),
+        max_daily_loss_pct=Decimal("2"),
+        max_weekly_loss_pct=Decimal("5"),
+        control_writer=None,
+        alert=lambda _message: None,
+        journal=Journal(),
+        cash_flow_provider=lambda _start, _end: (_ for _ in ()).throw(
+            RuntimeError("history unavailable")
+        ),
+    )
+    guard(())
+    with pytest.raises(RuntimeError, match="account cash flow is unavailable"):
+        guard(())
+
+
 def _guarded_stack(
     tmp_path,
     *,
@@ -777,8 +809,12 @@ def _guarded_stack(
     bypass_guardian=False,
     bypass_relaxed=False,
     market_open=True,
+    market_in_break=False,
     equity=Decimal("10000"),
     peak_equity=Decimal("10000"),
+    drawdown_halt_active=False,
+    context_provider=None,
+    safety_context_provider=None,
 ):
     """Real Guardian + RuntimeApproval + GuardedEntrySubmitter + OrderManager + paper broker."""
     from sqlalchemy import create_engine
@@ -853,10 +889,20 @@ def _guarded_stack(
         bid=Decimal(bid),
         ask=Decimal(ask),
         market_open=market_open,
+        in_break=market_in_break,
     )
-    account = replace(base.account, equity=equity, peak_equity=peak_equity)
+    account = replace(
+        base.account,
+        equity=equity,
+        peak_equity=peak_equity,
+        drawdown_halt_active=drawdown_halt_active,
+    )
     context = replace(base, market=market, account=account)
-    approval = RuntimeApproval(guardian, context_provider=lambda *_args: context)
+    approval = RuntimeApproval(
+        guardian,
+        context_provider=context_provider or (lambda *_args: context),
+        safety_context_provider=safety_context_provider,
+    )
     controls = Controls()
     manager = OrderManager(
         broker,
@@ -946,11 +992,18 @@ def test_tradingview_relaxed_entry_still_enforces_market_and_drawdown_safety(tmp
 
     closed_path = tmp_path / "closed"
     closed_path.mkdir()
-    closed, _manager, broker = _guarded_stack(
-        closed_path, bypass_relaxed=True, market_open=False
-    )
+    closed, _manager, broker = _guarded_stack(closed_path, bypass_relaxed=True, market_open=False)
     with pytest.raises(ExecutionPaused, match="market_open"):
         closed.submit_relaxed("cycle-closed", _us100_order("1"))
+    assert broker.calls == 0
+
+    halt_path = tmp_path / "halt"
+    halt_path.mkdir()
+    halted, _manager, broker = _guarded_stack(
+        halt_path, bypass_relaxed=True, drawdown_halt_active=True
+    )
+    with pytest.raises(ExecutionPaused, match="drawdown"):
+        halted.submit_relaxed("cycle-halt", _us100_order("1"))
     assert broker.calls == 0
 
     drawdown_path = tmp_path / "drawdown"
@@ -958,11 +1011,20 @@ def test_tradingview_relaxed_entry_still_enforces_market_and_drawdown_safety(tmp
     drawdown, _manager, broker = _guarded_stack(
         drawdown_path,
         bypass_relaxed=True,
-        equity=Decimal("8900"),
+        equity=Decimal("9000"),
         peak_equity=Decimal("10000"),
     )
     with pytest.raises(ExecutionPaused, match="drawdown"):
         drawdown.submit_relaxed("cycle-drawdown", _us100_order("1"))
+    assert broker.calls == 0
+
+    break_path = tmp_path / "break"
+    break_path.mkdir()
+    in_break, _manager, broker = _guarded_stack(
+        break_path, bypass_relaxed=True, market_open=True, market_in_break=True
+    )
+    with pytest.raises(ExecutionPaused, match="market_open"):
+        in_break.submit_relaxed("cycle-break", _us100_order("1"))
     assert broker.calls == 0
 
 
@@ -973,9 +1035,7 @@ def test_tradingview_relaxed_three_legs_still_enforce_safety(tmp_path) -> None:
 
     path = tmp_path / "legs"
     path.mkdir()
-    submitter, _manager, broker = _guarded_stack(
-        path, bypass_relaxed=True, market_open=False
-    )
+    submitter, _manager, broker = _guarded_stack(path, bypass_relaxed=True, market_open=False)
     orders = tuple(
         replace(_us100_order(size), client_order_id=f"cycle-legs-tp{index}")
         for index, size in enumerate(("0.4", "0.3", "0.3"), start=1)
@@ -988,6 +1048,42 @@ def test_tradingview_relaxed_three_legs_still_enforce_safety(tmp_path) -> None:
             target_levels=(Decimal("102"), Decimal("103"), Decimal("104")),
             relaxed=True,
         )
+    assert broker.calls == 0
+
+
+def test_tradingview_safety_only_does_not_require_sizing_or_recorder(tmp_path) -> None:
+    """The relaxed signal path reads only account drawdown and broker hours."""
+    path = tmp_path / "minimal"
+    path.mkdir()
+    safe_context = replace(_inputs(), sizing=None, open_positions=())
+    submitter, _manager, broker = _guarded_stack(
+        path,
+        bypass_relaxed=True,
+        context_provider=lambda *_args: (_ for _ in ()).throw(
+            RuntimeError("stale recorder and sizing")
+        ),
+        safety_context_provider=lambda *_args: safe_context,
+    )
+    receipt = submitter.submit_relaxed("cycle-minimal", _us100_order("1"))
+    assert receipt is not None and broker.calls == 1
+
+
+def test_tradingview_safety_only_fails_closed_when_account_or_hours_unreadable(tmp_path) -> None:
+    import pytest
+
+    from trader.execution.manager import ExecutionPaused
+
+    path = tmp_path / "unreadable"
+    path.mkdir()
+    submitter, _manager, broker = _guarded_stack(
+        path,
+        bypass_relaxed=True,
+        safety_context_provider=lambda *_args: (_ for _ in ()).throw(
+            RuntimeError("broker account unavailable")
+        ),
+    )
+    with pytest.raises(ExecutionPaused, match="guardian_context_or_sizing_missing"):
+        submitter.submit_relaxed("cycle-unreadable", _us100_order("1"))
     assert broker.calls == 0
 
 

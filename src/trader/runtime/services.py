@@ -112,8 +112,10 @@ def build_runtime_services(
     from trader.execution.control import ControlMode
     from trader.execution.journal import ExecutionJournal
     from trader.execution.leader import RedisLeaderLease
+    from trader.risk.guardian import AccountState
     from trader.risk.sizing import SizingLimits
     from trader.runtime.approval import (
+        GuardianInputs,
         PnlLossGuard,
         ProtectivePositionManager,
         RuntimeApproval,
@@ -210,8 +212,10 @@ def build_runtime_services(
     approval_adapter: Any = provided.get("approval")
     order_manager: Any = provided.get("order_manager")
     context_provider: Any = provided.get("guardian_context_provider")
+    safety_context_provider: Any = provided.get("safety_context_provider")
+    account_source: Any = provided.get("account_context_source")
+    safety_account_source: Any = provided.get("safety_account_context_source")
     if context_provider is None:
-        account_source = provided.get("account_context_source")
         if account_source is None:
             account_source = AccountContextSource(
                 broker,
@@ -332,6 +336,59 @@ def build_runtime_services(
             def context_provider(*_args: Any) -> None:
                 return None
 
+    if safety_account_source is None:
+
+        def safety_account_source() -> AccountState:
+            """Read only the account fields needed by relaxed safety rules."""
+            raw = broker.get_account()
+            if not isinstance(raw, Mapping):
+                raise ContextUnavailable("broker account is unavailable")
+            try:
+                equity = Decimal(str(raw.get("equity", raw.get("balance"))))
+            except (ArithmeticError, TypeError, ValueError):
+                raise ContextUnavailable("account equity is unavailable") from None
+            if not equity.is_finite() or equity <= 0:
+                raise ContextUnavailable("account equity is unavailable")
+            snapshot = None
+            getter = getattr(journal, "get_snapshot", None)
+            if callable(getter):
+                snapshot = getter("runtime:pnl-baseline")
+            raw_peak = raw.get("peak_equity")
+            if isinstance(snapshot, Mapping):
+                raw_peak = snapshot.get("peak_equity", raw_peak)
+            try:
+                peak = Decimal(str(raw_peak if raw_peak is not None else equity))
+            except (ArithmeticError, TypeError, ValueError):
+                raise ContextUnavailable("account peak equity is unavailable") from None
+            if not peak.is_finite() or peak <= 0:
+                raise ContextUnavailable("account peak equity is unavailable")
+            return AccountState(
+                equity=equity,
+                day_start_equity=equity,
+                week_start_equity=equity,
+                peak_equity=max(peak, equity),
+                daily_pnl=Decimal("0"),
+                weekly_pnl=Decimal("0"),
+                margin_used=Decimal("0"),
+                notional_exposure=Decimal("0"),
+                orders_last_hour=0,
+                consecutive_losses=0,
+                last_loss_at=None,
+                drawdown_halt_active=bool(raw.get("drawdown_halt_active", False)),
+            )
+
+    if safety_context_provider is None and callable(safety_account_source):
+        safety_market_source = provided.get("safety_market_context_source")
+        if callable(safety_market_source):
+
+            def safety_context_provider(_cycle_id: str, intent: Any) -> GuardianInputs:
+                now = datetime.now(UTC)
+                return GuardianInputs(
+                    market=safety_market_source(intent.instrument),
+                    account=safety_account_source(),
+                    now=now,
+                )
+
     pnl_guard: Any = provided.get("pnl_guard")
     position_manager: Any = provided.get("position_manager")
     if order_manager is None:
@@ -343,7 +400,11 @@ def build_runtime_services(
             weekly_loss = Decimal(str(risk_values["max_weekly_loss_pct"]))
         except (KeyError, TypeError, ValueError):
             raise RuntimeDependencyUnavailable("runtime service unavailable: pnl guard") from None
-        approval = approval_adapter or RuntimeApproval(guardian, context_provider=context_provider)
+        approval = approval_adapter or RuntimeApproval(
+            guardian,
+            context_provider=context_provider,
+            safety_context_provider=safety_context_provider,
+        )
         approval_adapter = approval
         pnl_guard = PnlLossGuard(
             broker,
@@ -443,7 +504,11 @@ def build_runtime_services(
                 llm=llm,
                 audit=audit,
                 guardian=approval_adapter
-                or RuntimeApproval(guardian, context_provider=context_provider),
+                or RuntimeApproval(
+                    guardian,
+                    context_provider=context_provider,
+                    safety_context_provider=safety_context_provider,
+                ),
                 executor=RuntimeExecutor(order_manager),
             )
 

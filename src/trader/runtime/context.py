@@ -212,7 +212,7 @@ class AccountContextSource:
                 try:
                     flow = self.cash_flow_provider(start, now)
                     flow = Decimal(str(flow))
-                except (ArithmeticError, TypeError, ValueError):
+                except (ArithmeticError, RuntimeError, TypeError, ValueError):
                     raise ContextUnavailable("account cash flow is unavailable") from None
                 if not flow.is_finite():
                     raise ContextUnavailable("account cash flow is unavailable")
