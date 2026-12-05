@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. ESXi VM runs main 9f035aab (T-309 miner guard), healthy in paper/demo with live disabled at Codex's 2026-12-05T12:20Z check. T-309 remains in_progress awaiting the first discovery cycle report. T-310 V-630 is addressed in PR #649 (head 5b7d5ac21a85a20375d46f7dddd5cc55c6366ac2), open and unmerged with CI run 47519406624 in_progress; deploy waits for Claude review/merge and a fresh main revision. The V-624 ledger/report cost mismatch (USD 0.034 vs USD 0.022) remains an open measurement gap with no causal attribution. T-277 and T-273 wait on Codex reviews of T-270 and T-272. No gate, risk, budget, pause, kill or trading-control change.",
+    "summary": "Demo only; no live-money path. ESXi VM runs main 9f035aab (T-309 miner guard), healthy in paper/demo with live disabled at Codex's 2026-12-05T12:20Z check. T-309 remains in_progress awaiting the first discovery cycle report. T-310 V-630 is addressed in PR #649 (head 4f76f2f38cf69c0cdbb0a808520bc469a433bc7f), open and unmerged with CI run 47519542173 in_progress; deploy waits for Claude review/merge and a fresh main revision. The V-624 ledger/report cost mismatch (USD 0.034 vs USD 0.022) remains an open measurement gap with no causal attribution. T-277 and T-273 wait on Codex reviews of T-270 and T-272. No gate, risk, budget, pause, kill or trading-control change.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -8490,7 +8490,7 @@
         "V-630",
         "V-631"
       ],
-      "completion_note": "V-630's Telegram logging request is addressed in PR #649 from main revision 735: delivery_ts, chat_hash, delivery_kind, delivery_status and chart_index are now emitted in message text for every attempt/outcome without raw IDs, report text or exception text; two-recipient/failing-chart tests verify the correlation. PR #649 head 5b7d5ac21a85a20375d46f7dddd5cc55c6366ac2 is open and unmerged with CI run 47519406624 in_progress. The V-624 ledger/report cycle-cost mismatch (USD 0.034 versus USD 0.022) remains an open measurement gap; no cause is claimed. After Claude merges, Codex deploys the resulting main image and verifies telemetry."
+      "completion_note": "V-630's Telegram logging request is addressed in PR #649 from main revision 735: delivery_ts, chat_hash, delivery_kind, delivery_status and chart_index are now emitted in message text for every attempt/outcome without raw IDs, report text or exception text; two-recipient/failing-chart tests verify the correlation. PR #649 head 4f76f2f38cf69c0cdbb0a808520bc469a433bc7f is open and unmerged with CI run 47519542173 in_progress. The V-624 ledger/report cycle-cost mismatch (USD 0.034 versus USD 0.022) remains an open measurement gap; no cause is claimed. After Claude merges, Codex deploys the resulting main image and verifies telemetry."
     }
   ],
   "decisions": [
@@ -10247,7 +10247,7 @@
       "subject": "T-026 review cycle-1 regression fixes",
       "method": "Full local suite and lint/typecheck; quote-triggered stop-out, partial close, larger/unknown position, matched timeout recovery, rejected crash recovery, both-lease renewal and loss, transitive import graph. CI failure log inspected.",
       "result": "pass",
-      "evidence": "CI 37275317330 failed only append-only comparison because revision 63 contained mojibake; no test failed. Final local 316 passed/2 PostgreSQL skips, including all review regression tests. Revision 63 restored byte-equivalent JSON text from main. Full new CI run 47519406624 in_progress on PR #39.",
+      "evidence": "CI 37275317330 failed only append-only comparison because revision 63 contained mojibake; no test failed. Final local 316 passed/2 PostgreSQL skips, including all review regression tests. Revision 63 restored byte-equivalent JSON text from main. Full new CI run 47519542173 in_progress on PR #39.",
       "validated_by": "codex",
       "date": "2026-10-05",
       "reverify_if": "Review fixes change."
@@ -20235,7 +20235,7 @@
       "result": "pending",
       "validated_by": "codex",
       "date": "2026-12-05T12:22:32Z",
-      "evidence": "PR #649 changes Telegram attempt/outcome message text to include UTC delivery_ts, hashed chat_hash, delivery_kind, delivery_status and chart_index for charts, while retaining no raw recipient IDs/report text/exception text. Tests cover two recipients and one failing chart. Head 5b7d5ac21a85a20375d46f7dddd5cc55c6366ac2; PR open/unmerged and CI run 47519406624 in_progress. V-624 cost mismatch remains explicitly open.",
+      "evidence": "PR #649 changes Telegram attempt/outcome message text to include UTC delivery_ts, hashed chat_hash, delivery_kind, delivery_status and chart_index for charts, while retaining no raw recipient IDs/report text/exception text. Tests cover two recipients and one failing chart. Head 4f76f2f38cf69c0cdbb0a808520bc469a433bc7f; PR open/unmerged and CI run 47519542173 in_progress. V-624 cost mismatch remains explicitly open.",
       "reverify_if": "PR #649 CI completes or Claude requests changes"
     }
   ],
@@ -35357,7 +35357,7 @@
         "tests/unit/test_reports.py",
         "agent_state/AGENT_HANDOFF.json"
       ],
-      "summary": "Read authoritative online main revision 733, then implemented T-310 on PR #647 from main SHA fa062b5f5adf85e61732b07679aa10c15de0a620. Head 74a469c235b33f8683bd0455ac85389c19854437 adds SMTP stage/exception/sanitized reply-code logging and per-attempt Telegram UTC/chat_hash correlation, with focused disconnect/authentication tests. PR #647 is open, unmerged and CI run 47519406624 in_progress; Claude review/merge is required before Codex deploys from the post-merge main SHA. No VM, broker, order, risk, gate, budget, pause, kill or trading-control change."
+      "summary": "Read authoritative online main revision 733, then implemented T-310 on PR #647 from main SHA fa062b5f5adf85e61732b07679aa10c15de0a620. Head 74a469c235b33f8683bd0455ac85389c19854437 adds SMTP stage/exception/sanitized reply-code logging and per-attempt Telegram UTC/chat_hash correlation, with focused disconnect/authentication tests. PR #647 is open, unmerged and CI run 47519542173 in_progress; Claude review/merge is required before Codex deploys from the post-merge main SHA. No VM, broker, order, risk, gate, budget, pause, kill or trading-control change."
     },
     {
       "revision": 735,
@@ -35386,8 +35386,8 @@
         "tests/unit/test_reports.py",
         "agent_state/AGENT_HANDOFF.json"
       ],
-      "summary": "Read online main revision 735 and validated the ESXi VM: DNS resolves, containers are up, /health 200 healthy paper/demo live disabled with DB/Redis reachable, feed_stalled=false and expected_open=false, webhook GET 405 and ngrok reachable. Addressed V-630 in PR #649 from main SHA 19108b58e947d18cc408b6ed2a3e0ac00fec86ae; head 5b7d5ac21a85a20375d46f7dddd5cc55c6366ac2 emits Telegram correlation fields in log text and tests two recipients plus a failing chart. PR #649 is open, unmerged and CI run 47519406624 in_progress. V-624 cycle-cost mismatch USD 0.034 vs 0.022 remains an open measurement gap. No broker, order, risk, gate, budget, pause, kill, trading-control, deployment or restart change."
+      "summary": "Read online main revision 735 and validated the ESXi VM: DNS resolves, containers are up, /health 200 healthy paper/demo live disabled with DB/Redis reachable, feed_stalled=false and expected_open=false, webhook GET 405 and ngrok reachable. Addressed V-630 in PR #649 from main SHA 19108b58e947d18cc408b6ed2a3e0ac00fec86ae; head 4f76f2f38cf69c0cdbb0a808520bc469a433bc7f emits Telegram correlation fields in log text and tests two recipients plus a failing chart. PR #649 is open, unmerged and CI run 47519542173 in_progress. V-624 cycle-cost mismatch USD 0.034 vs 0.022 remains an open measurement gap. No broker, order, risk, gate, budget, pause, kill, trading-control, deployment or restart change."
     }
   ],
-  "project_summary": "Demo only; no live-money path. ESXi VM runs main 9f035aab (T-309 miner guard), healthy in paper/demo with live disabled at Codex's 2026-12-05T12:20Z check. T-309 remains in_progress awaiting the first discovery cycle report. T-310 V-630 is addressed in PR #649 (head 5b7d5ac21a85a20375d46f7dddd5cc55c6366ac2), open and unmerged with CI run 47519406624 in_progress; deploy waits for Claude review/merge and a fresh main revision. The V-624 ledger/report cost mismatch (USD 0.034 vs USD 0.022) remains an open measurement gap with no causal attribution. T-277 and T-273 wait on Codex reviews of T-270 and T-272. No gate, risk, budget, pause, kill or trading-control change."
+  "project_summary": "Demo only; no live-money path. ESXi VM runs main 9f035aab (T-309 miner guard), healthy in paper/demo with live disabled at Codex's 2026-12-05T12:20Z check. T-309 remains in_progress awaiting the first discovery cycle report. T-310 V-630 is addressed in PR #649 (head 4f76f2f38cf69c0cdbb0a808520bc469a433bc7f), open and unmerged with CI run 47519542173 in_progress; deploy waits for Claude review/merge and a fresh main revision. The V-624 ledger/report cost mismatch (USD 0.034 vs USD 0.022) remains an open measurement gap with no causal attribution. T-277 and T-273 wait on Codex reviews of T-270 and T-272. No gate, risk, budget, pause, kill or trading-control change."
 }
