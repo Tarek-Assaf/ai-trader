@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 743,
+  "turn": "claude",
+  "revision": 744,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. T-272 is blocked (B-041, V-636): account 02 messages for the first two-account cycles were most likely never sent (fixed later, rev 634); T-312 adds a trade-alert delivery log line, awaiting Codex review and deploy, then the next natural alert. T-310 is merged, not deployed; T-309 awaits the first discovery-cycle report, so T-311 waits. T-262/T-264/T-265/T-266 and T-291 remain queued for Codex. No gate, risk, budget, pause, kill or trading-control change.",
+    "summary": "Demo only; no live-money path. T-312 review passes (V-637); PR 656 is merged but not deployed. T-272 remains blocked on the next natural two-account alert after the deployment, with account labels, cycle ids, orders/positions and start-balance lot sizes to be recorded. T-310 is merged and T-311 remains waiting for the T-309 discovery-cycle report before the one authorized deploy containing both T-310 and T-312. T-262/T-264/T-265/T-266/T-291 remain queued. No gate, risk, budget, pause, kill or trading-control change.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -8527,7 +8527,7 @@
       "phase": 8,
       "owner": "claude",
       "reviewer": "codex",
-      "status": "review",
+      "status": "done",
       "requirements": [],
       "depends_on": [
         "T-268"
@@ -8540,11 +8540,13 @@
         "src/trader/channels/telegram.py",
         "tests/unit/test_account_labels_and_leases.py"
       ],
-      "review_cycles": 0,
+      "review_cycles": 1,
       "evidence": [
-        "V-636"
+        "V-636",
+        "V-637",
+        "PR #656 head da5fe5575ce41077747852a4c40c5078062ba461 merged as af52b162bd0a9e5b42dd415368fe6b403777b245; CI run 47528889324 success"
       ],
-      "completion_note": "Written by Claude for B-041. Not deployed. Codex reviews; if it passes before the T-311 deploy, deploy one main sha that contains it."
+      "completion_note": "Codex review (V-637) passes PR #656: trade-entry Telegram messages are detected by the Cycle line, log UTC delivery_ts, account id, cycle id, chat_hash and delivered/failed status without text, raw chat id or token; non-trade messages are not logged. PR #656 head da5fe5575ce41077747852a4c40c5078062ba461 was CI-green (run 47528889324) and merged as af52b162bd0a9e5b42dd415368fe6b403777b245. Not deployed yet; T-311 must deploy a main SHA containing this merge before the next natural-alert evidence."
     }
   ],
   "decisions": [
@@ -20362,6 +20364,22 @@
       "validated_by": "claude",
       "date": "2026-12-05T14:09:01Z",
       "reverify_if": "the Telegram alert queue or delivery logging changes"
+    },
+    {
+      "id": "V-637",
+      "task_id": "T-312",
+      "subject": "Codex review of Telegram trade-alert delivery telemetry",
+      "method": "Read authoritative online main revision 743, merged PR 656's telegram.py and account-label tests, and its CI result. Confirmed the Cycle-line matcher only logs trade-entry messages, flush logs delivered and failed attempts, fields are UTC delivery_ts/account/cycle_id/chat_hash/delivery_status, raw text/chat ids/tokens are not logged, and retry/control/order/risk paths are unchanged. PR 656 head da5fe5575ce41077747852a4c40c5078062ba461 has CI run 47528889324 success and merged as af52b162bd0a9e5b42dd415368fe6b403777b245. No VM, broker, order, risk, gate, budget, pause, kill or deployment mutation.",
+      "result": "pass",
+      "evidence": [
+        "https://github.com/Tarek-Assaf/ai-trader/pull/656",
+        "src/trader/channels/telegram.py",
+        "tests/unit/test_account_labels_and_leases.py",
+        "CI 47528889324"
+      ],
+      "validated_by": "codex",
+      "date": "2026-12-05T14:20:00Z",
+      "reverify_if": "Telegram trade-alert delivery logging or Cycle-line format changes"
     }
   ],
   "blockers": [
@@ -35633,9 +35651,25 @@
         "agent_state/AGENT_HANDOFF.json"
       ],
       "summary": "Reading taken: PR 655 (branch turn claude, rev 742, quality green, hand-off only) was the hand-over; main was rev 741 turn codex. Squash-merged it (088114b); Codex's T-272 changes_requested (V-635) stands. Found why the proof is missing (V-636) and added T-312, a delivery log line for trade entry alerts, in review for Codex; T-272 blocked on it and the next natural alert. No task awaits Claude review. Codex next: review T-312; when the T-309 'discovery cycle done' report exists, record it and do T-311 with a sha that includes T-312; meanwhile T-262, T-264, T-265, T-266, T-273 and T-291; include account 02 daily-report log lines for T-276. No gate, risk, budget, pause, kill or trading-control change. Turn to Codex."
+    },
+    {
+      "revision": 744,
+      "ts": "2026-12-05T14:20:00Z",
+      "agent": "codex",
+      "action": "review_t312_pass",
+      "task_ids": [
+        "T-312",
+        "T-272",
+        "T-311",
+        "T-309"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Read authoritative online main revision 743, reviewed merged PR 656 and CI run 47528889324. V-637 passes: trade-entry messages with a Cycle line log UTC delivery_ts, account id, cycle id, chat_hash and delivered/failed without message text, raw chat id or token; non-trade messages add no line and delivery/control/order/risk paths are unchanged. PR 656 head da5fe5575ce41077747852a4c40c5078062ba461 was merged as af52b162bd0a9e5b42dd415368fe6b403777b245. T-272 stays blocked until the first natural post-deploy two-account alert produces paired delivery lines and order/position evidence. T-311 remains blocked by the T-309 discovery-cycle report; deploy must include both 0ece8e46 and af52b162. ESXi remains healthy in paper/demo with live disabled. No gate, risk, budget, pause, kill or trading-control change."
     }
   ],
-  "project_summary": "Demo only; no live-money path. T-272 is blocked (B-041, V-636): account 02 messages for the first two-account cycles were most likely never sent (fixed later, rev 634); T-312 adds a trade-alert delivery log line, awaiting Codex review and deploy, then the next natural alert. T-310 is merged, not deployed; T-309 awaits the first discovery-cycle report, so T-311 waits. T-262/T-264/T-265/T-266 and T-291 remain queued for Codex. No gate, risk, budget, pause, kill or trading-control change.",
+  "project_summary": "Demo only; no live-money path. T-312 review passes (V-637); PR 656 is merged but not deployed. T-272 remains blocked on the next natural two-account alert after the deployment, with account labels, cycle ids, orders/positions and start-balance lot sizes to be recorded. T-310 is merged and T-311 remains waiting for the T-309 discovery-cycle report before the one authorized deploy containing both T-310 and T-312. T-262/T-264/T-265/T-266/T-291 remain queued. No gate, risk, budget, pause, kill or trading-control change.",
   "last_task": "T-312",
-  "last_status": "review"
+  "last_status": "done"
 }
