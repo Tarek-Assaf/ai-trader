@@ -464,6 +464,7 @@ def _build_tai_demo_runtime(
             else None
         )
         rules_provider = CapitalInstrumentRulesProvider(capital_client, epic)
+        market_open = _tai_market_open(capital_client, epic)
         market_source = TaiMarketSource(rules_provider, signal, epic)
         market_sources[epic] = market_source
         market_sources[configured[epic].upper()] = market_source
@@ -486,6 +487,7 @@ def _build_tai_demo_runtime(
             journal=journal if callable(append_audit) else None,
             alert=alert,
             start_balance_store=start_balances,
+            market_open=market_open,
             state_path=workspace
             / "state"
             / (
@@ -510,7 +512,7 @@ def _build_tai_demo_runtime(
                 lake_root,
                 epic,
                 adapter,
-                market_open=_tai_market_open(capital_client, epic),
+                market_open=market_open,
                 seed_after=seed_after,
             )
         )

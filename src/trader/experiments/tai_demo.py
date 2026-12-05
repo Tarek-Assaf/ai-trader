@@ -364,6 +364,7 @@ class TaiDemoRunner:
         managed_state: Mapping[str, _ManagedPosition] | None = None,
         state_path: Path | None = None,
         epic: str | None = None,
+        market_open: Callable[[datetime], bool] | None = None,
         start_balance_store: StartBalanceStore | None = None,
     ) -> None:
         settings.require_enabled()
@@ -381,6 +382,9 @@ class TaiDemoRunner:
         self._alert = alert or (lambda message: LOGGER.info("tai demo: %s", message))
         self._state_path = state_path
         self._epic = epic
+        # Production wires this to the broker market-hours callback.  Tests may leave it unset
+        # to exercise the runner in isolation without inventing broker state.
+        self._market_open = market_open
         self._last_exit_at: datetime | None = None
         self._spread_alerted: set[tuple[str, str]] = set()
         # Last reminder per (epic, reason) for alerts stopped by a pause or kill.
@@ -664,8 +668,32 @@ class TaiDemoRunner:
                 self._report_blocked_signal(cycle_id, epic, source, direction, killed=False)
                 return self._outcome(cycle_id, "NO_TRADE", "execution_paused")
             self._blocked_alerted_at.clear()
-            # No market-hours gate here: the broker refuses an order in a real closure and
-            # that refusal is alerted; a wrong local flag must never block the owner's signal.
+            # TradingView decides whether an entry exists, but the broker market-hours gate still
+            # applies.  The callback is fed by Capital.com's schedule and fails closed when the
+            # schedule is unavailable; it is intentionally checked before replacing an open trade.
+            if self._market_open is not None:
+                try:
+                    market_open = bool(self._market_open(now))
+                except Exception:  # noqa: BLE001 - unknown hours must not permit an entry
+                    market_open = False
+                if not market_open:
+                    self._journal_event(
+                        cycle_id,
+                        "external_signal_blocked",
+                        epic=epic,
+                        source=source,
+                        direction=direction.value,
+                        reason="market_closed_or_in_break",
+                    )
+                    self._send_alert(
+                        refusal_text(
+                            epic,
+                            direction.value,
+                            "market_closed_or_in_break",
+                            self._riyadh_time(),
+                        )
+                    )
+                    return self._outcome(cycle_id, "REJECTED", "market_closed_or_in_break")
             positions = None if self._dry_run else tuple(self._positions.get_positions())
             if self._has_open_position(epic, direction, positions):
                 self._journal_event(

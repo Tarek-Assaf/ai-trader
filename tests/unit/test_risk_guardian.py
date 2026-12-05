@@ -237,6 +237,39 @@ def test_daily_and_weekly_losses_reject_at_threshold() -> None:
     assert any(reason.startswith("weekly_loss:") for reason in weekly.reasons)
 
 
+def test_relaxed_tradingview_path_keeps_market_and_drawdown_halts() -> None:
+    guardian = RiskGuardian(_limits(), _Audit(), canonical_symbols=_canonical_symbols())
+    relaxed = guardian.with_soft_filters_off()
+
+    closed = relaxed.evaluate(
+        _intent(),
+        _market(market_open=False),
+        _account(),
+        (),
+        _sizing(),
+        stage_size_cap=Decimal("2"),
+        trade_quality_score=Decimal("0.9"),
+        now=NOW,
+        cycle_id="closed-tv",
+    )
+    drawdown = relaxed.evaluate(
+        _intent(),
+        _market(),
+        _account(equity=Decimal("9000")),
+        (),
+        _sizing(),
+        stage_size_cap=Decimal("2"),
+        trade_quality_score=Decimal("0.9"),
+        now=NOW,
+        cycle_id="drawdown-tv",
+    )
+
+    assert not closed.approved
+    assert any(reason.startswith("market_open:") for reason in closed.reasons)
+    assert not drawdown.approved
+    assert any(reason.startswith("drawdown:") for reason in drawdown.reasons)
+
+
 def test_drawdown_halts_until_durable_manual_reset_state_is_cleared() -> None:
     threshold, _ = _evaluate(account=_account(equity=Decimal("9000")), sizing=_sizing())
     persisted_halt, _ = _evaluate(account=_account(drawdown_halt_active=True), sizing=_sizing())

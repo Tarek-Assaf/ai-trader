@@ -1076,6 +1076,26 @@ def test_blocked_signal_reporting_failure_never_changes_the_outcome() -> None:
     assert manager.submits == []
 
 
+def test_external_signal_refuses_when_broker_market_is_closed() -> None:
+    gateway = Gateway()
+    journal = []
+    alerts = []
+    tai, manager = _external_runner(
+        gateway,
+        journal=journal.append,
+        alerts=alerts,
+        market_open=lambda _now: False,
+    )
+
+    outcome = tai.on_external_signal(Direction.BUY)
+
+    assert (outcome.action, outcome.reason) == ("REJECTED", "market_closed_or_in_break")
+    assert manager.submits == []
+    blocked = [event for event in journal if event.get("event") == "external_signal_blocked"]
+    assert blocked and blocked[0]["reason"] == "market_closed_or_in_break"
+    assert alerts and "market is closed or in its daily break" in alerts[0]
+
+
 def test_external_signal_ignores_a_wrong_market_closed_flag_and_the_spread_guard() -> None:
     gateway = Gateway()
     tai, manager = _external_runner(gateway)
