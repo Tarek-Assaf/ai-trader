@@ -99,7 +99,9 @@ def test_telegram_delivery_logs_text_correlation_for_each_attempt_and_outcome(
     caplog.set_level("INFO")
     transport = _FailingChartTelegram()
     owner_ids = ["owner-1", "owner-2"]
-    assert deliver_telegram(build_report(_snapshot(charts=(b"png",))), transport, owner_ids) == 2
+    assert (
+        deliver_telegram(build_report(_snapshot(charts=(b"png",))), transport, owner_ids) == 2
+    )
 
     messages = [
         record.getMessage()
