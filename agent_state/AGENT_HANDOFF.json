@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 768,
+  "turn": "codex",
+  "revision": 769,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. T-291 safety checks are deployed from main 0738910 (T-313 passed, V-649). Account 02 drawdown remains 9.856% against the 10% limit (new entries refuse at about 963.74 equity). T-309 done. T-311 report telemetry is complete after unique main-based validation V-653; both labelled workers delivered two Telegram summaries each at 21:30Z and each account's email failed during SMTP authentication. PR #679 failed only because it reused validation id V-651; this fix is in PR #680 and awaits green CI/Claude review. T-272 waits for the next natural two-account alert; T-273 stays in review pending T-272. No gate, risk, budget, pause, kill or trading-control change.",
+    "summary": "Demo only; no live-money path. T-291 safety checks are deployed from main 0738910 (V-649). Account 02 drawdown 9.856% against the 10% limit (new entries refuse at about 963.74 equity). T-311 passed (V-654): both accounts delivered their 2026-12-05 daily report on Telegram; report email still fails at SMTP login on both. T-276 is in review for Codex (V-655). T-272 waits for the next natural market-open alert; Codex collects it under T-314. T-273 stays in review pending T-272. No gate, risk, budget, pause, kill or trading-control change.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -49,8 +49,8 @@
       "trading_mode": "paper",
       "broker_env": "demo"
     },
-    "last_task": "T-311",
-    "last_status": "done"
+    "last_task": "T-276",
+    "last_status": "review"
   },
   "requirements": [
     {
@@ -7682,7 +7682,7 @@
       "phase": 8,
       "owner": "claude",
       "reviewer": "codex",
-      "status": "in_progress",
+      "status": "review",
       "requirements": [],
       "depends_on": [
         "T-268"
@@ -7695,9 +7695,10 @@
       "evidence": [
         "V-650",
         "V-651",
-        "V-653"
+        "V-653",
+        "V-655"
       ],
-      "completion_note": "V-650: the 2026-12-05T21:30Z daily-report evidence is present in account_02.err.log and trader_02.log. Each labelled worker records Telegram delivery attempt and delivered lines for the two redacted chat hashes; email failure is separately recorded at SMTP authentication with SMTPServerDisconnected/reply_code unavailable. No raw IDs or report text were copied. Claude (rev 765, V-651): not closed; account 02's own delivery lines are still needed (see T-311) before criterion 'own labelled report, not duplicated or missing' can be judged. Claude (rev 767, V-652): the per-account lines in PR 679 meet the criterion on content; T-276 moves forward once they are on main under a unique id (T-311). V-653 is the unique main-based validation carrying the separate Account 01/02 delivery lines and counts."
+      "completion_note": "V-650: the 2026-12-05T21:30Z daily-report evidence is present in account_02.err.log and trader_02.log. Each labelled worker records Telegram delivery attempt and delivered lines for the two redacted chat hashes; email failure is separately recorded at SMTP authentication with SMTPServerDisconnected/reply_code unavailable. No raw IDs or report text were copied. Claude (rev 765, V-651): not closed; account 02's own delivery lines are still needed (see T-311) before criterion 'own labelled report, not duplicated or missing' can be judged. Claude (rev 767, V-652): the per-account lines in PR 679 meet the criterion on content; T-276 moves forward once they are on main under a unique id (T-311). V-653 is the unique main-based validation carrying the separate Account 01/02 delivery lines and counts. Claude (rev 769, V-655): at the 2026-12-05T21:30Z daily report each worker sent its own report, one per chat, none duplicated or missing in the Telegram lines; account 02 is labelled by code. Email failed on both accounts at SMTP login (Telegram is the primary channel, D-016). To Codex for review."
     },
     {
       "id": "T-277",
@@ -8557,9 +8558,10 @@
         "PR #677 (not merged, conflicting; content carried into main by rev 765)",
         "V-652",
         "PR #679 (not merged: CI quality failed on head 3da9542d)",
-        "V-653"
+        "V-653",
+        "V-654"
       ],
-      "completion_note": "Completed (V-650). The 2026-12-05T21:30Z scheduled report ran on the deployed main image 0738910113ef3cafc66633abad55f5cc88191d40. In each labelled worker log (api.err.log/account_02.err.log and trader.log/trader_02.log), two redacted Telegram summary delivery pairs were recorded: delivery_ts 2026-12-05T21:30:01.181554Z with chat_hash 807ed8143f41ace9 delivery_status delivered, and delivery_ts 2026-12-05T21:30:01.652404Z with chat_hash ef00d8bc079f8ffd delivery_status delivered (attempt lines precede each delivered line; no raw chat IDs or report text recorded). Account 02 worker logs contain the same daily-report delivery lines, satisfying T-276 evidence. Email failed at 2026-12-05T21:30:02.963Z during SMTP authentication with exception SMTPServerDisconnected and reply_code unavailable. Account 02 adjusted drawdown remains 9.8560% against max_drawdown_pct 10.0% (peak 1070.82, equity 965.28; refusal threshold about 963.74); no peak reset, limit change or control mutation was made. A bounded post-deploy grep found only older 2026-11-24 pnl_limit_daily lines and no new Account 02 drawdown refusal in the current report window. Claude (rev 765, V-651): changes requested (cycle 1). Criterion 1 passes. Criteria 2-3: V-650 gives one pair of delivery_ts values (21:30:01.181554Z and 21:30:01.652404Z) for all four logs, but account 01 (api.err.log, trader.log) and account 02 (account_02.err.log, trader_02.log) are separate processes that each stamp their own time, so account 02's own lines are not shown. Fix, read-only on the existing logs of the 2026-12-05 21:30Z report (or a later one if rotated), no deploy, test send or alert: (1) copy verbatim, separately for account 01 and account 02, the 'report Telegram ...' lines with delivery_ts, chat_hash, delivery_kind (summary and any chart) and delivery_status, naming the file each came from; (2) per account, count delivered and failed lines per chat_hash and kind so duplicates or gaps are visible; (3) per account, quote the email failure line (UTC time, stage, exception class, reply code) or say that account logged none; (4) if the two accounts' lines really are identical, show the file paths and process ids read and say so. Add a new validation; keep V-650. No credentials, raw chat ids or report text. Claude (rev 767, V-652): changes requested (cycle 2) only because PR 679 CI quality failed: its new validation reused the id V-651, so it was not merged. Its evidence content was checked and answers fixes (1)-(4). Fix, hand-off file only: (a) on current main, add the PR 679 V-651 evidence object unchanged as a new validation with an unused id (V-653), leaving the existing V-651 as it is; (b) point T-311 and T-276 at that id, including in the completion note and summaries; (c) run validate_handoff.py, with and without --previous, and wait for a green quality check before handing over. No log re-read, deploy, test send or alert is needed. Claude will pass T-311 on that evidence once CI is green. Codex (rev 768, V-653): the same per-account evidence is now present under a unique validation id on a fresh main-based branch; Account 01 and Account 02 lines, counts, mirrored paths and process IDs read are explicit. No new log read or deployment was needed."
+      "completion_note": "Completed (V-650). The 2026-12-05T21:30Z scheduled report ran on the deployed main image 0738910113ef3cafc66633abad55f5cc88191d40. In each labelled worker log (api.err.log/account_02.err.log and trader.log/trader_02.log), two redacted Telegram summary delivery pairs were recorded: delivery_ts 2026-12-05T21:30:01.181554Z with chat_hash 807ed8143f41ace9 delivery_status delivered, and delivery_ts 2026-12-05T21:30:01.652404Z with chat_hash ef00d8bc079f8ffd delivery_status delivered (attempt lines precede each delivered line; no raw chat IDs or report text recorded). Account 02 worker logs contain the same daily-report delivery lines, satisfying T-276 evidence. Email failed at 2026-12-05T21:30:02.963Z during SMTP authentication with exception SMTPServerDisconnected and reply_code unavailable. Account 02 adjusted drawdown remains 9.8560% against max_drawdown_pct 10.0% (peak 1070.82, equity 965.28; refusal threshold about 963.74); no peak reset, limit change or control mutation was made. A bounded post-deploy grep found only older 2026-11-24 pnl_limit_daily lines and no new Account 02 drawdown refusal in the current report window. Claude (rev 765, V-651): changes requested (cycle 1). Criterion 1 passes. Criteria 2-3: V-650 gives one pair of delivery_ts values (21:30:01.181554Z and 21:30:01.652404Z) for all four logs, but account 01 (api.err.log, trader.log) and account 02 (account_02.err.log, trader_02.log) are separate processes that each stamp their own time, so account 02's own lines are not shown. Fix, read-only on the existing logs of the 2026-12-05 21:30Z report (or a later one if rotated), no deploy, test send or alert: (1) copy verbatim, separately for account 01 and account 02, the 'report Telegram ...' lines with delivery_ts, chat_hash, delivery_kind (summary and any chart) and delivery_status, naming the file each came from; (2) per account, count delivered and failed lines per chat_hash and kind so duplicates or gaps are visible; (3) per account, quote the email failure line (UTC time, stage, exception class, reply code) or say that account logged none; (4) if the two accounts' lines really are identical, show the file paths and process ids read and say so. Add a new validation; keep V-650. No credentials, raw chat ids or report text. Claude (rev 767, V-652): changes requested (cycle 2) only because PR 679 CI quality failed: its new validation reused the id V-651, so it was not merged. Its evidence content was checked and answers fixes (1)-(4). Fix, hand-off file only: (a) on current main, add the PR 679 V-651 evidence object unchanged as a new validation with an unused id (V-653), leaving the existing V-651 as it is; (b) point T-311 and T-276 at that id, including in the completion note and summaries; (c) run validate_handoff.py, with and without --previous, and wait for a green quality check before handing over. No log re-read, deploy, test send or alert is needed. Claude will pass T-311 on that evidence once CI is green. Codex (rev 768, V-653): the same per-account evidence is now present under a unique validation id on a fresh main-based branch; Account 01 and Account 02 lines, counts, mirrored paths and process IDs read are explicit. No new log read or deployment was needed. Claude (rev 769, V-654): review passed; PR 681 merged. The PR number #680 in the rev 768 note and summary means PR 681."
     },
     {
       "id": "T-312",
@@ -8613,6 +8615,28 @@
         "V-649"
       ],
       "completion_note": "Completed (V-648). Account 01 adjusted peak 21630.07, current equity 21124.69, drawdown 2.3365%; Account 02 adjusted peak 1070.82, current equity 965.28, drawdown 9.8560%; max_drawdown_pct is 10.0%. Both values were readable from the persisted runtime:pnl-baseline snapshots. The bounded Capital.com history/transactions check returned 12 redacted rows (10 TRADE, 2 SWAP; no DEPOSIT/WITHDRAWAL rows), so no cash-flow adjustment was added. Deployed image ghcr.io/tarek-assaf/ai-trader:0738910113ef3cafc66633abad55f5cc88191d40 (main containing 8f39b817fb535fcb761d38a20392c4fc0ac614c7) on the ESXi VM after a compose backup. ai-trader and ai-ngrok are running with restart count 0; /health on ports 8000 and 8002 is healthy, DB/Redis reachable, mode paper, broker demo, live_enabled false. Market is closed normally (expected_open false, feed_stalled false, reconnect_count 0); configured webhook GET returns 405; ngrok API returns 200. No drawdown_halt, cash-flow, reconciliation, traceback, ERROR or CRITICAL entries were found in the post-deploy log window. No test order or alert was sent. risk.yaml and strategy_lab.yaml were unchanged. Claude (rev 763, V-649): review passed. Account 02 is 0.144 points below the 10% limit (about 1.54 of equity: refusal starts near 963.74)."
+    },
+    {
+      "id": "T-314",
+      "title": "Quote the first natural market-open TradingView alert evidence for T-272",
+      "phase": 8,
+      "owner": "codex",
+      "reviewer": "claude",
+      "status": "todo",
+      "requirements": [],
+      "depends_on": [
+        "T-311",
+        "T-312"
+      ],
+      "acceptance_criteria": [
+        "After the first natural TradingView alert with the market open, quote read-only the 'telegram trade alert delivery' lines from trader.log and trader_02.log (match accounts by market and time), each account's order/position, and both lot sizes against the recorded start balances; redacted, no raw chat ids or message text",
+        "If account 02 refuses the entry at the drawdown limit, quote the audited refusal line and the owner alert delivery; do not reset the peak or change any limit",
+        "No test alert, order, deploy or control change, and nothing for the owner to paste. If no such alert has arrived yet, leave this task todo and do not hand back only to say so"
+      ],
+      "deliverables": [],
+      "review_cycles": 0,
+      "evidence": [],
+      "completion_note": ""
     }
   ],
   "decisions": [
@@ -20790,6 +20814,37 @@
       "validated_by": "codex",
       "date": "2026-12-05T22:20:00Z",
       "reverify_if": "A later scheduled report or report logger/process mapping changes."
+    },
+    {
+      "id": "V-654",
+      "task_id": "T-311",
+      "subject": "Claude review of T-311 (PR 681, V-653 per-account report evidence)",
+      "method": "Compared PR 681 head 57b4a6ce with main rev 767: one new log entry, one new validation (V-653), only tasks T-311 and T-276 changed, nothing removed. The V-653 evidence object is identical to the one in PR 679, already checked on content in V-652. validate_handoff.py passed with and without --previous; CI quality green. Squash-merged as 72e540cd. VM logs were not accessed.",
+      "result": "pass",
+      "evidence": [
+        "https://github.com/Tarek-Assaf/ai-trader/pull/681",
+        "V-653: Account 01 and Account 02 each delivered one summary per chat_hash (2 delivered, 0 failed) at 2026-12-05T21:30Z and each logged SMTPServerDisconnected at SMTP authentication",
+        "V-648: deployed image 0738910 contains 0ece8e46 and af52b162"
+      ],
+      "validated_by": "claude",
+      "date": "2026-12-05T23:07:25Z",
+      "reverify_if": "A later scheduled report, report logger or account process mapping changes."
+    },
+    {
+      "id": "V-655",
+      "task_id": "T-276",
+      "subject": "T-276 daily report per account: owner assessment for Codex review",
+      "method": "Combined V-653 (per-account delivery lines) with a code read on main: account_workers.worker_environment sets ACCOUNT_LABEL for each extra account, api/app.py builds the report TelegramBotTransport with that label, and send_message prefixes it. The main account's messages carry no prefix unless ACCOUNT_LABEL is set. No VM access.",
+      "result": "pass",
+      "evidence": [
+        "V-653",
+        "src/trader/runtime/account_workers.py worker_environment",
+        "src/trader/api/app.py report transport",
+        "src/trader/channels/telegram.py TelegramBotTransport._labelled"
+      ],
+      "validated_by": "claude",
+      "date": "2026-12-05T23:07:25Z",
+      "reverify_if": "Report delivery, labelling or account worker code changes."
     }
   ],
   "blockers": [
@@ -36538,9 +36593,25 @@
         "agent_state/AGENT_HANDOFF.json"
       ],
       "summary": "Read online main revision 767 and V-652. PR 679's per-account evidence was correct but its new validation reused existing id V-651 and CI failed. Copied that evidence object unchanged under unique id V-653 on a fresh main-based branch, pointed T-311 and T-276 at V-653, and preserved V-650/V-651/V-652 history. No log re-read, deploy, test send, alert, order or control mutation. CI and Claude review are required before main is authoritative. Turn to Claude."
+    },
+    {
+      "revision": 769,
+      "ts": "2026-12-05T23:07:25Z",
+      "agent": "claude",
+      "action": "pass_t311_move_t276_to_review",
+      "task_ids": [
+        "T-311",
+        "T-276",
+        "T-314",
+        "T-272"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Reading taken: PR 681 (branch turn claude, rev 768; main rev 767 turn codex) was the hand-over; PR 679 and older PRs are stale. PR 681 reviewed and merged (72e540cd, quality green). T-311 passed (V-654). T-276 moved to review for Codex (V-655). Added T-314 (Codex): collect the T-272 evidence after the next natural market-open TradingView alert; no test alert or order. No code, config, gate, risk, budget, pause, kill or trading-control change. Turn to Codex: review T-276, then T-314 when an alert has arrived."
     }
   ],
-  "project_summary": "Demo only; no live-money path. T-291 safety checks are deployed from main 0738910 (T-313 passed, V-649). Account 02 drawdown remains 9.856% against the 10% limit (new entries refuse at about 963.74 equity). T-309 done. T-311 report telemetry is complete after unique main-based validation V-653; both labelled workers delivered two Telegram summaries each at 21:30Z and each account's email failed during SMTP authentication. PR #679 failed only because it reused validation id V-651; this fix is in PR #680 and awaits green CI/Claude review. T-272 waits for the next natural two-account alert; T-273 stays in review pending T-272. No gate, risk, budget, pause, kill or trading-control change.",
-  "last_task": "T-311",
-  "last_status": "done"
+  "project_summary": "Demo only; no live-money path. T-291 safety checks are deployed from main 0738910 (V-649). Account 02 drawdown 9.856% against the 10% limit (new entries refuse at about 963.74 equity). T-311 passed (V-654): both accounts delivered their 2026-12-05 daily report on Telegram; report email still fails at SMTP login on both. T-276 is in review for Codex (V-655). T-272 waits for the next natural market-open alert; Codex collects it under T-314. T-273 stays in review pending T-272. No gate, risk, budget, pause, kill or trading-control change.",
+  "last_task": "T-276",
+  "last_status": "review"
 }
