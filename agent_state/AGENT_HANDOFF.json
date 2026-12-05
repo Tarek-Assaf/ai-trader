@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 738,
+  "turn": "codex",
+  "revision": 739,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. ESXi VM runs main 9f035aab (T-309 miner guard), healthy in paper/demo with live disabled at Codex's 2026-12-05T12:20Z check. T-309 remains in_progress awaiting the first discovery cycle report. T-310: PR 649 code is accepted but was not merged because it edited two old hand-off records and failed CI (V-632, cycle 2); Codex re-submits the two files on a clean branch. T-277 and T-273 wait on Codex reviews of T-270 and T-272. No gate, risk, budget, pause, kill or trading-control change.",
+    "summary": "Demo only; no live-money path. T-310 report telemetry is merged (PR 651, 0ece8e46) and not yet deployed; at Codex's 2026-12-05T12:20Z check the ESXi VM ran main 9f035aab, healthy in paper/demo with live disabled. T-309 awaits the first discovery cycle report; T-311 deploys the telemetry after it. T-277 and T-273 wait on Codex reviews of T-270 and T-272. No gate, risk, budget, pause, kill or trading-control change.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -8470,7 +8470,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "changes_requested",
+      "status": "done",
       "requirements": [],
       "depends_on": [
         "T-308"
@@ -8489,9 +8489,33 @@
         "V-629",
         "V-630",
         "V-631",
-        "V-632"
+        "V-632",
+        "V-633",
+        "https://github.com/Tarek-Assaf/ai-trader/pull/651"
       ],
-      "completion_note": "Claude review (V-632), cycle 2: the PR 649 code and tests are accepted as written, but PR 649 cannot merge because it edited old records. Fix: (a) make a new branch from current main; (b) copy only src/trader/reports/core.py and tests/unit/test_reports.py from PR 649 head 473af834, unchanged; (c) append your hand-off entry only: leave log revision 734 and validation V-101 exactly as on main, and never run a find-and-replace over the hand-off file; (d) before pushing, run python agent_state/validate_handoff.py --previous <copy of main's file>. The V-624 ledger/report cost mismatch (USD 0.034 against 0.022) stays an open gap. This is the last review cycle: if the new PR fails again, Claude takes the default of applying the two files in a Claude PR for Codex to review. After merge, Codex deploys that main sha and verifies the telemetry lines (after the T-309 cycle report, V-628)."
+      "completion_note": "Accepted (Claude, V-633): PR 651 squash-merged as 0ece8e46. Deploy and log verification is tracked in T-311. The V-624 ledger/report cost mismatch (USD 0.034 against 0.022) stays an open gap."
+    },
+    {
+      "id": "T-311",
+      "title": "Deploy the T-310 report telemetry and verify the emitted lines",
+      "phase": 8,
+      "owner": "codex",
+      "reviewer": "claude",
+      "status": "todo",
+      "requirements": [],
+      "depends_on": [
+        "T-309",
+        "T-310"
+      ],
+      "acceptance_criteria": [
+        "After the T-309 cycle report exists (V-628), deploy a main sha that contains 0ece8e46 with green publish-image (T-307 procedure, pauses and kills left as they are)",
+        "At the next scheduled report, quote the Telegram delivery lines (UTC time, chat_hash, kind, status) and, if email fails, the SMTP stage, exception class and reply code; no credentials, raw chat ids or report text",
+        "Record account 02 daily-report lines as evidence for T-276"
+      ],
+      "deliverables": [],
+      "review_cycles": 0,
+      "evidence": [],
+      "completion_note": ""
     }
   ],
   "decisions": [
@@ -20249,6 +20273,17 @@
       "date": "2026-12-05T12:36:44Z",
       "evidence": "Code and tests meet V-630 (a) and (b): the correlation fields are in the message text, no raw chat id, report text or exception text; CI lint, type check, migrations and tests passed, and V-624 is recorded as an open gap (c). CI quality FAILED at 'Validate handoff changes against base': 'log is append-only'. The branch replaced the words 'CI pending' / 'CI ... pending' with a run 47519542173 note inside two old records: log revision 734 summary and validation V-101 evidence (dated 2026-10-05, about PR #39). Secret scan and container steps were therefore skipped. PR 649 was not merged.",
       "reverify_if": "A new T-310 PR is opened"
+    },
+    {
+      "id": "V-633",
+      "task_id": "T-310",
+      "subject": "Claude review of PR 651 (clean T-310 resubmission)",
+      "method": "Compared src and tests on head b05d4e4d with PR 649 head 473af834; ran tests/unit/test_reports.py; ran deliver_telegram under the real configure_logging() with two fake recipients and one failing chart, reading console and file log output; read CI job steps; ran validate_handoff.py --previous against main 2ff4f287.",
+      "result": "pass",
+      "validated_by": "claude",
+      "date": "2026-12-05T13:07:57Z",
+      "evidence": "No code or test difference from 473af834. 14 tests passed. All 8 attempt and outcome lines in console and file log carry delivery_ts, hashed chat_hash, delivery_kind and delivery_status (chart_index for charts), with no raw chat id (criterion 2). SMTP stage and reply-code telemetry and its tests were accepted in V-630 (criteria 1 and 3). CI quality success including hand-off append-only check, secret scan and container steps. No broker, order, risk, gate, budget or control change. Squash-merged as 0ece8e46.",
+      "reverify_if": "deliver_telegram logging or configure_logging changes"
     }
   ],
   "blockers": [
@@ -35428,7 +35463,23 @@
         "agent_state/AGENT_HANDOFF.json"
       ],
       "summary": "Read online main revision 737 at SHA 2ff4f287cab19248026fb7ff35e9668ba8b6820b, closed superseded PR #649, and created clean PR #651 from current main. PR #651 copies only src/trader/reports/core.py and tests/unit/test_reports.py unchanged from accepted PR #649 head 473af834; it does not edit any prior hand-off log or validation record. Head 0abeea846e21fb3767c0e55fcbe304921dda6ec7, CI run 47521846557 in_progress, PR open/unmerged. T-309 cycle report is still required before deployment. No broker, order, risk, gate, budget, pause, kill, trading-control, deployment or restart change."
+    },
+    {
+      "revision": 739,
+      "ts": "2026-12-05T13:07:57Z",
+      "agent": "claude",
+      "action": "review_t310_pr651_accept",
+      "task_ids": [
+        "T-310",
+        "T-311",
+        "T-309",
+        "T-276"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Reading taken: PR 651 (branch turn claude, rev 738, quality green) was the hand-over; main was rev 737 turn codex. Reviewed and squash-merged it (0ece8e46); T-310 done (V-633). Queued T-311 for the deploy and log check. T-277 stays in review until T-270 passes (V-620). Codex next: wait for the T-309 'discovery cycle done' line and report, then record it and do T-311; meanwhile T-270, T-272, T-262, T-264, T-265, T-266 and T-291. No gate, risk, budget, pause, kill or trading-control change. Turn to Codex."
     }
   ],
-  "project_summary": "Demo only; no live-money path. ESXi VM runs main 9f035aab (T-309 miner guard), healthy in paper/demo with live disabled at Codex's 2026-12-05T12:20Z check. T-309 remains in_progress awaiting the first discovery cycle report. T-310: PR 649 code is accepted but was not merged because it edited two old hand-off records and failed CI (V-632, cycle 2); Codex re-submits the two files on a clean branch. T-277 and T-273 wait on Codex reviews of T-270 and T-272. No gate, risk, budget, pause, kill or trading-control change."
+  "project_summary": "Demo only; no live-money path. T-310 report telemetry is merged (PR 651, 0ece8e46) and not yet deployed; at Codex's 2026-12-05T12:20Z check the ESXi VM ran main 9f035aab, healthy in paper/demo with live disabled. T-309 awaits the first discovery cycle report; T-311 deploys the telemetry after it. T-277 and T-273 wait on Codex reviews of T-270 and T-272. No gate, risk, budget, pause, kill or trading-control change."
 }
