@@ -99,14 +99,10 @@ def test_telegram_delivery_logs_text_correlation_for_each_attempt_and_outcome(
     caplog.set_level("INFO")
     transport = _FailingChartTelegram()
     owner_ids = ["owner-1", "owner-2"]
-    assert (
-        deliver_telegram(build_report(_snapshot(charts=(b"png",))), transport, owner_ids) == 2
-    )
+    assert deliver_telegram(build_report(_snapshot(charts=(b"png",))), transport, owner_ids) == 2
 
     messages = [
-        record.getMessage()
-        for record in caplog.records
-        if "report Telegram" in record.getMessage()
+        record.getMessage() for record in caplog.records if "report Telegram" in record.getMessage()
     ]
     assert len(messages) == 8
     expected = {
@@ -126,15 +122,11 @@ def test_telegram_delivery_logs_text_correlation_for_each_attempt_and_outcome(
     observed = set()
     for message in messages:
         timestamp = next(
-            token.split("=", 1)[1]
-            for token in message.split()
-            if token.startswith("delivery_ts=")
+            token.split("=", 1)[1] for token in message.split() if token.startswith("delivery_ts=")
         )
         assert datetime.fromisoformat(timestamp).tzinfo is not None
         chat_hash = next(
-            token.split("=", 1)[1]
-            for token in message.split()
-            if token.startswith("chat_hash=")
+            token.split("=", 1)[1] for token in message.split() if token.startswith("chat_hash=")
         )
         kind = next(
             token.split("=", 1)[1]
