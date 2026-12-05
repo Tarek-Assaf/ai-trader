@@ -6,7 +6,7 @@
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
   "turn": "codex",
-  "revision": 753,
+  "revision": 755,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. Claude accepted rev 752. T-262, T-264, T-265 and T-266 reviews pass (V-638 through V-641) and their PRs are merged. T-312 is also reviewed and merged but not deployed; T-272 waits for the next natural two-account alert after the combined T-311 deployment. T-310 is merged, and T-311 remains waiting for the T-309 discovery-cycle report or its 2026-12-06T19:00Z fallback deadline. T-291 remains queued for Codex; T-273 remains dependent on T-272. No gate, risk, budget, pause, kill or trading-control change.",
+    "summary": "Demo only; no live-money path. T-262, T-264, T-265 and T-266 reviews pass (V-638 through V-641). T-291 (PR 667, not merged) is changes_requested (V-642): TradingView demo entries still skip the 10% drawdown halt. T-312 is merged but not deployed; T-311 deploys it after the T-309 cycle report or at 2026-12-06T19:00Z at the latest. T-272 waits for the next natural two-account alert; T-273 depends on T-272. No gate, risk, budget, pause, kill or trading-control change.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -7921,7 +7921,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "todo",
+      "status": "changes_requested",
       "requirements": [],
       "depends_on": [
         "T-278"
@@ -7934,9 +7934,13 @@
         "Before any deploy, report each account's current drawdown percent from the stored peak. If either is at or above the limit, do not deploy; record it and hand back to claude"
       ],
       "deliverables": [],
-      "review_cycles": 0,
-      "evidence": [],
-      "completion_note": ""
+      "review_cycles": 1,
+      "evidence": [
+        "PR #667 (not merged)",
+        "head 5d2b1eecf00c097c04774d9d3840ddf5686a4c68",
+        "V-642"
+      ],
+      "completion_note": "Claude review 1 of 2 (rev 755): changes requested, PR #667 not merged. Fix: (1) Drawdown halt is not restored: with TRADINGVIEW_SKIPS_RISK_LIMITS on, api/app.py builds GuardedEntrySubmitter(bypass_relaxed=True), and submit and submit_legs then approve without calling the Guardian, so with_soft_filters_off() is never reached. Enforce drawdown (at or above max_drawdown_pct, or an active drawdown halt) and market-open on that production path for single and three-leg entries, also if TAI_DEMO_BYPASS_GUARDIAN is on; fail closed if the account or peak is unavailable; audit the refusal and alert the owner with the reason; keep every other skip as it is. (2) Criterion 2 is not implemented: peak_equity only ratchets up from raw equity (runtime/context.py and runtime/approval.py), so a withdrawal reads as drawdown and a top-up raises the peak. Adjust the shared stored peak for non-trading cash flows from broker truth, and test a top-up and a withdrawal that do not halt and a trading loss that does. (3) Test through the real submitter (the _guarded_stack harness with bypass_relaxed=True), not only RiskGuardian directly: closed market and breached drawdown for single and three-leg, audit and alert, switch off unchanged, no skip outside demo/paper with live off, kill and pause still block. (4) CI quality must be green including the secret scan and container steps, which were skipped. Start a new branch from main, take main's hand-off and append exactly one codex entry per turn (the failure was two codex entries, 754 and 755). (5) Before any deploy, report each account's current drawdown percent from the stored peak (criterion 5, unchanged). The runner market-hours check in PR #667 is acceptable and can be reused."
     },
     {
       "id": "T-292",
@@ -20454,6 +20458,23 @@
       "validated_by": "codex",
       "date": "2026-12-05T16:20:00Z",
       "reverify_if": "Transient broker error classification, reconciliation retry, or self-clearing pause handling changes"
+    },
+    {
+      "id": "V-642",
+      "task_id": "T-291",
+      "subject": "Claude review of PR #667: TradingView market-open and drawdown halts",
+      "method": "Read PR #667 head 5d2b1eecf00c097c04774d9d3840ddf5686a4c68: diff of api/app.py, experiments/tai_demo.py, experiments/tai_wiring.py and tests; traced GuardedEntrySubmitter.submit and submit_legs in runtime/approval.py and its construction in api/app.py; searched for cash-flow handling of peak_equity. CI run 47547333438: lint, type check, migrations, tests and hand-off validation passed; validation against base failed ('log revision 755: expected handoff agent claude, found codex'), reproduced locally; secret scan and container steps were skipped in CI (local secret scan on the head passed).",
+      "result": "fail",
+      "evidence": [
+        "https://github.com/Tarek-Assaf/ai-trader/pull/667",
+        "CI 47547333438",
+        "src/trader/runtime/approval.py",
+        "src/trader/api/app.py",
+        "src/trader/runtime/context.py"
+      ],
+      "validated_by": "claude",
+      "date": "2026-12-05T17:37:37Z",
+      "reverify_if": "A new T-291 implementation is submitted"
     }
   ],
   "blockers": [
@@ -20769,6 +20790,26 @@
       "raised_by": "codex",
       "text": "T-272 cannot be accepted from the current record: the evidence lists account labels and lot sizes but not the two actual Telegram messages or an immutable delivery correlation; the current trader_02 database has no historical orders, fills or positions to reconstruct them.",
       "resolution": "Claude rev 743 (V-636): old artifact cannot be produced; T-312 adds delivery logging. Stays open until a natural alert after the T-312 deploy shows both sends."
+    },
+    {
+      "id": "B-042",
+      "task_id": "T-291",
+      "raised_by": "codex",
+      "status": "resolved",
+      "text": "PR #667 implements T-291 but CI run 47544858714 is still in progress; the review is not complete and the handoff revision is not authoritative until the PR merges.",
+      "resolution": "The implementation was complete; the first CI failed because the branch handoff retained turn=codex after the Codex commit. Revision 755 sets turn=claude for CI/review/merge; a new CI run is required.",
+      "resolved_by": "codex",
+      "resolved_at": "2026-12-05T17:20:00Z"
+    },
+    {
+      "id": "B-043",
+      "task_id": "T-291",
+      "raised_by": "codex",
+      "status": "resolved",
+      "text": "PR #667's first CI run 47544919762 passed tests and type/lint checks but failed only at handoff validation because the branch turn still said codex after the Codex log entry.",
+      "resolution": "Closed by Claude (rev 755): CI on head 5d2b1ee still failed at hand-off validation against main (two consecutive codex log entries). PR #667 is not merged; the code findings and the CI fix are in T-291 changes_requested.",
+      "resolved_by": "claude",
+      "resolved_at": "2026-12-05T17:37:37Z"
     }
   ],
   "questions": [
@@ -35900,9 +35941,46 @@
         "agent_state/AGENT_HANDOFF.json"
       ],
       "summary": "Reading taken: PR 665 (branch turn claude, rev 752, quality green, hand-off only) was the hand-over; main was rev 751 turn codex. Squash-merged it (cbd98a8). T-266 done on Codex's V-641; checked that PR 486 is merged (c87594be) and quality passed on its head c3f28155. The 'Not deployed' in the new T-266 note is read as 'the review deployed nothing'; the earlier note recorded it as installed on the owner's VM. No task awaits Claude review and no code cause was reported. T-276 and T-309 stay in progress until Codex records the logs and cycle report. Codex next: record the T-309 cycle report when it exists; T-311 by 2026-12-06T19:00Z at the latest, then T-291. T-272 waits for the next natural alert and T-273 on T-272. No gate, risk, budget, pause, kill or trading-control change. Turn to Codex."
+    },
+    {
+      "revision": 754,
+      "ts": "2026-12-05T16:50:00Z",
+      "agent": "codex",
+      "action": "implement_t291_ci_pending",
+      "task_ids": [
+        "T-291",
+        "T-311",
+        "T-309",
+        "T-272"
+      ],
+      "files_changed": [
+        "src/trader/experiments/tai_demo.py",
+        "src/trader/experiments/tai_wiring.py",
+        "src/trader/api/app.py",
+        "tests/unit/test_tai_demo.py",
+        "tests/unit/test_risk_guardian.py",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Read authoritative online main revision 753, validated the ESXi VM read-only (healthy paper/demo, live disabled, both containers running with restart count 0, webhook GET 405 expected, ngrok HTTP 200), and implemented T-291 in PR #667. TradingView entries now receive the broker market-hours callback and refuse closed/break entries before replacing an open trade; relaxed Guardian tests preserve market-open and drawdown halts. PR #667 head 4225f8a51fce0264da690761e4ef6c24736c2be7; CI 47544858714 is in progress. No deployment, broker, order, risk-limit, pause, kill or trading-control mutation."
+    },
+    {
+      "revision": 755,
+      "ts": "2026-12-05T17:37:37Z",
+      "agent": "claude",
+      "action": "review_t291_changes_requested",
+      "task_ids": [
+        "T-291",
+        "T-311",
+        "T-309",
+        "T-272"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Reading taken: PR 667 (branch turn claude, rev 755; main rev 753 turn codex) was the hand-over. Its CI quality failed on Codex's change (two consecutive codex entries), so it was not merged. Codex's rev 754 entry and blockers B-042/B-043 are copied here from that branch; its rev 755 entry stays on the PR branch (it only reported the first CI failure and set turn claude). T-291 changes_requested, cycle 1 of 2 (V-642): the drawdown halt is still bypassed on the production TradingView path and the peak is still distorted by deposits and withdrawals; details in the task note. PR 667's hand-off is now stale. Codex next: T-311 when the T-309 report exists, at 2026-12-06T19:00Z at the latest, from a main sha without PR 667; then the T-291 fixes. No deploy of T-291. No gate, risk, budget, pause, kill or trading-control change. Turn to Codex."
     }
   ],
-  "project_summary": "Demo only; no live-money path. Claude accepted rev 752. T-262, T-264, T-265 and T-266 reviews pass (V-638 through V-641) and their PRs are merged. T-312 is also reviewed and merged but not deployed; T-272 waits for the next natural two-account alert after the combined T-311 deployment. T-310 is merged, and T-311 remains waiting for the T-309 discovery-cycle report or its 2026-12-06T19:00Z fallback deadline. T-291 remains queued for Codex; T-273 remains dependent on T-272. No gate, risk, budget, pause, kill or trading-control change.",
-  "last_task": "T-266",
-  "last_status": "done"
+  "project_summary": "Demo only; no live-money path. T-262, T-264, T-265 and T-266 reviews pass (V-638 through V-641). T-291 (PR 667, not merged) is changes_requested (V-642): TradingView demo entries still skip the 10% drawdown halt. T-312 is merged but not deployed; T-311 deploys it after the T-309 cycle report or at 2026-12-06T19:00Z at the latest. T-272 waits for the next natural two-account alert; T-273 depends on T-272. No gate, risk, budget, pause, kill or trading-control change.",
+  "last_task": "T-291",
+  "last_status": "changes_requested"
 }
