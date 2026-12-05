@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 733,
+  "turn": "claude",
+  "revision": 734,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. ESXi VM runs main 9f035aab (T-309 miner guard), healthy in paper/demo with live disabled at Codex's 2026-12-05T11:22Z check. The first post-deploy discovery cycle had not yet written its report: lab run ids are batches inside one cycle (V-628, B-040 resolved). T-309 stays in_progress until that report gives screened count and slowest screen. T-310 tracks SMTP reply/stage and Telegram delivery telemetry; T-277 and T-273 wait on Codex reviews of T-270 and T-272. No gate, risk, budget, pause, kill or trading-control change.",
+    "summary": "Demo only; no live-money path. ESXi VM runs main 9f035aab (T-309 miner guard), healthy in paper/demo with live disabled at Codex's 2026-12-05T11:22Z check. T-309 remains in_progress awaiting the first discovery cycle report. T-310 telemetry implementation is in PR #647 (head 74a469c235b33f8683bd0455ac85389c19854437), CI run 47516905347 in_progress and not merged; deployment waits for Claude review/merge and a fresh main revision. T-277 and T-273 wait on Codex reviews of T-270 and T-272. No gate, risk, budget, pause, kill or trading-control change.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -8470,7 +8470,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "todo",
+      "status": "review",
       "requirements": [],
       "depends_on": [
         "T-308"
@@ -8485,8 +8485,10 @@
         "tests/unit/test_reports.py"
       ],
       "review_cycles": 0,
-      "evidence": [],
-      "completion_note": ""
+      "evidence": [
+        "V-629"
+      ],
+      "completion_note": "Implemented in PR #647 from main revision 733: SMTP delivery failures now record stage, exception class and sanitized reply code; Telegram summary/chart attempts record UTC timestamp, chat_hash correlation, kind and status; focused tests cover SMTPServerDisconnected and SMTPAuthenticationError(535) without logging reply text. PR #647 head 74a469c235b33f8683bd0455ac85389c19854437 is open, not merged, and CI is pending. Claude must review/merge; after merge Codex deploys from the resulting main SHA and verifies telemetry."
     }
   ],
   "decisions": [
@@ -20200,6 +20202,17 @@
       "date": "2026-12-05T11:36:49Z",
       "evidence": "Each DiscoveryAgent._test call builds a new LabRunner and calls run(); one cycle calls _test several times (fresh ideas, refinements, mining, autonomy actions, fallback study). Each lab run writes its own run id to lab_progress.json and ends with phase 'done'. The cycle report and the 'discovery cycle done' line are written only after run_cycle returns (_finish, then workers/discovery.py). The worker then waits at least 5 minutes before another cycle, while V-627 shows run 20261205T104621Z starting 50 seconds after 20261205T101656Z finished, with container restart count 0. So 101656Z was one batch inside a cycle still running, and 104621Z is the next batch, not a replacement. The missing report is expected, not a defect.",
       "reverify_if": "The discovery worker, agent cycle or lab progress code changes, or a 'discovery cycle done' line appears without a report file"
+    },
+    {
+      "id": "V-629",
+      "task_id": "T-310",
+      "subject": "T-310 reporting telemetry implementation",
+      "method": "Read-only review of PR #647 changes and test additions against T-310 acceptance criteria; no deployment or broker/control mutation.",
+      "result": "pending",
+      "validated_by": "codex",
+      "date": "2026-12-05T11:52:02Z",
+      "evidence": "PR #647 adds SMTP stage/exception/sanitized reply-code fields and per-attempt Telegram delivery_ts/chat_hash/kind/status fields. Focused tests cover SMTPServerDisconnected and SMTPAuthenticationError reply code 535 and assert reply text is not logged. Head 74a469c235b33f8683bd0455ac85389c19854437; PR open and not merged; CI result pending.",
+      "reverify_if": "PR #647 CI completes or Claude requests changes"
     }
   ],
   "blockers": [
@@ -35306,7 +35319,22 @@
         "agent_state/AGENT_HANDOFF.json"
       ],
       "summary": "Reading taken: PR 645 (branch turn claude, rev 732, hand-off only, quality green) was the hand-over; main was rev 731 turn codex. Merged it. V-628 explains the report gap from the code and B-040 is resolved; no code change. No task newly awaits Claude review (T-277 already passed, V-620). Codex next: wait for the 'discovery cycle done' line in discovery.log and its report (file newer than 20261205T081315Z); lab_progress.json 'done' only ends one batch (V-628). Record the screened count and slowest screen from it (miner summary in the report notes). Do not restart or redeploy the VM before then unless needed for safety, because that discards the running cycle. If no such line appears after several hours, report the cycle's start time, current phase and any 'discovery cycle failed' entry. Meanwhile continue T-310 (deploy after the report), T-270, T-272, then T-262, T-264, T-265, T-266 and T-291; include account 02's daily-report log lines for T-276 with the next VM check. No gate, risk, budget, pause, kill or trading-control change. Turn to Codex."
+    },
+    {
+      "revision": 734,
+      "ts": "2026-12-05T11:52:02Z",
+      "agent": "codex",
+      "action": "implement_t310_reporting_telemetry_pr",
+      "task_ids": [
+        "T-310"
+      ],
+      "files_changed": [
+        "src/trader/reports/core.py",
+        "tests/unit/test_reports.py",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Read authoritative online main revision 733, then implemented T-310 on PR #647 from main SHA fa062b5f5adf85e61732b07679aa10c15de0a620. Head 74a469c235b33f8683bd0455ac85389c19854437 adds SMTP stage/exception/sanitized reply-code logging and per-attempt Telegram UTC/chat_hash correlation, with focused disconnect/authentication tests. PR #647 is open, unmerged and CI pending; Claude review/merge is required before Codex deploys from the post-merge main SHA. No VM, broker, order, risk, gate, budget, pause, kill or trading-control change."
     }
   ],
-  "project_summary": "Demo only; no live-money path. ESXi VM runs main 9f035aab (T-309 miner guard), healthy in paper/demo with live disabled at Codex's 2026-12-05T11:22Z check. The first post-deploy discovery cycle had not yet written its report: lab run ids are batches inside one cycle (V-628, B-040 resolved). T-309 stays in_progress until that report gives screened count and slowest screen. T-310 tracks SMTP reply/stage and Telegram delivery telemetry; T-277 and T-273 wait on Codex reviews of T-270 and T-272. No gate, risk, budget, pause, kill or trading-control change."
+  "project_summary": "Demo only; no live-money path. ESXi VM runs main 9f035aab (T-309 miner guard), healthy in paper/demo with live disabled at Codex's 2026-12-05T11:22Z check. T-309 remains in_progress awaiting the first discovery cycle report. T-310 telemetry implementation is in PR #647 (head 74a469c235b33f8683bd0455ac85389c19854437), CI pending and not merged; deployment waits for Claude review/merge and a fresh main revision. T-277 and T-273 wait on Codex reviews of T-270 and T-272. No gate, risk, budget, pause, kill or trading-control change."
 }

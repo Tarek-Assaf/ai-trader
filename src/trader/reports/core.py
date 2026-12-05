@@ -15,7 +15,7 @@ import os
 import smtplib
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import UTC, datetime
 from decimal import Decimal
 from email.message import EmailMessage
 from typing import Literal, Protocol
@@ -255,28 +255,46 @@ def deliver_telegram(
     failures = 0
     for chat_id in owner_chat_ids:
         chat_hash = hashlib.sha256(chat_id.encode("utf-8")).hexdigest()[:16]
+        summary_context = {
+            "chat_hash": chat_hash,
+            "delivery_ts": datetime.now(UTC).isoformat(),
+            "delivery_kind": "summary",
+        }
+        LOGGER.info("report Telegram delivery attempt", extra=summary_context)
         try:
             transport.send_message(chat_id, document.plain_text)
             LOGGER.info(
                 "report Telegram summary delivered (%s)",
                 document.period,
-                extra={"chat_hash": chat_hash},
+                extra={**summary_context, "delivery_status": "delivered"},
             )
         except Exception:
             failures += 1
             LOGGER.warning(
-                "report Telegram summary delivery failed", extra={"chat_hash": chat_hash}
+                "report Telegram summary delivery failed",
+                extra={**summary_context, "delivery_status": "failed"},
             )
         for index, image in enumerate(document.chart_images, 1):
+            chart_context = {
+                "chat_hash": chat_hash,
+                "delivery_ts": datetime.now(UTC).isoformat(),
+                "delivery_kind": "chart",
+                "chart_index": index,
+            }
+            LOGGER.info("report Telegram delivery attempt", extra=chart_context)
             try:
                 transport.send_photo(
                     chat_id, image, caption=f"{document.period.title()} report chart {index}"
+                )
+                LOGGER.info(
+                    "report Telegram chart delivered",
+                    extra={**chart_context, "delivery_status": "delivered"},
                 )
             except Exception:
                 failures += 1
                 LOGGER.warning(
                     "report Telegram chart delivery failed",
-                    extra={"chat_hash": chat_hash, "chart_index": index},
+                    extra={**chart_context, "delivery_status": "failed"},
                 )
     return failures
 
@@ -355,7 +373,23 @@ class SmtpEmailSender:
                 stage = "SMTP message delivery"
                 smtp.send_message(message)
         except Exception as exc:  # noqa: BLE001 - delivery must not escape the scheduler
-            LOGGER.warning("report email delivery failed during %s (%s)", stage, type(exc).__name__)
+            raw_reply_code = getattr(exc, "smtp_code", None)
+            reply_code = (
+                raw_reply_code
+                if isinstance(raw_reply_code, int) and 100 <= raw_reply_code <= 599
+                else None
+            )
+            LOGGER.warning(
+                "report email delivery failed during %s (exception=%s reply_code=%s)",
+                stage,
+                type(exc).__name__,
+                reply_code if reply_code is not None else "unavailable",
+                extra={
+                    "smtp_stage": stage,
+                    "smtp_exception_class": type(exc).__name__,
+                    "smtp_reply_code": reply_code,
+                },
+            )
             return False
         LOGGER.info("report email delivered (%s)", document.period)
         return True
