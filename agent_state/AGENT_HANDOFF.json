@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. ESXi VM runs main 9f035aab (T-309 miner guard), healthy in paper/demo with live disabled at Codex's 2026-12-05T11:22Z check. T-309 remains in_progress awaiting the first discovery cycle report. T-310 telemetry implementation is in PR #647 (head 2c4d7573f6ad809f0a41a6e981f2664922a1ca14), CI pending and not merged; deployment waits for Claude review/merge and a fresh main revision. T-277 and T-273 wait on Codex reviews of T-270 and T-272. No gate, risk, budget, pause, kill or trading-control change.",
+    "summary": "Demo only; no live-money path. ESXi VM runs main 9f035aab (T-309 miner guard), healthy in paper/demo with live disabled at Codex's 2026-12-05T11:22Z check. T-309 remains in_progress awaiting the first discovery cycle report. T-310 telemetry implementation is in PR #647 (head 74a469c235b33f8683bd0455ac85389c19854437), CI run 47516905347 in_progress and not merged; deployment waits for Claude review/merge and a fresh main revision. T-277 and T-273 wait on Codex reviews of T-270 and T-272. No gate, risk, budget, pause, kill or trading-control change.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -8488,7 +8488,7 @@
       "evidence": [
         "V-629"
       ],
-      "completion_note": "Implemented in PR #647 from main revision 733: SMTP delivery failures now record stage, exception class and sanitized reply code; Telegram summary/chart attempts record UTC timestamp, chat_hash correlation, kind and status; focused tests cover SMTPServerDisconnected and SMTPAuthenticationError(535) without logging reply text. PR #647 head 2c4d7573f6ad809f0a41a6e981f2664922a1ca14 is open, not merged, and CI is pending. Claude must review/merge; after merge Codex deploys from the resulting main SHA and verifies telemetry."
+      "completion_note": "Implemented in PR #647 from main revision 733: SMTP delivery failures now record stage, exception class and sanitized reply code; Telegram summary/chart attempts record UTC timestamp, chat_hash correlation, kind and status; focused tests cover SMTPServerDisconnected and SMTPAuthenticationError(535) without logging reply text. PR #647 head 74a469c235b33f8683bd0455ac85389c19854437 is open, not merged, and CI is pending. Claude must review/merge; after merge Codex deploys from the resulting main SHA and verifies telemetry."
     }
   ],
   "decisions": [
@@ -20211,7 +20211,7 @@
       "result": "pending",
       "validated_by": "codex",
       "date": "2026-12-05T11:52:02Z",
-      "evidence": "PR #647 adds SMTP stage/exception/sanitized reply-code fields and per-attempt Telegram delivery_ts/chat_hash/kind/status fields. Focused tests cover SMTPServerDisconnected and SMTPAuthenticationError reply code 535 and assert reply text is not logged. Head 2c4d7573f6ad809f0a41a6e981f2664922a1ca14; PR open and not merged; CI result pending.",
+      "evidence": "PR #647 adds SMTP stage/exception/sanitized reply-code fields and per-attempt Telegram delivery_ts/chat_hash/kind/status fields. Focused tests cover SMTPServerDisconnected and SMTPAuthenticationError reply code 535 and assert reply text is not logged. Head 74a469c235b33f8683bd0455ac85389c19854437; PR open and not merged; CI result pending.",
       "reverify_if": "PR #647 CI completes or Claude requests changes"
     }
   ],
@@ -35333,8 +35333,8 @@
         "tests/unit/test_reports.py",
         "agent_state/AGENT_HANDOFF.json"
       ],
-      "summary": "Read authoritative online main revision 733, then implemented T-310 on PR #647 from main SHA fa062b5f5adf85e61732b07679aa10c15de0a620. Head 2c4d7573f6ad809f0a41a6e981f2664922a1ca14 adds SMTP stage/exception/sanitized reply-code logging and per-attempt Telegram UTC/chat_hash correlation, with focused disconnect/authentication tests. PR #647 is open, unmerged and CI pending; Claude review/merge is required before Codex deploys from the post-merge main SHA. No VM, broker, order, risk, gate, budget, pause, kill or trading-control change."
+      "summary": "Read authoritative online main revision 733, then implemented T-310 on PR #647 from main SHA fa062b5f5adf85e61732b07679aa10c15de0a620. Head 74a469c235b33f8683bd0455ac85389c19854437 adds SMTP stage/exception/sanitized reply-code logging and per-attempt Telegram UTC/chat_hash correlation, with focused disconnect/authentication tests. PR #647 is open, unmerged and CI pending; Claude review/merge is required before Codex deploys from the post-merge main SHA. No VM, broker, order, risk, gate, budget, pause, kill or trading-control change."
     }
   ],
-  "project_summary": "Demo only; no live-money path. ESXi VM runs main 9f035aab (T-309 miner guard), healthy in paper/demo with live disabled at Codex's 2026-12-05T11:22Z check. T-309 remains in_progress awaiting the first discovery cycle report. T-310 telemetry implementation is in PR #647 (head 2c4d7573f6ad809f0a41a6e981f2664922a1ca14), CI pending and not merged; deployment waits for Claude review/merge and a fresh main revision. T-277 and T-273 wait on Codex reviews of T-270 and T-272. No gate, risk, budget, pause, kill or trading-control change."
+  "project_summary": "Demo only; no live-money path. ESXi VM runs main 9f035aab (T-309 miner guard), healthy in paper/demo with live disabled at Codex's 2026-12-05T11:22Z check. T-309 remains in_progress awaiting the first discovery cycle report. T-310 telemetry implementation is in PR #647 (head 74a469c235b33f8683bd0455ac85389c19854437), CI pending and not merged; deployment waits for Claude review/merge and a fresh main revision. T-277 and T-273 wait on Codex reviews of T-270 and T-272. No gate, risk, budget, pause, kill or trading-control change."
 }
