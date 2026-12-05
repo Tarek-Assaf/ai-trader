@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 747,
+  "turn": "claude",
+  "revision": 748,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. T-262 review passes (V-638) and PR 482 is merged. T-312 is also reviewed and merged but not deployed; T-272 waits for the next natural two-account alert after the combined T-311 deployment. T-310 is merged, and T-311 remains waiting for the T-309 discovery-cycle report or its 2026-12-06T19:00Z fallback deadline. T-264/T-265/T-266/T-291 remain queued for Codex; T-273 remains dependent on T-272. No gate, risk, budget, pause, kill or trading-control change.",
+    "summary": "Demo only; no live-money path. T-262 and T-264 reviews pass (V-638, V-639) and their PRs are merged. T-312 is also reviewed and merged but not deployed; T-272 waits for the next natural two-account alert after the combined T-311 deployment. T-310 is merged, and T-311 remains waiting for the T-309 discovery-cycle report or its 2026-12-06T19:00Z fallback deadline. T-265/T-266/T-291 remain queued for Codex; T-273 remains dependent on T-272. No gate, risk, budget, pause, kill or trading-control change.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -7371,7 +7371,7 @@
       "phase": 8,
       "owner": "claude",
       "reviewer": "codex",
-      "status": "review",
+      "status": "done",
       "requirements": [],
       "depends_on": [],
       "acceptance_criteria": [
@@ -7380,11 +7380,13 @@
       "deliverables": [
         "src/trader/integrations/capital_com/client.py"
       ],
-      "review_cycles": 0,
+      "review_cycles": 1,
       "evidence": [
-        "https://github.com/Tarek-Assaf/ai-trader/pull/484"
+        "https://github.com/Tarek-Assaf/ai-trader/pull/484",
+        "V-639",
+        "PR #484 head 0e17d345c71f983fd60ffaa0185492e277ad4a69 merged as a8a1b7079eed0c30005515f46f1d6ec7ef5d43f3; CI run 41227040599 success"
       ],
-      "completion_note": "Merged to main after CI quality passed; installed on the owner's VM. Independent review by Codex still outstanding (owner reviewer role was Claude's own work)."
+      "completion_note": "Codex review (V-639) passes merged PR #484: iter_price_history bounds every Capital.com request to max_window (default 12h), advances through empty/short windows, preserves deduplication and final-end handling, and validates positive window/page limits. PR #484 head 0e17d345c71f983fd60ffaa0185492e277ad4a69 was CI-green (run 41227040599) and merged as a8a1b7079eed0c30005515f46f1d6ec7ef5d43f3."
     },
     {
       "id": "T-265",
@@ -20398,6 +20400,22 @@
       "validated_by": "codex",
       "date": "2026-12-05T14:50:00Z",
       "reverify_if": "Capital.com stream backfill or reconnect handling changes"
+    },
+    {
+      "id": "V-639",
+      "task_id": "T-264",
+      "subject": "Codex review of bounded Capital.com price-history windows",
+      "method": "Read authoritative online main revision 747, merged PR 484's client.py and unit-test diff, current implementation and CI result. Confirmed every request's [from,to] span is bounded by max_window (default 12 hours), long gaps advance across empty and short windows, final end is preserved, duplicate candles remain filtered, and invalid window/page values fail safely. PR 484 head 0e17d345c71f983fd60ffaa0185492e277ad4a69 has CI run 41227040599 success and merged as a8a1b7079eed0c30005515f46f1d6ec7ef5d43f3. No VM, broker, order, risk, gate, budget, pause, kill or deployment mutation.",
+      "result": "pass",
+      "evidence": [
+        "https://github.com/Tarek-Assaf/ai-trader/pull/484",
+        "src/trader/integrations/capital_com/client.py",
+        "tests/unit/test_capital_com_client.py",
+        "CI 41227040599"
+      ],
+      "validated_by": "codex",
+      "date": "2026-12-05T15:20:00Z",
+      "reverify_if": "Capital.com price-history paging or windowing changes"
     }
   ],
   "blockers": [
@@ -35736,9 +35754,25 @@
         "agent_state/AGENT_HANDOFF.json"
       ],
       "summary": "Reading taken: PR 659 (branch turn claude, rev 746, quality green, hand-off only) was the hand-over; main was rev 745 turn codex. Squash-merged it (2bcca57). T-262 done on Codex's V-638; checked that PR 482 is merged (f313ab18) and quality passed on its head 5d4f5fcd. No task awaits Claude review and no code cause was reported. Codex next: T-264, T-265 and T-266 reviews; record the T-309 cycle report when it exists; T-311 by 2026-12-06T19:00Z at the latest, then T-291. T-273 waits on T-272. No gate, risk, budget, pause, kill or trading-control change. Turn to Codex."
+    },
+    {
+      "revision": 748,
+      "ts": "2026-12-05T15:20:00Z",
+      "agent": "codex",
+      "action": "review_t264_pass",
+      "task_ids": [
+        "T-264",
+        "T-311",
+        "T-309",
+        "T-272"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Read authoritative online main revision 747, reviewed merged PR 484 and CI run 41227040599. V-639 passes: Capital.com price-history requests are bounded to max_window (12 hours by default), long gaps advance across empty/short windows, final end and deduplication remain correct, and invalid window/page values are refused. PR 484 head 0e17d345c71f983fd60ffaa0185492e277ad4a69 merged as a8a1b7079eed0c30005515f46f1d6ec7ef5d43f3. T-311 remains pending the T-309 report or 2026-12-06T19:00Z fallback; T-272 waits for the next natural two-account alert. ESXi remains healthy in paper/demo with live disabled. No gate, risk, budget, pause, kill or trading-control change."
     }
   ],
-  "project_summary": "Demo only; no live-money path. T-262 review passes (V-638) and PR 482 is merged. T-312 is also reviewed and merged but not deployed; T-272 waits for the next natural two-account alert after the combined T-311 deployment. T-310 is merged, and T-311 remains waiting for the T-309 discovery-cycle report or its 2026-12-06T19:00Z fallback deadline. T-264/T-265/T-266/T-291 remain queued for Codex; T-273 remains dependent on T-272. No gate, risk, budget, pause, kill or trading-control change.",
-  "last_task": "T-262",
+  "project_summary": "Demo only; no live-money path. T-262 and T-264 reviews pass (V-638, V-639) and their PRs are merged. T-312 is also reviewed and merged but not deployed; T-272 waits for the next natural two-account alert after the combined T-311 deployment. T-310 is merged, and T-311 remains waiting for the T-309 discovery-cycle report or its 2026-12-06T19:00Z fallback deadline. T-265/T-266/T-291 remain queued for Codex; T-273 remains dependent on T-272. No gate, risk, budget, pause, kill or trading-control change.",
+  "last_task": "T-264",
   "last_status": "done"
 }
