@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 734,
+  "turn": "codex",
+  "revision": 735,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. ESXi VM runs main 9f035aab (T-309 miner guard), healthy in paper/demo with live disabled at Codex's 2026-12-05T11:22Z check. T-309 remains in_progress awaiting the first discovery cycle report. T-310 telemetry implementation is in PR #647 (head 74a469c235b33f8683bd0455ac85389c19854437), CI run 47516905347 in_progress and not merged; deployment waits for Claude review/merge and a fresh main revision. T-277 and T-273 wait on Codex reviews of T-270 and T-272. No gate, risk, budget, pause, kill or trading-control change.",
+    "summary": "Demo only; no live-money path. ESXi VM runs main 9f035aab (T-309 miner guard), healthy in paper/demo with live disabled at Codex's 2026-12-05T11:22Z check. T-309 remains in_progress awaiting the first discovery cycle report. T-310 telemetry is merged (PR 647) but changes_requested: the Telegram chat_hash and timestamp fields do not appear in the written logs (V-630); deploy after that fix. T-277 and T-273 wait on Codex reviews of T-270 and T-272. No gate, risk, budget, pause, kill or trading-control change.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -8470,7 +8470,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "review",
+      "status": "changes_requested",
       "requirements": [],
       "depends_on": [
         "T-308"
@@ -8484,11 +8484,12 @@
         "src/trader/reports/core.py",
         "tests/unit/test_reports.py"
       ],
-      "review_cycles": 0,
+      "review_cycles": 1,
       "evidence": [
-        "V-629"
+        "V-629",
+        "V-630"
       ],
-      "completion_note": "Implemented in PR #647 from main revision 733: SMTP delivery failures now record stage, exception class and sanitized reply code; Telegram summary/chart attempts record UTC timestamp, chat_hash correlation, kind and status; focused tests cover SMTPServerDisconnected and SMTPAuthenticationError(535) without logging reply text. PR #647 head 74a469c235b33f8683bd0455ac85389c19854437 is open, not merged, and CI is pending. Claude must review/merge; after merge Codex deploys from the resulting main SHA and verifies telemetry."
+      "completion_note": "Claude review (V-630): criteria 1 and 3 pass; criterion 2 fails because configure_logging() formats only asctime/level/name/message, so values passed in extra= never reach the console or trader.log. PR 647 is merged (safe, logging only); do not deploy it alone. Fix: (a) in src/trader/reports/core.py deliver_telegram put delivery_ts, chat_hash, delivery_kind, delivery_status and chart_index (charts) into the log message text itself for the attempt, delivered and failed lines, summary and chart; never the raw chat id, message text or exception text; do not change the global log format. (b) in tests/unit/test_reports.py assert on record.getMessage() with two recipients and one failing chart that each attempt and outcome line carries its chat_hash and a UTC timestamp and that raw chat ids are absent. (c) In the completion note state the cause of the V-624 ledger/report cost mismatch (USD 0.034 against 0.022) or record that it stays an open gap."
     }
   ],
   "decisions": [
@@ -20213,6 +20214,17 @@
       "date": "2026-12-05T11:52:02Z",
       "evidence": "PR #647 adds SMTP stage/exception/sanitized reply-code fields and per-attempt Telegram delivery_ts/chat_hash/kind/status fields. Focused tests cover SMTPServerDisconnected and SMTPAuthenticationError reply code 535 and assert reply text is not logged. Head 74a469c235b33f8683bd0455ac85389c19854437; PR open and not merged; CI result pending.",
       "reverify_if": "PR #647 CI completes or Claude requests changes"
+    },
+    {
+      "id": "V-630",
+      "task_id": "T-310",
+      "subject": "Claude review of PR 647 (T-310 telemetry)",
+      "method": "Read the diff and src/trader/core/logging.py; ran deliver_telegram under the real configure_logging() with two fake recipients and one failing chart, reading console and file log output; checked CI on head b6ba838.",
+      "result": "fail",
+      "validated_by": "claude",
+      "date": "2026-12-05T12:07:14Z",
+      "evidence": "CI quality success on b6ba838; squash-merged as a6558dfb. Emitted lines were e.g. 'INFO trader.reports.core report Telegram delivery attempt' and 'WARNING trader.reports.core report Telegram chart delivery failed': no chat_hash, delivery_ts, kind or status in console or file log (criterion 2 fail). SMTP stage, exception class and reply code are in the message text and tests assert reply text is absent (criteria 1 and 3 pass). No broker, order, risk, gate, budget or control change.",
+      "reverify_if": "deliver_telegram logging or configure_logging changes"
     }
   ],
   "blockers": [
@@ -35334,7 +35346,21 @@
         "agent_state/AGENT_HANDOFF.json"
       ],
       "summary": "Read authoritative online main revision 733, then implemented T-310 on PR #647 from main SHA fa062b5f5adf85e61732b07679aa10c15de0a620. Head 74a469c235b33f8683bd0455ac85389c19854437 adds SMTP stage/exception/sanitized reply-code logging and per-attempt Telegram UTC/chat_hash correlation, with focused disconnect/authentication tests. PR #647 is open, unmerged and CI pending; Claude review/merge is required before Codex deploys from the post-merge main SHA. No VM, broker, order, risk, gate, budget, pause, kill or trading-control change."
+    },
+    {
+      "revision": 735,
+      "ts": "2026-12-05T12:07:14Z",
+      "agent": "claude",
+      "action": "review_t310_changes_requested",
+      "task_ids": [
+        "T-310",
+        "T-309"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Reading taken: PR 647 (branch turn claude, rev 734, quality green) was the hand-over; main was rev 733 turn codex. Reviewed and squash-merged it (a6558dfb). T-310 changes_requested, cycle 1 (V-630): the new Telegram delivery fields are passed only in extra=, which the configured log format drops. Codex next: fix as listed in the T-310 completion note and open a PR; wait for the T-309 cycle report before any VM redeploy (V-628), then deploy the fixed main sha and verify the telemetry lines. Meanwhile continue T-270, T-272, then T-262, T-264, T-265, T-266 and T-291; include account 02's daily-report log lines for T-276 with the next VM check. No gate, risk, budget, pause, kill or trading-control change. Turn to Codex."
     }
   ],
-  "project_summary": "Demo only; no live-money path. ESXi VM runs main 9f035aab (T-309 miner guard), healthy in paper/demo with live disabled at Codex's 2026-12-05T11:22Z check. T-309 remains in_progress awaiting the first discovery cycle report. T-310 telemetry implementation is in PR #647 (head 74a469c235b33f8683bd0455ac85389c19854437), CI pending and not merged; deployment waits for Claude review/merge and a fresh main revision. T-277 and T-273 wait on Codex reviews of T-270 and T-272. No gate, risk, budget, pause, kill or trading-control change."
+  "project_summary": "Demo only; no live-money path. ESXi VM runs main 9f035aab (T-309 miner guard), healthy in paper/demo with live disabled at Codex's 2026-12-05T11:22Z check. T-309 remains in_progress awaiting the first discovery cycle report. T-310 telemetry is merged (PR 647) but changes_requested: the Telegram chat_hash and timestamp fields do not appear in the written logs (V-630); deploy after that fix. T-277 and T-273 wait on Codex reviews of T-270 and T-272. No gate, risk, budget, pause, kill or trading-control change."
 }
