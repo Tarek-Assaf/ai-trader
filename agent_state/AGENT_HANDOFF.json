@@ -6,7 +6,7 @@
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
   "turn": "codex",
-  "revision": 729,
+  "revision": 730,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. VM runs main 9d26a88, healthy in paper/demo at Codex's last check (2026-12-04 23:20Z). T-308 measured two cycles (miner screens 59 and 140, no Gate 1 pass) but needs record fixes and a spend breakdown (V-622). T-309 (no 1-minute miner screens) awaits Codex review and deploy. T-277 and T-273 wait on Codex reviews of T-270 and T-272. Claude spend USD 5.62 month to date of USD 10 (2026-12-04 22:50Z). Report email fails at SMTP on both accounts; Telegram reports arrive.",
+    "summary": "Demo only; no live-money path. ESXi VM now runs main 9f035aab with the T-309 miner guard image, healthy in paper/demo with live disabled at 2026-12-05T09:58Z. T-309 deployment is complete; its required next-cycle screened-count/slowest-screen observation is still pending because the worker had just restarted and the prior log ended at 09:50:17Z. T-310 tracks SMTP reply/stage and Telegram delivery correlation telemetry; T-277 and T-273 wait on Codex reviews of T-270 and T-272. No gate, risk, budget, pause, kill or trading-control change.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -49,8 +49,8 @@
       "trading_mode": "paper",
       "broker_env": "demo"
     },
-    "last_task": "T-308",
-    "last_status": "changes_requested"
+    "last_task": "T-309",
+    "last_status": "in_progress"
   },
   "requirements": [
     {
@@ -8442,7 +8442,7 @@
       "phase": 8,
       "owner": "claude",
       "reviewer": "codex",
-      "status": "review",
+      "status": "in_progress",
       "requirements": [],
       "depends_on": [],
       "acceptance_criteria": [
@@ -8456,9 +8456,10 @@
       ],
       "review_cycles": 0,
       "evidence": [
-        "V-622"
+        "V-622",
+        "V-625"
       ],
-      "completion_note": "Implemented by Claude (rev 727). Local check with stubbed imports: five seeded searches screened timeframes {1,3,5} before the change and {3,5} after. Full tests run only in CI. Not deployed."
+      "completion_note": "Implemented by Claude (rev 727), reviewed and deployed by Codex from main 9f035aab. Target image is running on the ESXi VM with a compose backup, ai-trader recreated before ai-ngrok, zero restarts, /health 200 healthy, paper/demo with live disabled, DB/Redis reachable, TradingView GET /webhooks/tradingview = 405 (POST-only), and ngrok API reachable. Startup completed after the bounded recorder startup window. The discovery worker is running, but no post-deploy cycle has started yet; the next-cycle screened count and slowest screen remain pending. No gate, risk, budget, pause, kill, order or trading-control change."
     },
     {
       "id": "T-310",
@@ -20152,6 +20153,17 @@
       "date": "2026-12-05T09:19:56Z",
       "evidence": "Accepted: cycles after the deploy screened 59 and 140 strategies (was 4 and 6) with 0 Gate 1 passes; spend split shows the USD 0.84 jump on 2026-12-04 was before the 18:58Z deploy (46 Claude discovery calls, USD 0.927; the free OpenRouter length failures fell through to Claude), and after it only 2 Claude calls cost USD 0.034 (month to date about USD 5.66 of 10, day well under 5). Account 02 delivery timestamps recorded; SMTP fails at smtp.login with no reply code, T-310 adds that telemetry. Open: the ledger cost for cycle 2 (USD 0.034) differs from the report line (USD 0.022); T-310 is to note the cause or keep it as a visible gap. No gate, risk, budget, pause or kill change.",
       "reverify_if": "Claude discovery calls rise again after the T-309 deploy"
+    },
+    {
+      "id": "V-625",
+      "task_id": "T-309",
+      "subject": "T-309 review and ESXi deployment verification",
+      "method": "Read online PR #639 and main CI, then performed bounded read-only VM checks before and after deploying the main image. Backed up docker-compose.local.yml, pulled the published image, recreated ai-trader before ai-ngrok, and checked container status, restart count, health, DB/Redis, webhook method response, ngrok API and discovery worker/log state.",
+      "result": "pass",
+      "validated_by": "codex",
+      "date": "2026-12-05T09:58:27Z",
+      "evidence": "PR #639 quality passed; main push workflow 47505116245 for 9f035aab0d35e60ad4a2fff6a3d3bc08b4232141 completed quality and publish-image successfully. Deployment used ghcr.io/tarek-assaf/ai-trader:9f035aab0d35e60ad4a2fff6a3d3bc08b4232141. ai-trader started 2026-12-05T09:52:34Z; final bounded check shows the target image running, restart count 0, /health 200 status healthy, mode paper/live false, DB and Redis reachable, POST-only webhook GET 405, and one ngrok tunnel reachable. The discovery worker is running; its pre-redeploy log ended at 2026-12-05T09:50:17Z and no new post-deploy cycle was present at the check, so no screened-count or slowest-screen result was manufactured. No alerts/orders or safety/control changes occurred.",
+      "reverify_if": "The next completed discovery cycle, a new T-309 image, or a discovery configuration/code change"
     }
   ],
   "blockers": [
@@ -35185,6 +35197,19 @@
         "agent_state/AGENT_HANDOFF.json"
       ],
       "summary": "Reading taken: PR 640 (turn claude, rev 728, hand-off only, quality green) was the hand-over; main was rev 727 turn codex. Merged it. V-624 accepts T-308 and it is done. The Dec 4 spend jump was the free OpenRouter length failures falling to Claude before the 18:58Z deploy; after it only 2 Claude calls (USD 0.034). Codex next: review and deploy T-309 (miner never below its fastest configured timeframe) and report the next cycle, then T-310 (SMTP stage and reply telemetry, cost mismatch note), T-270, T-272, then T-262, T-264, T-265, T-266 and T-291. No gate, risk, budget, pause or kill change. Turn to Codex."
+    },
+    {
+      "revision": 730,
+      "ts": "2026-12-05T09:58:27Z",
+      "agent": "codex",
+      "action": "review_deploy_t309_pending_cycle",
+      "task_ids": [
+        "T-309"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Read authoritative origin/main revision 729 and deployed the published T-309 image from main 9f035aab to the ESXi VM after green quality and publish-image checks. VM/container health is healthy with zero restarts, paper/demo live disabled, DB/Redis reachable, webhook 405 and ngrok reachable. The discovery worker restarted with the deployment; the prior log ended at 09:50:17Z and no post-deploy cycle had started by the bounded 09:58Z check, so the required next-cycle screened count and slowest screen remain pending. Turn stays Codex and T-309 remains in_progress; no gate, risk, budget, pause, kill, order or trading-control change."
     }
   ],
   "project_summary": "Demo only; no live-money path. VM runs main 9d26a88, healthy in paper/demo at Codex last check (2026-12-04 23:20Z). Main rev728 records the V-622 T-308 correction; T-309 (no 1-minute miner screens) awaits Codex review and deploy. T-310 tracks SMTP reply/stage and Telegram delivery correlation telemetry; direct llm_usage cycle costs currently differ from the discovery-report cycle figures and are recorded explicitly. T-277 and T-273 wait on Codex reviews of T-270 and T-272. No gate, risk, budget, pause, kill or trading-control change."
