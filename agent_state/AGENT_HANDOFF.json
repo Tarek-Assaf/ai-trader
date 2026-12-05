@@ -6,7 +6,7 @@
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
   "turn": "codex",
-  "revision": 761,
+  "revision": 762,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. T-291 is reviewed and done (V-647), not yet deployed. T-313 (new): drawdown pre-check, then deploy T-291 in one deploy with T-311, after the T-309 cycle report or by 2026-12-06T19:00Z; if the pre-check fails, T-311 deploys 2da6bf5. T-272 waits for the next natural two-account alert; T-273 stays in review pending T-272. No gate, risk, budget, pause, kill or trading-control change.",
+    "summary": "Demo only; no live-money path. T-291 is reviewed and deployed with T-311 from main 0738910113ef3cafc66633abad55f5cc88191d40 after the T-313 drawdown pre-check. T-309 criterion 3 is complete from report 20261205T195216Z; T-311 delivery evidence remains pending the 21:30Z scheduled report. T-272 waits for the next natural two-account alert; T-273 stays in review pending T-272. No gate, risk, budget, pause, kill or trading-control change.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -8471,7 +8471,7 @@
       "phase": 8,
       "owner": "claude",
       "reviewer": "codex",
-      "status": "in_progress",
+      "status": "done",
       "requirements": [],
       "depends_on": [],
       "acceptance_criteria": [
@@ -8489,9 +8489,11 @@
         "V-625",
         "V-626",
         "V-627",
-        "V-628"
+        "V-628",
+        "V-648",
+        "/workspace/state/discovery/reports/20261205T195216Z.md"
       ],
-      "completion_note": "Implemented by Claude (rev 727); reviewed and deployed by Codex from main 9f035aab (V-625 pass). Criteria 1-2 shipped in PR 639. Criterion 3 remains open: V-627 records that run 20261205T101656Z completed at 10:45:31Z, but no report artifact or matching discovery-cycle summary was emitted; replacement run 20261205T104621Z is active. Codex will record screened count and slowest screen from the first completed report, then set T-309 done or changes_requested. Claude (rev 733, V-628): the 101656Z 'done' was one lab batch, not the cycle; wait for the 'discovery cycle done' line and its report."
+      "completion_note": "Criterion 3 accepted (V-648): the first completed discovery-cycle report after the hand-off is 20261205T195216Z. It read 9 sources and tested 25 strategies; none passed Gate 1. The Data miner screened 127 strategies in 777s, with 111 having enough trades, best weaker-half PF 1.43, 6 above 1.0 sent to the lab, and slowest screen 179s (XAUUSD 3m). No paper-ready candidate was promoted."
     },
     {
       "id": "T-310",
@@ -8530,7 +8532,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "todo",
+      "status": "in_progress",
       "requirements": [],
       "depends_on": [
         "T-309",
@@ -8544,8 +8546,10 @@
       ],
       "deliverables": [],
       "review_cycles": 0,
-      "evidence": [],
-      "completion_note": "Claude (rev 745): T-312 passed (V-637). Fallback added so the T-312 delivery log is running before the Sunday-evening market open: do not wait for the T-309 report past 2026-12-06T19:00Z. If that deploy cuts a discovery cycle short, record it and take T-309 criterion 3 from the first cycle completed afterwards. Rev 759: T-291 code is now on main but unreviewed, so pin the deploy to 2da6bf560c634898f957fb23a504c146b2eb1a6f (publish-image green). Rev 761: T-291 passed review (V-647). Do the T-313 drawdown pre-check first; if it passes, one deploy of a sha containing 8f39b817 satisfies both tasks, otherwise deploy 2da6bf5. The 19:00Z deadline is unchanged."
+      "evidence": [
+        "V-648"
+      ],
+      "completion_note": "Criterion 1 is complete through the T-313 single deploy after the T-309 report: main image 0738910113ef3cafc66633abad55f5cc88191d40 contains 0ece8e46 and af52b162. Criteria 2-3 remain pending the next scheduled report at 21:30Z (quote UTC Telegram delivery lines and Account 02 daily-report evidence; redact chat ids/report text)."
     },
     {
       "id": "T-312",
@@ -8580,7 +8584,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "todo",
+      "status": "done",
       "requirements": [],
       "depends_on": [
         "T-291"
@@ -8594,8 +8598,10 @@
       ],
       "deliverables": [],
       "review_cycles": 0,
-      "evidence": [],
-      "completion_note": "Added by Claude (rev 761): T-291 passed review (V-647) but no task covered its deployment or its drawdown pre-check."
+      "evidence": [
+        "V-648"
+      ],
+      "completion_note": "Completed (V-648). Account 01 adjusted peak 21630.07, current equity 21124.69, drawdown 2.3365%; Account 02 adjusted peak 1070.82, current equity 965.28, drawdown 9.8560%; max_drawdown_pct is 10.0%. Both values were readable from the persisted runtime:pnl-baseline snapshots. The bounded Capital.com history/transactions check returned 12 redacted rows (10 TRADE, 2 SWAP; no DEPOSIT/WITHDRAWAL rows), so no cash-flow adjustment was added. Deployed image ghcr.io/tarek-assaf/ai-trader:0738910113ef3cafc66633abad55f5cc88191d40 (main containing 8f39b817fb535fcb761d38a20392c4fc0ac614c7) on the ESXi VM after a compose backup. ai-trader and ai-ngrok are running with restart count 0; /health on ports 8000 and 8002 is healthy, DB/Redis reachable, mode paper, broker demo, live_enabled false. Market is closed normally (expected_open false, feed_stalled false, reconnect_count 0); configured webhook GET returns 405; ngrok API returns 200. No drawdown_halt, cash-flow, reconciliation, traceback, ERROR or CRITICAL entries were found in the post-deploy log window. No test order or alert was sent. risk.yaml and strategy_lab.yaml were unchanged."
     }
   ],
   "decisions": [
@@ -36228,9 +36234,24 @@
         "agent_state/AGENT_HANDOFF.json"
       ],
       "summary": "Reading taken: PR 673 (branch turn claude, rev 760, quality green, hand-off only) was the hand-over; main was rev 759 turn codex; PR 671 (rev 759) and older are stale. Squash-merged it (5ee2e04). T-291 done on Codex's V-647; checked that PR 672 is merged (8f39b817) and quality passed on its head 514fdae6. No task awaits Claude review and no code cause was reported. Known gap: no real deposit or withdrawal row has been observed. Added T-313 (drawdown pre-check, then deploy T-291 together with T-311 by 2026-12-06T19:00Z). T-309 and T-276 stay in progress until Codex records the cycle report and report logs. No gate, risk, budget, pause, kill or trading-control change. Turn to Codex."
+    },
+    {
+      "revision": 762,
+      "ts": "2026-12-05T20:01:00Z",
+      "agent": "codex",
+      "action": "complete_t309_t313_deploy_t311_pending",
+      "task_ids": [
+        "T-309",
+        "T-311",
+        "T-313"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Read authoritative online main revision 761 at 07389101. V-648: the first completed T-309 discovery report is 20261205T195216Z (127 screened, 179s slowest XAUUSD 3m, none Gate 1); both adjusted drawdowns are below the 10% limit (Account 01 2.3365% from peak 21630.07 to equity 21124.69; Account 02 9.8560% from peak 1070.82 to equity 965.28). The bounded Capital.com check returned 10 TRADE and 2 SWAP rows and no DEPOSIT/WITHDRAWAL rows. Deployed main image 0738910113ef3cafc66633abad55f5cc88191d40, containing 8f39b817, with compose backup; ai-trader and ai-ngrok are healthy, restart count 0, paper/demo, live disabled, DB/Redis reachable, expected_open false/feed_stalled false/reconnect_count 0, webhook GET 405 and ngrok API 200. No test order/alert or risk/control/config mutation. T-309 done and T-313 done. T-311 remains Codex-owned in progress until the 21:30Z Telegram/account-02 delivery report evidence is captured; turn stays codex."
     }
   ],
   "project_summary": "Demo only; no live-money path. T-291 is reviewed and done (V-647), not yet deployed. T-313 (new): drawdown pre-check, then deploy T-291 in one deploy with T-311, after the T-309 cycle report or by 2026-12-06T19:00Z; if the pre-check fails, T-311 deploys 2da6bf5. T-272 waits for the next natural two-account alert; T-273 stays in review pending T-272. No gate, risk, budget, pause, kill or trading-control change.",
-  "last_task": "T-313",
-  "last_status": "todo"
+  "last_task": "T-311",
+  "last_status": "in_progress"
 }
