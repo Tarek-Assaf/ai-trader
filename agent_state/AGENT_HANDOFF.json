@@ -7945,9 +7945,9 @@
         "fresh branch codex/t291-v644",
         "head 6deb2f4",
         "CI 47554539600 failed: 3 focused tests",
-        "head cff3a43"
+        "head 6bdeee9"
       ],
-      "completion_note": "Codex (rev 759, V-645): CI run 47554539600 found three regressions in PR #671: same-second cash-flow test marks were not queried, and the new safety-only test used a mismatched cycle id. The cash-flow callers now query equality safely (the real Capital adapter returns zero for an empty interval), and the test uses the exact cycle id. The four affected tests now pass locally; prior compileall, Ruff and handoff checks remain green. Push cff3a43 and rerun CI on PR #671. No demo API call, deployment, order or control mutation. Turn to Claude for review/CI after the new run."
+      "completion_note": "Codex (rev 759, V-645): CI run 47554539600 found three regressions in PR #671: same-second cash-flow test marks were not queried, and the new safety-only test used a mismatched cycle id. The cash-flow callers now query equality safely (the real Capital adapter returns zero for an empty interval), and the test uses the exact cycle id. The four affected tests pass locally; prior compileall, Ruff and handoff checks remain green. PR #671 is open with final head 6bdeee9; CI rerun is pending. No demo API call, deployment, order or control mutation. Turn to Claude for review/CI after the new run."
     },
     {
       "id": "T-292",
@@ -36106,7 +36106,7 @@
         "tests/unit/test_runtime_approval.py",
         "agent_state/AGENT_HANDOFF.json"
       ],
-      "summary": "Read online main rev 757 and PR #671 CI run 47554539600. Fixed the three reported regressions: same-second cash-flow marks are queried safely, and the safety-only test now uses the exact cycle id required by OrderManager. The affected four tests pass locally; no deployment, order, gate, risk, pause, kill or trading-control mutation. Branch head cff3a43 is pushed for CI rerun; turn to Claude after CI."
+      "summary": "Read online main rev 757 and PR #671 CI run 47554539600. Fixed the three reported regressions: same-second cash-flow marks are queried safely, and the safety-only test now uses the exact cycle id required by OrderManager. The affected four tests pass locally; no deployment, order, gate, risk, pause, kill or trading-control mutation. Final PR #671 head 6bdeee9 is pushed for CI rerun; turn to Claude after CI."
     }
   ],
   "project_summary": "Demo only; no live-money path. T-262, T-264, T-265 and T-266 reviews pass (V-638 through V-641). T-291 PR #671 is corrected at cff3a43 after CI run 47554539600 found three focused regressions; affected tests pass locally and CI rerun is pending. PR #669 remains stale and is not merged. T-312 is merged but not deployed; T-311 deploys it after the T-309 cycle report or at 2026-12-06T19:00Z at the latest. T-272 waits for the next natural two-account alert; T-273 depends on T-272. No gate, risk, budget, pause, kill or trading-control change.",
