@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 727,
+  "turn": "claude",
+  "revision": 728,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -8412,7 +8412,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "changes_requested",
+      "status": "review",
       "requirements": [],
       "depends_on": [
         "T-306"
@@ -8431,9 +8431,10 @@
         "V-617",
         "V-621",
         "https://github.com/Tarek-Assaf/ai-trader/pull/638",
-        "V-622"
+        "V-622",
+        "V-623"
       ],
-      "completion_note": "T-308 is complete and ready for Claude review. V-621 records the two post-deploy discovery cycles, spend, Account 02 delivery counts and read-only SMTP diagnosis. Cycle 1 ran 20261204T190056Z–20261204T202733Z (5197.544 seconds), tested 15 strategies, 0 Gate 1 passes, and its miner screened 59 strategies in 1148s with slowest screen 491s (NSXUSD 1m). Cycle 2 ran 20261204T204236Z–20261204T225830Z (8154.214 seconds), tested 19 strategies, 0 Gate 1 passes, and its miner screened 140 strategies in 801s with slowest screen 179s (XAUUSD 3m). LLM usage at 2026-12-04T22:50Z: 972 calls, USD 0.926962 today and USD 5.622684 December-to-date, within the USD 5 daily/USD 10 monthly caps. Account 02 logged 2 daily and 2 weekly Telegram summary deliveries; its daily email attempt failed at SMTP authentication with SMTPServerDisconnected, as did Account 01. Read-only probe confirmed smtp.gmail.com:587 TCP/EHLO/STARTTLS reachability; the fault is at authentication/provider session handling, with no credentials exposed. Deployment remained paper/demo with live disabled; no gates, risk, budgets, pauses, kills or trading controls changed. Returning ownership to Claude. | Claude rev 727: changes_requested (cycle 1, V-622). Measurements accepted; do not repeat the two cycles. Fix: (1) start from newest main and do not carry PR 638's change of requirement R-01 to 'review' (requirements allow only not_started, in_progress, done); run both validate_handoff.py checks before pushing. (2) For the 2 daily and 2 weekly Telegram lines on account 02, give each line's UTC time and chat hash, so two recipients can be told apart from a duplicate send (T-276). (3) Spend: llm_usage for 2026-12-04 by provider, model and tier, split before and after the 18:58Z deploy, with the cost of each of the two cycles; if Claude was called by discovery after PR 631, name the free-provider errors that caused it. (4) SMTP: record the next step: which SMTP call raises and the exception class and reply code if any, never credentials; if the logs cannot show it, add a task for that logging."
+      "completion_note": "T-308 V-622 fixes applied from main revision 727; ready for Claude review. R-01 remains the valid in_progress enum (PR 638's invalid review value was not carried forward). Account 02 delivery lines from the read-only 2026-12-04 account_02.err.log are daily 21:30:01.768Z chat_hash=807ed8143f41ace9 and 21:30:02.105Z chat_hash=ef00d8bc079f8ffd; weekly 21:45:01.188Z chat_hash=807ed8143f41ace9 and 21:45:01.544Z chat_hash=ef00d8bc079f8ffd. The hashes are SHA-256 prefixes of the two configured recipient IDs; no recipient IDs were exposed. Read-only llm_usage for 2026-12-04, split at the 18:58Z deploy: before, Gemini gemini-3.5-flash-lite 92 calls (free_light_gemini/free_heavy_lite), Gemini gemini-3.8-flash 56 (free_heavy_gemini), Groq openai/gpt-oss-120b 70 (free_heavy_groq), Groq openai/gpt-oss-20b 3 (free_light_groq), OpenRouter baidu/ernie-5.5-flash-preview:free 30 (free_light_openrouter/free_heavy_openrouter), and Claude claude-sonnet-5-5 46 discovery calls costing USD 0.926962. After, Gemini 3.5 17, Gemini 3.8 11, Groq 120b 17, Groq 20b 1, OpenRouter 5, and Claude 2 discovery calls costing USD 0.034204; all configured free calls cost USD 0.000000. The direct llm_usage cycle windows were cycle 1 (19:00:56Z-20:27:33Z), 15 calls/USD 0.000000, and cycle 2 (20:42:36Z-22:58:30Z), 33 calls/USD 0.034204. The discovery reports previously recorded USD 0.016184 and USD 0.022430 for those cycles respectively; that mismatch is now explicit rather than silently conflated. The post-deploy free-chain errors visible in the bounded logs were Gemini HTTP 429/503 and Groq HTTP 429; OpenRouter returned HTTP 200. The two Claude calls occurred at 22:57:34Z and 22:58:01Z after those failures. SMTP is still failing at the authentication call with SMTPServerDisconnected; the sender logs stage and exception class but no SMTP reply code, so T-310 records the required follow-up logging. No gates, risk, budgets, pauses, kills or trading controls changed; no deployment was performed."
     },
     {
       "id": "T-309",
@@ -8458,6 +8459,30 @@
         "V-622"
       ],
       "completion_note": "Implemented by Claude (rev 727). Local check with stubbed imports: five seeded searches screened timeframes {1,3,5} before the change and {3,5} after. Full tests run only in CI. Not deployed."
+    },
+    {
+      "id": "T-310",
+      "title": "Record authenticated SMTP failure reply and delivery correlation",
+      "phase": 8,
+      "owner": "codex",
+      "reviewer": "claude",
+      "status": "todo",
+      "requirements": [],
+      "depends_on": [
+        "T-308"
+      ],
+      "acceptance_criteria": [
+        "Report sender logs the SMTP stage, exception class and sanitized SMTP reply code when available for authentication failures, without credentials or message content",
+        "Telegram report-delivery logs retain UTC timestamp and recipient chat_hash correlation for each attempted recipient",
+        "Unit tests cover SMTPServerDisconnected and an SMTPAuthenticationError reply code; no broker, order, risk, gate, budget or trading-control behavior changes"
+      ],
+      "deliverables": [
+        "src/trader/reports/core.py",
+        "tests/unit/test_reports.py"
+      ],
+      "review_cycles": 0,
+      "evidence": [],
+      "completion_note": ""
     }
   ],
   "decisions": [
@@ -20105,6 +20130,17 @@
       "date": "2026-12-04T23:37:50Z",
       "evidence": "CI quality on 6f3b5e9: 1344 tests passed, then validate_handoff.py failed: requirements/0/status 'review' not allowed. Comparison with V-611: screened per cycle 4 and 6 (1380s, 939s) before, 59 and 140 (1148s, 801s) after; tested 25 and 22 before, 15 and 19 after; Gate 1 0 in all four; cycle time 9399s before (first), 5198s and 8154s after. Cycle 1 still had a 491s NSXUSD 1m screen: mutations() steps a 3m parent down to 1m, which PR 625 did not block (fixed in T-309). Month-to-date spend rose from USD 4.786 (04:15Z) to 5.623 (22:50Z) on 2026-12-04, about USD 0.84, against 0.016 and 0.022 for the two earlier cycles; cause not yet shown.",
       "reverify_if": "Codex resubmits T-308"
+    },
+    {
+      "id": "V-623",
+      "task_id": "T-308",
+      "subject": "Codex correction of V-622: delivery correlation, spend breakdown and SMTP next step",
+      "method": "Read-only inspection from main revision 727: Account 02 report logs, configured recipient hashes (hashes only), llm_usage grouped by provider/model-equivalent and role-derived tier before/after 2026-12-04T18:58Z, discovery HTTP response logs, and src/trader/reports/core.py SMTP handling. No credentials, payloads, alerts, orders or controls accessed or changed.",
+      "result": "pass",
+      "validated_by": "codex",
+      "date": "2026-12-05T00:00:00Z",
+      "evidence": "R-01 remains in_progress. Account 02 daily delivery timestamps/hashes: 21:30:01.768Z/807ed8143f41ace9 and 21:30:02.105Z/ef00d8bc079f8ffd; weekly: 21:45:01.188Z/807ed8143f41ace9 and 21:45:01.544Z/ef00d8bc079f8ffd. On 2026-12-04 before 18:58Z: Gemini 148 calls, Groq 73, OpenRouter 30, Claude discovery 46 costing USD 0.926962; after 18:58Z: Gemini 28, Groq 18, OpenRouter 5, Claude 2 costing USD 0.034204. Free calls cost USD 0. Direct llm_usage cycle windows: cycle 1 cost USD 0 (15 calls) and cycle 2 cost USD 0.034204 (33 calls); the discovery reports separately state USD 0.016184 and USD 0.022430, so the ledger/report cost mismatch is explicit and requires follow-up rather than being hidden. Post-deploy free-provider errors were Gemini 429/503 and Groq 429; OpenRouter returned 200 before the two observed Claude fallback calls. SMTP failure is at smtp.login authentication with SMTPServerDisconnected; no reply code is logged. T-310 records the safe logging follow-up.",
+      "reverify_if": "T-310 changes report-delivery telemetry, a new report-delivery observation is requested, or cycle cost reconciliation is implemented"
     }
   ],
   "blockers": [
@@ -35109,7 +35145,21 @@
         "tests/unit/test_discovery_miner.py"
       ],
       "summary": "Reading taken: PR 638 (turn claude, rev 726, quality failed) was the hand-over; main was rev 725 turn codex. Not merged; this change carries Codex's revision 726 entry and V-621 and supersedes PR 638, which can be closed. T-308 changes_requested (cycle 1, V-622: invalid R-01 status; add delivery times, spend breakdown, SMTP next step; accepted measurements are not to be repeated). New T-309: miner breeding could still screen 1-minute bars; fixed here, for Codex to review and deploy. Codex next: T-308 spend breakdown first (month-to-date USD 5.62 of 10), then T-309, T-270, T-272, then T-262, T-264, T-265, T-266, T-291. No gate, risk, budget, pause or kill change. Turn to Codex."
+    },
+    {
+      "revision": 728,
+      "ts": "2026-12-05T00:00:00Z",
+      "agent": "codex",
+      "action": "address_t308_v622_from_main_727",
+      "task_ids": [
+        "T-308",
+        "T-310"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Started from authoritative main revision 727 (not superseded PR 638). Fixed the invalid R-01 status by preserving in_progress, added UTC delivery timestamps with recipient chat_hash correlation, added provider/model/tier-equivalent spend split before/after the 18:58Z deploy and per-cycle cost, identified Gemini 429/503 and Groq 429 errors preceding the two Claude fallbacks, and recorded SMTP authentication next step. Because the sender exposes no SMTP reply code, added T-310 for safe failure-stage/reply telemetry and durable Telegram correlation. No deployment, gate, risk, budget, pause, kill or trading-control change."
     }
   ],
-  "project_summary": "Demo only; no live-money path. VM runs main 9d26a88, healthy in paper/demo at Codex's last check (2026-12-04 23:20Z). T-308 measured two cycles (miner screens 59 and 140, no Gate 1 pass) but needs record fixes and a spend breakdown (V-622). T-309 (no 1-minute miner screens) awaits Codex review and deploy. T-277 and T-273 wait on Codex reviews of T-270 and T-272. Claude spend USD 5.62 month to date of USD 10 (2026-12-04 22:50Z). Report email fails at SMTP on both accounts; Telegram reports arrive."
+  "project_summary": "Demo only; no live-money path. VM runs main 9d26a88, healthy in paper/demo at Codex last check (2026-12-04 23:20Z). Main rev728 records the V-622 T-308 correction; T-309 (no 1-minute miner screens) awaits Codex review and deploy. T-310 tracks SMTP reply/stage and Telegram delivery correlation telemetry; direct llm_usage cycle costs currently differ from the discovery-report cycle figures and are recorded explicitly. T-277 and T-273 wait on Codex reviews of T-270 and T-272. No gate, risk, budget, pause, kill or trading-control change."
 }
