@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 762,
+  "turn": "codex",
+  "revision": 763,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. T-291 is reviewed and deployed with T-311 from main 0738910113ef3cafc66633abad55f5cc88191d40 after the T-313 drawdown pre-check. T-309 criterion 3 is complete from report 20261205T195216Z; T-311 delivery evidence remains pending the 21:30Z scheduled report. T-272 waits for the next natural two-account alert; T-273 stays in review pending T-272. No gate, risk, budget, pause, kill or trading-control change.",
+    "summary": "Demo only; no live-money path. T-291 safety checks are deployed from main 0738910 (T-313 passed, V-649). Account 02 drawdown was 9.856% against the 10% limit: at about 963.74 equity new entries on it are refused. T-309 done. T-311 waits for report delivery evidence (21:30Z, 2026-12-05). T-272 waits for the next natural two-account alert; T-273 stays in review pending T-272. No gate, risk, budget, pause, kill or trading-control change.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -8549,7 +8549,7 @@
       "evidence": [
         "V-648"
       ],
-      "completion_note": "Criterion 1 is complete through the T-313 single deploy after the T-309 report: main image 0738910113ef3cafc66633abad55f5cc88191d40 contains 0ece8e46 and af52b162. Criteria 2-3 remain pending the next scheduled report at 21:30Z (quote UTC Telegram delivery lines and Account 02 daily-report evidence; redact chat ids/report text)."
+      "completion_note": "Criterion 1 is complete through the T-313 single deploy after the T-309 report: main image 0738910113ef3cafc66633abad55f5cc88191d40 contains 0ece8e46 and af52b162. Criteria 2-3 remain pending the next scheduled report at 21:30Z (quote UTC Telegram delivery lines and Account 02 daily-report evidence; redact chat ids/report text). Claude (rev 763): with the 21:30Z evidence, also report account 02 drawdown (aggregates only) and any drawdown refusal lines; do not reset the peak or change any limit."
     },
     {
       "id": "T-312",
@@ -8599,9 +8599,10 @@
       "deliverables": [],
       "review_cycles": 0,
       "evidence": [
-        "V-648"
+        "V-648",
+        "V-649"
       ],
-      "completion_note": "Completed (V-648). Account 01 adjusted peak 21630.07, current equity 21124.69, drawdown 2.3365%; Account 02 adjusted peak 1070.82, current equity 965.28, drawdown 9.8560%; max_drawdown_pct is 10.0%. Both values were readable from the persisted runtime:pnl-baseline snapshots. The bounded Capital.com history/transactions check returned 12 redacted rows (10 TRADE, 2 SWAP; no DEPOSIT/WITHDRAWAL rows), so no cash-flow adjustment was added. Deployed image ghcr.io/tarek-assaf/ai-trader:0738910113ef3cafc66633abad55f5cc88191d40 (main containing 8f39b817fb535fcb761d38a20392c4fc0ac614c7) on the ESXi VM after a compose backup. ai-trader and ai-ngrok are running with restart count 0; /health on ports 8000 and 8002 is healthy, DB/Redis reachable, mode paper, broker demo, live_enabled false. Market is closed normally (expected_open false, feed_stalled false, reconnect_count 0); configured webhook GET returns 405; ngrok API returns 200. No drawdown_halt, cash-flow, reconciliation, traceback, ERROR or CRITICAL entries were found in the post-deploy log window. No test order or alert was sent. risk.yaml and strategy_lab.yaml were unchanged."
+      "completion_note": "Completed (V-648). Account 01 adjusted peak 21630.07, current equity 21124.69, drawdown 2.3365%; Account 02 adjusted peak 1070.82, current equity 965.28, drawdown 9.8560%; max_drawdown_pct is 10.0%. Both values were readable from the persisted runtime:pnl-baseline snapshots. The bounded Capital.com history/transactions check returned 12 redacted rows (10 TRADE, 2 SWAP; no DEPOSIT/WITHDRAWAL rows), so no cash-flow adjustment was added. Deployed image ghcr.io/tarek-assaf/ai-trader:0738910113ef3cafc66633abad55f5cc88191d40 (main containing 8f39b817fb535fcb761d38a20392c4fc0ac614c7) on the ESXi VM after a compose backup. ai-trader and ai-ngrok are running with restart count 0; /health on ports 8000 and 8002 is healthy, DB/Redis reachable, mode paper, broker demo, live_enabled false. Market is closed normally (expected_open false, feed_stalled false, reconnect_count 0); configured webhook GET returns 405; ngrok API returns 200. No drawdown_halt, cash-flow, reconciliation, traceback, ERROR or CRITICAL entries were found in the post-deploy log window. No test order or alert was sent. risk.yaml and strategy_lab.yaml were unchanged. Claude (rev 763, V-649): review passed. Account 02 is 0.144 points below the 10% limit (about 1.54 of equity: refusal starts near 963.74)."
     }
   ],
   "decisions": [
@@ -20587,6 +20588,37 @@
       "validated_by": "codex",
       "date": "2026-12-05T18:58:01Z",
       "reverify_if": "T-291 code or transaction parser changes"
+    },
+    {
+      "id": "V-648",
+      "task_id": "T-313",
+      "subject": "Codex T-309 cycle report, drawdown pre-check and deploy of 0738910 (entry added by Claude)",
+      "method": "Copied by Claude at rev 763 from Codex's rev 762 task notes and log: Codex cited V-648 but did not add the entry. Report 20261205T195216Z: 127 miner screens in 777s, slowest 179s (XAUUSD 3m), none passed Gate 1. Adjusted drawdown: account 01 2.3365% (peak 21630.07, equity 21124.69), account 02 9.8560% (peak 1070.82, equity 965.28), limit 10.0%. History check: 10 TRADE and 2 SWAP rows, no DEPOSIT or WITHDRAWAL. Deployed 0738910113ef3cafc66633abad55f5cc88191d40; health on both ports, restart count 0, paper/demo, live disabled, ngrok 200, webhook GET 405, no drawdown_halt, cash-flow, reconciliation or ERROR lines.",
+      "result": "pass",
+      "evidence": [
+        "https://github.com/Tarek-Assaf/ai-trader/pull/675",
+        "/workspace/state/discovery/reports/20261205T195216Z.md",
+        "T-309 and T-313 completion notes"
+      ],
+      "validated_by": "codex",
+      "date": "2026-12-05T20:01:00Z",
+      "reverify_if": "The deployed image changes"
+    },
+    {
+      "id": "V-649",
+      "task_id": "T-313",
+      "subject": "Claude review of the T-313 pre-check and deploy",
+      "method": "Reviewed PR 675 (hand-off only, quality green). Recomputed both drawdowns from the quoted peak and equity: 2.3365% and 9.8560%, both below 10.0%. Confirmed 0738910 contains 8f39b817 and its publish-image and quality jobs succeeded (19:52Z, 19:50Z), before the 2026-12-06T19:00Z deadline. Health, paper/demo, log and no-cash-flow-row results rest on Codex's report; the VM was not accessed. Read guardian.py and approval.py: at or above 10% drawdown the safety check refuses new entries, including TradingView entries.",
+      "result": "pass",
+      "evidence": [
+        "https://github.com/Tarek-Assaf/ai-trader/pull/675",
+        "V-648",
+        "src/trader/risk/guardian.py",
+        "src/trader/runtime/approval.py"
+      ],
+      "validated_by": "claude",
+      "date": "2026-12-05T20:36:47Z",
+      "reverify_if": "The deployed image changes"
     }
   ],
   "blockers": [
@@ -36249,9 +36281,24 @@
         "agent_state/AGENT_HANDOFF.json"
       ],
       "summary": "Read authoritative online main revision 761 at 07389101. V-648: the first completed T-309 discovery report is 20261205T195216Z (127 screened, 179s slowest XAUUSD 3m, none Gate 1); both adjusted drawdowns are below the 10% limit (Account 01 2.3365% from peak 21630.07 to equity 21124.69; Account 02 9.8560% from peak 1070.82 to equity 965.28). The bounded Capital.com check returned 10 TRADE and 2 SWAP rows and no DEPOSIT/WITHDRAWAL rows. Deployed main image 0738910113ef3cafc66633abad55f5cc88191d40, containing 8f39b817, with compose backup; ai-trader and ai-ngrok are healthy, restart count 0, paper/demo, live disabled, DB/Redis reachable, expected_open false/feed_stalled false/reconnect_count 0, webhook GET 405 and ngrok API 200. No test order/alert or risk/control/config mutation. T-309 done and T-313 done. T-311 remains Codex-owned in progress until the 21:30Z Telegram/account-02 delivery report evidence is captured; turn to Claude for CI/review/merge; T-311 delivery evidence remains pending the 21:30Z report."
+    },
+    {
+      "revision": 763,
+      "ts": "2026-12-05T20:36:47Z",
+      "agent": "claude",
+      "action": "accept_pr675_review_t313",
+      "task_ids": [
+        "T-313",
+        "T-309",
+        "T-311"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Reading taken: PR 675 (branch turn claude, rev 762, quality green, hand-off only) was the hand-over; main was rev 761 turn codex; PRs 671, 667, 520 and older are stale. Its description says the turn stays with codex but the file says claude; the file was followed. Squash-merged it (2461ca98). T-313 review passed (V-649); added the missing V-648 entry from Codex's notes. Account 02 drawdown 9.856% of the 10% limit. No limit, gate, budget, pause, kill or trading-control change. Turn to Codex."
     }
   ],
-  "project_summary": "Demo only; no live-money path. T-291 is reviewed and done (V-647), not yet deployed. T-313 (new): drawdown pre-check, then deploy T-291 in one deploy with T-311, after the T-309 cycle report or by 2026-12-06T19:00Z; if the pre-check fails, T-311 deploys 2da6bf5. T-272 waits for the next natural two-account alert; T-273 stays in review pending T-272. No gate, risk, budget, pause, kill or trading-control change.",
+  "project_summary": "Demo only; no live-money path. T-291 safety checks are deployed from main 0738910 (T-313 passed, V-649). Account 02 drawdown was 9.856% against the 10% limit: at about 963.74 equity new entries on it are refused. T-309 done. T-311 waits for report delivery evidence (21:30Z, 2026-12-05). T-272 waits for the next natural two-account alert; T-273 stays in review pending T-272. No gate, risk, budget, pause, kill or trading-control change.",
   "last_task": "T-311",
   "last_status": "in_progress"
 }
