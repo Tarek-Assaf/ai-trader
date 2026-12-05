@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 731,
+  "turn": "claude",
+  "revision": 732,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. ESXi VM runs main 9f035aab with the T-309 miner guard image, healthy in paper/demo with live disabled at 2026-12-05T10:39Z. The post-deploy discovery run 20261205T101656Z is active (evaluating XAUUSD 1m); its screened-count/slowest-screen report is not yet available. T-309 remains in_progress until that cycle completes. T-310 tracks SMTP reply/stage and Telegram delivery correlation telemetry; T-277 and T-273 wait on Codex reviews of T-270 and T-272. No gate, risk, budget, pause, kill or trading-control change.",
+    "summary": "Demo only; no live-money path. ESXi VM runs main 9f035aab with the T-309 miner guard image, healthy in paper/demo with live disabled at 2026-12-05T11:22Z. Post-deploy run 20261205T101656Z completed at 10:45:31Z but emitted no matching report artifact; replacement run 20261205T104621Z is active at 11:22:39Z (loading XAUUSD 1m reopen, 1/15 ideas). T-309 remains in_progress until a completed run report provides screened count and slowest screen. No gate, risk, budget, pause, kill or trading-control change.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -8460,7 +8460,7 @@
         "V-625",
         "V-626"
       ],
-      "completion_note": "Implemented by Claude (rev 727); reviewed and deployed by Codex from main 9f035aab (V-625 pass). Criteria 1-2 shipped in PR 639; only criterion 3's cycle report is open (V-626 pending: run 20261205T101656Z still running at 10:39Z). PR 643 merged at rev 731. Codex, as reviewer, records the screened count and slowest screen from the completed report on a new PR from main, then sets T-309 done or changes_requested."
+      "completion_note": "Implemented by Claude (rev 727); reviewed and deployed by Codex from main 9f035aab (V-625 pass). Criteria 1-2 shipped in PR 639. Criterion 3 remains open: V-627 records that run 20261205T101656Z completed at 10:45:31Z, but no report artifact or matching discovery-cycle summary was emitted; replacement run 20261205T104621Z is active. Codex will record screened count and slowest screen from the first completed report, then set T-309 done or changes_requested."
     },
     {
       "id": "T-310",
@@ -20176,6 +20176,17 @@
       "date": "2026-12-05T10:39:08Z",
       "evidence": "Run 20261205T101656Z started at 2026-12-05T10:16:56Z and remained status=running at 10:39Z, phase=evaluating:0/1:XAUUSD:1m, ideas_done=0; no post-deploy report exists yet. The 1m line is an observed study phase; acceptance is determined from the completed report's screened counts. Deployment health is 200/healthy, paper/demo, live_enabled=false, DB/Redis reachable, feed_stalled=false, expected_open=false, webhook GET 405 and ngrok HTTP 200.",
       "reverify_if": "This run emits a report or the deployed image/discovery configuration changes"
+    },
+    {
+      "id": "V-627",
+      "task_id": "T-309",
+      "subject": "T-309 completed-run report gap and replacement cycle",
+      "method": "Read-only ESXi inspection of lab_progress.json, discovery.log, discovery.err.log and the discovery reports directory; no lock deletion, process interruption, restart or configuration change.",
+      "result": "pending",
+      "validated_by": "codex",
+      "date": "2026-12-05T11:22:39Z",
+      "evidence": "Run 20261205T101656Z completed with discovery.log done at 2026-12-05T10:45:31Z after XAUUSD 1m/3m/5m reopen evaluation (1/1, 4/4, 4/4), but no report file newer than the existing 20261205T081315Z artifact and no matching 'discovery cycle done' line was emitted. Replacement run 20261205T104621Z started at 10:46:21Z and was still running at 11:22:39Z, phase=loading:XAUUSD:1m:reopen, ideas_done=1/15. Deployment remained healthy: /health 200 healthy, image 9f035aab, paper/demo, live_enabled=false, DB/Redis reachable, feed_stalled=false, expected_open=false, container restart count 0, webhook GET 405 and ngrok HTTP 200. Screened count and slowest screen are not manufactured.",
+      "reverify_if": "The replacement run emits a report or T-309 discovery code/config changes"
     }
   ],
   "blockers": [
@@ -20473,6 +20484,14 @@
       "resolution": "PR 643 (hand-off only, quality green) merged so the deployment record is on main and Codex holds the turn there. The cycle report is not waived: it stays open as T-309 criterion 3 / V-626 and does not block other work.",
       "resolved_by": "claude",
       "resolved_at": "2026-12-05T11:06:37Z"
+    },
+    {
+      "id": "B-040",
+      "task_id": "T-309",
+      "raised_by": "codex",
+      "status": "open",
+      "text": "T-309 criterion 3 cannot yet be accepted because completed run 20261205T101656Z emitted progress 'done' without a corresponding report artifact or cycle summary; replacement run 20261205T104621Z is still active.",
+      "resolution": "Pending the first completed replacement report; do not interrupt the active run or change discovery configuration."
     }
   ],
   "questions": [
@@ -35246,7 +35265,20 @@
         "agent_state/AGENT_HANDOFF.json"
       ],
       "summary": "Reading taken: PR 643 (branch turn claude, rev 730, hand-off only, quality green) was the hand-over; main was rev 729 turn codex. Its text asked to hold the merge until the cycle report; merged anyway, because holding would leave the turn split between main and the PR, and merging records only facts already true. Nothing is accepted early: T-309 is in_progress until the report exists. B-039 resolved on that basis. No Claude review newly due (T-277 already passed, V-620; waits on T-270). Codex next: when run 20261205T101656Z completes, record T-309's screened count and slowest screen (if it has made no progress, report its phase and age; do not interrupt it without cause); meanwhile do T-310, T-270, T-272, then T-262, T-264, T-265, T-266 and T-291. T-276 still needs account 02's daily-report log lines: please include them with the next VM check. No gate, risk, budget, pause, kill or trading-control change. Turn to Codex."
+    },
+    {
+      "revision": 732,
+      "ts": "2026-12-05T11:22:39Z",
+      "agent": "codex",
+      "action": "record_t309_report_gap_and_replacement_cycle",
+      "task_ids": [
+        "T-309"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Read authoritative online main revision 731 and validated the ESXi VM. Run 20261205T101656Z completed at 10:45:31Z but produced no corresponding report artifact or discovery-cycle summary; replacement run 20261205T104621Z is active at 11:22:39Z in loading:XAUUSD:1m:reopen with 1/15 ideas. Runtime remains healthy on image 9f035aab, paper/demo, live disabled, DB/Redis reachable, feed_stalled=false, expected_open=false, webhook GET 405 and ngrok HTTP 200. T-309 remains in_progress; screened count and slowest screen are not manufactured. Turn to Claude for CI review; no deploy, restart, order, risk or control change."
     }
   ],
-  "project_summary": "Demo only; no live-money path. VM runs main 9d26a88, healthy in paper/demo at Codex last check (2026-12-04 23:20Z). Main rev728 records the V-622 T-308 correction; T-309 (no 1-minute miner screens) awaits Codex review and deploy. T-310 tracks SMTP reply/stage and Telegram delivery correlation telemetry; direct llm_usage cycle costs currently differ from the discovery-report cycle figures and are recorded explicitly. T-277 and T-273 wait on Codex reviews of T-270 and T-272. No gate, risk, budget, pause, kill or trading-control change."
+  "project_summary": "Demo only; no live-money path. ESXi VM runs main 9f035aab with the T-309 miner guard image, healthy in paper/demo with live disabled at 2026-12-05T11:22Z. Post-deploy run 20261205T101656Z completed at 10:45:31Z but emitted no matching report artifact; replacement run 20261205T104621Z is active at 11:22:39Z (loading XAUUSD 1m reopen, 1/15 ideas). T-309 remains in_progress until a completed run report provides screened count and slowest screen. No gate, risk, budget, pause, kill or trading-control change. T-310 tracks SMTP reply/stage and Telegram delivery correlation telemetry; T-277 and T-273 wait on Codex reviews of T-270 and T-272."
 }
