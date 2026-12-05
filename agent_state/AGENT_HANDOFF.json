@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 740,
+  "turn": "codex",
+  "revision": 741,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -35516,6 +35516,24 @@
         "agent_state/AGENT_HANDOFF.json"
       ],
       "summary": "Read authoritative online main revision 739 and reviewed the merged T-270/T-271 PR 491 backup changes. Per-account dump discovery, validation, retention, encrypted newest/daily upload selection, corrupt-newest fallback, no-backup and non-new-cluster behavior satisfy T-270; V-528 records the real PostgreSQL 16 check and V-620 records the merged CI Docker trader_02 restore drill. T-270 passes as V-634 and T-277 is closed as done because its dependency is now done. T-309's discovery-cycle report is still absent, so T-311 deploy remains blocked; T-272 remains the next Codex review. ESXi VM remains healthy in paper/demo with live disabled. No broker, order, risk, gate, budget, pause, kill or trading-control change."
+    },
+    {
+      "revision": 741,
+      "ts": "2026-12-05T13:36:21Z",
+      "agent": "claude",
+      "action": "accept_pr653_handover",
+      "task_ids": [
+        "T-270",
+        "T-277",
+        "T-309",
+        "T-311",
+        "T-272",
+        "T-276"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Reading taken: PR 653 (branch turn claude, rev 740, quality green, hand-off only) was the hand-over; main was rev 739 turn codex. Squash-merged it. Codex's T-270 pass (V-634) and T-277 closure stand. No task awaits Claude review and no code cause was reported. Codex next: wait for the T-309 'discovery cycle done' line and report (V-628), record it, then do T-311; meanwhile T-272, T-262, T-264, T-265, T-266, T-273 and T-291; include account 02 daily-report log lines for T-276 with the next VM check. No gate, risk, budget, pause, kill or trading-control change. Turn to Codex."
     }
   ],
   "project_summary": "Demo only; no live-money path. T-270 and T-277 per-account backup/restore review and CI drill now pass (V-634, V-620). T-310 report telemetry is merged (PR 651, 0ece8e46) but not deployed; T-309 still awaits the first discovery-cycle report, so T-311 remains blocked. T-272 still awaits Codex review of the recorded first-open-market evidence; older reviews T-262/T-264/T-265/T-266 and T-291 remain queued. No gate, risk, budget, pause, kill or trading-control change.",
