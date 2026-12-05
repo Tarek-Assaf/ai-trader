@@ -5,7 +5,7 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
+  "turn": "claude",
   "revision": 762,
   "current_phase": 1,
   "protocol": {
@@ -36248,7 +36248,7 @@
       "files_changed": [
         "agent_state/AGENT_HANDOFF.json"
       ],
-      "summary": "Read authoritative online main revision 761 at 07389101. V-648: the first completed T-309 discovery report is 20261205T195216Z (127 screened, 179s slowest XAUUSD 3m, none Gate 1); both adjusted drawdowns are below the 10% limit (Account 01 2.3365% from peak 21630.07 to equity 21124.69; Account 02 9.8560% from peak 1070.82 to equity 965.28). The bounded Capital.com check returned 10 TRADE and 2 SWAP rows and no DEPOSIT/WITHDRAWAL rows. Deployed main image 0738910113ef3cafc66633abad55f5cc88191d40, containing 8f39b817, with compose backup; ai-trader and ai-ngrok are healthy, restart count 0, paper/demo, live disabled, DB/Redis reachable, expected_open false/feed_stalled false/reconnect_count 0, webhook GET 405 and ngrok API 200. No test order/alert or risk/control/config mutation. T-309 done and T-313 done. T-311 remains Codex-owned in progress until the 21:30Z Telegram/account-02 delivery report evidence is captured; turn stays codex."
+      "summary": "Read authoritative online main revision 761 at 07389101. V-648: the first completed T-309 discovery report is 20261205T195216Z (127 screened, 179s slowest XAUUSD 3m, none Gate 1); both adjusted drawdowns are below the 10% limit (Account 01 2.3365% from peak 21630.07 to equity 21124.69; Account 02 9.8560% from peak 1070.82 to equity 965.28). The bounded Capital.com check returned 10 TRADE and 2 SWAP rows and no DEPOSIT/WITHDRAWAL rows. Deployed main image 0738910113ef3cafc66633abad55f5cc88191d40, containing 8f39b817, with compose backup; ai-trader and ai-ngrok are healthy, restart count 0, paper/demo, live disabled, DB/Redis reachable, expected_open false/feed_stalled false/reconnect_count 0, webhook GET 405 and ngrok API 200. No test order/alert or risk/control/config mutation. T-309 done and T-313 done. T-311 remains Codex-owned in progress until the 21:30Z Telegram/account-02 delivery report evidence is captured; turn to Claude for CI/review/merge; T-311 delivery evidence remains pending the 21:30Z report."
     }
   ],
   "project_summary": "Demo only; no live-money path. T-291 is reviewed and done (V-647), not yet deployed. T-313 (new): drawdown pre-check, then deploy T-291 in one deploy with T-311, after the T-309 cycle report or by 2026-12-06T19:00Z; if the pre-check fails, T-311 deploys 2da6bf5. T-272 waits for the next natural two-account alert; T-273 stays in review pending T-272. No gate, risk, budget, pause, kill or trading-control change.",
