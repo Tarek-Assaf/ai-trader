@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 import smtplib
 from datetime import UTC, datetime
 from decimal import Decimal
@@ -85,6 +86,68 @@ def test_report_delivery_sends_summary_and_charts() -> None:
     deliver_telegram(build_report(_snapshot(charts=(b"png",))), transport, ["owner"])
     assert transport.messages[0][0] == "owner"
     assert transport.photos == [("owner", b"png", "Daily report chart 1")]
+
+
+class _FailingChartTelegram(_FakeTelegram):
+    def send_photo(self, chat_id: str, photo: bytes, *, caption: str = "") -> None:
+        raise RuntimeError("chart transport offline")
+
+
+def test_telegram_delivery_logs_text_correlation_for_each_attempt_and_outcome(
+    caplog: Any,
+) -> None:
+    caplog.set_level("INFO")
+    transport = _FailingChartTelegram()
+    owner_ids = ["owner-1", "owner-2"]
+    assert deliver_telegram(build_report(_snapshot(charts=(b"png",))), transport, owner_ids) == 2
+
+    messages = [
+        record.getMessage()
+        for record in caplog.records
+        if "report Telegram" in record.getMessage()
+    ]
+    assert len(messages) == 8
+    expected = {
+        (
+            hashlib.sha256(chat_id.encode("utf-8")).hexdigest()[:16],
+            kind,
+            status,
+        )
+        for chat_id in owner_ids
+        for kind, status in (
+            ("summary", "attempt"),
+            ("summary", "delivered"),
+            ("chart", "attempt"),
+            ("chart", "failed"),
+        )
+    }
+    observed = set()
+    for message in messages:
+        timestamp = next(
+            token.split("=", 1)[1]
+            for token in message.split()
+            if token.startswith("delivery_ts=")
+        )
+        assert datetime.fromisoformat(timestamp).tzinfo is not None
+        chat_hash = next(
+            token.split("=", 1)[1]
+            for token in message.split()
+            if token.startswith("chat_hash=")
+        )
+        kind = next(
+            token.split("=", 1)[1]
+            for token in message.split()
+            if token.startswith("delivery_kind=")
+        )
+        status = next(
+            token.split("=", 1)[1]
+            for token in message.split()
+            if token.startswith("delivery_status=")
+        )
+        observed.add((chat_hash, kind, status))
+        assert "owner-1" not in message
+        assert "owner-2" not in message
+    assert observed == expected
 
 
 def test_telegram_delivery_continues_after_transport_failures() -> None:
