@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import datetime
 from decimal import Decimal
 from typing import Any
 
@@ -138,6 +139,18 @@ def _order(size: str = "0.004") -> OrderRequest:
 
 def _runtime(client: FakeCapital) -> CapitalRuntimeBroker:
     return CapitalRuntimeBroker(client, FIELDS, contract_size=lambda _epic: Decimal("1"))
+
+
+def test_runtime_cash_flow_uses_only_deposits_and_withdrawals() -> None:
+    client = FakeCapital()
+    client.get_transactions = lambda _start, _end: [  # type: ignore[attr-defined]
+        {"transactionType": "DEPOSIT", "size": "25"},
+        {"transactionType": "TRADE", "size": "-100"},
+        {"transactionType": "WITHDRAWAL", "size": "7"},
+    ]
+    assert _runtime(client).get_non_trading_cash_flow(
+        datetime(2026, 1, 1), datetime(2026, 1, 1)
+    ) == Decimal("18")
 
 
 def test_account_is_normalized_with_the_verified_mapping() -> None:

@@ -40,6 +40,8 @@ class _CapitalComClient(Protocol):
 
     def get_activity(self, start: datetime, end: datetime) -> list[Mapping[str, object]]: ...
 
+    def get_transactions(self, start: datetime, end: datetime) -> list[Mapping[str, object]]: ...
+
     def open_position(self, payload: Mapping[str, object]) -> Mapping[str, object]: ...
 
     def reduce_position(self, payload: Mapping[str, object]) -> Mapping[str, object]: ...
@@ -148,6 +150,9 @@ class CapitalComBroker:
 
     def get_activity(self, start: datetime, end: datetime) -> Sequence[Mapping[str, object]]:
         return tuple(self._client.get_activity(start, end))
+
+    def get_transactions(self, start: datetime, end: datetime) -> Sequence[Mapping[str, object]]:
+        return tuple(self._client.get_transactions(start, end))
 
     def place_order(self, order: OrderRequest) -> OrderReceipt:
         with self._write_lock:

@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Mapping, Sequence
 from datetime import datetime
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 from typing import Any
 
 from trader.execution.brokers.base import (
@@ -99,6 +99,43 @@ class CapitalRuntimeBroker:
 
     def get_activity(self, start: datetime, end: datetime) -> Sequence[Mapping[str, object]]:
         return self._broker.get_activity(start, end)
+
+    def get_non_trading_cash_flow(self, start: datetime, end: datetime) -> Decimal:
+        """Return deposits minus withdrawals in a bounded broker interval.
+
+        Trade transactions are deliberately excluded: closed-trade P&L comes from
+        ``TradeLedger``.  A client without the transaction endpoint reports no
+        cash flow rather than inferring it from a changing balance.
+        """
+        getter = getattr(self._client, "get_transactions", None)
+        if not callable(getter):
+            return Decimal("0")
+        rows = getter(start, end)
+        if not isinstance(rows, Sequence):
+            raise BrokerError("Capital.com transaction list is unavailable")
+        total = Decimal("0")
+        for row in rows:
+            if not isinstance(row, Mapping):
+                raise BrokerError("Capital.com transaction row is unavailable")
+            kind = str(row.get("transactionType", row.get("type", ""))).upper()
+            if kind not in {"DEPOSIT", "WITHDRAWAL", "WITHDRAW"}:
+                continue
+            raw = next(
+                (
+                    row.get(name)
+                    for name in ("size", "amount", "cashAmount", "value")
+                    if name in row
+                ),
+                None,
+            )
+            try:
+                amount = Decimal(str(raw))
+            except (InvalidOperation, TypeError, ValueError):
+                raise BrokerError("Capital.com cash-flow amount is unavailable") from None
+            if not amount.is_finite():
+                raise BrokerError("Capital.com cash-flow amount is unavailable")
+            total += abs(amount) if kind == "DEPOSIT" else -abs(amount)
+        return total
 
     @property
     def place_order(self) -> Callable[[OrderRequest], OrderReceipt]:

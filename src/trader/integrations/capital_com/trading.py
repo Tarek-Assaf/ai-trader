@@ -87,6 +87,26 @@ class CapitalComTradingClient(CapitalComClient):
             raise CapitalComError(200, "history/activity")
         return activities
 
+    def get_transactions(self, start: datetime, end: datetime) -> list[Mapping[str, Any]]:
+        """Return validated transaction rows for a bounded interval."""
+        if start.tzinfo is None or end.tzinfo is None:
+            raise ValueError("transaction timestamps must be timezone-aware")
+        start_utc, end_utc = start.astimezone(UTC), end.astimezone(UTC)
+        if start_utc >= end_utc or end_utc - start_utc > timedelta(days=1):
+            raise ValueError("transaction interval must be positive and at most one day")
+        payload = self._request_trading(
+            "GET",
+            "history/transactions",
+            params={"from": self._timestamp(start_utc), "to": self._timestamp(end_utc)},
+            history=True,
+        )
+        transactions = payload.get("transactions") if isinstance(payload, Mapping) else None
+        if not isinstance(transactions, list) or any(
+            not isinstance(item, Mapping) for item in transactions
+        ):
+            raise CapitalComError(200, "history/transactions")
+        return transactions
+
     @staticmethod
     def _valid_stop_value(value: object) -> bool:
         return (

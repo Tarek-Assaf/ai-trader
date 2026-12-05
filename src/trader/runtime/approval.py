@@ -384,20 +384,7 @@ class GuardedEntrySubmitter:
         except (TypeError, ValueError):
             raise ExecutionPaused("guardian rejected: order could not be described") from None
         if self._bypassing(relaxed):
-            safety = self._safety_check(
-                GraphTradeIntent(
-                    instrument=self._canonical(first.epic),
-                    direction=first.direction.value,
-                    entry_type="market",
-                    entry_level=first.reference_price,
-                    stop_level=first.stop_level,
-                    target_levels=target_levels,
-                    time_horizon="intraday",
-                    thesis="deterministic three-leg strategy entry",
-                    confidence=1.0,
-                ),
-                cycle_id,
-            )
+            safety = self._safety_check(intent, cycle_id)
             if not safety.approved:
                 reasons = ",".join(safety.reasons) or "safety_rule_rejected"
                 raise ExecutionPaused(f"guardian safety rejected: {reasons}")
@@ -537,6 +524,7 @@ class PnlLossGuard:
         alert: Callable[[str], None],
         journal: object | None = None,
         realized_pnl_provider: Callable[[datetime], Decimal] | None = None,
+        cash_flow_provider: Callable[[datetime, datetime], Decimal] | None = None,
         risk_override_source: object | None = None,
         skip_limits: bool = False,
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
@@ -554,6 +542,9 @@ class PnlLossGuard:
         # checks.  Balance deltas can include deposits/withdrawals and must not
         # be treated as realized trading P&L (T-278).
         self.realized_pnl_provider = realized_pnl_provider
+        # Net non-trading cash flow (deposits positive, withdrawals negative)
+        # shifts the stored peak without hiding trading losses.
+        self.cash_flow_provider = cash_flow_provider
         self.risk_override_source = risk_override_source
         self.clock = clock
         self._day_baseline: Decimal | None = None
@@ -594,7 +585,36 @@ class PnlLossGuard:
             day_base = equity
         if week_base is None or stored_week != week:
             week_base = equity
-        peak = max(stored_value("peak_equity") or equity, self._peak_equity or equity, equity)
+        peak = stored_value("peak_equity") or equity
+        if (
+            self.cash_flow_provider is not None
+            and stored_value("peak_equity") is not None
+            and stored.get("peak_at") is not None
+        ):
+            raw_peak_at = stored.get("peak_at")
+            if raw_peak_at is None:
+                peak_at = now
+            else:
+                try:
+                    parsed_peak_at = datetime.fromisoformat(str(raw_peak_at))
+                    if parsed_peak_at.tzinfo is None or parsed_peak_at.utcoffset() is None:
+                        raise ValueError
+                    peak_at = parsed_peak_at.astimezone(UTC)
+                except (TypeError, ValueError):
+                    raise RuntimeError("account cash-flow peak timestamp is unavailable") from None
+                if peak_at > now:
+                    raise RuntimeError("account cash-flow peak timestamp is unavailable")
+            if peak_at < now:
+                try:
+                    flow = Decimal(str(self.cash_flow_provider(peak_at, now)))
+                except (ArithmeticError, TypeError, ValueError):
+                    raise RuntimeError("account cash flow is unavailable") from None
+                if not flow.is_finite():
+                    raise RuntimeError("account cash flow is unavailable")
+                peak += flow
+        elif self.cash_flow_provider is None:
+            peak = max(peak, self._peak_equity or equity)
+        peak = max(peak, equity)
         self._day_baseline, self._week_baseline, self._peak_equity = day_base, week_base, peak
         self._baseline_day, self._baseline_week = day, week
         saver = getattr(self.journal, "save_snapshot", None)
@@ -607,6 +627,7 @@ class PnlLossGuard:
                     "day_equity": str(day_base),
                     "week_equity": str(week_base),
                     "peak_equity": str(peak),
+                    "peak_at": now.isoformat(),
                     "day": day,
                     "week": week,
                 }

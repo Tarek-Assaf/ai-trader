@@ -233,6 +233,44 @@ def test_account_baseline_seeds_reloads_and_rolls_the_utc_day() -> None:
     assert rolled.peak_equity == Decimal("10100")
 
 
+def test_account_peak_adjusts_for_non_trading_cash_flows() -> None:
+    class CashFlowBroker(Broker):
+        def __init__(self) -> None:
+            self.equity = Decimal("10000")
+
+        def get_account(self) -> dict[str, object]:
+            account = super().get_account()
+            account["equity"] = str(self.equity)
+            return account
+
+    broker, journal = CashFlowBroker(), Journal()
+    current = [NOW]
+    flow = [Decimal("0")]
+    source = AccountContextSource(
+        broker,
+        journal,
+        clock=lambda: current[0],
+        cash_flow_provider=lambda _start, _end: flow[0],
+    )
+    assert source().peak_equity == Decimal("10000")
+
+    # A deposit raises both cash and the stored peak; it is not a drawdown.
+    broker.equity = Decimal("10100")
+    flow[0] = Decimal("100")
+    assert source().peak_equity == Decimal("10100")
+
+    # A withdrawal lowers the comparison peak by the same amount.
+    broker.equity = Decimal("9900")
+    flow[0] = Decimal("-100")
+    assert source().peak_equity == Decimal("10000")
+
+    # A real trading loss is still measured from the adjusted peak.
+    broker.equity = Decimal("8900")
+    flow[0] = Decimal("0")
+    assert source().peak_equity == Decimal("10000")
+    assert journal.snapshots["runtime:pnl-baseline"]["peak_at"]
+
+
 def test_missing_account_fields_and_stale_market_reject_without_defaults() -> None:
     class IncompleteBroker:
         def get_account(self) -> dict[str, object]:

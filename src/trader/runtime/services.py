@@ -168,6 +168,11 @@ def build_runtime_services(
     # Build these providers here, rather than in the LLM/router layer, so a
     # failed model can never prevent an owner command from returning facts.
     trade_ledger = TradeLedger(engine, audit)
+    cash_flow_provider = provided.get("cash_flow_provider")
+    if cash_flow_provider is None:
+        candidate_cash_flow = getattr(broker, "get_non_trading_cash_flow", None)
+        if callable(candidate_cash_flow):
+            cash_flow_provider = candidate_cash_flow
     if "pnl_provider" not in provided:
         provided["pnl_provider"] = _broker_pnl_provider(
             broker,
@@ -214,6 +219,7 @@ def build_runtime_services(
                 clock=lambda: datetime.now(UTC),
                 default_consecutive_losses=0,
                 realized_pnl_provider=lambda start: trade_ledger.day_total(start),
+                cash_flow_provider=cash_flow_provider,
             )
         market_source = provided.get("market_context_source")
         if market_source is None and provided.get("recorder") is not None:
@@ -347,6 +353,7 @@ def build_runtime_services(
             alert=_log_alert,
             journal=journal,
             realized_pnl_provider=lambda start: trade_ledger.day_total(start),
+            cash_flow_provider=cash_flow_provider,
             risk_override_source=control_source,
             skip_limits=tradingview_skips_limits(settings),
         )
