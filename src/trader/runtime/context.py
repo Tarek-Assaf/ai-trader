@@ -208,7 +208,7 @@ class AccountContextSource:
                 peak_at = now
             if start > now:
                 raise ContextUnavailable("peak_at timestamp is unavailable")
-            if start < now:
+            if start <= now:
                 try:
                     flow = self.cash_flow_provider(start, now)
                     flow = Decimal(str(flow))

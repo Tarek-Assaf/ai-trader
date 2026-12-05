@@ -621,7 +621,7 @@ class PnlLossGuard:
                     raise RuntimeError("account cash-flow peak timestamp is unavailable") from None
                 if peak_at > now:
                     raise RuntimeError("account cash-flow peak timestamp is unavailable")
-            if peak_at < now:
+            if peak_at <= now:
                 try:
                     flow = Decimal(str(self.cash_flow_provider(peak_at, now)))
                 except (ArithmeticError, RuntimeError, TypeError, ValueError):

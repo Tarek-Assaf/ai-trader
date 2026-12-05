@@ -1064,7 +1064,7 @@ def test_tradingview_safety_only_does_not_require_sizing_or_recorder(tmp_path) -
         ),
         safety_context_provider=lambda *_args: safe_context,
     )
-    receipt = submitter.submit_relaxed("cycle-minimal", _us100_order("1"))
+    receipt = submitter.submit_relaxed("cycle-1", _us100_order("1"))
     assert receipt is not None and broker.calls == 1
 
 
