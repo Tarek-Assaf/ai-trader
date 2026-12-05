@@ -1,8 +1,9 @@
 from __future__ import annotations
 
+import smtplib
 from datetime import UTC, datetime
 from decimal import Decimal
-from email.message import EmailMessage\nimport smtplib
+from email.message import EmailMessage
 from typing import Any, ClassVar, cast
 
 from trader.execution.pnl import BrokerAccountFigures, PnlEngine
