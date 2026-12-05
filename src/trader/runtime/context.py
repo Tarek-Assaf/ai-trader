@@ -64,6 +64,7 @@ class AccountContextSource:
         clock: Callable[[], datetime],
         default_consecutive_losses: int | None = None,
         realized_pnl_provider: Callable[[datetime], Decimal] | None = None,
+        cash_flow_provider: Callable[[datetime, datetime], Decimal] | None = None,
     ) -> None:
         self.broker = broker
         self.journal = journal
@@ -73,6 +74,9 @@ class AccountContextSource:
         # deployment may declare a starting value; the default stays fail-closed.
         self.default_consecutive_losses = default_consecutive_losses
         self.realized_pnl_provider = realized_pnl_provider
+        # Net non-trading cash flow (deposits positive, withdrawals negative) is
+        # supplied from broker truth so it cannot look like a trading drawdown.
+        self.cash_flow_provider = cash_flow_provider
 
     def __call__(self) -> AccountState:
         raw = self.broker.get_account()
@@ -174,11 +178,46 @@ class AccountContextSource:
             else None
         )
         peak = stored("peak_equity") if isinstance(value, Mapping) else None
+        peak_at: datetime | None = None
+        if isinstance(value, Mapping) and value.get("peak_at") is not None:
+            raw_peak_at = value.get("peak_at")
+            try:
+                peak_at = _aware(
+                    datetime.fromisoformat(raw_peak_at)
+                    if isinstance(raw_peak_at, str)
+                    else raw_peak_at,
+                    "peak_at",
+                )
+            except ContextUnavailable:
+                raise
         if not isinstance(value, Mapping) or value.get("day") != current_day:
             day_start = equity
         if not isinstance(value, Mapping) or value.get("week") != current_week:
             week_start = equity
-        peak = max(peak or equity, equity)
+        if peak is None:
+            peak = equity
+        elif self.cash_flow_provider is not None and peak_at is not None:
+            # The stored peak is a mark at ``peak_at``.  Shift that mark by
+            # deposits/withdrawals since then before comparing it with current
+            # equity.  This preserves a trading loss while making cash movement
+            # neutral to drawdown.
+            start = peak_at or now
+            if start >= now:
+                # An old snapshot may not have a peak timestamp.  Seed the
+                # timestamp now, but do not issue an empty broker interval.
+                peak_at = now
+            if start > now:
+                raise ContextUnavailable("peak_at timestamp is unavailable")
+            if start < now:
+                try:
+                    flow = self.cash_flow_provider(start, now)
+                    flow = Decimal(str(flow))
+                except (ArithmeticError, RuntimeError, TypeError, ValueError):
+                    raise ContextUnavailable("account cash flow is unavailable") from None
+                if not flow.is_finite():
+                    raise ContextUnavailable("account cash flow is unavailable")
+                peak += flow
+        peak = max(peak, equity)
 
         result: dict[str, object] = {
             "day": current_day,
@@ -186,6 +225,7 @@ class AccountContextSource:
             "day_equity": str(day_start),
             "week_equity": str(week_start),
             "peak_equity": str(peak),
+            "peak_at": now.isoformat(),
         }
         if isinstance(value, Mapping):
             for name in ("consecutive_losses", "last_loss_at"):

@@ -56,6 +56,8 @@ def test_trading_reads_and_writes_use_authenticated_demo_routes() -> None:
             body = {"workingOrders": []}
         elif request.url.path.endswith("/history/activity"):
             body = {"activities": []}
+        elif request.url.path.endswith("/history/transactions"):
+            body = {"transactions": [{"transactionType": "DEPOSIT", "size": "25"}]}
         elif request.url.path.endswith("/confirms/open ref"):
             body = {"dealStatus": "ACCEPTED"}
         elif request.method in {"POST", "PUT", "DELETE"}:
@@ -71,6 +73,7 @@ def test_trading_reads_and_writes_use_authenticated_demo_routes() -> None:
         assert client.get_positions() == []
         assert client.get_working_orders() == []
         assert client.get_activity(now, now + timedelta(hours=1)) == []
+        assert client.get_transactions(now, now + timedelta(hours=1))[0]["size"] == "25"
         created = client.open_position(
             {
                 "epic": "US100",
