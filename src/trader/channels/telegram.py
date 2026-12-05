@@ -11,6 +11,7 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import logging
+import re
 import secrets
 import time
 from collections import deque
@@ -20,11 +21,13 @@ from datetime import UTC, datetime
 from threading import Lock
 from typing import Any, Protocol
 
+from trader.core.accounts import current_account_id
 from trader.execution.control import ControlMode, ControlWriter
 
 LOGGER = logging.getLogger(__name__)
 RESUME_CODE_SECONDS = 120
 RESUME_CODE_ATTEMPTS = 3
+_TRADE_CYCLE_LINE = re.compile(r"^Cycle: (tai-[a-z]+-\d{8}T\d{6}-[A-Z0-9_]{1,20})$", re.MULTILINE)
 
 
 def _closed_market_feed_warning(text: str) -> bool:
@@ -456,6 +459,29 @@ class TelegramChannel:
                 with self._lock:
                     self._queue.append((chat_id, text, markup))
                 LOGGER.warning("telegram delivery failed", extra={"chat_hash": self._hash(chat_id)})
+                self._log_trade_delivery(chat_id, text, "failed")
+            else:
+                self._log_trade_delivery(chat_id, text, "delivered")
+
+    def _log_trade_delivery(self, chat_id: str, text: str, status: str) -> None:
+        """Record which account's trade entry message reached a chat; never the text."""
+        match = _TRADE_CYCLE_LINE.search(text)
+        if match is None:
+            return
+        try:
+            account = current_account_id()
+        except ValueError:
+            account = "unknown"
+        # Fields go in the message itself: the log formatter does not print extras.
+        LOGGER.info(
+            "telegram trade alert delivery delivery_ts=%s account=%s cycle_id=%s "
+            "chat_hash=%s delivery_status=%s",
+            datetime.now(UTC).isoformat(),
+            account,
+            match.group(1),
+            self._hash(chat_id),
+            status,
+        )
 
     def _resolve_account(
         self, chat_id: str, command: str, argument: str

@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import logging
+
 import pytest
 
-from trader.channels.telegram import TelegramBotTransport
+from trader.channels.telegram import Alert, TelegramBotTransport, TelegramChannel
 from trader.core.accounts import current_account_id, scoped_lease_key
 from trader.reports.account_status import other_account_lines
 
@@ -82,3 +84,29 @@ def test_extra_account_status_lines_never_fail_the_command() -> None:
     assert "Account 02 (Demo B):" in text and "Account 03 (Demo C):" in text
     assert "Control mode: mode-02" in text and "Control mode: mode-03" in text
     assert text.count("Entries: unknown") == 2
+
+
+@pytest.mark.parametrize("fails", [False, True])
+def test_trade_entry_delivery_is_logged_with_account_and_cycle_only(
+    monkeypatch, caplog, fails
+) -> None:
+    def request(method, payload) -> None:
+        if fails:
+            raise RuntimeError("down")
+
+    transport = TelegramBotTransport("token", label="02 Demo B")
+    monkeypatch.setattr(transport, "_request", request)
+    monkeypatch.setenv("ACCOUNT_ID", "acct-02")
+    channel = TelegramChannel(transport, ["424242"], control_writer=object())
+    caplog.set_level(logging.INFO, logger="trader.channels.telegram")
+    channel.send_alert(Alert("a", "ENTRY BUY GOLD\nCycle: tai-tv-20261103T180902-GOLD\nSize: 7"))
+    channel.send_alert(Alert("b", "CLOSED GOLD (replaced)"))
+    channel.flush()
+
+    lines = [r.getMessage() for r in caplog.records if "trade alert delivery" in r.getMessage()]
+    assert len(lines) == 1
+    status = "failed" if fails else "delivered"
+    assert "account=acct-02 cycle_id=tai-tv-20261103T180902-GOLD" in lines[0]
+    assert lines[0].endswith(f"delivery_status={status}")
+    assert "424242" not in lines[0]
+    assert "Size" not in lines[0]
