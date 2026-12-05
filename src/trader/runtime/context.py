@@ -29,6 +29,7 @@ from trader.risk.guardian import (
 from trader.risk.sizing import SizingDecision, SizingLimits, size_position
 from trader.runtime.approval import GuardianInputs
 from trader.runtime.calendar import trading_day, trading_week
+from trader.runtime.peak import CashFlowUnavailable, resolve_peak
 
 LOGGER = logging.getLogger(__name__)
 
@@ -64,6 +65,7 @@ class AccountContextSource:
         clock: Callable[[], datetime],
         default_consecutive_losses: int | None = None,
         realized_pnl_provider: Callable[[datetime], Decimal] | None = None,
+        cash_flow_provider: Callable[[datetime, datetime], Decimal] | None = None,
     ) -> None:
         self.broker = broker
         self.journal = journal
@@ -73,6 +75,9 @@ class AccountContextSource:
         # deployment may declare a starting value; the default stays fail-closed.
         self.default_consecutive_losses = default_consecutive_losses
         self.realized_pnl_provider = realized_pnl_provider
+        # Net non-trading cash flow (deposits positive, withdrawals negative) is
+        # supplied from broker truth so it cannot look like a trading drawdown.
+        self.cash_flow_provider = cash_flow_provider
 
     def __call__(self) -> AccountState:
         raw = self.broker.get_account()
@@ -173,19 +178,22 @@ class AccountContextSource:
             if isinstance(value, Mapping)
             else None
         )
-        peak = stored("peak_equity") if isinstance(value, Mapping) else None
         if not isinstance(value, Mapping) or value.get("day") != current_day:
             day_start = equity
         if not isinstance(value, Mapping) or value.get("week") != current_week:
             week_start = equity
-        peak = max(peak or equity, equity)
+        try:
+            peak = resolve_peak(value, equity, now, self.cash_flow_provider)
+        except CashFlowUnavailable as exc:
+            raise ContextUnavailable(str(exc)) from None
 
         result: dict[str, object] = {
             "day": current_day,
             "week": current_week,
             "day_equity": str(day_start),
             "week_equity": str(week_start),
-            "peak_equity": str(peak),
+            "peak_equity": str(peak.mark),
+            "peak_at": peak.marked_at.isoformat(),
         }
         if isinstance(value, Mapping):
             for name in ("consecutive_losses", "last_loss_at"):
@@ -198,7 +206,8 @@ class AccountContextSource:
             saver("runtime:pnl-baseline", result)
         except Exception as exc:
             raise ContextUnavailable("runtime P&L baseline store is unavailable") from exc
-        return result
+        # The caller compares equity with the cash-flow adjusted peak, not the stored mark.
+        return {**result, "peak_equity": str(peak.value)}
 
     def _orders_last_hour(self) -> int:
         records = getattr(self.journal, "records", None)

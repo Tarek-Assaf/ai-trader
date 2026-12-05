@@ -638,6 +638,7 @@ class RiskGuardian:
         trade_quality_score: Decimal | None,
         now: datetime,
         cycle_id: str | None = None,
+        only_rules: Collection[str] | None = None,
     ) -> RiskDecision:
         """Evaluate every rule; audit failure always changes the result to reject."""
         context = _Context(
@@ -657,7 +658,10 @@ class RiskGuardian:
         checked: list[str] = []
         failures: list[str] = []
         risk_override = self._risk_override_active()
+        allowed_rules = set(only_rules) if only_rules is not None else None
         for name, rule in _RULES:
+            if allowed_rules is not None and name not in allowed_rules:
+                continue
             checked.append(name)
             try:
                 result = rule(context)

@@ -112,8 +112,10 @@ def build_runtime_services(
     from trader.execution.control import ControlMode
     from trader.execution.journal import ExecutionJournal
     from trader.execution.leader import RedisLeaderLease
+    from trader.risk.guardian import AccountState
     from trader.risk.sizing import SizingLimits
     from trader.runtime.approval import (
+        GuardianInputs,
         PnlLossGuard,
         ProtectivePositionManager,
         RuntimeApproval,
@@ -129,6 +131,7 @@ def build_runtime_services(
         SizingContextSource,
         position_source,
     )
+    from trader.runtime.peak import CashFlowUnavailable, resolve_peak
 
     control_source: Any = provided.get("control_source")
     control_writer: Any = provided.get("control_writer")
@@ -168,6 +171,11 @@ def build_runtime_services(
     # Build these providers here, rather than in the LLM/router layer, so a
     # failed model can never prevent an owner command from returning facts.
     trade_ledger = TradeLedger(engine, audit)
+    cash_flow_provider = provided.get("cash_flow_provider")
+    if cash_flow_provider is None:
+        candidate_cash_flow = getattr(broker, "get_non_trading_cash_flow", None)
+        if callable(candidate_cash_flow):
+            cash_flow_provider = candidate_cash_flow
     if "pnl_provider" not in provided:
         provided["pnl_provider"] = _broker_pnl_provider(
             broker,
@@ -205,8 +213,10 @@ def build_runtime_services(
     approval_adapter: Any = provided.get("approval")
     order_manager: Any = provided.get("order_manager")
     context_provider: Any = provided.get("guardian_context_provider")
+    safety_context_provider: Any = provided.get("safety_context_provider")
+    account_source: Any = provided.get("account_context_source")
+    safety_account_source: Any = provided.get("safety_account_context_source")
     if context_provider is None:
-        account_source = provided.get("account_context_source")
         if account_source is None:
             account_source = AccountContextSource(
                 broker,
@@ -214,6 +224,7 @@ def build_runtime_services(
                 clock=lambda: datetime.now(UTC),
                 default_consecutive_losses=0,
                 realized_pnl_provider=lambda start: trade_ledger.day_total(start),
+                cash_flow_provider=cash_flow_provider,
             )
         market_source = provided.get("market_context_source")
         if market_source is None and provided.get("recorder") is not None:
@@ -326,6 +337,63 @@ def build_runtime_services(
             def context_provider(*_args: Any) -> None:
                 return None
 
+    if safety_account_source is None:
+
+        def safety_account_source() -> AccountState:
+            """Read only the account fields needed by relaxed safety rules."""
+            raw = broker.get_account()
+            if not isinstance(raw, Mapping):
+                raise ContextUnavailable("broker account is unavailable")
+            try:
+                equity = Decimal(str(raw.get("equity", raw.get("balance"))))
+            except (ArithmeticError, TypeError, ValueError):
+                raise ContextUnavailable("account equity is unavailable") from None
+            if not equity.is_finite() or equity <= 0:
+                raise ContextUnavailable("account equity is unavailable")
+            snapshot = None
+            getter = getattr(journal, "get_snapshot", None)
+            if callable(getter):
+                snapshot = getter("runtime:pnl-baseline")
+            if not isinstance(snapshot, Mapping):
+                snapshot = {"peak_equity": raw.get("peak_equity", equity)}
+            elif "peak_equity" in snapshot:
+                try:
+                    stored_peak = Decimal(str(snapshot["peak_equity"]))
+                except (ArithmeticError, TypeError, ValueError):
+                    raise ContextUnavailable("account peak equity is unavailable") from None
+                if not stored_peak.is_finite() or stored_peak <= 0:
+                    raise ContextUnavailable("account peak equity is unavailable")
+            try:
+                peak = resolve_peak(snapshot, equity, datetime.now(UTC), cash_flow_provider)
+            except CashFlowUnavailable as exc:
+                raise ContextUnavailable(str(exc)) from None
+            return AccountState(
+                equity=equity,
+                day_start_equity=equity,
+                week_start_equity=equity,
+                peak_equity=peak.value,
+                daily_pnl=Decimal("0"),
+                weekly_pnl=Decimal("0"),
+                margin_used=Decimal("0"),
+                notional_exposure=Decimal("0"),
+                orders_last_hour=0,
+                consecutive_losses=0,
+                last_loss_at=None,
+                drawdown_halt_active=bool(raw.get("drawdown_halt_active", False)),
+            )
+
+    if safety_context_provider is None and callable(safety_account_source):
+        safety_market_source = provided.get("safety_market_context_source")
+        if callable(safety_market_source):
+
+            def safety_context_provider(_cycle_id: str, intent: Any) -> GuardianInputs:
+                now = datetime.now(UTC)
+                return GuardianInputs(
+                    market=safety_market_source(intent.instrument),
+                    account=safety_account_source(),
+                    now=now,
+                )
+
     pnl_guard: Any = provided.get("pnl_guard")
     position_manager: Any = provided.get("position_manager")
     if order_manager is None:
@@ -337,7 +405,11 @@ def build_runtime_services(
             weekly_loss = Decimal(str(risk_values["max_weekly_loss_pct"]))
         except (KeyError, TypeError, ValueError):
             raise RuntimeDependencyUnavailable("runtime service unavailable: pnl guard") from None
-        approval = approval_adapter or RuntimeApproval(guardian, context_provider=context_provider)
+        approval = approval_adapter or RuntimeApproval(
+            guardian,
+            context_provider=context_provider,
+            safety_context_provider=safety_context_provider,
+        )
         approval_adapter = approval
         pnl_guard = PnlLossGuard(
             broker,
@@ -347,6 +419,7 @@ def build_runtime_services(
             alert=_log_alert,
             journal=journal,
             realized_pnl_provider=lambda start: trade_ledger.day_total(start),
+            cash_flow_provider=cash_flow_provider,
             risk_override_source=control_source,
             skip_limits=tradingview_skips_limits(settings),
         )
@@ -436,7 +509,11 @@ def build_runtime_services(
                 llm=llm,
                 audit=audit,
                 guardian=approval_adapter
-                or RuntimeApproval(guardian, context_provider=context_provider),
+                or RuntimeApproval(
+                    guardian,
+                    context_provider=context_provider,
+                    safety_context_provider=safety_context_provider,
+                ),
                 executor=RuntimeExecutor(order_manager),
             )
 

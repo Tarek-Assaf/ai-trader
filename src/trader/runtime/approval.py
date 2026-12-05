@@ -37,6 +37,7 @@ from trader.risk.guardian import (
     TradeIntent,
 )
 from trader.runtime.calendar import trading_day, trading_week
+from trader.runtime.peak import CashFlowUnavailable, resolve_peak
 
 LOGGER = logging.getLogger(__name__)
 
@@ -145,22 +146,39 @@ class RuntimeApproval:
         guardian: RiskGuardian,
         *,
         context_provider: Callable[..., GuardianInputs | None] | None = None,
+        safety_context_provider: Callable[..., GuardianInputs | None] | None = None,
     ) -> None:
         self.guardian = guardian
         self._context_provider = context_provider
+        self._safety_context_provider = safety_context_provider
         self._bound: dict[str, BoundApproval] = {}
 
     def _context(
-        self, cycle_id: str, supplied: object, intent: GraphTradeIntent
+        self,
+        cycle_id: str,
+        supplied: object,
+        intent: GraphTradeIntent,
+        *,
+        safety_only: bool = False,
     ) -> GuardianInputs | None:
         value = _inputs(supplied)
         if value is not None:
             return value
-        if self._context_provider is not None:
+        provider = (
+            self._safety_context_provider if safety_only else None
+        ) or self._context_provider
+        if provider is not None:
             try:
-                return self._context_provider(cycle_id, intent)
+                return provider(cycle_id, intent)
             except TypeError:
-                return self._context_provider(cycle_id)
+                try:
+                    return provider(cycle_id)
+                except Exception:  # noqa: BLE001 - unavailable trusted inputs fail closed
+                    LOGGER.warning("Guardian context provider unavailable", exc_info=True)
+                    return None
+            except Exception:  # noqa: BLE001 - unavailable trusted inputs fail closed
+                LOGGER.warning("Guardian context provider unavailable", exc_info=True)
+                return None
         return None
 
     async def evaluate(
@@ -169,10 +187,16 @@ class RuntimeApproval:
         return self.evaluate_sync(intent, context, cycle_id)
 
     def evaluate_sync(
-        self, intent: GraphTradeIntent, context: object, cycle_id: str, *, relaxed: bool = False
+        self,
+        intent: GraphTradeIntent,
+        context: object,
+        cycle_id: str,
+        *,
+        relaxed: bool = False,
+        safety_only: bool = False,
     ) -> GuardianDecision:
-        inputs = self._context(cycle_id, context, intent)
-        if inputs is None or inputs.sizing is None:
+        inputs = self._context(cycle_id, context, intent, safety_only=safety_only)
+        if inputs is None or (not safety_only and inputs.sizing is None):
             return _reject("guardian_context_or_sizing_missing")
         try:
             guardian = self.guardian
@@ -189,6 +213,7 @@ class RuntimeApproval:
                 trade_quality_score=inputs.trade_quality_score,
                 now=inputs.timestamp(),
                 cycle_id=cycle_id,
+                only_rules=("drawdown", "market_open") if safety_only else None,
             )
         except Exception:
             LOGGER.exception("Guardian evaluation failed; rejecting cycle")
@@ -256,6 +281,10 @@ class GuardedEntrySubmitter:
     def _bypassing(self, relaxed: bool) -> bool:
         return self._bypass_guardian or (relaxed and self._bypass_relaxed)
 
+    def _safety_check(self, intent: GraphTradeIntent, cycle_id: str) -> GuardianDecision:
+        """Enforce market-open and drawdown even on a paper/demo size bypass."""
+        return self._approval.evaluate_sync(intent, None, cycle_id, safety_only=True)
+
     def __getattr__(self, name: str) -> Any:
         return getattr(self._manager, name)
 
@@ -282,6 +311,10 @@ class GuardedEntrySubmitter:
         except (TypeError, ValueError):
             raise ExecutionPaused("guardian rejected: order could not be described") from None
         if self._bypassing(relaxed):
+            safety = self._safety_check(intent, cycle_id)
+            if not safety.approved:
+                reasons = ",".join(safety.reasons) or "safety_rule_rejected"
+                raise ExecutionPaused(f"guardian safety rejected: {reasons}")
             risk_decision = RiskDecision(
                 approved=True,
                 approved_size=order.size,
@@ -369,6 +402,10 @@ class GuardedEntrySubmitter:
         except (TypeError, ValueError):
             raise ExecutionPaused("guardian rejected: order could not be described") from None
         if self._bypassing(relaxed):
+            safety = self._safety_check(intent, cycle_id)
+            if not safety.approved:
+                reasons = ",".join(safety.reasons) or "safety_rule_rejected"
+                raise ExecutionPaused(f"guardian safety rejected: {reasons}")
             risk_decision = RiskDecision(
                 approved=True,
                 approved_size=total_size,
@@ -505,6 +542,7 @@ class PnlLossGuard:
         alert: Callable[[str], None],
         journal: object | None = None,
         realized_pnl_provider: Callable[[datetime], Decimal] | None = None,
+        cash_flow_provider: Callable[[datetime, datetime], Decimal] | None = None,
         risk_override_source: object | None = None,
         skip_limits: bool = False,
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
@@ -522,6 +560,9 @@ class PnlLossGuard:
         # checks.  Balance deltas can include deposits/withdrawals and must not
         # be treated as realized trading P&L (T-278).
         self.realized_pnl_provider = realized_pnl_provider
+        # Net non-trading cash flow (deposits positive, withdrawals negative)
+        # shifts the stored peak without hiding trading losses.
+        self.cash_flow_provider = cash_flow_provider
         self.risk_override_source = risk_override_source
         self.clock = clock
         self._day_baseline: Decimal | None = None
@@ -562,8 +603,26 @@ class PnlLossGuard:
             day_base = equity
         if week_base is None or stored_week != week:
             week_base = equity
-        peak = max(stored_value("peak_equity") or equity, self._peak_equity or equity, equity)
-        self._day_baseline, self._week_baseline, self._peak_equity = day_base, week_base, peak
+        peak_fields: dict[str, object] = {}
+        if self.cash_flow_provider is None:
+            value = max(stored_value("peak_equity") or equity, self._peak_equity or equity, equity)
+            peak_fields = {"peak_equity": str(value), "peak_at": now.isoformat()}
+        else:
+            try:
+                peak = resolve_peak(stored, equity, now, self.cash_flow_provider)
+            except CashFlowUnavailable:
+                # The loss checks here do not use the peak, so a history outage must not
+                # fail reconciliation. Keep the stored mark; entries still fail closed.
+                LOGGER.warning("cash-flow history unavailable; equity peak left unchanged")
+                value = self._peak_equity or equity
+                peak_fields = {k: stored[k] for k in ("peak_equity", "peak_at") if k in stored}
+            else:
+                value = peak.value
+                peak_fields = {
+                    "peak_equity": str(peak.mark),
+                    "peak_at": peak.marked_at.isoformat(),
+                }
+        self._day_baseline, self._week_baseline, self._peak_equity = day_base, week_base, value
         self._baseline_day, self._baseline_week = day, week
         saver = getattr(self.journal, "save_snapshot", None)
         if callable(saver):
@@ -574,7 +633,7 @@ class PnlLossGuard:
                 {
                     "day_equity": str(day_base),
                     "week_equity": str(week_base),
-                    "peak_equity": str(peak),
+                    **peak_fields,
                     "day": day,
                     "week": week,
                 }

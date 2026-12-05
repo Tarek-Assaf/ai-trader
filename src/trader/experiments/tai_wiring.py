@@ -1393,6 +1393,7 @@ def build_tai_demo_runtime(
     managed_state: Mapping[str, _ManagedPosition] | None = None,
     pending_bars: Mapping[str, ClosedBar] | None = None,
     state_path: Path | None = None,
+    market_open: Callable[[datetime], bool] | None = None,
     start_balance_store: StartBalanceStore | None = None,
 ) -> TaiDemoRuntimeAdapter | None:
     """Compose the guarded T-186 runtime only when the explicit experiment is on."""
@@ -1426,6 +1427,7 @@ def build_tai_demo_runtime(
         managed_state=managed_state,
         state_path=state_path,
         epic=epic,
+        market_open=market_open,
         start_balance_store=start_balance_store,
     )
     return TaiDemoRuntimeAdapter(
