@@ -246,6 +246,24 @@ def build_report(snapshot: ReportSnapshot, *, commentary: str = "") -> ReportDoc
     )
 
 
+def _telegram_delivery_fields(
+    delivery_ts: str,
+    chat_hash: str,
+    delivery_kind: str,
+    delivery_status: str,
+    chart_index: int | None = None,
+) -> str:
+    fields = (
+        f"delivery_ts={delivery_ts} "
+        f"chat_hash={chat_hash} "
+        f"delivery_kind={delivery_kind} "
+        f"delivery_status={delivery_status}"
+    )
+    if chart_index is not None:
+        fields += f" chart_index={chart_index}"
+    return fields
+
+
 def deliver_telegram(
     document: ReportDocument,
     transport: TelegramReportTransport,
@@ -255,45 +273,59 @@ def deliver_telegram(
     failures = 0
     for chat_id in owner_chat_ids:
         chat_hash = hashlib.sha256(chat_id.encode("utf-8")).hexdigest()[:16]
+        delivery_ts = datetime.now(UTC).isoformat()
         summary_context = {
             "chat_hash": chat_hash,
-            "delivery_ts": datetime.now(UTC).isoformat(),
+            "delivery_ts": delivery_ts,
             "delivery_kind": "summary",
         }
-        LOGGER.info("report Telegram delivery attempt", extra=summary_context)
+        LOGGER.info(
+            "report Telegram delivery attempt %s",
+            _telegram_delivery_fields(delivery_ts, chat_hash, "summary", "attempt"),
+            extra=summary_context,
+        )
         try:
             transport.send_message(chat_id, document.plain_text)
             LOGGER.info(
-                "report Telegram summary delivered (%s)",
+                "report Telegram summary delivered (%s) %s",
                 document.period,
+                _telegram_delivery_fields(delivery_ts, chat_hash, "summary", "delivered"),
                 extra={**summary_context, "delivery_status": "delivered"},
             )
         except Exception:
             failures += 1
             LOGGER.warning(
-                "report Telegram summary delivery failed",
+                "report Telegram summary delivery failed %s",
+                _telegram_delivery_fields(delivery_ts, chat_hash, "summary", "failed"),
                 extra={**summary_context, "delivery_status": "failed"},
             )
         for index, image in enumerate(document.chart_images, 1):
+            chart_ts = datetime.now(UTC).isoformat()
             chart_context = {
                 "chat_hash": chat_hash,
-                "delivery_ts": datetime.now(UTC).isoformat(),
+                "delivery_ts": chart_ts,
                 "delivery_kind": "chart",
                 "chart_index": index,
             }
-            LOGGER.info("report Telegram delivery attempt", extra=chart_context)
+            LOGGER.info(
+                "report Telegram delivery attempt %s",
+                _telegram_delivery_fields(chart_ts, chat_hash, "chart", "attempt", index),
+                extra=chart_context,
+            )
             try:
                 transport.send_photo(
                     chat_id, image, caption=f"{document.period.title()} report chart {index}"
                 )
                 LOGGER.info(
-                    "report Telegram chart delivered",
+                    "report Telegram chart delivered %s",
+                    _telegram_delivery_fields(chart_ts, chat_hash, "chart", "delivered", index),
                     extra={**chart_context, "delivery_status": "delivered"},
                 )
             except Exception:
                 failures += 1
                 LOGGER.warning(
-                    "report Telegram chart delivery failed",
+                    "report Telegram chart delivery failed %s",
+                    _telegram_delivery_fields(chart_ts, chat_hash, "chart", "failed", index),
                     extra={**chart_context, "delivery_status": "failed"},
                 )
     return failures
