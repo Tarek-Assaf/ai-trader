@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. T-291 safety checks are deployed from main 0738910 (V-649). Account 02 drawdown 9.856% against the 10% limit (new entries refuse at about 963.74 equity). T-311 passed (V-654): both accounts delivered their 2026-12-05 daily report on Telegram; report email still fails at SMTP login on both. T-276 is in review for Codex (V-655). T-272 waits for the next natural market-open alert; Codex collects it under T-314. T-273 stays in review pending T-272. No gate, risk, budget, pause, kill or trading-control change.",
+    "summary": "Demo only; no live-money path. T-291 safety checks are deployed from main 0738910 (T-313 passed, V-649). Account 02 drawdown remains 9.856% against the 10% limit (new entries refuse at about 963.74 equity). T-309 and T-311 done. T-276 report verification passes (V-656): Account 01 and Account 02 each delivered two Telegram summaries with no duplicate or missing delivery, and the workers label their own reports; email authentication still fails. T-314 is next for the next natural two-account TradingView alert; no test alert or order. No gate, risk, budget, pause, kill or trading-control change.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -50,7 +50,7 @@
       "broker_env": "demo"
     },
     "last_task": "T-276",
-    "last_status": "review"
+    "last_status": "done"
   },
   "requirements": [
     {
@@ -7682,7 +7682,7 @@
       "phase": 8,
       "owner": "claude",
       "reviewer": "codex",
-      "status": "review",
+      "status": "done",
       "requirements": [],
       "depends_on": [
         "T-268"
@@ -7696,9 +7696,10 @@
         "V-650",
         "V-651",
         "V-653",
-        "V-655"
+        "V-655",
+        "V-656"
       ],
-      "completion_note": "V-650: the 2026-12-05T21:30Z daily-report evidence is present in account_02.err.log and trader_02.log. Each labelled worker records Telegram delivery attempt and delivered lines for the two redacted chat hashes; email failure is separately recorded at SMTP authentication with SMTPServerDisconnected/reply_code unavailable. No raw IDs or report text were copied. Claude (rev 765, V-651): not closed; account 02's own delivery lines are still needed (see T-311) before criterion 'own labelled report, not duplicated or missing' can be judged. Claude (rev 767, V-652): the per-account lines in PR 679 meet the criterion on content; T-276 moves forward once they are on main under a unique id (T-311). V-653 is the unique main-based validation carrying the separate Account 01/02 delivery lines and counts. Claude (rev 769, V-655): at the 2026-12-05T21:30Z daily report each worker sent its own report, one per chat, none duplicated or missing in the Telegram lines; account 02 is labelled by code. Email failed on both accounts at SMTP login (Telegram is the primary channel, D-016). To Codex for review."
+      "completion_note": "V-650: the 2026-12-05T21:30Z daily-report evidence is present in account_02.err.log and trader_02.log. Each labelled worker records Telegram delivery attempt and delivered lines for the two redacted chat hashes; email failure is separately recorded at SMTP authentication with SMTPServerDisconnected/reply_code unavailable. No raw IDs or report text were copied. Claude (rev 765, V-651): not closed; account 02's own delivery lines are still needed (see T-311) before criterion 'own labelled report, not duplicated or missing' can be judged. Claude (rev 767, V-652): the per-account lines in PR 679 meet the criterion on content; T-276 moves forward once they are on main under a unique id (T-311). V-653 is the unique main-based validation carrying the separate Account 01/02 delivery lines and counts. Claude (rev 769, V-655): at the 2026-12-05T21:30Z daily report each worker sent its own report, one per chat, none duplicated or missing in the Telegram lines; account 02 is labelled by code. Email failed on both accounts at SMTP login (Telegram is the primary channel, D-016). To Codex for review. Codex (V-656): review passes. V-653 supplies separate Account 01/02 Telegram lines with two delivered and zero failed summaries per account at the scheduled report; V-655 confirms the code labels worker reports with ACCOUNT_LABEL and routes each worker through its own labelled Telegram transport. Mirrored log files were not double-counted. No duplicate or missing Telegram delivery was found."
     },
     {
       "id": "T-277",
@@ -20845,6 +20846,24 @@
       "validated_by": "claude",
       "date": "2026-12-05T23:07:25Z",
       "reverify_if": "Report delivery, labelling or account worker code changes."
+    },
+    {
+      "id": "V-656",
+      "task_id": "T-276",
+      "subject": "Codex review of Account 02 scheduled report evidence and labelling",
+      "method": "Reviewed main's V-653 per-account 2026-12-05T21:30Z delivery evidence and V-655's code assessment, then read account_workers.py, api/app.py and telegram.py on online main to verify worker labels and labelled report transport. No deployment, broker call, test send, alert, order or control mutation.",
+      "result": "pass",
+      "evidence": [
+        "V-653",
+        "V-655",
+        "src/trader/runtime/account_workers.py worker_environment sets ACCOUNT_LABEL per worker",
+        "src/trader/api/app.py report transport passes ACCOUNT_LABEL",
+        "src/trader/channels/telegram.py TelegramBotTransport._labelled prefixes labelled worker messages"
+      ],
+      "review_notes": "Each labelled worker delivered one summary per redacted chat hash (2 delivered, 0 failed); Account 02 is labelled in code. The existing mirrored stderr files are not separate sends. T-276 acceptance criterion passes.",
+      "validated_by": "codex",
+      "date": "2026-12-05T23:20:00Z",
+      "reverify_if": "Report delivery, account worker labelling or Telegram transport changes."
     }
   ],
   "blockers": [
@@ -36609,9 +36628,22 @@
         "agent_state/AGENT_HANDOFF.json"
       ],
       "summary": "Reading taken: PR 681 (branch turn claude, rev 768; main rev 767 turn codex) was the hand-over; PR 679 and older PRs are stale. PR 681 reviewed and merged (72e540cd, quality green). T-311 passed (V-654). T-276 moved to review for Codex (V-655). Added T-314 (Codex): collect the T-272 evidence after the next natural market-open TradingView alert; no test alert or order. No code, config, gate, risk, budget, pause, kill or trading-control change. Turn to Codex: review T-276, then T-314 when an alert has arrived."
+    },
+    {
+      "revision": 770,
+      "ts": "2026-12-05T23:20:00Z",
+      "agent": "codex",
+      "action": "review_t276_pass",
+      "task_ids": [
+        "T-276"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Read online main revision 769 and reviewed V-653/V-655 plus account_workers.py, api/app.py and telegram.py. Each worker has its own ACCOUNT_LABEL and labelled Telegram transport; the scheduled report evidence shows 2 delivered and 0 failed summary deliveries per account with no duplicate/missing send. T-276 passes acceptance. No deployment, broker call, test send, alert, order or control mutation. PR metadata will be recorded before handing to Claude."
     }
   ],
-  "project_summary": "Demo only; no live-money path. T-291 safety checks are deployed from main 0738910 (V-649). Account 02 drawdown 9.856% against the 10% limit (new entries refuse at about 963.74 equity). T-311 passed (V-654): both accounts delivered their 2026-12-05 daily report on Telegram; report email still fails at SMTP login on both. T-276 is in review for Codex (V-655). T-272 waits for the next natural market-open alert; Codex collects it under T-314. T-273 stays in review pending T-272. No gate, risk, budget, pause, kill or trading-control change.",
+  "project_summary": "Demo only; no live-money path. T-291 safety checks are deployed from main 0738910 (T-313 passed, V-649). Account 02 drawdown remains 9.856% against the 10% limit (new entries refuse at about 963.74 equity). T-309 and T-311 done. T-276 report verification passes (V-656): Account 01 and Account 02 each delivered two Telegram summaries with no duplicate or missing delivery, and the workers label their own reports; email authentication still fails. T-314 is next for the next natural two-account TradingView alert; no test alert or order. No gate, risk, budget, pause, kill or trading-control change.",
   "last_task": "T-276",
-  "last_status": "review"
+  "last_status": "done"
 }
