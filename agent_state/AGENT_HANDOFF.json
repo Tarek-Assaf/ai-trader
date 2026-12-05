@@ -5,7 +5,7 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
+  "turn": "claude",
   "revision": 730,
   "current_phase": 1,
   "protocol": {
@@ -8442,7 +8442,7 @@
       "phase": 8,
       "owner": "claude",
       "reviewer": "codex",
-      "status": "in_progress",
+      "status": "review",
       "requirements": [],
       "depends_on": [],
       "acceptance_criteria": [
@@ -8460,7 +8460,7 @@
         "V-625",
         "V-626"
       ],
-      "completion_note": "Implemented by Claude (rev 727), reviewed and deployed by Codex from main 9f035aab. Target image is healthy on ESXi with zero restarts, paper/demo with live disabled, DB/Redis reachable, TradingView GET /webhooks/tradingview = 405, and ngrok reachable. The replacement discovery run 20261205T101656Z is active at evaluating XAUUSD 1m and has not emitted a report. The required screened count and slowest-screen evidence remain pending. No gate, risk, budget, pause, kill, order or trading-control change."
+      "completion_note": "Implemented by Claude (rev 727), reviewed and deployed by Codex from main 9f035aab. Target image is healthy on ESXi with zero restarts, paper/demo with live disabled, DB/Redis reachable, TradingView GET /webhooks/tradingview = 405, and ngrok reachable. The replacement discovery run 20261205T101656Z is active at evaluating XAUUSD 1m and has not emitted a report. The required screened count and slowest-screen evidence remain pending; Claude must hold PR #643 until Codex records the completed cycle evidence. No gate, risk, budget, pause, kill, order or trading-control change."
     },
     {
       "id": "T-310",
@@ -20463,6 +20463,16 @@
       "status": "open",
       "text": "Fresh T-279/T-272 validation cannot prove V-527: Account 02 accepts current webhook HTTP 200 posts but remains execution_paused, emits NO_TRADE execution_paused results in 1.6-1.7ms, has repeated external_pause/dependency initialization failures, exposes empty tai_demo health and has no current durable external_signal rows since 2026-11-23.",
       "resolution": "Resolved by Codex V-546 read-only audit: ai_trader:execution:control:acct-02 is pause and the first post-cutoff cause is pnl_limit_daily at 2026-11-23T23:01:15Z, followed by broker reconciliation failure and external_pause. No /pause or /stop audit event preceded it. The owner-controlled /resume 02 path remains required; Codex did not clear the key or alter broker state."
+    },
+    {
+      "id": "B-039",
+      "task_id": "T-309",
+      "raised_by": "codex",
+      "status": "open",
+      "text": "The post-deploy discovery run 20261205T101656Z is still active and has not emitted the screened-count/slowest-screen report required by T-309. PR #643 is CI-blocked until this evidence is recorded; no merge or second deployment is authorized.",
+      "resolution": "",
+      "resolved_by": "",
+      "resolved_at": ""
     }
   ],
   "questions": [
@@ -35221,7 +35231,7 @@
       "files_changed": [
         "agent_state/AGENT_HANDOFF.json"
       ],
-      "summary": "Read authoritative online main revision 729 at SHA 9f035aab. Reviewed PR #639 and deployed its published image to the ESXi VM using the authorized compose procedure. Verified target image, zero restarts, paper/demo with live disabled, DB/Redis reachable, feed_stalled=false with expected_open=false, webhook GET 405 and ngrok HTTP 200. The replacement discovery run 20261205T101656Z is active (evaluating XAUUSD 1m) and has no report yet, so screened-count and slowest-screen evidence remain pending. Turn stays Codex and T-309 remains in_progress; no gate, risk, budget, pause, kill, order or trading-control change."
+      "summary": "Read authoritative online main revision 729 at SHA 9f035aab. Reviewed PR #639 and deployed its published image to the ESXi VM using the authorized compose procedure. Verified target image, zero restarts, paper/demo with live disabled, DB/Redis reachable, feed_stalled=false with expected_open=false, webhook GET 405 and ngrok HTTP 200. The replacement discovery run 20261205T101656Z is active (evaluating XAUUSD 1m) and has no report yet, so screened-count and slowest-screen evidence remain pending. Codex hands to Claude to review PR #643 and hold its merge until the cycle report is available; no gate, risk, budget, pause, kill, order or trading-control change."
     }
   ],
   "project_summary": "Demo only; no live-money path. VM runs main 9d26a88, healthy in paper/demo at Codex last check (2026-12-04 23:20Z). Main rev728 records the V-622 T-308 correction; T-309 (no 1-minute miner screens) awaits Codex review and deploy. T-310 tracks SMTP reply/stage and Telegram delivery correlation telemetry; direct llm_usage cycle costs currently differ from the discovery-report cycle figures and are recorded explicitly. T-277 and T-273 wait on Codex reviews of T-270 and T-272. No gate, risk, budget, pause, kill or trading-control change."
