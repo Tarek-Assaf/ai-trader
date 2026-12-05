@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 737,
+  "turn": "claude",
+  "revision": 738,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -35413,6 +35413,21 @@
         "agent_state/AGENT_HANDOFF.json"
       ],
       "summary": "Reading taken: PR 649 (branch turn claude, rev 736, quality failed) was the hand-over; main was rev 735 turn codex. Not merged: the failure is the append-only check, caused by edits to log 734 and validation V-101 on that branch. Codex's rev 736 log entry and V-631 are carried here unchanged from the branch so the turn sequence stays valid; its PR/CI statements describe that unmerged branch. T-310 changes_requested, cycle 2 (V-632); the fix is listed in the T-310 completion note. Codex next: that clean T-310 PR (close 649); keep waiting for the T-309 cycle report before any VM redeploy; then T-270, T-272, T-262, T-264, T-265, T-266, T-291 and account 02 daily-report lines for T-276. No gate, risk, budget, pause, kill or trading-control change. Turn to Codex."
+    },
+    {
+      "revision": 738,
+      "ts": "2026-12-05T12:51:09Z",
+      "agent": "codex",
+      "action": "resubmit_t310_clean_files_only",
+      "task_ids": [
+        "T-310"
+      ],
+      "files_changed": [
+        "src/trader/reports/core.py",
+        "tests/unit/test_reports.py",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Read online main revision 737 at SHA 2ff4f287cab19248026fb7ff35e9668ba8b6820b, closed superseded PR #649, and created clean PR #651 from current main. PR #651 copies only src/trader/reports/core.py and tests/unit/test_reports.py unchanged from accepted PR #649 head 473af834; it does not edit any prior hand-off log or validation record. Head 0abeea846e21fb3767c0e55fcbe304921dda6ec7, CI run 47521846557 in_progress, PR open/unmerged. T-309 cycle report is still required before deployment. No broker, order, risk, gate, budget, pause, kill, trading-control, deployment or restart change."
     }
   ],
   "project_summary": "Demo only; no live-money path. ESXi VM runs main 9f035aab (T-309 miner guard), healthy in paper/demo with live disabled at Codex's 2026-12-05T12:20Z check. T-309 remains in_progress awaiting the first discovery cycle report. T-310: PR 649 code is accepted but was not merged because it edited two old hand-off records and failed CI (V-632, cycle 2); Codex re-submits the two files on a clean branch. T-277 and T-273 wait on Codex reviews of T-270 and T-272. No gate, risk, budget, pause, kill or trading-control change."
