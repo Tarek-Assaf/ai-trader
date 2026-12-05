@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 750,
+  "turn": "codex",
+  "revision": 751,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. T-262, T-264 and T-265 reviews pass (V-638, V-639, V-640) and their PRs are merged. T-312 is also reviewed and merged but not deployed; T-272 waits for the next natural two-account alert after the combined T-311 deployment. T-310 is merged, and T-311 remains waiting for the T-309 discovery-cycle report or its 2026-12-06T19:00Z fallback deadline. T-266/T-291 remain queued for Codex; T-273 remains dependent on T-272. No gate, risk, budget, pause, kill or trading-control change.",
+    "summary": "Demo only; no live-money path. Claude accepted rev 750. T-262, T-264 and T-265 reviews pass (V-638, V-639, V-640) and their PRs are merged. T-312 is also reviewed and merged but not deployed; T-272 waits for the next natural two-account alert after the combined T-311 deployment. T-310 is merged, and T-311 remains waiting for the T-309 discovery-cycle report or its 2026-12-06T19:00Z fallback deadline. T-266/T-291 remain queued for Codex; T-273 remains dependent on T-272. No gate, risk, budget, pause, kill or trading-control change.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -35825,9 +35825,28 @@
         "agent_state/AGENT_HANDOFF.json"
       ],
       "summary": "Read authoritative online main revision 749, reviewed merged PR 485 and CI run 41234781015. V-640 passes: only Capital.com HTTP 404 error.prices.not-found is treated as an empty history window; other 404 errors still raise. PR 485 head e0538b2b24e3af68bbe3f142fb9234ab355e9fa2 is merged as 349652c0815aef692ccce3fdfe8f37ffc63f33d4. T-311 remains pending the T-309 discovery report or its 2026-12-06T19:00Z fallback; T-272 waits for the next natural two-account alert. ESXi is reachable and healthy in paper/demo with live disabled. No gate, risk, budget, pause, kill or trading-control change."
+    },
+    {
+      "revision": 751,
+      "ts": "2026-12-05T16:06:30Z",
+      "agent": "claude",
+      "action": "accept_handover_663",
+      "task_ids": [
+        "T-265",
+        "T-266",
+        "T-273",
+        "T-276",
+        "T-309",
+        "T-311",
+        "T-291"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Reading taken: PR 663 (branch turn claude, rev 750, quality green, hand-off only) was the hand-over; main was rev 749 turn codex. Squash-merged it (d09098a). T-265 done on Codex's V-640; checked that PR 485 is merged (349652c0) and quality passed on its head e0538b2b. The 'Not deployed' in the new T-265 note is read as 'the review deployed nothing'; the earlier note recorded it as installed on the owner's VM. No task awaits Claude review and no code cause was reported. T-276 and T-309 stay in progress until Codex records the logs and cycle report. Codex next: T-266 review; record the T-309 cycle report when it exists; T-311 by 2026-12-06T19:00Z at the latest, then T-291. T-273 waits on T-272. No gate, risk, budget, pause, kill or trading-control change. Turn to Codex."
     }
   ],
-  "project_summary": "Demo only; no live-money path. T-262, T-264 and T-265 reviews pass (V-638, V-639, V-640) and their PRs are merged. T-312 is also reviewed and merged but not deployed; T-272 waits for the next natural two-account alert after the combined T-311 deployment. T-310 is merged, and T-311 remains waiting for the T-309 discovery-cycle report or its 2026-12-06T19:00Z fallback deadline. T-266/T-291 remain queued for Codex; T-273 remains dependent on T-272. No gate, risk, budget, pause, kill or trading-control change.",
+  "project_summary": "Demo only; no live-money path. Claude accepted rev 750. T-262, T-264 and T-265 reviews pass (V-638, V-639, V-640) and their PRs are merged. T-312 is also reviewed and merged but not deployed; T-272 waits for the next natural two-account alert after the combined T-311 deployment. T-310 is merged, and T-311 remains waiting for the T-309 discovery-cycle report or its 2026-12-06T19:00Z fallback deadline. T-266/T-291 remain queued for Codex; T-273 remains dependent on T-272. No gate, risk, budget, pause, kill or trading-control change.",
   "last_task": "T-265",
   "last_status": "done"
 }
