@@ -169,7 +169,13 @@ class RuntimeApproval:
         return self.evaluate_sync(intent, context, cycle_id)
 
     def evaluate_sync(
-        self, intent: GraphTradeIntent, context: object, cycle_id: str, *, relaxed: bool = False
+        self,
+        intent: GraphTradeIntent,
+        context: object,
+        cycle_id: str,
+        *,
+        relaxed: bool = False,
+        safety_only: bool = False,
     ) -> GuardianDecision:
         inputs = self._context(cycle_id, context, intent)
         if inputs is None or inputs.sizing is None:
@@ -189,6 +195,7 @@ class RuntimeApproval:
                 trade_quality_score=inputs.trade_quality_score,
                 now=inputs.timestamp(),
                 cycle_id=cycle_id,
+                only_rules=("drawdown", "market_open") if safety_only else None,
             )
         except Exception:
             LOGGER.exception("Guardian evaluation failed; rejecting cycle")
@@ -256,6 +263,10 @@ class GuardedEntrySubmitter:
     def _bypassing(self, relaxed: bool) -> bool:
         return self._bypass_guardian or (relaxed and self._bypass_relaxed)
 
+    def _safety_check(self, intent: GraphTradeIntent, cycle_id: str) -> GuardianDecision:
+        """Enforce market-open and drawdown even on a paper/demo size bypass."""
+        return self._approval.evaluate_sync(intent, None, cycle_id, safety_only=True)
+
     def __getattr__(self, name: str) -> Any:
         return getattr(self._manager, name)
 
@@ -282,6 +293,10 @@ class GuardedEntrySubmitter:
         except (TypeError, ValueError):
             raise ExecutionPaused("guardian rejected: order could not be described") from None
         if self._bypassing(relaxed):
+            safety = self._safety_check(intent, cycle_id)
+            if not safety.approved:
+                reasons = ",".join(safety.reasons) or "safety_rule_rejected"
+                raise ExecutionPaused(f"guardian safety rejected: {reasons}")
             risk_decision = RiskDecision(
                 approved=True,
                 approved_size=order.size,
@@ -369,6 +384,23 @@ class GuardedEntrySubmitter:
         except (TypeError, ValueError):
             raise ExecutionPaused("guardian rejected: order could not be described") from None
         if self._bypassing(relaxed):
+            safety = self._safety_check(
+                GraphTradeIntent(
+                    instrument=self._canonical(first.epic),
+                    direction=first.direction.value,
+                    entry_type="market",
+                    entry_level=first.reference_price,
+                    stop_level=first.stop_level,
+                    target_levels=target_levels,
+                    time_horizon="intraday",
+                    thesis="deterministic three-leg strategy entry",
+                    confidence=1.0,
+                ),
+                cycle_id,
+            )
+            if not safety.approved:
+                reasons = ",".join(safety.reasons) or "safety_rule_rejected"
+                raise ExecutionPaused(f"guardian safety rejected: {reasons}")
             risk_decision = RiskDecision(
                 approved=True,
                 approved_size=total_size,
