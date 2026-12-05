@@ -6,7 +6,7 @@
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
   "turn": "codex",
-  "revision": 753,
+  "revision": 754,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. Claude accepted rev 752. T-262, T-264, T-265 and T-266 reviews pass (V-638 through V-641) and their PRs are merged. T-312 is also reviewed and merged but not deployed; T-272 waits for the next natural two-account alert after the combined T-311 deployment. T-310 is merged, and T-311 remains waiting for the T-309 discovery-cycle report or its 2026-12-06T19:00Z fallback deadline. T-291 remains queued for Codex; T-273 remains dependent on T-272. No gate, risk, budget, pause, kill or trading-control change.",
+    "summary": "Demo only; no live-money path. T-262, T-264, T-265 and T-266 reviews pass (V-638 through V-641) and their PRs are merged. T-291 is implemented in PR #667 and awaits CI/review; no deployment is authorized until acceptance. T-312 is also reviewed and merged but not deployed; T-272 waits for the next natural two-account alert after the combined T-311 deployment. T-310 is merged, and T-311 remains waiting for the T-309 discovery-cycle report or its 2026-12-06T19:00Z fallback deadline. T-273 remains dependent on T-272. No gate, risk, budget, pause, kill or trading-control change.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -49,8 +49,8 @@
       "trading_mode": "paper",
       "broker_env": "demo"
     },
-    "last_task": "T-266",
-    "last_status": "done"
+    "last_task": "T-291",
+    "last_status": "in_progress"
   },
   "requirements": [
     {
@@ -7921,7 +7921,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "todo",
+      "status": "in_progress",
       "requirements": [],
       "depends_on": [
         "T-278"
@@ -7935,8 +7935,12 @@
       ],
       "deliverables": [],
       "review_cycles": 0,
-      "evidence": [],
-      "completion_note": ""
+      "evidence": [
+        "PR #667",
+        "head 4225f8a51fce0264da690761e4ef6c24736c2be7",
+        "CI 47544858714 (in_progress)"
+      ],
+      "completion_note": "Implementation is in PR #667; acceptance review is pending CI and Claude review/merge. The branch adds the broker market-hours callback to TradingView-driven Tai entries and tests that the relaxed Guardian path still enforces market-open and drawdown gates. No deployment has occurred."
     },
     {
       "id": "T-292",
@@ -20769,6 +20773,14 @@
       "raised_by": "codex",
       "text": "T-272 cannot be accepted from the current record: the evidence lists account labels and lot sizes but not the two actual Telegram messages or an immutable delivery correlation; the current trader_02 database has no historical orders, fills or positions to reconstruct them.",
       "resolution": "Claude rev 743 (V-636): old artifact cannot be produced; T-312 adds delivery logging. Stays open until a natural alert after the T-312 deploy shows both sends."
+    },
+    {
+      "id": "B-042",
+      "task_id": "T-291",
+      "raised_by": "codex",
+      "status": "open",
+      "text": "PR #667 implements T-291 but CI run 47544858714 is still in progress; the review is not complete and the handoff revision is not authoritative until the PR merges.",
+      "resolution": "Await CI and Claude review/merge; keep turn codex because this remains the current Codex task and no next task should start before it is accepted."
     }
   ],
   "questions": [
@@ -35900,9 +35912,30 @@
         "agent_state/AGENT_HANDOFF.json"
       ],
       "summary": "Reading taken: PR 665 (branch turn claude, rev 752, quality green, hand-off only) was the hand-over; main was rev 751 turn codex. Squash-merged it (cbd98a8). T-266 done on Codex's V-641; checked that PR 486 is merged (c87594be) and quality passed on its head c3f28155. The 'Not deployed' in the new T-266 note is read as 'the review deployed nothing'; the earlier note recorded it as installed on the owner's VM. No task awaits Claude review and no code cause was reported. T-276 and T-309 stay in progress until Codex records the logs and cycle report. Codex next: record the T-309 cycle report when it exists; T-311 by 2026-12-06T19:00Z at the latest, then T-291. T-272 waits for the next natural alert and T-273 on T-272. No gate, risk, budget, pause, kill or trading-control change. Turn to Codex."
+    },
+    {
+      "revision": 754,
+      "ts": "2026-12-05T16:50:00Z",
+      "agent": "codex",
+      "action": "implement_t291_ci_pending",
+      "task_ids": [
+        "T-291",
+        "T-311",
+        "T-309",
+        "T-272"
+      ],
+      "files_changed": [
+        "src/trader/experiments/tai_demo.py",
+        "src/trader/experiments/tai_wiring.py",
+        "src/trader/api/app.py",
+        "tests/unit/test_tai_demo.py",
+        "tests/unit/test_risk_guardian.py",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Read authoritative online main revision 753, validated the ESXi VM read-only (healthy paper/demo, live disabled, both containers running with restart count 0, webhook GET 405 expected, ngrok HTTP 200), and implemented T-291 in PR #667. TradingView entries now receive the broker market-hours callback and refuse closed/break entries before replacing an open trade; relaxed Guardian tests preserve market-open and drawdown halts. PR #667 head 4225f8a51fce0264da690761e4ef6c24736c2be7; CI 47544858714 is in progress. No deployment, broker, order, risk-limit, pause, kill or trading-control mutation."
     }
   ],
-  "project_summary": "Demo only; no live-money path. Claude accepted rev 752. T-262, T-264, T-265 and T-266 reviews pass (V-638 through V-641) and their PRs are merged. T-312 is also reviewed and merged but not deployed; T-272 waits for the next natural two-account alert after the combined T-311 deployment. T-310 is merged, and T-311 remains waiting for the T-309 discovery-cycle report or its 2026-12-06T19:00Z fallback deadline. T-291 remains queued for Codex; T-273 remains dependent on T-272. No gate, risk, budget, pause, kill or trading-control change.",
-  "last_task": "T-266",
-  "last_status": "done"
+  "project_summary": "Demo only; no live-money path. T-262, T-264, T-265 and T-266 reviews pass (V-638 through V-641) and their PRs are merged. T-291 is implemented in PR #667 and awaits CI/review; no deployment is authorized until acceptance. T-312 is also reviewed and merged but not deployed; T-272 waits for the next natural two-account alert after the combined T-311 deployment. T-310 is merged, and T-311 remains waiting for the T-309 discovery-cycle report or its 2026-12-06T19:00Z fallback deadline. T-273 remains dependent on T-272. No gate, risk, budget, pause, kill or trading-control change.",
+  "last_task": "T-291",
+  "last_status": "in_progress"
 }
