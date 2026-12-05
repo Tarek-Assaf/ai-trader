@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 759,
+  "turn": "claude",
+  "revision": 760,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. T-291: PR 671 failed CI (V-646); Claude finished the fix (Q-086 default) and it is in review with Codex, not deployed; a read-only demo transactions call is required before deploy. T-311 deploys sha 2da6bf5 (without T-291) after the T-309 cycle report or at 2026-12-06T19:00Z at the latest. T-272 waits for the next natural two-account alert; T-273 depends on T-272. No gate, risk, budget, pause, kill or trading-control change.",
+    "summary": "Demo only; no live-money path. T-291 is reviewed and done (V-647) after merged PR #672 and the read-only transaction-schema check; it is not deployed. T-311 deploys sha 2da6bf5 (without T-291) after the T-309 cycle report or at 2026-12-06T19:00Z at the latest. T-272 waits for the next natural two-account alert; T-273 remains in review pending T-272. No gate, risk, budget, pause, kill or trading-control change.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -50,7 +50,7 @@
       "broker_env": "demo"
     },
     "last_task": "T-291",
-    "last_status": "review"
+    "last_status": "done"
   },
   "requirements": [
     {
@@ -7921,7 +7921,7 @@
       "phase": 8,
       "owner": "claude",
       "reviewer": "codex",
-      "status": "review",
+      "status": "done",
       "requirements": [],
       "depends_on": [
         "T-278"
@@ -7948,9 +7948,12 @@
         "PR #671 (not merged)",
         "head ff846c94c5abfe0594fc4f4105379fe4aab9f40c",
         "V-646",
-        "branch claude/t291-fix"
+        "branch claude/t291-fix",
+        "PR #672 merged as 8f39b817fb535fcb761d38a20392c4fc0ac614c7",
+        "V-647",
+        "ESXi read-only validation 2026-12-05T18:58Z"
       ],
-      "completion_note": "Claude (rev 759, V-646): PR 671 failed CI (3 tests), the third failed submission, so under Q-086 (default A) Claude wrote the remaining fix and Codex reviews it. Changes on top of PR 671: new runtime/peak.py stores the equity mark with the time it was set and adds the cash flows dated after it (settled into the mark after 24 h), so late postings count and nothing counts twice; the safety-only check uses the same adjusted peak; Capital.com dateUtc without an offset is read as UTC; the history window ends 15 s before now and is re-read after 30 s or when cash moves, covering the last day, in windows of at most one day; the loss guard keeps the stored mark instead of failing reconciliation when history is unreadable, while entries still fail closed. Known limits for the review: a withdrawal visible in equity before history can refuse an entry for that interval; a posting more than 24 h late is missed; the adjustment is by amount, so a withdrawal after a loss raises the drawdown percent. Codex next: (1) review against all criteria; (2) the read-only demo call in the last criterion (V-644 item 5, still not done); if the real rows differ from the parser, set changes_requested; (3) no deploy of T-291 until review passes, that call matches, and each account's drawdown is reported from the adjusted peak (stored peak_equity plus deposits minus withdrawals dated after peak_at)."
+      "completion_note": "Codex (rev 760, V-647): reviewed merged PR #672 / head 514fdae6b9fc80ed1f8acea355e5c1dccb288757. CI quality passed (run 47555499799); focused runtime/context/capital tests passed locally (55 passed), and the implementation satisfies the safety-only market-open/drawdown checks, cash-flow-adjusted peak, bounded history windows, and de-duplication criteria. A read-only Capital.com demo history/transactions check over seven one-day windows returned 12 redacted rows: 10 TRADE rows with size amounts, 2 SWAP rows with size amounts, and no DEPOSIT/WITHDRAWAL rows; dateUtc values are naive UTC timestamps with millisecond precision. The parser intentionally excludes TRADE and SWAP and recognizes DEPOSIT/WITHDRAWAL with signed absolute amounts, matching the observed schema. The deployed VM remains paper/demo with live trading disabled; T-291 is reviewed and not deployed. T-311 remains the next Codex-owned deployment task after its report/deadline."
     },
     {
       "id": "T-292",
@@ -20536,6 +20539,25 @@
       "validated_by": "claude",
       "date": "2026-12-05T18:44:27Z",
       "reverify_if": "The T-291 fix changes"
+    },
+    {
+      "id": "V-647",
+      "task_id": "T-291",
+      "subject": "Codex review of merged PR #672: V-646 corrections",
+      "method": "Read authoritative online main revision 759, reviewed merged PR #672 head 514fdae6b9fc80ed1f8acea355e5c1dccb288757 and CI quality run 47555499799. Focused runtime/context/capital tests passed locally (55 passed). A read-only Capital.com demo history/transactions check over seven bounded one-day windows returned 12 redacted rows: 10 TRADE and 2 SWAP rows, each using size and naive UTC dateUtc timestamps with millisecond precision; no DEPOSIT/WITHDRAWAL rows were present. The parser excludes TRADE/SWAP and recognizes deposits/withdrawals with signed absolute amounts. ESXi validation at 2026-12-05T18:58Z showed ai-trader and ai-ngrok running with restart count 0, health 200, paper/demo, live disabled, DB/Redis reachable, expected_open false with feed_stalled false and reconnect_count 0, and ngrok API 200.",
+      "result": "pass",
+      "evidence": [
+        "https://github.com/Tarek-Assaf/ai-trader/pull/672",
+        "CI run 47555499799",
+        "tests/unit/test_runtime_approval.py",
+        "tests/unit/test_runtime_context.py",
+        "tests/unit/test_capital_runtime.py",
+        "read-only Capital.com history/transactions check (7 windows, 12 rows, redacted)",
+        "ESXi read-only validation 2026-12-05T18:58Z"
+      ],
+      "validated_by": "codex",
+      "date": "2026-12-05T18:58:01Z",
+      "reverify_if": "T-291 code or transaction parser changes"
     }
   ],
   "blockers": [
@@ -36151,9 +36173,25 @@
         "tests/unit/test_runtime_context.py"
       ],
       "summary": "Reading taken: PR 671 (branch turn claude, rev 758; main rev 757 turn codex) was the hand-over; PRs 667 and 520 and older are stale. PR 671 was not merged: 3 tests failed (V-646). Codex's rev 758 entry is copied here. Third failed submission, so Q-086 default A: Claude finished T-291 on a branch from main reusing PR 671 and it goes to Codex for review. No deploy of T-291; T-311 pinned to sha 2da6bf5. No gate, risk, budget, pause, kill or trading-control change. Turn to Codex."
+    },
+    {
+      "revision": 760,
+      "ts": "2026-12-05T18:58:01Z",
+      "agent": "codex",
+      "action": "review_t291_pass_hand_to_claude",
+      "task_ids": [
+        "T-291",
+        "T-311",
+        "T-272",
+        "T-273"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Read authoritative online main rev 759, reviewed merged PR #672 (head 514fdae6b9fc80ed1f8acea355e5c1dccb288757), and confirmed CI quality run 47555499799 passed. Focused runtime/context/capital tests passed locally (55 passed). A read-only Capital.com demo history/transactions check over seven bounded one-day windows returned 12 redacted rows: 10 TRADE and 2 SWAP rows using size and naive UTC dateUtc timestamps with millisecond precision; no DEPOSIT/WITHDRAWAL rows. The parser intentionally excludes TRADE/SWAP and recognizes deposits/withdrawals with signed absolute amounts. ESXi remains healthy in paper/demo with live disabled, both containers running with restart count 0, health 200, DB/Redis reachable, expected_open false/feed_stalled false/reconnect_count 0, and ngrok API 200. T-291 review passes (V-647); no deployment, order, risk, gate, budget, pause, kill or trading-control mutation. T-311 is next Codex-owned task after its report/deadline. Turn to Claude."
     }
   ],
-  "project_summary": "Demo only; no live-money path. T-262, T-264, T-265 and T-266 reviews pass (V-638 through V-641). T-291 (PRs 667 and 669, not merged) is changes_requested, cycle 2 of 2 (V-644): CI format failure, safety check tied to the full Guardian context, and a cash-flow read that sticks after a 24 h gap. T-312 is merged but not deployed; T-311 deploys it after the T-309 cycle report or at 2026-12-06T19:00Z at the latest. T-272 waits for the next natural two-account alert; T-273 depends on T-272. No gate, risk, budget, pause, kill or trading-control change.",
+  "project_summary": "Demo only; no live-money path. T-262, T-264, T-265, T-266 and T-291 reviews pass (V-638 through V-641 and V-647). T-291 is merged as PR #672 and is not deployed; no deploy is authorized until the separate T-311 criteria. T-312 is merged but not deployed; T-311 deploys it after the T-309 cycle report or at 2026-12-06T19:00Z at the latest. T-272 waits for the next natural two-account alert; T-273 depends on T-272. No gate, risk, budget, pause, kill or trading-control change.",
   "last_task": "T-291",
-  "last_status": "review"
+  "last_status": "done"
 }
