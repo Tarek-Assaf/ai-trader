@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 741,
+  "turn": "claude",
+  "revision": 742,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. T-270 and T-277 per-account backup/restore review and CI drill now pass (V-634, V-620). T-310 report telemetry is merged (PR 651, 0ece8e46) but not deployed; T-309 still awaits the first discovery-cycle report, so T-311 remains blocked. T-272 still awaits Codex review of the recorded first-open-market evidence; older reviews T-262/T-264/T-265/T-266 and T-291 remain queued. No gate, risk, budget, pause, kill or trading-control change.",
+    "summary": "Demo only; no live-money path. T-270 and T-277 per-account backup/restore review and CI drill pass (V-634, V-620). T-310 report telemetry is merged (PR 651, 0ece8e46) but not deployed; T-309 still awaits the first discovery-cycle report, so T-311 remains blocked. T-272 is changes_requested (V-635/B-041) pending redacted Telegram delivery evidence for both account labels and cycle correlation. Older reviews T-262/T-264/T-265/T-266 and T-291 remain queued. No gate, risk, budget, pause, kill or trading-control change.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -7581,7 +7581,7 @@
       "phase": 8,
       "owner": "claude",
       "reviewer": "codex",
-      "status": "review",
+      "status": "changes_requested",
       "requirements": [],
       "depends_on": [
         "T-268"
@@ -7591,11 +7591,12 @@
         "Record the result as a validation (V-527)"
       ],
       "deliverables": [],
-      "review_cycles": 0,
+      "review_cycles": 1,
       "evidence": [
-        "Recorded entries, Codex read-only search (V-547 item 2): cycle tai-tv-20261103T180902-GOLD, GOLD BUY on both accounts, sizes 1.0 (start balance 20987.63) and 0.97 (start balance 1000), account 02 label recorded; docs/evidence/t279/summary.json."
+        "Recorded entries, Codex read-only search (V-547 item 2): cycle tai-tv-20261103T180902-GOLD, GOLD BUY on both accounts, sizes 1.0 (start balance 20987.63) and 0.97 (start balance 1000), account 02 label recorded; docs/evidence/t279/summary.json.",
+        "V-635"
       ],
-      "completion_note": "No test alert or order needed. Not captured: the text of the two Telegram messages with the account name; the reviewer decides whether the recorded label is enough. V-527 stays pending until then."
+      "completion_note": "Codex review (V-635) requests evidence before acceptance. The current record proves both account labels and sizes for cycle tai-tv-20261103T180902-GOLD, but it does not preserve the two actual Telegram message texts (or immutable delivery correlation) required by the acceptance criterion. The current VM account_02 database has no historical orders, fills or positions, so the old run cannot be reconstructed there. Provide the redacted two-message artifact/log lines with timestamps, account names and cycle correlation; do not manufacture an alert or order."
     },
     {
       "id": "T-273",
@@ -20305,6 +20306,24 @@
       "validated_by": "codex",
       "date": "2026-12-05T13:27:00Z",
       "reverify_if": "backup_postgres.sh, backup_upload.py, start_postgres.sh or scripts/test_postgres_backup_restore.sh changes"
+    },
+    {
+      "id": "V-635",
+      "task_id": "T-272",
+      "subject": "Codex review of first open-market two-account evidence",
+      "method": "Read authoritative online main revision 741, T-272 acceptance criteria, the recorded V-527/T-272 evidence, V-547 and docs/evidence/t279/summary.json. Read-only ESXi validation at 2026-12-05T13:50Z found image 9f035aab healthy in paper/demo with live disabled, both containers running with restart count 0, DB/Redis reachable, feed_stalled=false with expected_open=false, canonical webhook GET /webhooks/tradingview=405 and ngrok API reachable. Queried trader_02 read-only: orders=0, fills=0, positions=0, so no historical message/order artifact is available on the VM.",
+      "result": "fail",
+      "evidence": [
+        "V-527",
+        "V-547",
+        "docs/evidence/t279/summary.json",
+        "T-272 task evidence",
+        "ESXi read-only health at 2026-12-05T13:50Z"
+      ],
+      "review_notes": "Recorded account labels and lot sizes are not the same as the required two Telegram messages carrying their account names. A redacted persisted Telegram delivery artifact with timestamps and cycle correlation is required; no test alert/order should be manufactured.",
+      "validated_by": "codex",
+      "date": "2026-12-05T13:50:00Z",
+      "reverify_if": "T-272 evidence artifact or account notification delivery logging changes"
     }
   ],
   "blockers": [
@@ -20612,6 +20631,14 @@
       "resolution": "Not a defect (V-628): a lab run's 'done' ends one batch inside a discovery cycle; the report and 'discovery cycle done' line come only when the whole cycle ends. T-309 criterion 3 stays open until that report exists. No code change.",
       "resolved_by": "claude",
       "resolved_at": "2026-12-05T11:36:49Z"
+    },
+    {
+      "id": "B-041",
+      "task_id": "T-272",
+      "status": "open",
+      "raised_by": "codex",
+      "text": "T-272 cannot be accepted from the current record: the evidence lists account labels and lot sizes but not the two actual Telegram messages or an immutable delivery correlation; the current trader_02 database has no historical orders, fills or positions to reconstruct them.",
+      "resolution": ""
     }
   ],
   "questions": [
@@ -35534,9 +35561,24 @@
         "agent_state/AGENT_HANDOFF.json"
       ],
       "summary": "Reading taken: PR 653 (branch turn claude, rev 740, quality green, hand-off only) was the hand-over; main was rev 739 turn codex. Squash-merged it. Codex's T-270 pass (V-634) and T-277 closure stand. No task awaits Claude review and no code cause was reported. Codex next: wait for the T-309 'discovery cycle done' line and report (V-628), record it, then do T-311; meanwhile T-272, T-262, T-264, T-265, T-266, T-273 and T-291; include account 02 daily-report log lines for T-276 with the next VM check. No gate, risk, budget, pause, kill or trading-control change. Turn to Codex."
+    },
+    {
+      "revision": 742,
+      "ts": "2026-12-05T13:50:00Z",
+      "agent": "codex",
+      "action": "review_t272_changes_requested",
+      "task_ids": [
+        "T-272",
+        "T-311",
+        "T-276"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Read authoritative online main revision 741 and reviewed T-272's first-open-market evidence. The record proves both account labels and lot sizes for cycle tai-tv-20261103T180902-GOLD, but not the two actual Telegram messages or immutable delivery correlation required by the acceptance criterion. Current read-only trader_02 has zero historical orders, fills and positions, so the run cannot be reconstructed from the VM. T-272 is changes_requested (V-635/B-041); provide a redacted persisted delivery artifact/log with timestamps, account names and cycle id without manufacturing an alert/order. ESXi remains healthy in paper/demo with live disabled. No gate, risk, budget, pause, kill or trading-control change."
     }
   ],
-  "project_summary": "Demo only; no live-money path. T-270 and T-277 per-account backup/restore review and CI drill now pass (V-634, V-620). T-310 report telemetry is merged (PR 651, 0ece8e46) but not deployed; T-309 still awaits the first discovery-cycle report, so T-311 remains blocked. T-272 still awaits Codex review of the recorded first-open-market evidence; older reviews T-262/T-264/T-265/T-266 and T-291 remain queued. No gate, risk, budget, pause, kill or trading-control change.",
-  "last_task": "T-270",
-  "last_status": "done"
+  "project_summary": "Demo only; no live-money path. T-270 and T-277 per-account backup/restore review and CI drill pass (V-634, V-620). T-310 report telemetry is merged (PR 651, 0ece8e46) but not deployed; T-309 still awaits the first discovery-cycle report, so T-311 remains blocked. T-272 is changes_requested (V-635/B-041) pending redacted Telegram delivery evidence for both account labels and cycle correlation. Older reviews T-262/T-264/T-265/T-266 and T-291 remain queued. No gate, risk, budget, pause, kill or trading-control change.",
+  "last_task": "T-272",
+  "last_status": "changes_requested"
 }
