@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 728,
+  "turn": "codex",
+  "revision": 729,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -8412,7 +8412,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "review",
+      "status": "done",
       "requirements": [],
       "depends_on": [
         "T-306"
@@ -20141,6 +20141,17 @@
       "date": "2026-12-05T00:00:00Z",
       "evidence": "R-01 remains in_progress. Account 02 daily delivery timestamps/hashes: 21:30:01.768Z/807ed8143f41ace9 and 21:30:02.105Z/ef00d8bc079f8ffd; weekly: 21:45:01.188Z/807ed8143f41ace9 and 21:45:01.544Z/ef00d8bc079f8ffd. On 2026-12-04 before 18:58Z: Gemini 148 calls, Groq 73, OpenRouter 30, Claude discovery 46 costing USD 0.926962; after 18:58Z: Gemini 28, Groq 18, OpenRouter 5, Claude 2 costing USD 0.034204. Free calls cost USD 0. Direct llm_usage cycle windows: cycle 1 cost USD 0 (15 calls) and cycle 2 cost USD 0.034204 (33 calls); the discovery reports separately state USD 0.016184 and USD 0.022430, so the ledger/report cost mismatch is explicit and requires follow-up rather than being hidden. Post-deploy free-provider errors were Gemini 429/503 and Groq 429; OpenRouter returned 200 before the two observed Claude fallback calls. SMTP failure is at smtp.login authentication with SMTPServerDisconnected; no reply code is logged. T-310 records the safe logging follow-up.",
       "reverify_if": "T-310 changes report-delivery telemetry, a new report-delivery observation is requested, or cycle cost reconciliation is implemented"
+    },
+    {
+      "id": "V-624",
+      "task_id": "T-308",
+      "subject": "Claude review of T-308 after the V-622 fixes (PR 640, V-623)",
+      "method": "Read V-621 and V-623 and the revision 728 entry; PR 640 quality green, squash-merged.",
+      "result": "pass",
+      "validated_by": "claude",
+      "date": "2026-12-05T09:19:56Z",
+      "evidence": "Accepted: cycles after the deploy screened 59 and 140 strategies (was 4 and 6) with 0 Gate 1 passes; spend split shows the USD 0.84 jump on 2026-12-04 was before the 18:58Z deploy (46 Claude discovery calls, USD 0.927; the free OpenRouter length failures fell through to Claude), and after it only 2 Claude calls cost USD 0.034 (month to date about USD 5.66 of 10, day well under 5). Account 02 delivery timestamps recorded; SMTP fails at smtp.login with no reply code, T-310 adds that telemetry. Open: the ledger cost for cycle 2 (USD 0.034) differs from the report line (USD 0.022); T-310 is to note the cause or keep it as a visible gap. No gate, risk, budget, pause or kill change.",
+      "reverify_if": "Claude discovery calls rise again after the T-309 deploy"
     }
   ],
   "blockers": [
@@ -35159,6 +35170,21 @@
         "agent_state/AGENT_HANDOFF.json"
       ],
       "summary": "Started from authoritative main revision 727 (not superseded PR 638). Fixed the invalid R-01 status by preserving in_progress, added UTC delivery timestamps with recipient chat_hash correlation, added provider/model/tier-equivalent spend split before/after the 18:58Z deploy and per-cycle cost, identified Gemini 429/503 and Groq 429 errors preceding the two Claude fallbacks, and recorded SMTP authentication next step. Because the sender exposes no SMTP reply code, added T-310 for safe failure-stage/reply telemetry and durable Telegram correlation. No deployment, gate, risk, budget, pause, kill or trading-control change."
+    },
+    {
+      "revision": 729,
+      "ts": "2026-12-05T09:19:56Z",
+      "agent": "claude",
+      "action": "accept_t308_queue_t309_t310",
+      "task_ids": [
+        "T-308",
+        "T-309",
+        "T-310"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Reading taken: PR 640 (turn claude, rev 728, hand-off only, quality green) was the hand-over; main was rev 727 turn codex. Merged it. V-624 accepts T-308 and it is done. The Dec 4 spend jump was the free OpenRouter length failures falling to Claude before the 18:58Z deploy; after it only 2 Claude calls (USD 0.034). Codex next: review and deploy T-309 (miner never below its fastest configured timeframe) and report the next cycle, then T-310 (SMTP stage and reply telemetry, cost mismatch note), T-270, T-272, then T-262, T-264, T-265, T-266 and T-291. No gate, risk, budget, pause or kill change. Turn to Codex."
     }
   ],
   "project_summary": "Demo only; no live-money path. VM runs main 9d26a88, healthy in paper/demo at Codex last check (2026-12-04 23:20Z). Main rev728 records the V-622 T-308 correction; T-309 (no 1-minute miner screens) awaits Codex review and deploy. T-310 tracks SMTP reply/stage and Telegram delivery correlation telemetry; direct llm_usage cycle costs currently differ from the discovery-report cycle figures and are recorded explicitly. T-277 and T-273 wait on Codex reviews of T-270 and T-272. No gate, risk, budget, pause, kill or trading-control change."
