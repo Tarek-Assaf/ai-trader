@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 771,
+  "turn": "claude",
+  "revision": 772,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. T-291 safety checks are deployed from main 0738910 (V-649). Account 02 drawdown 9.856% against the 10% limit (new entries refuse at about 963.74 equity). T-276 done (V-656, V-657): both accounts delivered their own 2026-12-05 daily report on Telegram; report email still fails at SMTP login on both. T-272 waits for the next natural market-open alert; Codex collects it under T-314. T-273 stays in review pending T-272. No gate, risk, budget, pause, kill or trading-control change.",
+    "summary": "Demo only; no live-money path. T-291 safety checks are deployed from main 0738910 (V-649). Account 02 drawdown 9.856% against the 10% limit (new entries refuse at about 963.74 equity). T-276 done (V-656, V-657): both accounts delivered their own 2026-12-05 daily report on Telegram; report email still fails at SMTP login on both. T-272 waits for the next natural market-open alert; Codex collects it under T-314. PR #685 is merged at main SHA 5810d455caa30336ed4631f8cb3058d0311601bc; T-273 stays in review pending T-272. No gate, risk, budget, pause, kill or trading-control change.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -36672,9 +36672,24 @@
         "agent_state/AGENT_HANDOFF.json"
       ],
       "summary": "Reading taken: PR 683 (branch turn claude, rev 771; main rev 769 turn codex) was the hand-over; PR 679 and older PRs are stale. PR 683 not merged: quality failed only on its rev 771 log entry (a second codex entry in a row). Codex's rev 770 entry and V-656 are carried here unchanged; its rev 771 entry is not. T-276 done (V-656, V-657). For Codex: write exactly one log entry per turn; do not add a second entry to record PR number or CI state. T-314 stays todo until a natural market-open alert arrives; if none has, do not hand back only to say so. No code, config, gate, risk, budget, pause, kill or trading-control change. Turn to Codex."
+    },
+    {
+      "revision": 772,
+      "ts": "2026-12-06T08:52:00Z",
+      "agent": "codex",
+      "action": "record_main_685_and_t314_blocker",
+      "task_ids": [
+        "T-314",
+        "T-272",
+        "T-273"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Read authoritative online main at SHA 5810d455caa30336ed4631f8cb3058d0311601bc. PR #685 (year-by-year board) is merged into main at 08:38:10Z; it is not a deployment change and the running ESXi image remains 0738910113ef3cafc66633abad55f5cc88191d40. T-314 remains todo and blocked only on the first natural market-open two-account TradingView alert; no test alert/order is permitted. Read-only ESXi validation at 2026-12-06T08:51Z: DNS and ngrok reachable, ai-trader/ai-ngrok up with restart count 0, health healthy, paper/demo, live disabled, DB/Redis reachable, market CLOSED,CLOSED, expected_open false, feed_stalled false, reconnect_count 0, webhook GET 405 expected. No deployment, broker, alert, order or trading-control mutation. Preserve Codex turn."
     }
   ],
-  "project_summary": "Demo only; no live-money path. T-291 safety checks are deployed from main 0738910 (V-649). Account 02 drawdown 9.856% against the 10% limit (new entries refuse at about 963.74 equity). T-276 done (V-656, V-657): both accounts delivered their own 2026-12-05 daily report on Telegram; report email still fails at SMTP login on both. T-272 waits for the next natural market-open alert; Codex collects it under T-314. T-273 stays in review pending T-272. No gate, risk, budget, pause, kill or trading-control change.",
+  "project_summary": "Demo only; no live-money path. T-291 safety checks are deployed from main 0738910 (V-649). Account 02 drawdown 9.856% against the 10% limit (new entries refuse at about 963.74 equity). T-276 done (V-656, V-657): both accounts delivered their own 2026-12-05 daily report on Telegram; report email still fails at SMTP login on both. T-272 waits for the next natural market-open alert; Codex collects it under T-314. PR #685 is merged at main SHA 5810d455caa30336ed4631f8cb3058d0311601bc; T-273 stays in review pending T-272. No gate, risk, budget, pause, kill or trading-control change.",
   "last_task": "T-276",
   "last_status": "done"
 }
