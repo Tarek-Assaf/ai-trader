@@ -70,6 +70,43 @@ def _telegram_notifier(settings: EnvironmentSettings) -> Any:
     return send
 
 
+def build_bench(lab_config: Path, lake: Path, holdout: Path) -> Any:
+    """The backtest bench over the lab's in-sample history (sealed holdout months excluded)."""
+    from trader.discovery.agent import DiscoveryConfig
+    from trader.discovery.study import BacktestBench
+    from trader.lab.runner import (
+        holdout_months,
+        load_histdata_candles,
+        pessimistic_cost_model,
+        strategy_lab_max_training_years,
+    )
+
+    max_years = strategy_lab_max_training_years(lab_config)
+
+    def candle_loader(instrument: str, timeframe: int) -> Any:
+        """Non-holdout candles; the bench keeps only the lab's in-sample part of them."""
+        # Exclude every instrument's sealed months: a lab run that tests both does the same,
+        # so this history never ends later than the one the lab splits.
+        sealed = holdout_months(holdout, DiscoveryConfig().instruments)
+        candles = load_histdata_candles(
+            lake,
+            instrument,
+            timeframe,
+            exclude_months=sealed,
+            cache_root=Path("/workspace/state/lab/cache"),
+        )
+        if max_years is not None and sealed:
+            first = min(sealed)
+            cutoff = datetime(first[0] - max_years, first[1], 1, tzinfo=UTC)
+            candles = tuple(item for item in candles if item.ts_utc >= cutoff)
+        return candles
+
+    bench = BacktestBench(
+        candle_loader=candle_loader, cost_model=pessimistic_cost_model(lab_config)
+    )
+    return bench
+
+
 def build_agent(settings: EnvironmentSettings) -> Any:
     """Assemble the agent from checked-in configuration; imports are local to keep start fast."""
     from sqlalchemy import create_engine
@@ -79,12 +116,8 @@ def build_agent(settings: EnvironmentSettings) -> Any:
     from trader.discovery.evaluator import LabEvaluator, prior_trial_ledger
     from trader.discovery.memory import DiscoveryMemory
     from trader.discovery.miner import Miner
-    from trader.discovery.study import BacktestBench
     from trader.lab.runner import (
         LabRunner,
-        holdout_months,
-        load_histdata_candles,
-        pessimistic_cost_model,
         strategy_lab_max_training_years,
     )
 
@@ -115,29 +148,7 @@ def build_agent(settings: EnvironmentSettings) -> Any:
             forgotten_trials=int(memory.data["forgotten_trials"]),
         )
 
-    max_years = strategy_lab_max_training_years(lab_config)
-
-    def candle_loader(instrument: str, timeframe: int) -> Any:
-        """Non-holdout candles; the bench keeps only the lab's in-sample part of them."""
-        # Exclude every instrument's sealed months: a lab run that tests both does the same,
-        # so this history never ends later than the one the lab splits.
-        sealed = holdout_months(holdout, DiscoveryConfig().instruments)
-        candles = load_histdata_candles(
-            lake,
-            instrument,
-            timeframe,
-            exclude_months=sealed,
-            cache_root=Path("/workspace/state/lab/cache"),
-        )
-        if max_years is not None and sealed:
-            first = min(sealed)
-            cutoff = datetime(first[0] - max_years, first[1], 1, tzinfo=UTC)
-            candles = tuple(item for item in candles if item.ts_utc >= cutoff)
-        return candles
-
-    bench = BacktestBench(
-        candle_loader=candle_loader, cost_model=pessimistic_cost_model(lab_config)
-    )
+    bench = build_bench(lab_config, lake, holdout)
     digger = Miner(bench.screen, instruments=DiscoveryConfig().instruments)
 
     def mine(rng: Any, skip: Any) -> Any:
