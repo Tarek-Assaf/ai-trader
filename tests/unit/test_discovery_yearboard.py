@@ -1,0 +1,81 @@
+from __future__ import annotations
+
+from typing import Any
+
+from trader.discovery.yearboard import (
+    build_board,
+    pick_tested,
+    render_markdown,
+    year_passes,
+)
+
+
+def _bucket(trades: int, pf: float, net: float) -> dict[str, Any]:
+    return {"trades": trades, "pf": pf, "net": net}
+
+
+def _tested() -> dict[str, Any]:
+    spec = {"instrument": "XAUUSD", "timeframe_minutes": 5}
+    return {
+        "a": {"name": "London fade", "verdict": "rejected", "oos_pf": 1.2, "spec": spec},
+        "b": {"name": "Trend break", "verdict": "rejected", "oos_pf": 1.0, "spec": spec},
+        "c": {"name": "no spec", "verdict": "rejected", "oos_pf": 9.0},
+    }
+
+
+YEARS = {
+    "a": {
+        "2021": _bucket(80, 1.6, 40.0),
+        "2022": _bucket(70, 1.1, 5.0),
+        "2023": _bucket(90, 1.4, 30.0),
+    },
+    "b": {"2021": _bucket(10, 3.0, 20.0), "2022": _bucket(60, 1.5, -1.0)},
+}
+
+
+def _by_year(table: dict[str, Any]) -> Any:
+    def lookup(spec: dict[str, Any]) -> dict[str, Any]:
+        return table[spec["_key"]]
+
+    return lookup
+
+
+def _board() -> Any:
+    tested = _tested()
+    for key in ("a", "b"):
+        tested[key]["spec"] = {**tested[key]["spec"], "_key": key}
+    return build_board(tested, _by_year(YEARS))
+
+
+def test_a_year_pass_needs_trades_profit_factor_and_a_positive_net() -> None:
+    assert year_passes(_bucket(30, 1.3, 1.0))
+    assert not year_passes(_bucket(29, 5.0, 10.0))
+    assert not year_passes(_bucket(100, 1.29, 10.0))
+    assert not year_passes(_bucket(100, 1.5, 0.0))
+
+
+def test_the_board_lists_which_strategy_passed_each_year() -> None:
+    board = _board()
+    assert board.years() == ["2021", "2022", "2023"]
+    assert [item.name for item, _row in board.passing_in("2021")] == ["London fade"]
+    assert board.passing_in("2022") == []
+    assert [item.name for item, _row in board.passing_in("2023")] == ["London fade"]
+    fade = next(item for item in board.strategies if item.name == "London fade")
+    assert fade.years_passed == 2
+
+
+def test_strategies_without_a_spec_or_a_result_are_skipped() -> None:
+    assert [key for key, _ in pick_tested(_tested(), None)] == ["a", "b"]
+
+    def broken(_spec: dict[str, Any]) -> dict[str, Any]:
+        raise KeyError("no candles")
+
+    assert build_board(_tested(), broken).strategies == []
+
+
+def test_the_markdown_names_each_year_and_says_it_is_not_gate_1() -> None:
+    text = render_markdown(_board())
+    assert "not Gate 1" in text
+    assert "## 2023: 1 of 2 passed" in text
+    assert "No strategy passed this year." in text
+    assert "London fade" in text
