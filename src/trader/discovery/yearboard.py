@@ -98,17 +98,39 @@ def strategy_years(
     )
 
 
+def family(name: str) -> str:
+    """The idea behind a name: mutation and refinement prefixes are stripped."""
+    words = [w for w in str(name).split() if w.lower() not in {"modified", "refined"}]
+    return " ".join(words)[:40].lower() or str(name).lower()
+
+
 def pick_tested(
-    tested: Mapping[str, Any], limit: int | None
+    tested: Mapping[str, Any], limit: int | None, per_family: int = 3
 ) -> list[tuple[str, Mapping[str, Any]]]:
-    """Strategies with a spec, best recorded out-of-sample profit factor first."""
+    """Strategies with a spec, best recorded out-of-sample profit factor first.
+
+    At most ``per_family`` per idea, so forty near-copies of one idea cannot fill the board.
+    """
     usable = [
         (key, value)
         for key, value in tested.items()
         if isinstance(value, Mapping) and value.get("spec")
     ]
     usable.sort(key=lambda item: float(item[1].get("oos_pf") or 0.0), reverse=True)
-    return usable if limit is None else usable[:limit]
+    seen: dict[tuple[str, str, int], int] = {}
+    chosen: list[tuple[str, Mapping[str, Any]]] = []
+    for key, value in usable:
+        spec = value.get("spec") or {}
+        slot = (
+            family(str(value.get("name"))),
+            str(spec.get("instrument")),
+            int(spec.get("timeframe_minutes") or 0),
+        )
+        if per_family and seen.get(slot, 0) >= per_family:
+            continue
+        seen[slot] = seen.get(slot, 0) + 1
+        chosen.append((key, value))
+    return chosen if limit is None else chosen[:limit]
 
 
 def build_board(
@@ -144,7 +166,7 @@ def render_markdown(board: Board) -> str:
         passing = board.passing_in(year)
         lines.append(f"## {year}: {len(passing)} of {len(board.strategies)} passed")
         if not passing:
-            lines += ["", "No strategy passed this year.", ""]
+            lines += ["", "No strategy passed this year.", *_closest(board, year), ""]
             continue
         lines += [
             "",
@@ -172,6 +194,19 @@ def render_markdown(board: Board) -> str:
             f"{item.years_passed} of {len(item.rows)} | {item.verdict} |"
         )
     return "\n".join(lines) + "\n"
+
+
+def _closest(board: Board, year: str, count: int = 3) -> list[str]:
+    """The strategies nearest to a pass in a year, so a zero is not a blank."""
+    rows = [(item, row) for item in board.strategies for row in item.rows if row.year == year]
+    rows.sort(key=lambda pair: (pair[1].trades >= MIN_YEAR_TRADES, pair[1].pf), reverse=True)
+    out = ["", "Closest:"]
+    for item, row in rows[:count]:
+        out.append(
+            f"- {item.name[:60]} ({item.instrument} {item.timeframe}m): "
+            f"{row.trades} trades, PF {row.pf:.2f}, net {row.net:.1f}"
+        )
+    return out if len(out) > 2 else []
 
 
 def to_json(board: Board) -> str:

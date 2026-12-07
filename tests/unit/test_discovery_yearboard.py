@@ -79,3 +79,28 @@ def test_the_markdown_names_each_year_and_says_it_is_not_gate_1() -> None:
     assert "## 2023: 1 of 2 passed" in text
     assert "No strategy passed this year." in text
     assert "London fade" in text
+
+
+def test_the_board_keeps_at_most_three_copies_of_one_idea() -> None:
+    spec = {"instrument": "XAUUSD", "timeframe_minutes": 3}
+    tested = {
+        f"h{i}": {
+            "name": "modified " * i + "XAU prior-day-low reclaim",
+            "oos_pf": 1.0 + i / 100,
+            "spec": spec,
+        }
+        for i in range(8)
+    }
+    tested["other"] = {
+        "name": "NSX opening range",
+        "oos_pf": 0.5,
+        "spec": {**spec, "instrument": "NSXUSD"},
+    }
+    picked = [key for key, _ in pick_tested(tested, None)]
+    assert len(picked) == 4 and "other" in picked
+
+
+def test_a_year_with_no_pass_shows_the_closest_strategies() -> None:
+    text = render_markdown(_board())
+    assert "Closest:" in text
+    assert "PF 1.10" in text
