@@ -24,6 +24,7 @@ from pydantic import BaseModel
 from trader.agents.llm.types import InvalidModelOutput, LLMError, Message, request_bytes
 from trader.discovery.budget import fit_payload, model_metrics, model_reason
 from trader.discovery.evaluator import Evaluator, candidate_hash
+from trader.discovery.families import coverage, underexplored
 from trader.discovery.fetch import check_public_https
 from trader.discovery.memory import DiscoveryMemory
 from trader.discovery.mission import Mission, MissionBoard, completion_text
@@ -123,8 +124,19 @@ class DiscoveryConfig:
     autonomy_steps: int = 12  # the agent's own decisions per cycle
     autonomy_calls: int = 14  # model calls those decisions may use
     study_top: int = 3
+    ideas_per_cycle: int = 4  # strategies the agent proposes from the gaps it sees
+    diagnose_top: int = 2  # parents whose breakdown the analyst reads
     research_actions: int = 2
     max_request_bytes: int = 16_000  # used when the model client states no input limit
+
+
+OWNER_STYLE = (
+    "The owner, an experienced manual trader, reads overnight-range Fibonacci levels (OSTDV, "
+    "New York time, day high and low from open to close), ICT ideas (liquidity sweeps of prior "
+    "highs and lows) and Wyckoff springs, upthrusts and tests. He also trades a trend-filter "
+    "signal on 3-minute NQ with the stop beyond a volatility band and three targets (1R, 2R, "
+    "3R). Use these as ideas only; find what works on the data and do not copy him."
+)
 
 
 @dataclass
@@ -199,6 +211,7 @@ class DiscoveryAgent:
         if not fresh and not self._memory.near_misses(1):
             cycle.notes.append("No testable strategy came out of this cycle's research.")
         await self._test(cycle, fresh)
+        await self._test(cycle, await self._ideate(cycle))
         for _round in range(self._config.max_rounds):
             if len(cycle.candidates) >= self._config.max_candidates:
                 break
@@ -388,6 +401,62 @@ class DiscoveryAgent:
             )
         return found
 
+    async def _ideate(self, cycle: _Cycle) -> list[Candidate]:
+        """The agent's own idea step: read the gaps in what it has tried and fill them.
+
+        It works every cycle, with or without new papers, and it is told which kinds of idea are
+        under-tested so it explores instead of polishing one strategy.
+        """
+        if self._config.ideas_per_cycle <= 0:
+            return []
+        tested = self._memory.data["tested"]
+        payload: dict[str, Any] = {
+            "task": (
+                f"You are the strategy researcher. Propose at most {self._config.ideas_per_cycle} "
+                "NEW intraday StrategySpec JSON strings that are not small edits of strategies "
+                "already tested. Look at coverage (kinds of idea tried, best profit factor "
+                "reached) and at underexplored_families, then use your own knowledge of how "
+                "discretionary and systematic traders trade these markets. Each hypothesis must "
+                "state the market behaviour it exploits, why costs should not remove it, and when "
+                "it should fail. Vary market, timeframe, direction and session."
+            ),
+            "markets": list(self._config.instruments),
+            "timeframes_minutes": list(self._config.timeframes),
+            "grammar": GRAMMAR,
+            "format_example_not_a_recommendation": json.dumps(SPEC_FORMAT_EXAMPLE),
+            "coverage": coverage(tested),
+            "underexplored_families": underexplored(tested),
+            "lessons_so_far": self._memory.lessons(),
+            "closest_so_far": [
+                {
+                    "name": item.get("name"),
+                    "oos_pf": item.get("oos_pf"),
+                    "trades": item.get("trades"),
+                }
+                for item in self._memory.near_misses(3)
+            ],
+            "owner_trading_style_inspiration_only": OWNER_STYLE,
+            "output": "HypothesisBatch {hypotheses: [{name, rationale, source_urls: [], specs}]}",
+        }
+        _add_goal(cycle, payload)
+        sent = self._fit("discovery_researcher", payload) or payload
+        batch = await self._ask(cycle, "discovery_researcher", sent, HypothesisBatch)
+        found: list[Candidate] = []
+        for draft in batch.hypotheses if batch else []:
+            cycle.hypotheses += 1
+            found.extend(
+                self._candidates_from(
+                    cycle,
+                    draft.specs[: self._config.ideas_per_cycle],
+                    origin="idea",
+                    name=draft.name,
+                    rationale=draft.rationale,
+                )
+            )
+        if batch is not None and not found:
+            cycle.notes.append("The idea step proposed nothing testable that was new.")
+        return found[: self._config.ideas_per_cycle]
+
     def _candidates_from(
         self,
         cycle: _Cycle,
@@ -497,9 +566,11 @@ class DiscoveryAgent:
         parents = self._parents(cycle)
         if not parents:
             return []
+        breakdowns = await self._diagnose(parents[: self._config.diagnose_top])
         studied = [
             {
                 "name": parent.name,
+                "breakdown": breakdowns.get(parent.spec_hash, {}),
                 "spec": json.dumps(parent.spec, sort_keys=True),
                 "verdict": cycle.outcomes[parent.spec_hash].verdict
                 if parent.spec_hash in cycle.outcomes
@@ -518,9 +589,11 @@ class DiscoveryAgent:
             "discovery_analyst",
             {
                 "task": (
-                    "Study why these strategies failed Gate 1 or how they passed, then propose "
-                    "at most 4 modified StrategySpec JSON strings that address the cause (for "
-                    "example a regime, session or exit change). Add one short lesson."
+                    "Study why these strategies failed Gate 1 or how they passed. Read each "
+                    "breakdown (profit by year, by session, cost stress, how trades exit), say in "
+                    "the lesson what the data shows about the cause, then propose at most 4 "
+                    "modified StrategySpec JSON strings that address that cause (for example a "
+                    "regime, session or exit change). Do not just nudge parameters."
                 ),
                 "results": studied,
                 "grammar": GRAMMAR,
@@ -552,6 +625,23 @@ class DiscoveryAgent:
                 if candidate is not None:
                     found.append(candidate)
         return found
+
+    async def _diagnose(self, parents: Sequence[Candidate]) -> dict[str, Any]:
+        """Measure where a near-miss makes and loses money, so the analyst reasons from evidence."""
+        if self._bench is None or not parents:
+            return {}
+        out: dict[str, Any] = {}
+        for parent in parents:
+            try:
+                result = await asyncio.to_thread(
+                    self._bench.run,
+                    parent,
+                    ["by_year", "by_session", "cost_stress", "exit_reasons"],
+                )
+            except Exception:  # noqa: BLE001 - a failed measurement must not stop the cycle
+                continue
+            out[parent.spec_hash] = result
+        return out
 
     async def _mine(self, cycle: _Cycle) -> None:
         """Search the training data for new strategies; no model and no known idea is needed."""
