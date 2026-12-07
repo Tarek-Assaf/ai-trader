@@ -12,6 +12,17 @@ MAX_LESSONS = 60
 MAX_QUERIES = 200
 MAX_URLS = 2000
 MAX_TESTED = 5000
+MAX_LINEAGE_DEPTH = 3  # edits of an idea (modified/refined/merge prefixes) before it is set aside
+_EDIT_WORDS = {"modified", "refined", "merge"}
+
+
+def lineage_depth(name: str) -> int:
+    return sum(1 for word in str(name).split() if word.lower() in _EDIT_WORDS)
+
+
+def idea_of(name: str) -> str:
+    words = [word for word in str(name).split() if word.lower() not in _EDIT_WORDS]
+    return " ".join(words)[:40].lower() or str(name).lower()
 
 
 class DiscoveryMemory:
@@ -77,14 +88,38 @@ class DiscoveryMemory:
         return list(visible[-count:])
 
     def near_misses(self, count: int = 5) -> list[dict[str, Any]]:
-        """Tested strategies with the best out-of-sample factor, for the next cycle to extend."""
+        """Best tested strategies by out-of-sample factor, one per idea and not deep copies.
+
+        Before, the top few were all repeated edits of one idea ("modified modified refined ..."),
+        so every cycle kept polishing the same strategy.  Now a strategy more than
+        ``MAX_LINEAGE_DEPTH`` edits from its first form is skipped, and each idea, market and
+        timeframe appears once.
+        """
         rows = [
             {"spec_hash": key, **value}
             for key, value in self.data["tested"].items()
             if isinstance(value, dict) and isinstance(value.get("spec"), dict)
         ]
         rows.sort(key=lambda item: float(item.get("oos_pf") or 0.0), reverse=True)
-        return rows[:count]
+        chosen: list[dict[str, Any]] = []
+        seen: set[tuple[str, str, int]] = set()
+        for row in rows:
+            name = str(row.get("name") or "")
+            if lineage_depth(name) > MAX_LINEAGE_DEPTH:
+                continue
+            spec = row["spec"]
+            slot = (
+                idea_of(name),
+                str(spec.get("instrument")),
+                int(spec.get("timeframe_minutes") or 0),
+            )
+            if slot in seen:
+                continue
+            seen.add(slot)
+            chosen.append(row)
+            if len(chosen) >= count:
+                break
+        return chosen
 
     # -- write -------------------------------------------------------------------------------
     def remember_query(self, query: str) -> None:
