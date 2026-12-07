@@ -130,6 +130,7 @@ def _agent(
     **config: Any,
 ) -> tuple[DiscoveryAgent, DiscoveryMemory, list[str]]:
     memory = DiscoveryMemory(tmp_path / "memory.json")
+    config.setdefault("ideas_per_cycle", 0)
     sent: list[str] = []
     agent = DiscoveryAgent(
         llm=llm,
@@ -456,3 +457,37 @@ def test_worker_switches_and_interval(monkeypatch: pytest.MonkeyPatch) -> None:
     assert worker._interval_seconds() == 5 * 60  # never faster than every 5 minutes
     monkeypatch.setenv("DISCOVERY_INTERVAL_MINUTES", "junk")
     assert worker._interval_seconds() == 15 * 60
+
+
+def test_the_idea_step_reads_the_gaps_and_tests_new_ideas(tmp_path: Path) -> None:
+    idea = HypothesisBatch(
+        hypotheses=[
+            HypothesisDraft(
+                name="Gold London fade",
+                rationale="Range extremes revert in London; costs are small against the range.",
+                source_urls=[],
+                specs=[json.dumps(_spec(instrument="XAUUSD", session_filters=["london"]))],
+            )
+        ]
+    )
+    llm = FakeLLM(_replies(discovery_researcher=idea))
+    agent, _memory, _sent = _agent(tmp_path, llm, FakeLab(), ideas_per_cycle=2)
+    agent._memory.remember_test(
+        "old",
+        name="EMA pullback",
+        verdict="rejected",
+        reason="x",
+        oos_pf=1.1,
+        trades=90,
+        spec=_spec(),
+    )
+    candidates = asyncio.run(agent._ideate(agent_cycle(agent)))
+    assert [item.origin for item in candidates] == ["idea"]
+    prompt = next(content for role, content in llm.calls if role == "discovery_researcher")
+    assert "underexplored_families" in prompt and "moving average" in prompt
+
+
+def agent_cycle(agent: DiscoveryAgent) -> Any:
+    from trader.discovery.agent import _Cycle
+
+    return _Cycle(cycle_id="c", started_at=NOW)
