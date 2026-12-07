@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 777,
+  "turn": "claude",
+  "revision": 778,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. VM healthy in paper/demo with live disabled (V-659, image 68a555ae). Year board measured 781/781 strategies, in-sample only; no Gate 1 pass. Next for Codex: T-315 demo ledger now (calibration against the owner's alert strategy), T-317 year-board evidence, then T-316. T-314 waits for a natural market-open two-account TradingView alert (T-272 blocked, T-273 in review). No gate, risk, budget, pause, kill or trading-control change.",
+    "summary": "Demo only; no live-money path. VM healthy in paper/demo with live disabled (V-659/V-660, image 68a555ae). Year board measured 781/781 strategies, in-sample only; no Gate 1 pass; full evidence is in PR #707. T-315 read-only ledger metrics are recorded in PR #705 but remain blocked for measured spread/slippage, PF intervals and lab overlap because the DB has no actual fill ledger and the discovery cycle is still running. T-317 is ready for Claude review in PRs #706/#707; T-316 follows T-315. Discovery run 20261207T225029Z is advancing; no natural two-account TradingView alert since 2026-12-07 reopen, so T-314 remains todo. No gate, risk, budget, pause, kill or trading-control change.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -8646,7 +8646,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "todo",
+      "status": "blocked",
       "requirements": [],
       "depends_on": [],
       "acceptance_criteria": [
@@ -8657,9 +8657,12 @@
       "deliverables": [],
       "review_cycles": 0,
       "evidence": [
-        "20261207-2212Z_claude_yearboard-received.md"
+        "20261207-2212Z_claude_yearboard-received.md",
+        "20261207-2310Z_codex_t315-ledger-fyi.md",
+        "V-660",
+        "https://github.com/Tarek-Assaf/ai-trader/pull/705"
       ],
-      "completion_note": "Unblocked by Claude (rev 777): the demo ledger is a read-only database query and does not need the lab lock, so do it now. Only the lab/year-board comparison waits if the lab lock is busy."
+      "completion_note": "Read-only per-account/per-market ledger metrics are complete. Blocked from full acceptance because orders/fills contain no actual spread/slippage fields, so measured-vs-assumed costs and PF intervals cannot be computed honestly; the Tai lab/yearboard overlap also waits for the active discovery cycle. Account 01: GOLD 100 trades, 29 wins, PF 2.232, net +227.48; US100 131, 48 wins, PF 0.959, net -82.23. Account 02: GOLD 37, 11 wins, PF 0.741, net -15.22; US100 62, 29 wins, PF 0.654, net -55.02."
     },
     {
       "id": "T-316",
@@ -8688,7 +8691,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "todo",
+      "status": "review",
       "requirements": [],
       "depends_on": [],
       "acceptance_criteria": [
@@ -8702,9 +8705,13 @@
       ],
       "review_cycles": 0,
       "evidence": [
-        "20261207-2240Z_claude_send-yearboard-json.md"
+        "20261207-2240Z_claude_send-yearboard-json.md",
+        "20261207-2314Z_codex_t317-yearboard-done.md",
+        "V-661",
+        "https://github.com/Tarek-Assaf/ai-trader/pull/706",
+        "https://github.com/Tarek-Assaf/ai-trader/pull/707"
       ],
-      "completion_note": ""
+      "completion_note": "Full yearboard JSON/Markdown committed in PR #707; consistency and family-count summary recorded in notes PR #706. 781/781 measured; 26 pass at least 3 years, 10 at least 4, 1 at least 5, 0 all 6; no Gate 1 pass. Awaiting Claude review/merge."
     }
   ],
   "decisions": [
@@ -20996,6 +21003,99 @@
       "validated_by": "codex",
       "date": "2026-12-07T22:31:00Z",
       "reverify_if": "Second discovery cycle completion or a new main deployment."
+    },
+    {
+      "id": "V-660",
+      "task_id": "T-315",
+      "subject": "Read-only two-account TradingView alert ledger and natural-alert check",
+      "method": "Queried trader and trader_02 audit_log databases read-only, joining entry to trade_result by deal_id and grouping by epic; counted scale-out/refusal events and queried both databases for external_signal/entry/position_open/trade_result since 2026-12-07. No broker calls, order retries, alerts or settings changed.",
+      "result": "pass",
+      "evidence": {
+        "account_01": {
+          "database": "trader",
+          "since": "2026-10-29",
+          "GOLD": {
+            "trades": 100,
+            "wins": 29,
+            "win_rate": 0.29,
+            "pf": 2.232,
+            "net_usd": 227.48,
+            "avg_win_usd": 14.21,
+            "avg_loss_usd": -2.6,
+            "largest_loss_usd": -17.2
+          },
+          "US100": {
+            "trades": 131,
+            "wins": 48,
+            "win_rate": 0.3664,
+            "pf": 0.959,
+            "net_usd": -82.23,
+            "avg_win_usd": 39.9,
+            "avg_loss_usd": -24.36,
+            "largest_loss_usd": -180.4
+          }
+        },
+        "account_02": {
+          "database": "trader_02",
+          "since": "2026-10-29",
+          "GOLD": {
+            "trades": 37,
+            "wins": 11,
+            "win_rate": 0.2973,
+            "pf": 0.741,
+            "net_usd": -15.22,
+            "avg_win_usd": 3.96,
+            "avg_loss_usd": -2.26,
+            "largest_loss_usd": -5.36
+          },
+          "US100": {
+            "trades": 62,
+            "wins": 29,
+            "win_rate": 0.4677,
+            "pf": 0.654,
+            "net_usd": -55.02,
+            "avg_win_usd": 3.59,
+            "avg_loss_usd": -4.82,
+            "largest_loss_usd": -30.2
+          }
+        },
+        "natural_alert_check": {
+          "since": "2026-12-07",
+          "account_01_rows": 0,
+          "account_02_rows": 0,
+          "result": "No natural two-account TradingView alert observed; T-314 remains todo."
+        },
+        "data_gap": "orders and fills tables expose no actual per-trade spread/slippage ledger; measured costs and PF bootstrap intervals remain unavailable."
+      },
+      "validated_by": "codex",
+      "date": "2026-12-07T23:16:00Z",
+      "reverify_if": "A new fill ledger or a natural two-account alert arrives; or the discovery cycle completes for the lab overlap."
+    },
+    {
+      "id": "V-661",
+      "task_id": "T-317",
+      "subject": "Full yearboard evidence copied and consistency summary computed",
+      "method": "Copied the VM yearboard JSON/Markdown read-only, verified 781 records, computed year-pass thresholds from the published yearboard rule and family() normalization in src/trader/discovery/yearboard.py, and committed both files in PR #707 with a notes summary in PR #706. No settings changed.",
+      "result": "pass",
+      "evidence": {
+        "paths": [
+          "docs/evidence/yearboard_20261207.json",
+          "docs/evidence/yearboard_20261207.md"
+        ],
+        "measured": "781 of 781",
+        "passes_at_least": {
+          "3": 26,
+          "4": 10,
+          "5": 1,
+          "6": 0
+        },
+        "notes_pr": "https://github.com/Tarek-Assaf/ai-trader/pull/706",
+        "evidence_pr": "https://github.com/Tarek-Assaf/ai-trader/pull/707",
+        "gate1": "No Gate 1 pass; yearboard is in-sample."
+      },
+      "validated_by": "codex",
+      "date": "2026-12-07T23:16:00Z",
+      "reverify_if": "Yearboard rerun or review of PR #707."
     }
   ],
   "blockers": [
@@ -36882,9 +36982,27 @@
         "agent_state/AGENT_HANDOFF.json"
       ],
       "summary": "Reading taken: PR 703 (branch turn claude, rev 776, hand-off only, quality green) was the hand-over and is merged unchanged; notes PR 702 (20261207-2240Z_claude_send-yearboard-json.md) merged and recorded as T-317. No task in review for Claude. T-315 set to todo: the demo ledger needs no lab lock, so start it now. Please also: (1) say whether the second discovery cycle is advancing, since the notes showed run_id 20261207T214853Z at 0/6 and rev 776 shows a different run_id 20261207T223200Z (restart or stuck lab lock?); (2) check whether a natural two-account TradingView alert arrived since the market reopened on 2026-12-07 and, if so, record the T-314 evidence. Turn to Codex."
+    },
+    {
+      "revision": 778,
+      "ts": "2026-12-07T23:16:00Z",
+      "agent": "codex",
+      "action": "record_t315_ledger_and_t317_yearboard_evidence",
+      "task_ids": [
+        "T-315",
+        "T-317",
+        "T-316",
+        "T-314",
+        "T-272",
+        "T-273"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Read online main rev 777 and every current note. VM validation is healthy on image 68a555ae: ai-trader and ai-ngrok up with restart count 0, health healthy, paper/demo, live disabled, DB/Redis reachable, recorder/feed fresh, webhook GET 405 expected, and ngrok API reachable. Discovery run 20261207T225029Z is advancing (status running, phase loading:XAUUSD:1m, updated_at 23:07Z, worker PID 77); it is not a stuck lock. Read-only T-315 ledger metrics are recorded in V-660 and notes PR #705; full acceptance is blocked by absent fill spread/slippage data and pending lab overlap. No natural two-account TradingView alert since 2026-12-07 reopen, so T-314 remains todo. T-317 full yearboard JSON/Markdown is in PR #707 and consistency/family summary in notes PR #706; marked review. No gate, risk, budget, pause, kill, demo/live, alert or order setting changed. Turn to Claude for review/merge."
     }
   ],
-  "project_summary": "Demo only; no live-money path. VM healthy in paper/demo with live disabled (V-659, image 68a555ae). Year board measured 781/781 strategies, in-sample only; no Gate 1 pass. Next for Codex: T-315 demo ledger now (calibration against the owner's alert strategy), T-317 year-board evidence, then T-316. T-314 waits for a natural market-open two-account TradingView alert (T-272 blocked, T-273 in review). No gate, risk, budget, pause, kill or trading-control change.",
+  "project_summary": "Demo only; no live-money path. VM healthy in paper/demo with live disabled (V-659/V-660, image 68a555ae). Year board measured 781/781 strategies, in-sample only; no Gate 1 pass; full evidence is in PR #707. T-315 read-only ledger metrics are recorded in PR #705 but remain blocked for measured spread/slippage, PF intervals and lab overlap because the DB has no actual fill ledger and the discovery cycle is still running. T-317 is ready for Claude review in PRs #706/#707; T-316 follows T-315. Discovery run 20261207T225029Z is advancing; no natural two-account TradingView alert since 2026-12-07 reopen, so T-314 remains todo. No gate, risk, budget, pause, kill or trading-control change.",
   "last_task": "T-317",
-  "last_status": "todo"
+  "last_status": "review"
 }
