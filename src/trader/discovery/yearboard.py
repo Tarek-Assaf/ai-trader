@@ -50,6 +50,7 @@ class StrategyYears:
 @dataclass
 class Board:
     strategies: list[StrategyYears] = field(default_factory=list)
+    selected: int = 0
 
     def years(self) -> list[str]:
         return sorted({row.year for item in self.strategies for row in item.rows})
@@ -138,10 +139,21 @@ def build_board(
     by_year_of: Any,
     *,
     limit: int | None = 40,
+    per_family: int = 3,
+    deadline: float | None = None,
+    clock: Any = None,
 ) -> Board:
-    """``by_year_of(spec) -> {year: bucket}``; a strategy whose run fails is left out."""
+    """``by_year_of(spec) -> {year: bucket}``; a strategy whose run fails is left out.
+
+    ``per_family=0`` keeps every copy of an idea; ``deadline`` (on ``clock``) stops measuring and
+    records how many strategies were measured out of how many were selected.
+    """
     board = Board()
-    for spec_hash, entry in pick_tested(tested, limit):
+    picked = pick_tested(tested, limit, per_family)
+    board.selected = len(picked)
+    for spec_hash, entry in picked:
+        if deadline is not None and clock is not None and clock() > deadline:
+            break
         try:
             by_year = by_year_of(entry["spec"])
         except Exception:  # noqa: BLE001 - one unusable spec must not stop the board
@@ -158,6 +170,8 @@ def render_markdown(board: Board) -> str:
         f"A year pass means at least {MIN_YEAR_TRADES} trades, profit factor of at least "
         f"{MIN_YEAR_PF} after costs and a positive net result in that calendar year. "
         "It is an in-sample description, not Gate 1 and not a promise of future results.",
+        "",
+        f"Measured {len(board.strategies)} of {board.selected} selected strategies.",
         "",
     ]
     if not board.strategies:
@@ -271,7 +285,16 @@ def main(argv: Sequence[str] | None = None) -> int:
         result: Mapping[str, Any] = bench.run(candidate, ["by_year"])["by_year"]
         return result
 
-    board = build_board(memory.data["tested"], by_year_of, limit=args.limit or None)
+    import time
+
+    board = build_board(
+        memory.data["tested"],
+        by_year_of,
+        limit=args.limit or None,
+        per_family=args.per_family,
+        deadline=time.monotonic() + args.max_minutes * 60.0,
+        clock=time.monotonic,
+    )
     text = render_markdown(board)
     if args.out is not None:
         args.out.parent.mkdir(parents=True, exist_ok=True)
