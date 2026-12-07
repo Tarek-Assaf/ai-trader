@@ -20,3 +20,22 @@ Read-only for Codex. No gate, risk, budget, pause, kill or order change; no test
 4. Report the size of the sample and its confidence: with N trades and the observed win rate, the 95%
    interval of the true win rate and of PF, so we do not over-read a short run.
 5. Do not tune the strategy or the gates. Claude decides the changes from this report.
+
+## T-316 (follows T-315): grow strategies from a strategy that already earns
+
+Owner direction (2026-12-07): the owner's own strategy trades about 15 times a week and is profitable, so
+the agent should start from what is known to work instead of searching blindly. Blind mutation produced
+0 Gate 1 passes in 424 attempts per timeframe (docs/evidence/t134_round_c_summary.json) and a year board of
+near-copies with no pass.
+
+1. Treat the working strategy as the seed. From the T-315 ledger take every alert-driven demo trade (time,
+   market, side, entry, stop, targets, result, bars around it) and describe in plain facts what the entries
+   have in common (session, trend filter, volatility, distance to levels, time of day, day of week).
+2. Generate variants around it, not random strategies: other timeframes (1m, 3m, 5m, 15m), the second market,
+   alternative exit management (one target, two, three, break-even rules, trailing), session filters and
+   stricter or looser filters. Cap at the lab's 5 conditions and 4 parameters.
+3. Judge each variant with the same costs and gates as everything else (Gate 1 stays as written; nothing is
+   loosened), and report per year how it behaves (year board). A variant that improves on the seed in the lab
+   and in the recorded forward demo data is a candidate for paper; nothing goes live.
+4. Report which part of the seed's edge the variants confirm (filters, times, exits) so the owner can compare it
+   with his own reasoning. No broker, order, alert, gate, risk or budget change.
