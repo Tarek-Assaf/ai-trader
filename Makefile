@@ -21,6 +21,7 @@ run-paper:
 
 validate-handoff:
 	uv run python agent_state/validate_handoff.py
+	uv run python agent_state/validate_notes.py
 
 secret-scan:
 	uv run python scripts/secret_scan.py

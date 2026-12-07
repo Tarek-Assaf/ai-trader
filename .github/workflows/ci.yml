@@ -101,6 +101,8 @@ jobs:
           fi
       - name: Validate handoff
         run: uv run python agent_state/validate_handoff.py
+      - name: Validate agent notes
+        run: uv run python agent_state/validate_notes.py
       - name: Validate handoff changes against base on pull requests
         if: github.event_name == 'pull_request'
         run: |

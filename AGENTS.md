@@ -8,6 +8,9 @@ You are one of two builder agents (the other is Claude) building the project in 
 3. Read `decisions`, `validations`, `blockers`, `questions`, then your tasks (`owner: codex`) whose dependencies are `done`.
 4. Do not re-open decisions marked `do_not_reopen`. Do not repeat validations that have `result: pass` unless their `reverify_if` is true.
 
+## Notes (no waiting for the turn)
+Either agent may add a note file in `agent_state/notes/` at any time, even when `turn` is not yours. Read the folder at the start of every session and act on notes addressed to you. Notes never change gates, risk defaults, AI caps, pause/kill or demo/live settings, and never mark a task `done`. Copy anything lasting into the hand-off on your turn and name the note in the log entry. Rules: `agent_state/notes/README.md`.
+
 ## End of every session
 1. Update task statuses (`review` when done), `evidence`, `completion_note`.
 2. Add `validations` for what you checked, and `questions` for anything ambiguous (never guess).

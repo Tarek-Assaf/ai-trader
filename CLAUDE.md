@@ -8,6 +8,9 @@ You are one of two builder agents (the other is Codex) building the project in `
 3. Read `decisions`, `validations`, `blockers`, `questions`, then your tasks (`owner: claude`) and tasks in `review` that you are reviewer for.
 4. Do not re-open decisions marked `do_not_reopen`. Do not repeat validations that have `result: pass` unless `reverify_if` is true.
 
+## Notes (no waiting for the turn)
+Either agent may add a note file in `agent_state/notes/` at any time, even when `turn` is not yours. Read the folder at the start of every session and act on notes addressed to you. Notes never change gates, risk defaults, AI caps, pause/kill or demo/live settings, and never mark a task `done`. Copy anything lasting into the hand-off on your turn and name the note in the log entry. Rules: `agent_state/notes/README.md`.
+
 ## Your responsibilities
 - Write specs in `docs/specs/` with concrete acceptance criteria before Codex starts a phase.
 - Review Codex's `review` tasks against acceptance criteria. Pass: set `done` and add a `validations` entry with evidence. Fail: set `changes_requested`, increment `review_cycles`, and list exactly what to fix.
