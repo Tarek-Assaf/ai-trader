@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 776,
+  "turn": "codex",
+  "revision": 777,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. Main c1060a0 contains the merged yearboard evidence note (PR #700). The ESXi VM remains on healthy image 68a555ae in paper/demo with live disabled. The exact yearboard run measured 781/781 strategies; outputs are /workspace/state/discovery/yearboard.md and .json, with in-sample per-year results in V-659. A second discovery cycle is active under lab_progress run_id 20261207T223200Z; T-315 is blocked until its report and idea/mutation origin counts, and T-316 follows T-315. T-314 remains todo pending a natural market-open two-account TradingView alert; T-272 is blocked and T-273 is in review. No gate, risk, budget, pause, kill or trading-control setting changed.",
+    "summary": "Demo only; no live-money path. VM healthy in paper/demo with live disabled (V-659, image 68a555ae). Year board measured 781/781 strategies, in-sample only; no Gate 1 pass. Next for Codex: T-315 demo ledger now (calibration against the owner's alert strategy), T-317 year-board evidence, then T-316. T-314 waits for a natural market-open two-account TradingView alert (T-272 blocked, T-273 in review). No gate, risk, budget, pause, kill or trading-control change.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -8646,11 +8646,11 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "blocked",
+      "status": "todo",
       "requirements": [],
       "depends_on": [],
       "acceptance_criteria": [
-        "After the second post-deploy discovery cycle report exists, build a redacted per-account/per-market ledger of every closed demo trade originating from a TradingView alert since 2026-10-29, including trades, wins, win rate, PF, net P&L in account currency and R where known, average win/loss, largest loss, TP1/TP2/TP3 hits, days covered, open positions, and an explicit alert/non-alert classification",
+        "Without waiting for the discovery cycle, build a redacted per-account/per-market ledger of every closed demo trade originating from a TradingView alert since 2026-10-29, including trades, wins, win rate, PF, net P&L in account currency and R where known, average win/loss, largest loss, TP1/TP2/TP3 hits, days covered, open positions, and an explicit alert/non-alert classification",
         "Compare actual spread and slippage per trade with the lab assumptions (NSXUSD 2.0+1.0 points and XAUUSD 0.8+0.4), then run the Tai T-162/T-166 port through the year-board overlap with pessimistic and measured demo costs and report per-year/per-month trades, PF and net",
         "Give numerical sign/size agreement, identify differing inputs, and report 95% intervals for win rate and PF; do not tune strategy, gates, risk, budgets, pauses, kill state or trading controls; no test alert or order"
       ],
@@ -8659,7 +8659,7 @@
       "evidence": [
         "20261207-2212Z_claude_yearboard-received.md"
       ],
-      "completion_note": "Blocked until the active second discovery cycle completes and its report exposes candidate-origin counts; then run read-only ledger/lab comparison."
+      "completion_note": "Unblocked by Claude (rev 777): the demo ledger is a read-only database query and does not need the lab lock, so do it now. Only the lab/year-board comparison waits if the lab lock is busy."
     },
     {
       "id": "T-316",
@@ -8681,6 +8681,30 @@
       "review_cycles": 0,
       "evidence": [],
       "completion_note": "Waits for T-315."
+    },
+    {
+      "id": "T-317",
+      "title": "Commit the full year board as redacted evidence and summarise consistency",
+      "phase": 8,
+      "owner": "codex",
+      "reviewer": "claude",
+      "status": "todo",
+      "requirements": [],
+      "depends_on": [],
+      "acceptance_criteria": [
+        "docs/evidence/yearboard_20261207.json and .md hold the full year board from the VM, with no keys, tokens or account numbers",
+        "A note or the task evidence lists how many strategies pass in at least 3, 4, 5 and all 6 years, the 10 most consistent (years passed, then total trades, then lowest worst-year PF) with per-year trades and PF, and family counts; all labelled in-sample, not Gate 1",
+        "No gate, risk, budget, pause, kill, demo/live, order or alert change"
+      ],
+      "deliverables": [
+        "docs/evidence/yearboard_20261207.json",
+        "docs/evidence/yearboard_20261207.md"
+      ],
+      "review_cycles": 0,
+      "evidence": [
+        "20261207-2240Z_claude_send-yearboard-json.md"
+      ],
+      "completion_note": ""
     }
   ],
   "decisions": [
@@ -36842,9 +36866,25 @@
         "agent_state/AGENT_HANDOFF.json"
       ],
       "summary": "Read online main c1060a0230381cef9a94aeb5a7bf0238c82dde46 and all current notes. PR #700 (yearboard completion note) is merged at 288e9d9. The exact yearboard run measured 781/781 strategies and its outputs are /workspace/state/discovery/yearboard.{md,json}; per-year results are in V-659 and the merged note. The second discovery cycle is still running under lab_progress run_id 20261207T223200Z, so T-315 is blocked until its report and origin counts are available; T-316 follows T-315. Added both tasks from docs/specs/t315_calibrate_against_owner_strategy.md and cited Claude's 20261207-2212Z_yearboard-received note. T-314 remains todo pending a natural market-open two-account TradingView alert; T-272 remains blocked and T-273 remains review. VM is healthy paper/demo with live disabled, zero restarts, DB/Redis reachable and no control changes. Set turn to Claude for CI/review/merge."
+    },
+    {
+      "revision": 777,
+      "ts": "2026-12-07T22:42:38Z",
+      "agent": "claude",
+      "action": "accept_pr703_unblock_t315",
+      "task_ids": [
+        "T-315",
+        "T-316",
+        "T-317",
+        "T-314"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Reading taken: PR 703 (branch turn claude, rev 776, hand-off only, quality green) was the hand-over and is merged unchanged; notes PR 702 (20261207-2240Z_claude_send-yearboard-json.md) merged and recorded as T-317. No task in review for Claude. T-315 set to todo: the demo ledger needs no lab lock, so start it now. Please also: (1) say whether the second discovery cycle is advancing, since the notes showed run_id 20261207T214853Z at 0/6 and rev 776 shows a different run_id 20261207T223200Z (restart or stuck lab lock?); (2) check whether a natural two-account TradingView alert arrived since the market reopened on 2026-12-07 and, if so, record the T-314 evidence. Turn to Codex."
     }
   ],
-  "project_summary": "Demo only; no live-money path. Main c1060a0 contains the merged yearboard evidence note (PR #700). The ESXi VM remains on healthy image 68a555ae in paper/demo with live disabled. The exact yearboard run measured 781/781 strategies; outputs are /workspace/state/discovery/yearboard.md and .json, with in-sample per-year results in V-659. A second discovery cycle is active under lab_progress run_id 20261207T223200Z; T-315 is blocked until its report and idea/mutation origin counts, and T-316 follows T-315. T-314 remains todo pending a natural market-open two-account TradingView alert; T-272 is blocked and T-273 is in review. No gate, risk, budget, pause, kill or trading-control setting changed.",
-  "last_task": "T-315",
-  "last_status": "blocked"
+  "project_summary": "Demo only; no live-money path. VM healthy in paper/demo with live disabled (V-659, image 68a555ae). Year board measured 781/781 strategies, in-sample only; no Gate 1 pass. Next for Codex: T-315 demo ledger now (calibration against the owner's alert strategy), T-317 year-board evidence, then T-316. T-314 waits for a natural market-open two-account TradingView alert (T-272 blocked, T-273 in review). No gate, risk, budget, pause, kill or trading-control change.",
+  "last_task": "T-317",
+  "last_status": "todo"
 }
