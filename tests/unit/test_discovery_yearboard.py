@@ -79,3 +79,49 @@ def test_the_markdown_names_each_year_and_says_it_is_not_gate_1() -> None:
     assert "## 2023: 1 of 2 passed" in text
     assert "No strategy passed this year." in text
     assert "London fade" in text
+
+
+def test_the_board_keeps_at_most_three_copies_of_one_idea() -> None:
+    spec = {"instrument": "XAUUSD", "timeframe_minutes": 3}
+    tested = {
+        f"h{i}": {
+            "name": "modified " * i + "XAU prior-day-low reclaim",
+            "oos_pf": 1.0 + i / 100,
+            "spec": spec,
+        }
+        for i in range(8)
+    }
+    tested["other"] = {
+        "name": "NSX opening range",
+        "oos_pf": 0.5,
+        "spec": {**spec, "instrument": "NSXUSD"},
+    }
+    picked = [key for key, _ in pick_tested(tested, None)]
+    assert len(picked) == 4 and "other" in picked
+
+
+def test_a_year_with_no_pass_shows_the_closest_strategies() -> None:
+    text = render_markdown(_board())
+    assert "Closest:" in text
+    assert "PF 1.10" in text
+
+
+def test_the_board_stops_at_its_deadline_and_says_how_many_it_measured() -> None:
+    ticks = iter(range(100))
+    board = build_board(
+        _tested_with_specs(),
+        lambda _spec: {"2021": _bucket(80, 1.6, 40.0)},
+        per_family=0,
+        deadline=0.5,
+        clock=lambda: next(ticks),
+    )
+    assert board.selected == 2 and len(board.strategies) == 1
+    assert "Measured 1 of 2 selected strategies." in render_markdown(board)
+
+
+def _tested_with_specs() -> dict[str, Any]:
+    spec = {"instrument": "XAUUSD", "timeframe_minutes": 5}
+    return {
+        "a": {"name": "one", "oos_pf": 1.2, "spec": spec},
+        "b": {"name": "two", "oos_pf": 1.1, "spec": spec},
+    }
