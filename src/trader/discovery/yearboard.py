@@ -248,15 +248,31 @@ def to_json(board: Board) -> str:
     )
 
 
-def main(argv: Sequence[str] | None = None) -> int:
+def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
-        "--limit", type=int, default=40, help="most strategies to measure; 0 for all"
+        "--limit", type=int, default=0, help="most strategies to measure; 0 for all"
+    )
+    parser.add_argument(
+        "--per-family",
+        type=int,
+        default=3,
+        help="most copies of one idea to measure; 0 keeps every copy",
+    )
+    parser.add_argument(
+        "--max-minutes",
+        type=float,
+        default=90.0,
+        help="stop measuring after this many minutes and report what was measured",
     )
     parser.add_argument(
         "--out", type=Path, default=None, help="write markdown here (and .json beside it)"
     )
-    args = parser.parse_args(argv)
+    return parser
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    args = build_parser().parse_args(argv)
 
     from trader.discovery.memory import DiscoveryMemory
     from trader.discovery.mission import state_dir

@@ -125,3 +125,14 @@ def _tested_with_specs() -> dict[str, Any]:
         "a": {"name": "one", "oos_pf": 1.2, "spec": spec},
         "b": {"name": "two", "oos_pf": 1.1, "spec": spec},
     }
+
+
+def test_command_line_defaults_cover_every_option_main_reads() -> None:
+    from trader.discovery.yearboard import build_parser
+
+    args = build_parser().parse_args([])
+    assert args.limit == 0
+    assert args.per_family == 3
+    assert args.max_minutes == 90.0
+    assert args.out is None
+    assert build_parser().parse_args(["--per-family", "0"]).per_family == 0
