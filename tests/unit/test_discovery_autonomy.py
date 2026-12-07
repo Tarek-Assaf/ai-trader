@@ -177,7 +177,8 @@ def test_without_a_model_the_best_strategies_are_still_studied_and_planned(tmp_p
     agent._bench = bench  # type: ignore[assignment]
     report = asyncio.run(agent.run_cycle())
     assert report.studies
-    assert all(set(ANALYSES) <= set(names) for _name, names in bench.runs)
+    studies = [names for _name, names in bench.runs if len(names) > 4]  # the rest are diagnoses
+    assert studies and all(set(ANALYSES) <= set(names) for names in studies)
     assert all(item.plan.summary for item in report.studies)
     assert any(item.variants for item in report.studies)  # London filter tried from the data
 
