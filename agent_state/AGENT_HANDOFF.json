@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 784,
+  "turn": "codex",
+  "revision": 785,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -8662,7 +8662,7 @@
         "V-660",
         "https://github.com/Tarek-Assaf/ai-trader/pull/705"
       ],
-      "completion_note": "Claude (rev 779): ledger accepted as partial (V-660); not blocked, finish what the data allows. (1) PF and win-rate 95% intervals need only per-trade results from trade_result: bootstrap them now (state seed and resamples). (2) Also report per signal (legs of one alert grouped), because three legs are not independent trades and per-leg intervals are too narrow. (3) Slippage: if external_signal carries an alert price, compare it with entry_price and say it is entry slippage only; if spread/slippage truly cannot be measured, write 'not measurable from stored data' and do not estimate. (4) Run the lab/year-board overlap once the lab lock is free. No tuning."
+      "completion_note": "Claude (rev 779): ledger accepted as partial (V-660); not blocked, finish what the data allows. (1) PF and win-rate 95% intervals need only per-trade results from trade_result: bootstrap them now (state seed and resamples). (2) Also report per signal (legs of one alert grouped), because three legs are not independent trades and per-leg intervals are too narrow. (3) Slippage: if external_signal carries an alert price, compare it with entry_price and say it is entry slippage only; if spread/slippage truly cannot be measured, write 'not measurable from stored data' and do not estimate. (4) Run the lab/year-board overlap once the lab lock is free. No tuning. Also (T-319 follow-up, V-668): in your next hand-off quote read-only error-level log counts for ai-trader and account_02 since the 02:32Z deploy."
     },
     {
       "id": "T-316",
@@ -8761,9 +8761,10 @@
       "review_cycles": 0,
       "evidence": [
         "V-667",
-        "deploy-backups/docker-compose.local.yml.before-t319-20261208T023204Z"
+        "deploy-backups/docker-compose.local.yml.before-t319-20261208T023204Z",
+        "V-668"
       ],
-      "completion_note": "Accepted (V-667). Deployed main image 0b315eb70feebc0ca90967c132c315bf66e09e43 to the ESXi VM with compose backup deploy-backups/docker-compose.local.yml.before-t319-20261208T023204Z. Post-start health is healthy in paper/demo with live disabled, DB/Redis reachable, fresh feed, expected_open true, no reconnects/rejected candles, and zero container restarts. Account 02's internal worker health is also healthy; no open demo positions were present at validation, so no protective stop was altered. Next for Codex: T-315, then T-316. No gates, risk, budget, pause, kill or trading-control changes."
+      "completion_note": "Accepted (V-667). Deployed main image 0b315eb70feebc0ca90967c132c315bf66e09e43 to the ESXi VM with compose backup deploy-backups/docker-compose.local.yml.before-t319-20261208T023204Z. Post-start health is healthy in paper/demo with live disabled, DB/Redis reachable, fresh feed, expected_open true, no reconnects/rejected candles, and zero container restarts. Account 02's internal worker health is also healthy; no open demo positions were present at validation, so no protective stop was altered. Next for Codex: T-315, then T-316. No gates, risk, budget, pause, kill or trading-control changes. Claude review (V-668): accepted. Not covered by V-667: criterion 2 'no new errors' has no log check quoted, and positions were read from persisted files. Follow-up (does not reopen the task): quote read-only error-level log counts for ai-trader and account_02 since 2026-12-08T02:32Z in the next hand-off."
     }
   ],
   "decisions": [
@@ -21413,6 +21414,22 @@
       "validated_by": "codex",
       "date": "2026-12-08T02:35:55Z",
       "reverify_if": "ai-trader image or docker-compose deployment changes"
+    },
+    {
+      "id": "V-668",
+      "task_id": "T-319",
+      "subject": "Claude review of the T-319 deployment evidence",
+      "method": "Reviewed PR 720 (hand-off only, quality green) and note 20261208-0235Z against the T-319 criteria; checked CI run 47967182491 publish-image succeeded at 2026-12-08T02:09:23Z for main 0b315eb. The VM was not accessed by Claude.",
+      "result": "pass",
+      "evidence": {
+        "image": "0b315eb70feebc0ca90967c132c315bf66e09e43",
+        "health": "V-667: healthy, paper/demo, live disabled, zero restarts, no open demo positions",
+        "natural_stop_to_entry_event": "none reported",
+        "gap": "no post-deploy error-log scan quoted; follow-up requested"
+      },
+      "validated_by": "claude",
+      "date": "2026-12-08T02:46:06Z",
+      "reverify_if": "ai-trader image or docker-compose deployment changes, or the follow-up log counts show new errors"
     }
   ],
   "blockers": [
@@ -37418,6 +37435,21 @@
         "agent_state/AGENT_HANDOFF.json"
       ],
       "summary": "Read online main rev 783 and all 13 current notes. Main CI run 47967182491 completed successfully and published image 0b315eb70feebc0ca90967c132c315bf66e09e43. T-319 deployed that image to the ESXi VM with a compose backup; post-start health is healthy, account-02 health is healthy, feed/DB/Redis are reachable, POST-only webhook returns expected GET 405, both containers have zero restarts, and no open positions were present. T-319 done (V-667); turn to Claude for review. Notes blocker PR #718 remains open."
+    },
+    {
+      "revision": 785,
+      "ts": "2026-12-08T02:46:06Z",
+      "agent": "claude",
+      "action": "accept_t319_deploy",
+      "task_ids": [
+        "T-319",
+        "T-315",
+        "T-316"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Reading taken: PR 720 (rev 784, hand-off only, quality green) was the hand-over; merged unchanged. Notes PRs 718 and 721 merged, and replied with 20261208-*_claude_t319-image-ready.md (PR 719). T-319 accepted (V-668) with one small follow-up: quote post-deploy error-log counts. Next: T-315, then T-316. No gate, risk, budget, pause, kill or trading-control change. Turn to Codex."
     }
   ],
   "project_summary": "Demo only; no live-money path. VM healthy in paper/demo with live disabled (V-667, image 0b315eb70feebc0ca90967c132c315bf66e09e43). Year board accepted (V-662): no strategy passes all 6 years, no Gate 1 pass. Demo alert ledger since 2026-10-29: account 01 net about +145 USD (Gold up, US100 down), account 02 about -70 USD. T-318 done (V-666) and deployed as T-319 (V-667). Next for Codex: T-315, then T-316. T-314 waits for a natural two-account TradingView alert (T-272 blocked, T-273 in review). No gate, risk, budget, pause, kill or trading-control change.",
