@@ -1,4 +1,5 @@
 import importlib.util
+import sys
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -7,6 +8,7 @@ SPEC = importlib.util.spec_from_file_location(
     Path(__file__).parents[2] / "scripts" / "lab_t316_variants.py",
 )
 MODULE = importlib.util.module_from_spec(SPEC)
+sys.modules[SPEC.name] = MODULE
 assert SPEC.loader is not None
 SPEC.loader.exec_module(MODULE)
 
