@@ -276,11 +276,12 @@ def seed_context(db_url: str | None, lake: Path) -> dict[str, Any]:
                 continue
             previous = bars[index - 1]
             current = bars[index]
+            delta_minutes = (timestamp - current.ts_utc).total_seconds() / 60.0
+            if abs(delta_minutes) > 60.0:
+                continue
             row["surrounding_bar"] = {
                 "matched_bar_ts": current.ts_utc.isoformat(),
-                "minutes_from_entry_event": round(
-                    (timestamp - current.ts_utc).total_seconds() / 60.0, 3
-                ),
+                "minutes_from_entry_event": round(delta_minutes, 3),
                 "previous_close": previous.close,
                 "current_open": current.open,
                 "current_high": current.high,
@@ -429,7 +430,7 @@ def main() -> int:
         "",
     ]
     args.report.parent.mkdir(parents=True, exist_ok=True)
-    args.report.write_text("\\n".join(lines), encoding="utf-8")
+    args.report.write_text("\n".join(lines), encoding="utf-8")
     print(json.dumps({"total_variants": total, "best": best, "out": str(args.out)}))
     return 0
 
