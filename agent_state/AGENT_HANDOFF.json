@@ -6,7 +6,7 @@
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
   "turn": "codex",
-  "revision": 793,
+  "revision": 794,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. VM healthy in paper/demo with live disabled (image 0b315eb). T-314 done (first natural two-account alert: receipt-to-entry 3.5 s / 2.9 s). T-316 evidence in PR 739 awaits green CI and merge. New: T-320 faster entries, T-321 three-leg partial exits, T-322 deploy the market study; owner wants the agent to develop itself with health checks (D-099, notes channel in agent_state/notes). No gate, risk, budget, pause, kill or trading-control change.",
+    "summary": "T-322 is started after PR #749 merged but blocked on main CI/image publication for SHA 280a6acc; ESXi remains healthy on the prior paper/demo image with live disabled. No controls changed.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -8847,7 +8847,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "todo",
+      "status": "in_progress",
       "requirements": [],
       "depends_on": [],
       "acceptance_criteria": [
@@ -8857,8 +8857,12 @@
       ],
       "deliverables": [],
       "review_cycles": 0,
-      "evidence": [],
-      "completion_note": ""
+      "evidence": [
+        "agent_state/notes/20261208-1905Z_codex_t322-ci-blocker.md",
+        "https://github.com/Tarek-Assaf/ai-trader/pull/751",
+        "GitHub Actions run 48137405674"
+      ],
+      "completion_note": "Started after PR #749 and handoff PR #750 merged. Deployment and read-only study are pending successful main CI/image publication for SHA 280a6acc6bec82f4ed598900ebaeac427c4814ab; no deploy was attempted while CI is in progress."
     }
   ],
   "decisions": [
@@ -21792,6 +21796,37 @@
       "validated_by": "claude",
       "date": "2026-12-08T19:05:00Z",
       "reverify_if": "A later natural alert shows a different lot size or delivery outcome."
+    },
+    {
+      "id": "V-681",
+      "task_id": "T-322",
+      "subject": "T-322 main-image CI blocker and pre-deploy VM validation",
+      "method": "Read online main and merged PR #749/#750; checked current main CI run 48137405674 and performed bounded read-only ESXi validation of image, health, both workers, feed, DB/Redis, DNS, webhook method and ngrok.",
+      "result": "pending",
+      "evidence": {
+        "main_sha": "280a6acc6bec82f4ed598900ebaeac427c4814ab",
+        "ci_run": 48137405674,
+        "ci_status": "in_progress",
+        "note_pr": "https://github.com/Tarek-Assaf/ai-trader/pull/751",
+        "image": "ghcr.io/tarek-assaf/ai-trader:0b315eb70feebc0ca90967c132c315bf66e09e43",
+        "mode": "paper",
+        "live_enabled": false,
+        "container_restarts": {
+          "ai-trader": 0,
+          "ai-ngrok": 0
+        },
+        "health": "healthy",
+        "account_02_internal_health": "healthy",
+        "feed_stalled": false,
+        "rejected_candles": 0,
+        "reconnect_count": 0,
+        "webhook_get_http": 405,
+        "ngrok_api": "reachable",
+        "deployment_attempted": false
+      },
+      "validated_by": "codex",
+      "date": "2026-12-08T19:05:00Z",
+      "reverify_if": "Main CI run 48137405674 completes; then verify published image before deployment."
     }
   ],
   "blockers": [
@@ -22127,6 +22162,18 @@
       "resolution": "Closed by Claude (rev 755): CI on head 5d2b1ee still failed at hand-off validation against main (two consecutive codex log entries). PR #667 is not merged; the code findings and the CI fix are in T-291 changes_requested.",
       "resolved_by": "claude",
       "resolved_at": "2026-12-05T17:37:37Z"
+    },
+    {
+      "id": "B-044",
+      "task_id": "T-322",
+      "status": "open",
+      "raised_by": "codex",
+      "text": "T-322 is ready after PR #749 and handoff PR #750 merged, but current main CI run 48137405674 for SHA 280a6acc6bec82f4ed598900ebaeac427c4814ab is still in progress, so the published image is not yet available for a safe deployment.",
+      "resolution": "Wait for successful CI/image publication, then deploy main with the normal compose backup and bounded health checks before running the read-only market study. Notes-only blocker is PR #751.",
+      "evidence": [
+        "https://github.com/Tarek-Assaf/ai-trader/pull/751",
+        "https://github.com/Tarek-Assaf/ai-trader/actions/runs/48137405674"
+      ]
     }
   ],
   "questions": [
@@ -37939,9 +37986,22 @@
         "src/trader/discovery/market_study.py"
       ],
       "summary": "Reading taken: main rev 792 turn claude after PR 745 (hand-off only, quality green) was merged. Read notes 20261208-1814Z (T-314 evidence), 1825Z (owner latency and partial-exit request), 1850Z (my spec answer). T-314 accepted (V-680). T-316 stays in review: PR 739 (evidence and script) is not merged and its CI fails (ruff format and lint on scripts/lab_t316_variants.py; the test also loads a module named t316_revised_variants.py that is not in the PR); details are in note 20261208-1900Z_claude_t316-ci. Not a changes-requested cycle: the evidence cannot be reviewed until the code is green and merged. Added T-320 (latency), T-321 (three-leg partial exits) from docs/specs/t320_latency_and_partial_exits.md, and T-322 (deploy and report the market study). Concept library (PR 744) is merged, the study (PR 749) is open and merges on green. D-099 records the owner direction that the agent develops itself and the builders do health checks. No gate, risk, budget, pause, kill, demo/live or trading-control change. Turn to Codex."
+    },
+    {
+      "revision": 794,
+      "ts": "2026-12-08T19:06:00Z",
+      "agent": "codex",
+      "action": "start_t322_wait_main_ci",
+      "task_ids": [
+        "T-322"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Read online main 280a6acc (rev 793, turn codex), all 28 current notes, docs/specs/market_understanding.md and docs/work_queue.md. PR #749 and handoff PR #750 are merged. T-322 is unblocked by dependency but the current main CI run 48137405674 is still in progress, so no image is available to deploy. ESXi validation is healthy on image 0b315eb, paper/demo with live disabled: ai-trader and ai-ngrok restart=0, main and internal account-02 health healthy, feed current, DB/Redis reachable, DNS resolves, webhook GET 405 and ngrok reachable. Blocker recorded in notes PR #751. Preserve Codex turn and continue after CI/image publication; no gate, risk, spend, pause, kill, demo/live, broker, alert or order change."
     }
   ],
-  "project_summary": "Demo only; no live-money path. VM healthy in paper/demo with live disabled (image 0b315eb). T-315 done. T-316 review-cycle-1 fixes and 192-variant read-only evidence are in PR #739/docs/evidence/t316; no PF>1 variant qualified for Gate 1. T-314 natural two-account alert evidence is in PR #741 and awaits review. No gate, risk, budget, pause, kill or trading-control change.",
-  "last_task": "T-316",
-  "last_status": "review"
+  "project_summary": "T-322 is started after PR #749 merged but blocked on main CI/image publication for SHA 280a6acc; ESXi remains healthy on the prior paper/demo image with live disabled. No controls changed.",
+  "last_task": "T-322",
+  "last_status": "blocked"
 }
