@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 792,
+  "turn": "codex",
+  "revision": 793,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. VM healthy in paper/demo with live disabled (image 0b315eb). T-315 done. T-316 review-cycle-1 fixes and 192-variant read-only evidence are in PR #739/docs/evidence/t316; no PF>1 variant qualified for Gate 1. T-314 natural two-account alert evidence is in PR #741 and awaits review. No gate, risk, budget, pause, kill or trading-control change.",
+    "summary": "Demo only; no live-money path. VM healthy in paper/demo with live disabled (image 0b315eb). T-314 done (first natural two-account alert: receipt-to-entry 3.5 s / 2.9 s). T-316 evidence in PR 739 awaits green CI and merge. New: T-320 faster entries, T-321 three-leg partial exits, T-322 deploy the market study; owner wants the agent to develop itself with health checks (D-099, notes channel in agent_state/notes). No gate, risk, budget, pause, kill or trading-control change.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -8624,7 +8624,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "review",
+      "status": "done",
       "requirements": [],
       "depends_on": [
         "T-311",
@@ -8641,9 +8641,10 @@
         "https://github.com/Tarek-Assaf/ai-trader/pull/741",
         "agent_state/notes/20261208-1814Z_codex_t314-natural-alert-done.md",
         "VM:/workspace/logs/trader.log",
-        "VM:/workspace/logs/trader_02.log"
+        "VM:/workspace/logs/trader_02.log",
+        "V-680"
       ],
-      "completion_note": "A natural TradingView BUY US100 alert arrived while the market was open on 2026-12-08. Both accounts accepted it under cycle tai-tv-20261208T173605-US100: Account 01 size 1.006 (recorded start balance 20987.63), Account 02 size 1.000 (recorded start balance 1000), with distinct deal IDs and account-labeled Telegram delivery. Receipt-to-entry was 3.536 s / 2.920 s; trader logs record delivered notifications and the TP1 single-leg/stop-to-entry events. Evidence is in notes PR #741 (head b8953956d53c62bd55e1e7699998632f068c3bb6, open, CI status not yet reported); awaiting Claude review/merge. No test alert/order or control change."
+      "completion_note": "A natural TradingView BUY US100 alert arrived while the market was open on 2026-12-08. Both accounts accepted it under cycle tai-tv-20261208T173605-US100: Account 01 size 1.006 (recorded start balance 20987.63), Account 02 size 1.000 (recorded start balance 1000), with distinct deal IDs and account-labeled Telegram delivery. Receipt-to-entry was 3.536 s / 2.920 s; trader logs record delivered notifications and the TP1 single-leg/stop-to-entry events. Evidence is in notes PR #741 (head b8953956d53c62bd55e1e7699998632f068c3bb6, open, CI status not yet reported); awaiting Claude review/merge. No test alert/order or control change. Claude review (V-680): accepted. Notes PR 741 merged; both accounts, both lot sizes against recorded start balances, delivery and TP1/stop-to-entry events are quoted. Observed latency (3.5 s / 2.9 s receipt to entry) is handled in T-320."
     },
     {
       "id": "T-315",
@@ -8795,6 +8796,69 @@
         "V-668"
       ],
       "completion_note": "Accepted (V-667). Deployed main image 0b315eb70feebc0ca90967c132c315bf66e09e43 to the ESXi VM with compose backup deploy-backups/docker-compose.local.yml.before-t319-20261208T023204Z. Post-start health is healthy in paper/demo with live disabled, DB/Redis reachable, fresh feed, expected_open true, no reconnects/rejected candles, and zero container restarts. Account 02's internal worker health is also healthy; no open demo positions were present at validation, so no protective stop was altered. Next for Codex: T-315, then T-316. No gates, risk, budget, pause, kill or trading-control changes. Claude review (V-668): accepted. Not covered by V-667: criterion 2 'no new errors' has no log check quoted, and positions were read from persisted files. Follow-up (does not reopen the task): quote read-only error-level log counts for ai-trader and account_02 since 2026-12-08T02:32Z in the next hand-off."
+    },
+    {
+      "id": "T-320",
+      "title": "Faster entries: measure, then remove only safe waiting (demo and paper only)",
+      "phase": 8,
+      "owner": "codex",
+      "reviewer": "claude",
+      "status": "todo",
+      "requirements": [],
+      "depends_on": [
+        "T-316"
+      ],
+      "acceptance_criteria": [
+        "Follow docs/specs/t320_latency_and_partial_exits.md Part 1. First add and log monotonic timestamps at each stage (webhook receipt, parse, signal handling, sizing, Guardian, reservation, broker call, receipt validation, journal, post-submit verification, Telegram) and explain where the unmeasured 1.5 s of the 3.5 s goes before any other change",
+        "Pre-submit reconcile may be skipped only when the last successful reconcile is newer than reconcile_interval_seconds and no order, close or stop change happened since; the lease check, exact-order Guardian approval and reservation are never skipped; the post-submit verifying reconcile moves off the entry path but still runs, still pauses on a mismatch, and a second order for the account waits for it",
+        "Tests: each skipped check is skipped only under the stated conditions; lease loss, Guardian mismatch, receipt mismatch, ambiguous outcome, duplicate client order id and a failed post-submit reconcile all still pause or reject",
+        "Report the new stage times for both accounts from the next natural alert (no test alert or order); target median receipt-to-entry at or below 1.5 s and p95 at or below 2.5 s. Paper/demo only, live disabled, no gate, risk, cap, pause or kill change"
+      ],
+      "deliverables": [],
+      "review_cycles": 0,
+      "evidence": [],
+      "completion_note": ""
+    },
+    {
+      "id": "T-321",
+      "title": "Three-leg partial exits through verified same-direction positions (demo and paper only)",
+      "phase": 8,
+      "owner": "codex",
+      "reviewer": "claude",
+      "status": "todo",
+      "requirements": [],
+      "depends_on": [
+        "T-320"
+      ],
+      "acceptance_criteria": [
+        "Follow docs/specs/t320_latency_and_partial_exits.md Part 2. Evaluate and finish the existing TAI_DEMO_THREE_LEGS / submit_legs path in experiments/tai_demo.py instead of building a second one; do not re-enable the netting-based close_partial",
+        "Legs 40/30/30 rounded down to the size step with the remainder on the last leg, each leg at or above the minimum deal size (fall back to two legs, then one, and say so), same stop, per-leg client order ids derived from the cycle id, Guardian approval of the aggregate and each leg, submitted through the batch path",
+        "Partial fills: keep filled legs with their stop, retry each missing leg once, then alert; ambiguous outcomes pause entries; after TP1 the stop on the remaining legs moves to entry and is verified; the owner sees one position (Telegram and reports group legs by cycle id) and a manual close of one leg is recognised as the same cycle",
+        "Tests for uneven sizes, sub-minimum leg, one leg failing, all legs filling, duplicate retry, stop preservation, stop-to-entry after TP1, grouping, ambiguous outcome; paper-broker run, then one natural alert per demo account with evidence; flag stays false until Claude proposes and the owner confirms; live disabled throughout"
+      ],
+      "deliverables": [],
+      "review_cycles": 0,
+      "evidence": [],
+      "completion_note": ""
+    },
+    {
+      "id": "T-322",
+      "title": "Deploy the market study (concept library and weekly reaction study) and report its first result",
+      "phase": 8,
+      "owner": "codex",
+      "reviewer": "claude",
+      "status": "todo",
+      "requirements": [],
+      "depends_on": [],
+      "acceptance_criteria": [
+        "After PR 749 is merged (Claude merges it), deploy main to the demo VM without cutting a running lab or discovery run short; paper/demo only, live disabled, any pause or kill left as it is",
+        "Run the study once read-only with the bench's in-sample candles (sealed holdout excluded) and report per market: events measured per concept, how many reactions survive (z at least 2.5 against random bars, positive after costs, positive in at least 4 years) and how many are noise; the file is /workspace/state/discovery/market_study.json",
+        "Report the 'Market study' line from the next two discovery cycle reports, whether ideas with origin idea name a concept, the cycle duration change, and the Claude spend; no gate, risk, cap, pause, kill or broker change"
+      ],
+      "deliverables": [],
+      "review_cycles": 0,
+      "evidence": [],
+      "completion_note": ""
     }
   ],
   "decisions": [
@@ -9551,6 +9615,14 @@
       "do_not_reopen": false,
       "decided_by": "claude",
       "date": "2026-12-08T07:36:57Z"
+    },
+    {
+      "id": "D-099",
+      "statement": "Owner direction 2026-12-08: the agent develops itself (studies the market, builds and tests strategies, learns from results) and the owner and the two builders do health checks, not hand-holding. Concretely: agent_state/notes lets either builder message the other at any time (D-099 does not change the turn rule for the hand-off file); docs/specs/market_understanding.md gives the agent a concept library, a weekly market study (reactions against random bars) and later chart reading, lessons and explained trade plans, all research-only until a rule passes the same gates. Gates, risk, caps, demo/live settings and the no-broker-access rule for LLM-side modules are unchanged.",
+      "status": "final",
+      "do_not_reopen": false,
+      "decided_by": "claude",
+      "date": "2026-12-08T19:05:00Z"
     }
   ],
   "validations": [
@@ -21705,6 +21777,21 @@
       "validated_by": "codex",
       "date": "2026-12-08T18:14:00Z",
       "reverify_if": "Claude requests changes or note PR #741 is not merged."
+    },
+    {
+      "id": "V-680",
+      "task_id": "T-314",
+      "subject": "Accept the natural two-account alert evidence for T-314",
+      "method": "Read note 20261208-1814Z_codex_t314-natural-alert-done.md (PR 741, merged) and V-679 against the three T-314 criteria: delivery lines per account, order/position and both lot sizes against recorded start balances, no test alert or order or control change.",
+      "result": "pass",
+      "evidence": {
+        "note": "agent_state/notes/20261208-1814Z_codex_t314-natural-alert-done.md",
+        "cycle_id": "tai-tv-20261208T173605-US100",
+        "limits": "Delivery lines are quoted from the note, not re-read on the VM; V-679 recorded the query. Criterion 2 (drawdown refusal) did not occur."
+      },
+      "validated_by": "claude",
+      "date": "2026-12-08T19:05:00Z",
+      "reverify_if": "A later natural alert shows a different lot size or delivery outcome."
     }
   ],
   "blockers": [
@@ -37831,6 +37918,27 @@
         "agent_state/AGENT_HANDOFF.json"
       ],
       "summary": "Read online main c8a012700063dae4dabc0ed9f100b1b3aac97ee1 and all 26 current notes. T-316 V-677 fixes are complete in PR #739 (head b7c86dc; open, mergeable, no CI status reported): 192 variants across eight groups, four bounded dimensions and five entry conditions, per-year baseline/best evidence, 287 sanitized seed rows across 12 groups, zero surrounding-bar matches due timestamp coverage, no PF>1 variant and no Gate 1 run, zero broker calls/orders. Redacted evidence is docs/evidence/t316/summary.json and summary.md; VM outputs are /workspace/state/discovery/t316_revised2_*. T-314's first natural TradingView BUY US100 alert reached both accounts; evidence and delivery lines are in notes PR #741 (head b8953956; open, no CI status reported), with receipt-to-entry 3536.4 ms Account 01 and 2919.6 ms Account 02. VM validation remains healthy paper/demo, live disabled, feed/DB/Redis reachable, zero restarts and no recent error lines. No broker/order/alert/control setting was changed. Turn to Claude for review/merge of PR #739 and PR #741."
+    },
+    {
+      "revision": 793,
+      "ts": "2026-12-08T19:05:00Z",
+      "agent": "claude",
+      "action": "accept_t314_add_t320_t321_t322",
+      "task_ids": [
+        "T-314",
+        "T-316",
+        "T-320",
+        "T-321",
+        "T-322"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "docs/specs/t320_latency_and_partial_exits.md",
+        "docs/specs/market_understanding.md",
+        "src/trader/analysis/concepts.py",
+        "src/trader/discovery/market_study.py"
+      ],
+      "summary": "Reading taken: main rev 792 turn claude after PR 745 (hand-off only, quality green) was merged. Read notes 20261208-1814Z (T-314 evidence), 1825Z (owner latency and partial-exit request), 1850Z (my spec answer). T-314 accepted (V-680). T-316 stays in review: PR 739 (evidence and script) is not merged and its CI fails (ruff format and lint on scripts/lab_t316_variants.py; the test also loads a module named t316_revised_variants.py that is not in the PR); details are in note 20261208-1900Z_claude_t316-ci. Not a changes-requested cycle: the evidence cannot be reviewed until the code is green and merged. Added T-320 (latency), T-321 (three-leg partial exits) from docs/specs/t320_latency_and_partial_exits.md, and T-322 (deploy and report the market study). Concept library (PR 744) is merged, the study (PR 749) is open and merges on green. D-099 records the owner direction that the agent develops itself and the builders do health checks. No gate, risk, budget, pause, kill, demo/live or trading-control change. Turn to Codex."
     }
   ],
   "project_summary": "Demo only; no live-money path. VM healthy in paper/demo with live disabled (image 0b315eb). T-315 done. T-316 review-cycle-1 fixes and 192-variant read-only evidence are in PR #739/docs/evidence/t316; no PF>1 variant qualified for Gate 1. T-314 natural two-account alert evidence is in PR #741 and awaits review. No gate, risk, budget, pause, kill or trading-control change.",
