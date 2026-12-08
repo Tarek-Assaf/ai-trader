@@ -26,4 +26,3 @@ def test_session_filter_uses_utc_and_seed_hours():
     assert MODULE.session_ok(datetime(2026, 1, 1, 9, tzinfo=UTC), "seed_hours", seed)
     assert not MODULE.session_ok(datetime(2026, 1, 1, 11, tzinfo=UTC), "seed_hours", seed)
     assert MODULE.session_ok(datetime(2026, 1, 1, 14, tzinfo=UTC), "new_york", seed)
-
