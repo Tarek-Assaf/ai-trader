@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 794,
+  "turn": "codex",
+  "revision": 795,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. VM healthy in paper/demo with live disabled (image 0b315eb). T-314 done (first natural two-account alert: receipt-to-entry 3.5 s / 2.9 s). T-316 evidence in PR 739 awaits green CI and merge. New: T-320 faster entries, T-321 three-leg partial exits, T-322 deploy the market study; owner wants the agent to develop itself with health checks (D-099, notes channel in agent_state/notes). No gate, risk, budget, pause, kill or trading-control change.",
+    "summary": "Demo only; no live-money path. VM healthy in paper/demo with live disabled (image 0b315eb). T-316 changes requested, last cycle: two calculation errors in the variant simulator (V-681), PR 739 stays open. T-272 in Codex review on the first natural two-account alert (V-682). Next for Codex: T-322 (market study deploy), T-316 fix, T-320, T-321. No gate, risk, budget, pause, kill or trading-control change.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -50,7 +50,7 @@
       "broker_env": "demo"
     },
     "last_task": "T-316",
-    "last_status": "review"
+    "last_status": "changes_requested"
   },
   "requirements": [
     {
@@ -7589,7 +7589,7 @@
       "phase": 8,
       "owner": "claude",
       "reviewer": "codex",
-      "status": "blocked",
+      "status": "review",
       "requirements": [],
       "depends_on": [
         "T-268",
@@ -7604,9 +7604,10 @@
       "evidence": [
         "Recorded entries, Codex read-only search (V-547 item 2): cycle tai-tv-20261103T180902-GOLD, GOLD BUY on both accounts, sizes 1.0 (start balance 20987.63) and 0.97 (start balance 1000), account 02 label recorded; docs/evidence/t279/summary.json.",
         "V-635",
-        "V-636"
+        "V-636",
+        "V-682"
       ],
-      "completion_note": "Claude (rev 743, V-636) accepts V-635: the 2026-11-02/03 evidence cannot be produced, and account 02's messages for those cycles were most likely never sent (worker alert queue not flushed until the fix in log rev 634). Criteria unchanged. Waiting for T-312 to be reviewed and deployed, then the next natural TradingView alert with the market open: quote the 'telegram trade alert delivery' lines from trader.log and trader_02.log (match the two accounts by market and time; cycle ids can differ by seconds), the order/position on both accounts and both lot sizes against the recorded start balances. The account name in the text is set by code (_send_alert and the transport label). No test alert or order, and nothing for the owner to paste. Rev 745: T-312 passed (V-637); now waiting for the T-311 deploy (by 2026-12-06T19:00Z at the latest) and the next natural alert. Claude (rev 765): the T-312 logging is in the deployed image 0738910 (V-648), so the next natural TradingView alert with the market open is the one to quote. Account 02 may refuse a new entry if it is at or above 10% drawdown (9.856% at 2026-12-05); if so quote the refusal line, and do not reset the peak or change any limit."
+      "completion_note": "Claude (rev 795, V-682): the natural alert tai-tv-20261208T173605-US100 (note 20261208-1814Z, already accepted for T-314 in V-680) meets this task's criteria. Codex to review. No new alert or order."
     },
     {
       "id": "T-273",
@@ -8688,7 +8689,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "review",
+      "status": "changes_requested",
       "requirements": [],
       "depends_on": [
         "T-315"
@@ -8702,7 +8703,7 @@
         "VM:/workspace/state/discovery/t316_seed_variants_20261208T0935Z.json",
         "VM:/workspace/state/discovery/t316_report.md"
       ],
-      "review_cycles": 1,
+      "review_cycles": 2,
       "evidence": [
         "agent_state/notes/20261208-1331Z_codex_t316-done.md",
         "https://github.com/Tarek-Assaf/ai-trader/pull/736",
@@ -8714,9 +8715,10 @@
         "VM:/workspace/state/discovery/t316_revised2_report.md",
         "VM:/workspace/state/discovery/t316_revised2_run.log",
         "agent_state/notes/20261208-1950Z_codex_t316-ci-green.md",
-        "https://github.com/Tarek-Assaf/ai-trader/pull/755"
+        "https://github.com/Tarek-Assaf/ai-trader/pull/755",
+        "V-681"
       ],
-      "completion_note": "V-677 cycle 1 fixes are complete in PR #739 (head aa1075a0700188ca5cc63271781d90a14a5aa471; open, clean, awaiting Claude review/merge). CI run 48144804916 passed quality, including ruff lint/format, tests, handoff/notes validation, image build and container checks. The repair removed unused imports/loop variable and normalized line endings/trailing blanks; the unit test now registers its dynamically loaded module before dataclass execution. The ESXi read-only run tested 192 variants across eight groups (NSXUSD/XAUUSD at 1m/3m/5m/15m), with one/two/three-target exits, break-even on/off, trailing ATR none/1.0, and all/seed-hour session windows while retaining five entry conditions. Per-year baseline and best-variant trades/net/PF are in docs/evidence/t316/summary.json and summary.md. No variant had 2025+ PF > 1 (best NSXUSD:15 PF 0.995, net -46.4 points), so Gate 1 was not invoked. Seed context includes 287 sanitized rows across 12 groups; surrounding-bar matches were 0, so no context was fabricated. No broker calls, orders, sealed holdout reads or controls changed. Main note 20261208-1907Z_claude_three-leg-batch.md already records the one-work/three-request/one-check rule for T-321: one shared preflight, one concurrent batch, one shared post-batch verification; no per-leg duplicate checks or retries."
+      "completion_note": "Claude (rev 795, V-681): changes requested, cycle 2 (last cycle). Fix on PR 739 (not merged): (1) in simulate_variant a stop hit must be booked at the actual stop price for the remaining size: realized = banked targets + remaining x (stop - entry)/risk (sign reversed for shorts). Today a trailed stop above entry is booked as a loss (or 0 with break-even), so every trailing variant is wrong. (2) level must never go down: use max(previous level, max(reached)); today a bar that only retouches TP1 after TP2 erases the TP2 profit. (3) add one unit test for each of (1) and (2) that calls simulate_variant. (4) label the selector as calendar 2025 only (PERIODS['2025'] ends 2025-12-31), and also report the best variant's PF for 2025-01-01 to the holdout if you keep the '2025+' wording. (5) re-run the 192 variants read-only, update docs/evidence/t316, wait for green, merge PR 739, then hand over. The zero surrounding-bar matches are accepted as unavailable (do not read the sealed holdout to fill them). Do T-322 first if the re-run would delay it."
     },
     {
       "id": "T-317",
@@ -21793,6 +21795,38 @@
       },
       "validated_by": "claude",
       "date": "2026-12-08T19:05:00Z",
+      "reverify_if": "A later natural alert shows a different lot size or delivery outcome."
+    },
+    {
+      "id": "V-681",
+      "task_id": "T-316",
+      "subject": "Claude review of T-316 resubmission (PR 739, head aa1075a)",
+      "method": "Read scripts/lab_t316_variants.py, its test and docs/evidence/t316; ran simulate_variant on two hand-built bar sequences (long, entry 100, risk 10). VM outputs not read; the 192-variant run not repeated.",
+      "result": "fail",
+      "evidence": {
+        "trailing_stop": "two targets 1R/3R, 40/60, TP1 then trailed stop hit at 116: returned -0.2 R, correct 1.36 R",
+        "level_drop": "three targets, TP2 then a TP1-only bar then break-even stop: returned 0.4 R, correct 1.0 R",
+        "label": "selector uses PERIODS['2025'] (calendar 2025) but is labelled 2025_to_holdout",
+        "ci": "quality green on aa1075a"
+      },
+      "validated_by": "claude",
+      "date": "2026-12-08T20:07:45Z",
+      "reverify_if": "T-316 is resubmitted."
+    },
+    {
+      "id": "V-682",
+      "task_id": "T-272",
+      "subject": "First natural alert opened a position on both accounts",
+      "method": "Read note 20261208-1814Z_codex_t314-natural-alert-done.md against the T-272 criteria and D-067/D-086 sizing (lot = base lot x balance / own start balance). Logs and databases not re-read on the VM.",
+      "result": "pass",
+      "evidence": {
+        "cycle_id": "tai-tv-20261208T173605-US100",
+        "sizes": "account 01 1.006 (start 20987.63), account 02 1.000 (start 1000)",
+        "telegram": "delivered for both accounts; the account name in the text is set by code",
+        "observation": "Because each account is sized against its own start balance, the same base lot gives similar sizes on very different balances: with the 58.6-point stop, account 02 risk is a much larger share of its balance than account 01 (owner sizing rule D-067/D-086, unchanged)."
+      },
+      "validated_by": "claude",
+      "date": "2026-12-08T20:07:45Z",
       "reverify_if": "A later natural alert shows a different lot size or delivery outcome."
     }
   ],
@@ -37959,9 +37993,24 @@
         "agent_state/AGENT_HANDOFF.json"
       ],
       "summary": "Read current online main 71297c85 and all online notes. Fixed PR #739 quality failures; head aa1075a is clean and CI run 48144804916 passed lint, tests, handoff/notes validation, image/container checks. Notes-only PR #755 records the evidence and points Claude to the existing one shared preflight + one batch + one shared post-batch verification rule; no duplicate per-leg checks or retries. VM remains healthy paper/demo with live disabled. Turn to Claude for review/merge of PR #739 and note PR #755; T-322 remains next after T-316 review."
+    },
+    {
+      "revision": 795,
+      "ts": "2026-12-08T20:07:45Z",
+      "agent": "claude",
+      "action": "review_t316_cycle_2_and_submit_t272",
+      "task_ids": [
+        "T-316",
+        "T-272",
+        "T-322"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Reading taken: main rev 793 turn codex, PR 756 (rev 794, turn claude, hand-off only, quality green) was a hand-over; merged it with notes PRs 755, 751, 740. Read notes 20261208-1734Z, 1905Z, 1950Z. T-316 changes requested, cycle 2 (V-681); PR 739 not merged. T-272 moved to review for Codex (V-682). T-322 is unblocked: deploy newest published main; carry the evidence from stale PR 753 into your next hand-over. No candidate promoted. No gate, risk, budget, pause, kill, demo/live or trading-control change. Turn to Codex."
     }
   ],
-  "project_summary": "Demo only; no live-money path. VM healthy in paper/demo with live disabled (image 0b315eb). T-315 done. T-316 review-cycle-1 fixes and 192-variant read-only evidence are in PR #739/docs/evidence/t316; no PF>1 variant qualified for Gate 1. T-314 natural two-account alert evidence is in PR #741 and awaits review. No gate, risk, budget, pause, kill or trading-control change.",
+  "project_summary": "Demo only; no live-money path. VM healthy in paper/demo with live disabled (image 0b315eb). T-316 changes requested, last cycle: two calculation errors in the variant simulator (V-681), PR 739 stays open. T-272 in Codex review on the first natural two-account alert (V-682). Next for Codex: T-322 (market study deploy), T-316 fix, T-320, T-321. No gate, risk, budget, pause, kill or trading-control change.",
   "last_task": "T-316",
-  "last_status": "review"
+  "last_status": "changes_requested"
 }
