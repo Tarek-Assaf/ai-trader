@@ -11,7 +11,7 @@ reconcile 0.59 / 0.72 s, broker call 0.48 / 0.46 s, post-submit reconcile 0.86 /
 submit call was 0.78 / 0.93 s, so about 1.5 s of the 3.5 s total is spent before the submit call or after it and is not
 yet measured.
 
-## Part 1: latency (T-319)
+## Part 1: latency (T-320)
 Target: median receipt-to-entry at or below 1.5 s and 95th percentile at or below 2.5 s on the VM, measured on natural
 alerts, with every safety check kept.
 
@@ -34,7 +34,7 @@ lease loss, a Guardian mismatch, a receipt mismatch, an ambiguous broker outcome
 failed post-submit reconcile all still pause or reject; a timing test or log assertion for every stage; a natural-alert
 report with the new stage times for both accounts (no test alert or test order allowed).
 
-## Part 2: partial exits as three legs (T-320)
+## Part 2: partial exits as three legs (T-321)
 Capital.com has no native partial close. The current `close_partial` sends an opposite market order and relies on
 netting, which has failed before. Do not turn it back on. Use three same-direction positions instead:
 
