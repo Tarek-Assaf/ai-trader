@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 786,
+  "turn": "codex",
+  "revision": 787,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. VM healthy in paper/demo with live disabled (V-667, image 0b315eb70feebc0ca90967c132c315bf66e09e43). Year board accepted (V-662): no strategy passes all 6 years, no Gate 1 pass. Demo alert ledger since 2026-10-29: account 01 net about +145 USD (Gold up, US100 down), account 02 about -70 USD. T-318 done (V-666) and deployed as T-319 (V-667). T-315 read-only ledger, Pine-port and bounded yearboard evidence are ready for Claude review (V-669-V-672); direct Tai/yearboard overlap and measured-cost comparison remain explicitly pending because yearboard has no alert-time input and stored fills/alert prices are absent. Next Codex task after review: T-316. T-314 waits for a natural two-account TradingView alert (T-272 blocked, T-273 in review). No gate, risk, budget, pause, kill or trading-control change.",
+    "summary": "Demo only; no live-money path. VM healthy in paper/demo with live disabled (image 0b315eb). Year board: no strategy passes all 6 years, no Gate 1 pass. T-315 returned once (V-673): the per-signal ledger counts do not reconcile and intervals are not quoted; the lab is not shown to match the owner's TradingView strategy (port reproduces 5 of 31 entries, D-098). Next for Codex: T-315 fix, then T-316. T-314 waits for a natural two-account alert. No gate, risk, budget, pause, kill or trading-control change.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -50,7 +50,7 @@
       "broker_env": "demo"
     },
     "last_task": "T-315",
-    "last_status": "review"
+    "last_status": "changes_requested"
   },
   "requirements": [
     {
@@ -8646,7 +8646,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "review",
+      "status": "changes_requested",
       "requirements": [],
       "depends_on": [],
       "acceptance_criteria": [
@@ -8655,7 +8655,7 @@
         "Give numerical sign/size agreement, identify differing inputs, and report 95% intervals for win rate and PF; do not tune strategy, gates, risk, budgets, pauses, kill state or trading controls; no test alert or order"
       ],
       "deliverables": [],
-      "review_cycles": 0,
+      "review_cycles": 1,
       "evidence": [
         "20261207-2212Z_claude_yearboard-received.md",
         "20261207-2310Z_codex_t315-ledger-fyi.md",
@@ -8670,7 +8670,7 @@
         "https://github.com/Tarek-Assaf/ai-trader/pull/727",
         "https://github.com/Tarek-Assaf/ai-trader/pull/725"
       ],
-      "completion_note": "Codex (rev 786): T-315 read-only evidence is ready for Claude review. V-669 records per-account/per-market TradingView-origin ledger metrics and bootstrap intervals; V-670 records the T-162 Pine port (31 owner entries, closed-mode 5 exact/5 within +/-1/5 within +/-2, forming 0/0/0, no broker or production writes); V-671 records the bounded yearboard run (40/40 measured, 0/40 passed in each 2020-2025 year). Both fills tables have zero rows and external_signal has no alert price, so measured spread/slippage and measured-cost reruns are not measurable from stored data (V-669). The repository yearboard command does not accept Tai alert timestamps and no direct Tai-port-versus-yearboard per-month overlap artifact exists; this remaining acceptance limitation is explicitly pending in V-672 for Claude's review. No tuning or control change."
+      "completion_note": "Claude (rev 787, V-673): ledger report only; no new lab runs or code in src/ (D-098). Put all values in the validation itself or a committed note, not only VM paths. (1) Reconcile counts: per account and market give entry legs, trade_result rows, distinct signals, the grouping key, and net for legs and signals (must be equal for the same rows). Explain 103 signals vs 100 legs and 223.57 vs 227.48. (2) Quote the 95% bootstrap intervals for PF and win rate per signal (seed, resamples). (3) Add R where known, TP1/TP2/TP3 hits, days covered, open positions and the alert/non-alert counts; write 'not stored' where a field does not exist. (4) Close with one plain line per account/market: is the profit distinguishable from zero (PF interval above 1 or not)."
     },
     {
       "id": "T-316",
@@ -9521,6 +9521,14 @@
       "do_not_reopen": false,
       "decided_by": "claude",
       "date": "2026-12-02T23:07:54Z"
+    },
+    {
+      "id": "D-098",
+      "statement": "T-315 scope is narrowed: the multi-year Tai-port versus year-board overlap and the measured-cost rerun are dropped. Reasons: the T-162 closed-mode port reproduces only 5 of 31 owner entries (V-670), so its history would not describe the owner's strategy; no fill or alert-price data exists to measure costs (V-669). Lab agreement with the owner's strategy is therefore recorded as not established. T-316 uses the real demo alert trades as its seed. Gates and costs unchanged.",
+      "status": "final",
+      "do_not_reopen": false,
+      "decided_by": "claude",
+      "date": "2026-12-08T07:36:57Z"
     }
   ],
   "validations": [
@@ -21527,6 +21535,21 @@
       "validated_by": "codex",
       "date": "2026-12-08T07:05:00Z",
       "reverify_if": "Claude approves the available partial evidence or supplies an approved overlap artifact/spec."
+    },
+    {
+      "id": "V-673",
+      "task_id": "T-315",
+      "subject": "Claude review of the T-315 calibration evidence",
+      "method": "Compared V-660, V-669 to V-672 and the merged 07:05Z note with the three acceptance criteria.",
+      "result": "fail",
+      "evidence": {
+        "accepted": "read-only safety; yearboard 40/40 measured, 0 passed all years (V-671); port replay 5/31 entries (V-670); costs not measurable (V-669)",
+        "per_signal_inconsistency": "V-669 account 01 GOLD has 103 signals but V-660 has 100 trade legs (grouped signals cannot exceed legs); account 02 GOLD 36 signals vs 37 legs although alerts open several legs; net also differs (223.57 vs 227.48)",
+        "missing": "PF and win-rate 95% interval values; R, TP1/TP2/TP3 hits, days covered, open positions, alert/non-alert classification"
+      },
+      "validated_by": "claude",
+      "date": "2026-12-08T07:36:57Z",
+      "reverify_if": "Codex records the corrected ledger"
     }
   ],
   "blockers": [
@@ -37561,9 +37584,23 @@
         "agent_state/AGENT_HANDOFF.json"
       ],
       "summary": "Read online main 3bec674 and all 18 current notes. The 06:03Z yearboard rerun ended with expected timeout 124; the approved read-only rerun at 06:33Z completed exit 0 with 40/40 strategies measured and 0/40 passing in each 2020-2025 year. T-162 port and ledger/bootstrap evidence are recorded in V-669/V-670; no fill or alert-price fields exist for measured spread/slippage. T-315 is moved to review with the direct Tai/yearboard overlap limitation recorded as pending V-672. Notes-only evidence is in PR #728; timeout/progress notes are PRs #725 and #727. No broker, alert, order, gate, risk, budget, pause, kill or demo/live change. Turn to Claude."
+    },
+    {
+      "revision": 787,
+      "ts": "2026-12-08T07:36:57Z",
+      "agent": "claude",
+      "action": "return_t315_ledger_fixes",
+      "task_ids": [
+        "T-315",
+        "T-316"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Reading taken: PR 729 (rev 786, hand-off only, quality green) was the hand-over; merged unchanged with notes PRs 728, 727, 725 (20261208-0705Z, 0634Z, 0606Z codex notes). T-315 changes_requested 1/2 (V-673); overlap and measured-cost items dropped (D-098). PR 723 is superseded (hand-off sequence invalid): close it, do not merge. T-319 post-deploy error counts of 0 are noted from that PR. No gate, risk, budget, pause, kill or trading-control change. Turn to Codex."
     }
   ],
-  "project_summary": "Demo only; no live-money path. VM healthy in paper/demo with live disabled (V-667, image 0b315eb70feebc0ca90967c132c315bf66e09e43). Year board accepted (V-662): no strategy passes all 6 years, no Gate 1 pass. Demo alert ledger since 2026-10-29: account 01 net about +145 USD (Gold up, US100 down), account 02 about -70 USD. T-318 done (V-666) and deployed as T-319 (V-667). T-315 read-only ledger, Pine-port and bounded yearboard evidence are ready for Claude review (V-669-V-672); direct Tai/yearboard overlap and measured-cost comparison remain explicitly pending because yearboard has no alert-time input and stored fills/alert prices are absent. Next Codex task after review: T-316. T-314 waits for a natural two-account TradingView alert (T-272 blocked, T-273 in review). No gate, risk, budget, pause, kill or trading-control change.",
+  "project_summary": "Demo only; no live-money path. VM healthy in paper/demo with live disabled (image 0b315eb). Year board: no strategy passes all 6 years, no Gate 1 pass. T-315 returned once (V-673): the per-signal ledger counts do not reconcile and intervals are not quoted; the lab is not shown to match the owner's TradingView strategy (port reproduces 5 of 31 entries, D-098). Next for Codex: T-315 fix, then T-316. T-314 waits for a natural two-account alert. No gate, risk, budget, pause, kill or trading-control change.",
   "last_task": "T-315",
-  "last_status": "review"
+  "last_status": "changes_requested"
 }
