@@ -107,6 +107,23 @@ def build_bench(lab_config: Path, lake: Path, holdout: Path) -> Any:
     return bench
 
 
+def build_market_study(bench: Any, instruments: Any) -> Any:
+    """The weekly market study over the in-sample 5-minute history, stored beside the memory."""
+    from trader.discovery.market_study import StudyStore, reactions
+
+    def compute() -> list[Any]:
+        table: list[Any] = []
+        for instrument in instruments:
+            table += reactions(
+                bench.candles(instrument, 5),
+                instrument,
+                cost_points=bench.round_trip_cost(instrument),
+            )
+        return table
+
+    return StudyStore(STATE_DIR / "market_study.json", compute=compute)
+
+
 def build_agent(settings: EnvironmentSettings) -> Any:
     """Assemble the agent from checked-in configuration; imports are local to keep start fast."""
     from sqlalchemy import create_engine
@@ -149,6 +166,7 @@ def build_agent(settings: EnvironmentSettings) -> Any:
         )
 
     bench = build_bench(lab_config, lake, holdout)
+    study = build_market_study(bench, DiscoveryConfig().instruments)
     digger = Miner(bench.screen, instruments=DiscoveryConfig().instruments)
 
     def mine(rng: Any, skip: Any) -> Any:
@@ -157,6 +175,7 @@ def build_agent(settings: EnvironmentSettings) -> Any:
     return DiscoveryAgent(
         miner=mine,
         miner_report=digger.summary,
+        market_study=study.current,
         bench=bench,
         llm=llm,
         evaluator=LabEvaluator(

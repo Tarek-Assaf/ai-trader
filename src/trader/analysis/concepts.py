@@ -105,11 +105,13 @@ def structure(candles: Sequence[Candle], left: int = 2, right: int = 2) -> list[
     return events
 
 
-def liquidity_sweeps(candles: Sequence[Candle], left: int = 2, right: int = 2) -> list[Event]:
+def liquidity_sweeps(
+    candles: Sequence[Candle], left: int = 2, right: int = 2, max_age: int = 1000
+) -> list[Event]:
     """A wick takes out a known swing extreme but the bar closes back inside: stops were run.
 
     A sweep of a swing high is bearish (-1), a sweep of a swing low is bullish (+1).  Each swing can
-    be swept once.
+    be swept once and is dropped after ``max_age`` bars, which keeps long histories linear.
     """
     atrs = _atr(candles)
     pending = swings(candles, left, right)
@@ -120,6 +122,7 @@ def liquidity_sweeps(candles: Sequence[Candle], left: int = 2, right: int = 2) -
         while cursor < len(pending) and pending[cursor].known <= i:
             live.append(pending[cursor])
             cursor += 1
+        live = [swing for swing in live if i - swing.index <= max_age]
         for swing in list(live):
             if swing.kind == "high" and candle.high > swing.price:
                 live.remove(swing)
