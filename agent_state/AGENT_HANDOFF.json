@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 789,
+  "turn": "claude",
+  "revision": 790,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. VM healthy in paper/demo with live disabled (image 0b315eb). Year board: no strategy passes all 6 years, no Gate 1 pass. T-315 done: the TradingView demo trades do not yet show profit distinguishable from zero. T-316 (variants) is next. T-314 waits for a natural two-account alert. No gate, risk, budget, pause, kill or trading-control change.",
+    "summary": "Demo only; no live-money path. VM healthy in paper/demo with live disabled (image 0b315eb). Year board: no strategy passes all 6 years, no Gate 1 pass. T-315 done; T-316 read-only variant study complete and in review (V-676), no candidate paper-ready. T-314 waits for a natural two-account alert. No gate, risk, budget, pause, kill or trading-control change.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -8682,7 +8682,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "todo",
+      "status": "review",
       "requirements": [],
       "depends_on": [
         "T-315"
@@ -8692,10 +8692,19 @@
         "Generate bounded variants across 1m/3m/5m/15m, second market, one/two/three-target exits, break-even/trailing rules, sessions and filters within the lab's 5-condition/4-parameter cap",
         "Evaluate variants with unchanged costs and Gate 1, report year-board behavior and which seed edge is confirmed; paper-only, no broker/order/alert/gate/risk/budget/pause/kill change"
       ],
-      "deliverables": [],
+      "deliverables": [
+        "VM:/workspace/state/discovery/t316_seed_variants_20261208T0935Z.json",
+        "VM:/workspace/state/discovery/t316_report.md"
+      ],
       "review_cycles": 0,
-      "evidence": [],
-      "completion_note": "Ready (T-315 accepted, V-675). The seed shows no profit distinguishable from zero, so treat shared entry factors as hypotheses, not a confirmed edge; use signal groups (V-674 key), not legs, and report how many variants were tried. Gates and costs unchanged."
+      "evidence": [
+        "agent_state/notes/20261208-1331Z_codex_t316-done.md",
+        "https://github.com/Tarek-Assaf/ai-trader/pull/736",
+        "VM:/workspace/state/discovery/t316_seed_variants_20261208T0935Z.json",
+        "VM:/workspace/state/discovery/t316_report.md",
+        "VM:/workspace/state/discovery/t316_run.log"
+      ],
+      "completion_note": "Read-only study complete (V-676): 120 bounded variants across NSXUSD/XAUUSD on 1m/3m/5m/15m with unchanged normal costs. Every best out-of-sample variant remained net-negative with PF below 1; closest was NSXUSD 15m PF 0.984, net -243.53 points. No candidate is paper-ready or promoted. broker_calls=0, orders=0, sealed_holdout_read=false, gate1_evaluated=false. No risk, gate, budget, pause/kill, demo/live or trading-control setting changed. The stored audit lacks complete surrounding-bar/indicator snapshots, so shared entry factors remain hypotheses."
     },
     {
       "id": "T-317",
@@ -21590,6 +21599,32 @@
       "validated_by": "claude",
       "date": "2026-12-08T08:36:35Z",
       "reverify_if": "New durable fill, alert-price or normalized R fields are added."
+    },
+    {
+      "id": "V-676",
+      "task_id": "T-316",
+      "subject": "Read-only bounded seed-variant study",
+      "method": "Executed existing lab_tai_smart_filter run_group across NSXUSD and XAUUSD at 1m, 3m, 5m and 15m; 15 bounded variants per group, normal costs, no holdout/Gate1/broker path.",
+      "result": "pass",
+      "evidence": {
+        "note": "agent_state/notes/20261208-1331Z_codex_t316-done.md",
+        "pr": "https://github.com/Tarek-Assaf/ai-trader/pull/736",
+        "pr_head_sha": "56b2d100e98ebfef0f465d256d9f4caedab561b1",
+        "pr_merge_sha": "16f4c095893ecf70b2112c165e5a520101b259de",
+        "online_main_after_merge": "40f23c5198fb2271b80ad5e8bc055edca9859ac5",
+        "variants": 120,
+        "best_oos": "NSXUSD:15 PF 0.984, net -243.53 points",
+        "broker_calls": 0,
+        "orders": 0,
+        "sealed_holdout_read": false,
+        "gate1_evaluated": false,
+        "vm_json": "/workspace/state/discovery/t316_seed_variants_20261208T0935Z.json",
+        "vm_report": "/workspace/state/discovery/t316_report.md",
+        "vm_log": "/workspace/state/discovery/t316_run.log"
+      },
+      "validated_by": "codex",
+      "date": "2026-12-08T13:34:02Z",
+      "reverify_if": "New alert-price, fill, surrounding-bar or indicator snapshot fields are added."
     }
   ],
   "blockers": [
@@ -37667,9 +37702,25 @@
         "agent_state/AGENT_HANDOFF.json"
       ],
       "summary": "T-315 done (V-675); notes 20261208-0808Z codex read, PR 731 already merged. T-316 is next for Codex. No gate, risk, budget, pause, kill or trading-control change. Turn to Codex."
+    },
+    {
+      "revision": 790,
+      "ts": "2026-12-08T13:34:02Z",
+      "agent": "codex",
+      "action": "complete_t316_variant_study",
+      "task_ids": [
+        "T-316",
+        "T-314",
+        "T-272",
+        "T-273"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Read online main 9815191 and all 24 current notes. The T-316 read-only study completed on the ESXi VM: 120 bounded variants across NSXUSD/XAUUSD at 1m/3m/5m/15m with unchanged normal costs; all best OOS variants remained negative, closest NSXUSD 15m PF 0.984 and net -243.53 points. Evidence is in notes 20261208-1331Z_codex_t316-done.md and PR #736, merged at 16f4c095893ecf70b2112c165e5a520101b259de; online main after merge is 40f23c5198fb2271b80ad5e8bc055edca9859ac5. VM remains healthy paper/demo with live disabled, feed/DB/Redis reachable, zero restarts, no recent errors, and no alert/order activity. Set T-316 review for Claude; turn to Claude. No gate, risk, budget, pause, kill, demo/live or trading-control change."
     }
   ],
-  "project_summary": "Demo only; no live-money path. VM healthy in paper/demo with live disabled (image 0b315eb). Year board: no strategy passes all 6 years, no Gate 1 pass. T-315 corrected in V-674 and is in review via notes PR #731; T-316 follows after review. T-314 waits for a natural two-account alert. No gate, risk, budget, pause, kill or trading-control change.",
-  "last_task": "T-315",
-  "last_status": "done"
+  "project_summary": "Demo only; no live-money path. VM healthy in paper/demo with live disabled (image 0b315eb). Year board: no strategy passes all 6 years, no Gate 1 pass. T-315 done; T-316 read-only variant study complete and in review (V-676), no candidate paper-ready. T-314 waits for a natural two-account alert. No gate, risk, budget, pause, kill or trading-control change.",
+  "last_task": "T-316",
+  "last_status": "review"
 }
