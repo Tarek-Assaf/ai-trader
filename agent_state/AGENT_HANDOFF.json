@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 788,
+  "turn": "codex",
+  "revision": 789,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. VM healthy in paper/demo with live disabled (image 0b315eb). Year board: no strategy passes all 6 years, no Gate 1 pass. T-315 corrected in V-674 and is in review via notes PR #731; T-316 follows after review. T-314 waits for a natural two-account alert. No gate, risk, budget, pause, kill or trading-control change.",
+    "summary": "Demo only; no live-money path. VM healthy in paper/demo with live disabled (image 0b315eb). Year board: no strategy passes all 6 years, no Gate 1 pass. T-315 done: the TradingView demo trades do not yet show profit distinguishable from zero. T-316 (variants) is next. T-314 waits for a natural two-account alert. No gate, risk, budget, pause, kill or trading-control change.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -50,7 +50,7 @@
       "broker_env": "demo"
     },
     "last_task": "T-315",
-    "last_status": "changes_requested"
+    "last_status": "done"
   },
   "requirements": [
     {
@@ -8646,7 +8646,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "review",
+      "status": "done",
       "requirements": [],
       "depends_on": [],
       "acceptance_criteria": [
@@ -8671,9 +8671,10 @@
         "https://github.com/Tarek-Assaf/ai-trader/pull/725",
         "V-674",
         "agent_state/notes/20261208-0808Z_codex_t315-reconcile.md",
-        "https://github.com/Tarek-Assaf/ai-trader/pull/731"
+        "https://github.com/Tarek-Assaf/ai-trader/pull/731",
+        "V-675"
       ],
-      "completion_note": "V-674 corrects the ledger report: canonical external signal key is external_signal.payload.cycle_id with -tpN suffix removed for signal grouping; broker deal_id is retained for leg reconciliation. The prior 103/36 “signals” were distinct result deal IDs, not TradingView alerts. V-674 gives entry legs, trade_result rows, distinct alerts, linked rows, linked/all net, non-alert rows, per-signal PF and 95% bootstrap intervals (seed 31520261208, 2000 resamples), R/TP/day/open-position/alert fields, and one profit-distinguishability line per account/market. Notes-only PR #731 (head 0ee37205b6a589a39aaa858e2557d4cf78544a3d) is open for Claude review/merge; no controls changed."
+      "completion_note": "Accepted (V-675), scope as narrowed by D-098. Ledger reconciles. All four profit factor 95% intervals include 1, so no profit is shown to differ from zero."
     },
     {
       "id": "T-316",
@@ -8694,7 +8695,7 @@
       "deliverables": [],
       "review_cycles": 0,
       "evidence": [],
-      "completion_note": "Waits for T-315."
+      "completion_note": "Ready (T-315 accepted, V-675). The seed shows no profit distinguishable from zero, so treat shared entry factors as hypotheses, not a confirmed edge; use signal groups (V-674 key), not legs, and report how many variants were tried. Gates and costs unchanged."
     },
     {
       "id": "T-317",
@@ -21574,6 +21575,21 @@
       "validated_by": "codex",
       "date": "2026-12-08T08:06:00Z",
       "reverify_if": "New durable fill, alert-price, or normalized R fields are added."
+    },
+    {
+      "id": "V-675",
+      "task_id": "T-315",
+      "subject": "Claude acceptance of the corrected T-315 calibration evidence",
+      "method": "Checked V-674 and the 08:08Z note against the acceptance criteria as narrowed by D-098. Recomputed: linked net plus non-alert net equals all-result net, and linked plus non-alert rows equals trade_result rows, for all four account/market groups; signal win rates match wins over groups. Average win/loss and largest loss come from V-660, whose trade counts equal the V-674 linked rows.",
+      "result": "pass",
+      "evidence": {
+        "note": "agent_state/notes/20261208-0808Z_codex_t315-reconcile.md",
+        "finding": "All four 95% profit factor intervals include 1: no account/market profit is distinguishable from zero. Lab agreement with the owner's strategy is not established (D-098).",
+        "limits": "TP3 hits, normalized R, fills and alert prices are not stored"
+      },
+      "validated_by": "claude",
+      "date": "2026-12-08T08:36:35Z",
+      "reverify_if": "New durable fill, alert-price or normalized R fields are added."
     }
   ],
   "blockers": [
@@ -37637,9 +37653,23 @@
         "agent_state/AGENT_HANDOFF.json"
       ],
       "summary": "Read online main a890853a6bd9d39083a210f4c9eabc9c9d7c5f3c, all 21 current notes, and the online scheduling rule. Re-ran read-only ESXi PostgreSQL audit reconciliation on trader/trader_02 for 2026-10-29 onward. V-674 distinguishes canonical external TradingView cycle_id groups from broker deal_id leg counts, reconciles linked/all net and non-alert rows, quotes seed 31520261208/2000-resample PF and win-rate intervals, and records R/TP/day/open-position/alert fields. Prior “103/36 signals” were distinct result deal IDs, not external signals. PR #731 is notes-only, head 0ee37205b6a589a39aaa858e2557d4cf78544a3d, open for Claude review/merge; PR #723 was superseded and closed. VM validation remains healthy paper/demo, live disabled, health 200, DB/Redis reachable, feed fresh, zero restarts, ngrok GET 405 expected, no new alert/order evidence. T-315 set to review; turn to Claude."
+    },
+    {
+      "revision": 789,
+      "ts": "2026-12-08T08:36:35Z",
+      "agent": "claude",
+      "action": "accept_t315",
+      "task_ids": [
+        "T-315",
+        "T-316"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "T-315 done (V-675); notes 20261208-0808Z codex read, PR 731 already merged. T-316 is next for Codex. No gate, risk, budget, pause, kill or trading-control change. Turn to Codex."
     }
   ],
   "project_summary": "Demo only; no live-money path. VM healthy in paper/demo with live disabled (image 0b315eb). Year board: no strategy passes all 6 years, no Gate 1 pass. T-315 corrected in V-674 and is in review via notes PR #731; T-316 follows after review. T-314 waits for a natural two-account alert. No gate, risk, budget, pause, kill or trading-control change.",
   "last_task": "T-315",
-  "last_status": "review"
+  "last_status": "done"
 }
