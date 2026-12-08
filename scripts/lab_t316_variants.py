@@ -4,6 +4,7 @@
 This script intentionally runs only against the unsealed training lake and the
 already-recorded demo audit rows. It never imports broker/execution code.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -20,8 +21,6 @@ sys.path.insert(0, "/workspace/state/checkout_t148")
 sys.path.insert(0, "/app/src")
 
 from scripts.lab_tai_smart_filter import (  # noqa: E402
-    END_HOLDOUT,
-    INSTRUMENTS,
     PERIODS,
     TaiParams,
     build_features,
@@ -66,13 +65,13 @@ def make_specs(seed_hours: frozenset[int]) -> tuple[ExitSpec, ...]:
         for breakeven in (False, True):
             for trailing in (None, 1.0):
                 for window in ("all", "seed_hours"):
-                    result.append(
-                        ExitSpec(name, targets, weights, breakeven, trailing, window)
-                    )
+                    result.append(ExitSpec(name, targets, weights, breakeven, trailing, window))
     return tuple(result)
 
 
-def simulate_variant(features: Any, params: TaiParams, spec: ExitSpec, seed_hours: frozenset[int]) -> tuple[Any, ...]:
+def simulate_variant(
+    features: Any, params: TaiParams, spec: ExitSpec, seed_hours: frozenset[int]
+) -> tuple[Any, ...]:
     """Simulate a variant with conservative stop-first ordering."""
     from scripts.lab_tai_smart_filter import Trade
 
@@ -112,9 +111,7 @@ def simulate_variant(features: Any, params: TaiParams, spec: ExitSpec, seed_hour
                 if level >= len(spec.targets):
                     realized = sum(
                         weight * multiple
-                        for weight, multiple in zip(
-                            spec.weights, spec.targets, strict=True
-                        )
+                        for weight, multiple in zip(spec.weights, spec.targets, strict=True)
                     )
                     reason = "tp"
                 else:
@@ -168,8 +165,10 @@ def simulate_variant(features: Any, params: TaiParams, spec: ExitSpec, seed_hour
         direction = features.signals[index]
         if direction is None and last_exit >= 0 and index - last_exit >= params.refresh_bars:
             direction = (
-                "long" if _passes(features, index, "long", params)
-                else "short" if _passes(features, index, "short", params)
+                "long"
+                if _passes(features, index, "long", params)
+                else "short"
+                if _passes(features, index, "short", params)
                 else None
             )
         if direction is None or not session_ok(bar.ts_utc, spec.window, seed_hours):
@@ -199,7 +198,9 @@ def _passes(features: Any, index: int, direction: str, params: TaiParams) -> boo
     return base_passes(features, index, direction, params)
 
 
-def _risk(features: Any, index: int, direction: str, params: TaiParams) -> tuple[float, float] | None:
+def _risk(
+    features: Any, index: int, direction: str, params: TaiParams
+) -> tuple[float, float] | None:
     from scripts.lab_tai_smart_filter import _risk as base_risk
 
     return base_risk(features, index, direction, params)
@@ -216,19 +217,28 @@ def seed_context(db_url: str | None, lake: Path) -> dict[str, Any]:
         engine = create_engine(db_url.rsplit("/", 1)[0] + "/" + database)
         with engine.connect() as conn:
             signals: dict[str, dict[str, Any]] = {}
-            for created_at, payload in conn.execute(
-                text("select created_at,payload from audit_log where event_type='external_signal' and created_at >= :d"),
+            for _created_at, payload in conn.execute(
+                text(
+                    "select created_at,payload from audit_log "
+                    "where event_type='external_signal' and created_at >= :d"
+                ),
                 {"d": datetime(2026, 10, 29, tzinfo=UTC)},
             ):
                 data = json.loads(payload) if isinstance(payload, str) else payload
                 signals[data.get("cycle_id", "")] = data
             entries = conn.execute(
-                text("select created_at,payload from audit_log where event_type='entry' and created_at >= :d"),
+                text(
+                    "select created_at,payload from audit_log "
+                    "where event_type='entry' and created_at >= :d"
+                ),
                 {"d": datetime(2026, 10, 29, tzinfo=UTC)},
             ).fetchall()
             results: dict[str, dict[str, Any]] = {}
             for _, payload in conn.execute(
-                text("select created_at,payload from audit_log where event_type='trade_result' and created_at >= :d"),
+                text(
+                    "select created_at,payload from audit_log "
+                    "where event_type='trade_result' and created_at >= :d"
+                ),
                 {"d": datetime(2026, 10, 29, tzinfo=UTC)},
             ):
                 data = json.loads(payload) if isinstance(payload, str) else payload
@@ -305,24 +315,31 @@ def seed_context(db_url: str | None, lake: Path) -> dict[str, Any]:
         "rows": rows,
         "groups": groups,
         "surrounding_bar_matches": matched,
-        "surrounding_bar_context": "Matched to the nearest stored 1m bar at or before the audit entry event where available; unmatched events are explicitly omitted.",
+        "surrounding_bar_context": (
+            "Matched to the nearest stored 1m bar at or before the audit entry event "
+            "where available; unmatched events are explicitly omitted."
+        ),
     }
 
 
-def run_group(candles: tuple[Any, ...], instrument: str, timeframe: int, cost: float, seed_hours: frozenset[int]) -> dict[str, Any]:
+def run_group(
+    candles: tuple[Any, ...],
+    instrument: str,
+    timeframe: int,
+    cost: float,
+    seed_hours: frozenset[int],
+) -> dict[str, Any]:
     base = TaiParams()
     features = build_features(candles, timeframe, base)
     baseline = simulate(features, base)
     baseline_years = {
-        year: summarize(baseline, start, end, cost)
-        for year, (start, end) in PERIODS.items()
+        year: summarize(baseline, start, end, cost) for year, (start, end) in PERIODS.items()
     }
     variants: list[dict[str, Any]] = []
     for spec in make_specs(seed_hours):
         trades = simulate_variant(features, base, spec, seed_hours)
         years = {
-            year: summarize(trades, start, end, cost)
-            for year, (start, end) in PERIODS.items()
+            year: summarize(trades, start, end, cost) for year, (start, end) in PERIODS.items()
         }
         variants.append(
             {
@@ -397,15 +414,25 @@ def main() -> int:
         "# T-316 revised bounded variant study",
         "",
         f"Variants tested: {total}; four tunable dimensions; five retained entry conditions.",
-        "This is read-only paper research. Broker calls, orders, sealed holdout and Gate 1 were not used.",
-        "The best-variant selector uses 2025-to-holdout net points; that selection period is not a clean out-of-sample result.",
+        (
+            "This is read-only paper research. Broker calls, orders, sealed holdout "
+            "and Gate 1 were not used."
+        ),
+        (
+            "The best-variant selector uses 2025-to-holdout net points; that selection "
+            "period is not a clean out-of-sample result."
+        ),
         "",
-        "| Group | Baseline years (trades/PF/net) | Best variant | Best 2025+ PF | Best 2025+ net | PF>1 variants |",
+        (
+            "| Group | Baseline years (trades/PF/net) | Best variant | Best 2025+ PF | "
+            "Best 2025+ net | PF>1 variants |"
+        ),
         "|---|---|---|---:|---:|---:|",
     ]
     for key, item in payload["groups"].items():
         base = "; ".join(
-            f"{year} {m['real']['trades']}/{m['real']['profit_factor']:.3f}/{m['real']['net_points']:.1f}"
+            f"{year} {m['real']['trades']}/{m['real']['profit_factor']:.3f}/"
+            f"{m['real']['net_points']:.1f}"
             for year, m in item["baseline_per_year"].items()
         )
         best_item = item["best_variant"]
@@ -419,8 +446,18 @@ def main() -> int:
         "",
         "## Gate 1 and seed edge",
         "",
-        "No variant was sent to Gate 1 because the diagnostic does not change or invoke Gate 1; a candidate must first be net-positive after normal costs with PF >= 1.3 and enough trades. The study confirms no seed edge yet: the T-315 seed factors remain hypotheses.",
-        "Seed factor groups include market, side, UTC hour/session, stop distance, target distances, result and P&L. Surrounding-bar OHLC context is explicitly marked unavailable when audit timestamps cannot be matched to stored bars.",
+        (
+            "No variant was sent to Gate 1 because the diagnostic does not change or "
+            "invoke Gate 1; a candidate must first be net-positive after normal costs "
+            "with PF >= 1.3 and enough trades. The study confirms no seed edge yet: "
+            "the T-315 seed factors remain hypotheses."
+        ),
+        (
+            "Seed factor groups include market, side, UTC hour/session, stop distance, "
+            "target distances, result and P&L. Surrounding-bar OHLC context is "
+            "explicitly marked unavailable when audit timestamps cannot be matched "
+            "to stored bars."
+        ),
         "",
         "## Evidence",
         "",
