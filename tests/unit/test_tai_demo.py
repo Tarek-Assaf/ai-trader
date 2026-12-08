@@ -848,6 +848,36 @@ def test_stop_to_entry_is_retried_on_later_bars_after_a_broker_refusal():
     assert gateway.modified == [("deal-1", Decimal("100"), Decimal("103"))]
 
 
+def test_position_level_stop_rejection_is_deferred_and_alerted_once():
+    class PositionLevelGateway(Gateway):
+        failures = 1
+
+        def modify_position(self, deal_id, *, stop_level, profit_level=None):
+            if self.failures:
+                self.failures -= 1
+                raise ValueError("BUY stop must remain below the position level")
+            return super().modify_position(
+                deal_id, stop_level=stop_level, profit_level=profit_level
+            )
+
+    gateway = PositionLevelGateway()
+    alerts: list[str] = []
+    journal: list[dict] = []
+    instance, _ = runner(gateway, alerts=alerts, journal=journal.append)
+
+    instance.on_bar(bar())
+    instance.on_bar(bar(high="101"))  # TP1 hit; broker rejects the first move
+    instance.on_bar(bar())  # retry succeeds without another failure alert
+
+    deferred = [
+        event for event in journal if event.get("event") == "stop_to_entry_deferred"
+    ]
+    assert deferred and deferred[0]["reason"] == "position_level"
+    assert not any(event.get("event") == "stop_to_entry_failed" for event in journal)
+    assert sum("STOP NOT MOVED TO ENTRY" in alert for alert in alerts) == 1
+    assert any("STOP MOVED TO ENTRY" in alert for alert in alerts)
+    assert gateway.modified == [("deal-1", Decimal("100"), Decimal("103"))]
+
 def test_break_even_stop_never_sits_on_the_wrong_side_of_the_fill():
     gateway = Gateway()
     instance, manager = runner(gateway)
