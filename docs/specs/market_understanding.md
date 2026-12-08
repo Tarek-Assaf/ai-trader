@@ -41,6 +41,17 @@ step receives this table as evidence, next to its coverage table. Ideas that cit
 Acceptance: report on 2020-2025 per market with control; discovery prompt includes it; two cycles show ideas
 with origin "idea" that name concepts and were tested.
 
+### Part C2: what the market did after each indicator and event (owner request, 2026-12-08)
+Read all history per market and, for every indicator state and every Part A concept, measure what price did next:
+forward return and forward range at 5, 15, 30, 60 and 240 minutes, hit rate, and the spread of outcomes, by session and
+by year, against a shuffled-time control and with costs. Output: a ranked table "indicator or concept -> reaction", with
+counts and confidence intervals, and a list of reactions that hold in at least 4 of 6 years. Also tag moves with
+scheduled events (FOMC, CPI, NFP, opening bell) from a dated calendar file and report how often each starts a large move.
+The discovery agent builds strategies from the reactions that survive, and cites them. Acceptance: table for NSXUSD and
+XAUUSD 2020-2025 with controls; a test proves no look-ahead; the idea step receives the table; findings that do not
+beat the control are reported as noise, not used. Price history has no news text, so "what triggered it" is limited to
+scheduled events with known times until a news history source is approved by the owner.
+
 ## Part D: learn from its own results
 After each cycle and after each paper trade day, a review step writes a short lessons file (what worked, what
 failed, which concepts were involved, what to try next), stored in discovery memory. Lessons older than 90 days
