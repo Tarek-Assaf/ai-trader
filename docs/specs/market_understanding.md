@@ -1,0 +1,57 @@
+# Spec: the agent understands markets, charts and indicators (not only numbers)
+
+Owner request (2026-12-08): the agent should not copy the owner. It should help and understand everything:
+what trading is, how to read charts, how to read and use indicators.
+
+## What exists today
+Exact indicators in code, numeric snapshots to analyst prompts, a lab that tests rules on years of candles,
+LLMs that propose ideas from papers. No module looks at a chart, and the agent has no written, testable
+vocabulary for price-action concepts (liquidity sweeps, fair value gaps, order blocks, Wyckoff phases, market
+structure). Its ideas come from papers and mutations, not from studying how the market moves.
+
+## Safety (unchanged, applies to every part below)
+LLM-side modules never get broker access, never edit risk or gate files, never run LLM-written code in
+core/execution, never route stop requests. Everything the agent "sees or understands" stays in research until a
+rule written from it passes the same gates (year board, Gate 1, sealed holdout, paper). Vision output is a
+hypothesis, never a signal. Costs stay inside the existing AI caps; free tiers first.
+
+## Part A: concept library (coded, testable definitions)
+`src/trader/analysis/concepts/`: one pure function per concept, input candles, output labelled events
+with bar index and a numeric strength. First set: swing highs/lows and market structure (HH/HL/LH/LL, break of
+structure, change of character), liquidity sweep of prior-day/session/swing highs and lows, fair value gap,
+order block (last opposite candle before a displacement), displacement candle, range/compression and expansion,
+Wyckoff-style accumulation/distribution range with spring and upthrust, session opens and killzones, opening range,
+equal highs/lows. Each concept ships with a doc string defining it precisely and unit tests on hand-built candles.
+Acceptance: every concept has tests with positive and negative examples; labels are deterministic; no look-ahead
+(a label at bar t uses only bars up to t, test proves it).
+
+## Part B: chart reading by a vision model (research only)
+`src/trader/research/chart_reader.py`: render a window of candles with chosen indicators to an image
+(`trader/viz`), send it to a vision-capable model (Gemini first, then others in the free chain), ask it to name
+the concepts it sees with bar positions. Compare every answer with Part A's labels on the same window.
+Acceptance: agreement report (precision/recall per concept) on at least 500 windows across NSXUSD and XAUUSD;
+a model/prompt only becomes a hypothesis source if it beats a random-label baseline on that report.
+Budget line in the report. The reader never sees live account data.
+
+## Part C: study the market, not only the papers
+`src/trader/discovery/study_moves.py`: find the large moves in history (e.g. top decile of day/session ranges),
+collect the concept labels and indicator states in the hours before each, and report which concepts precede
+them more often than chance (with counts, effect size and a shuffled-label control). The discovery agent's idea
+step receives this table as evidence, next to its coverage table. Ideas that cite a concept must name it.
+Acceptance: report on 2020-2025 per market with control; discovery prompt includes it; two cycles show ideas
+with origin "idea" that name concepts and were tested.
+
+## Part D: learn from its own results
+After each cycle and after each paper trade day, a review step writes a short lessons file (what worked, what
+failed, which concepts were involved, what to try next), stored in discovery memory. Lessons older than 90 days
+are marked stale. Acceptance: lessons appear in the next cycle's idea prompt; a test shows a lesson changes the
+prompt; no lesson can change gates, risk or caps.
+
+## Part E: ask it anything
+The chat agent (natural language) answers "what is X", "why did you take/skip this trade", "show me the chart
+with Y marked" using Part A labels and `viz`, citing the labels. It states plainly when it does not know.
+Acceptance: five scripted questions answered with chart images and cited labels; no broker calls.
+
+## Order and sizing
+A, then C (cheap, no vision), then B, D, E. Each part is its own task with its own PR. Start with A and C.
+Owner's methods of interest (ICT, OSTDV, Wyckoff) are first in the concept list; add more on request.
