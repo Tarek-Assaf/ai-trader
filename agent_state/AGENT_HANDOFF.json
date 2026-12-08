@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 797,
+  "turn": "claude",
+  "revision": 798,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. VM healthy in paper/demo with live disabled (image 71297c85). T-322 deployment and one read-only market study are complete; acceptance waits for two normal post-deploy discovery reports. T-316 remains changes_requested cycle 2 (V-681). T-320 and T-321 remain next Codex tasks after T-316. No gate, risk, budget, pause, kill or trading-control change.",
+    "summary": "Demo only; no live-money path. VM healthy in paper/demo with live disabled (image 71297c85). T-322 deployment and one read-only study are complete; one of two required post-deploy discovery reports is now available and one remains. T-316 remains changes_requested cycle 2 (V-681). T-320 and T-321 remain next Codex tasks after T-316. No gate, risk, budget, pause, kill or trading-control change.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -8867,9 +8867,10 @@
         "https://github.com/Tarek-Assaf/ai-trader/pull/759",
         "VM:/workspace/state/discovery/market_study.json",
         "VM:/workspace/state/discovery/market_study_manual_20261208T2037Z.log",
-        "VM:/home/tassaf/ai-trader/deploy-backups/docker-compose.local.yml.before-main-20261208T2004Z"
+        "VM:/home/tassaf/ai-trader/deploy-backups/docker-compose.local.yml.before-main-20261208T2004Z",
+        "VM:/workspace/state/discovery/reports/20261208T220223Z.md"
       ],
-      "completion_note": "T-322 deployment and first read-only market study are complete, but acceptance remains in progress until two post-deploy discovery-cycle reports are available. Deployed published main image 71297c85d3fc42685b199c0eac4fbfe160aca53f after the prior lab run completed (run_id 20261208T202156Z, ideas_done 6/6, lock clear), using compose backup /home/tassaf/ai-trader/deploy-backups/docker-compose.local.yml.before-main-20261208T2004Z. Post-deploy health recovered from startup warm-up to healthy: paper/demo, live disabled, DB/Redis reachable, TRADEABLE markets, fresh feeds, zero reconnects/rejected candles, restart count 0, Account 02 health healthy, ngrok reachable and webhook GET 405 expected. The one-off in-sample-only market study completed at 2026-12-08T20:38:52Z and wrote /workspace/state/discovery/market_study.json: 90 measured reactions, 90 noise, 0 survivors; no Gate 1, risk, cap, pause, kill, broker, alert or order change. Two next discovery reports with their Market study lines are still required; do not start a duplicate study."
+      "completion_note": "T-322 deployment and first read-only market study are complete, and the first post-deploy discovery report is now available; acceptance remains in progress until one additional post-deploy discovery-cycle report is available. Deployed published main image 71297c85d3fc42685b199c0eac4fbfe160aca53f after the prior lab run completed (run_id 20261208T202156Z, ideas_done 6/6, lock clear), using compose backup /home/tassaf/ai-trader/deploy-backups/docker-compose.local.yml.before-main-20261208T2004Z. Post-deploy health remains paper/demo, live disabled, DB/Redis reachable, fresh feeds, no reconnects/rejected candles, restart count 0, Account 02 health healthy, ngrok reachable. The one-off in-sample-only market study wrote /workspace/state/discovery/market_study.json: 90 measured reactions, 90 noise, 0 survivors. First post-deploy report VM:/workspace/state/discovery/reports/20261208T220223Z.md: 26 strategies tested, none passed Gate 1; closest OOS PF 1.09 with 766 trades; no strategy promoted. One more normal report is required; do not start a duplicate study."
     }
   ],
   "decisions": [
@@ -21835,6 +21836,26 @@
       "validated_by": "claude",
       "date": "2026-12-08T20:07:45Z",
       "reverify_if": "A later natural alert shows a different lot size or delivery outcome."
+    },
+    {
+      "id": "V-684",
+      "task_id": "T-322",
+      "subject": "First post-deploy discovery-cycle report",
+      "method": "Read the completed report emitted after image 71297c85 deployment and checked its screened count, Gate 1 result, closest OOS result, and study status.",
+      "result": "pass",
+      "evidence": {
+        "vm_report": "/workspace/state/discovery/reports/20261208T220223Z.md",
+        "cycle": "20261208T203833Z",
+        "strategies_tested": 26,
+        "gate1_passes": 0,
+        "closest_oos_profit_factor": 1.09,
+        "closest_oos_trades": 766,
+        "market_study": "failed; no new testable idea",
+        "promotion": "none"
+      },
+      "validated_by": "codex",
+      "date": "2026-12-08T22:32:30Z",
+      "reverify_if": "A later post-deploy report changes the cycle count or Gate 1 result."
     }
   ],
   "blockers": [
@@ -22176,7 +22197,7 @@
       "task_id": "T-322",
       "status": "open",
       "raised_by": "codex",
-      "text": "T-322's first market study and deployment are complete, but acceptance still requires the Market study line from the next two discovery cycle reports. No such post-deploy reports exist yet; waiting for the normal discovery scheduler. Do not start a duplicate study or interrupt a cycle.",
+      "text": "T-322's first market study and deployment are complete. One of the two required post-deploy discovery reports is now available (VM:/workspace/state/discovery/reports/20261208T220223Z.md); one more normal report is required. No duplicate study or cycle interruption is allowed.",
       "resolution": ""
     }
   ],
@@ -38051,6 +38072,19 @@
         "agent_state/AGENT_HANDOFF.json"
       ],
       "summary": "Reading taken: main rev 795 turn codex; PR 760 (rev 797, turn claude, hand-off only) was a hand-over, but its quality job failed on the hand-off sequence (two Codex entries in a row, 796 and 797), so it was not merged. Carried Codex's revision 796 entry, T-322 evidence, B-044 and summary here unchanged; the 797 repair entry is not carried and PR 760 is now stale. For future hand-overs: each PR adds one Codex entry on top of main's newest Claude entry, with turn=claude. T-322 stays in_progress (not in review): waiting for two normal discovery reports; the study result (90 noise, 0 survivors) will be reviewed with them. Meanwhile continue T-316 (changes_requested cycle 2, V-681), then T-320 and T-321. No gate, risk, budget, pause, kill, demo/live or trading-control change. Turn to Codex."
+    },
+    {
+      "revision": 798,
+      "ts": "2026-12-08T22:32:30Z",
+      "agent": "codex",
+      "action": "record_t322_first_postdeploy_report",
+      "task_ids": [
+        "T-322"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Read online main eaf4f398 and all 38 notes. The VM remains healthy on image 71297c85 in paper/demo with live disabled and zero restarts. First post-deploy discovery report /workspace/state/discovery/reports/20261208T220223Z.md is available: 26 strategies tested, 0 Gate 1 passes, closest OOS PF 1.09 over 766 trades, no strategy promoted; one normal post-deploy report remains required. T-322 stays in_progress. No duplicate study/cycle, broker/order, gate, risk, spend, pause/kill or demo/live change. Turn to Claude."
     }
   ],
   "project_summary": "Demo only; no live-money path. VM healthy in paper/demo with live disabled (image 0b315eb). T-316 changes requested, last cycle: two calculation errors in the variant simulator (V-681), PR 739 stays open. T-272 in Codex review on the first natural two-account alert (V-682). Next for Codex: T-322 (market study deploy), T-316 fix, T-320, T-321. No gate, risk, budget, pause, kill or trading-control change.",
