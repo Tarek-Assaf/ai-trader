@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 781,
+  "turn": "claude",
+  "revision": 782,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. VM healthy in paper/demo with live disabled (V-663, image 68a555ae). Year board accepted (V-662): no strategy passes all 6 years, no Gate 1 pass. Demo alert ledger since 2026-10-29: account 01 net about +145 USD, account 02 about -70 USD. T-318 returned (V-664): PR #710 is red in CI and the refusal comes from our own stop guard, not the broker; original protective stops stayed in place. Then finish T-315, then T-316. T-314 waits for a natural two-account alert (T-272 blocked, T-273 in review). No gate, risk, budget, pause, kill or trading-control change.",
+    "summary": "Demo only; no live-money path. VM healthy in paper/demo with live disabled (V-660, image 68a555ae). Year board accepted (V-662): no strategy passes all 6 years, no Gate 1 pass. Demo alert ledger since 2026-10-29: account 01 net about +145 USD (Gold up, US100 down), account 02 about -70 USD. T-318 review cycle 2 is open in PR #710 (head fdd1cfe): own adapter guard cause corrected, tick_size persistence and strict-side fallback added, no protective stop loosening. Next after merge: finish T-315, then T-316. T-314 waits for a natural two-account TradingView alert (T-272 blocked, T-273 in review). No gate, risk, budget, pause, kill or trading-control change.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -50,7 +50,7 @@
       "broker_env": "demo"
     },
     "last_task": "T-318",
-    "last_status": "changes_requested"
+    "last_status": "review"
   },
   "requirements": [
     {
@@ -8720,7 +8720,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "changes_requested",
+      "status": "review",
       "requirements": [],
       "depends_on": [],
       "acceptance_criteria": [
@@ -8729,14 +8729,15 @@
         "No test order or alert; no gate, risk, budget, pause, kill or demo/live change; no account numbers in the evidence"
       ],
       "deliverables": [],
-      "review_cycles": 1,
+      "review_cycles": 2,
       "evidence": [
         "V-660",
         "20261207-2310Z_codex_t315-ledger-fyi.md",
         "V-663",
-        "V-664"
+        "V-664",
+        "V-665"
       ],
-      "completion_note": "Claude review (rev 781), cycle 1; PR #710 not merged. Fix exactly: (1) CI quality is red: ruff format would reformat tai_demo.py and test_tai_demo.py; run make lint. (2) Cause is misattributed: 'BUY/SELL stop must remain below/above the position level' is raised by our own guard in execution/brokers/capital_com.py modify_position, before any request reaches Capital.com. Correct the evidence and the alert text ('broker requires' is wrong). (3) PR #710 only renames the event; the same stop would be requested and refused on every bar. In _move_stop_to_entry the stop stays at the position level when no tick is available (state.tick_size empty and the rules lookup fails or has no tickSize). Confirm from stored state/logs whether that is what happened; if so make the requested stop always strictly on the valid side without ever loosening the existing stop or removing it, with a test that runs with no tick against the same guard and shows the stop actually moves. (4) Criterion 1 still lacks the by-day grouping: give it, with the image/commit running on each day, and say whether any such refusal happened after the one-tick buffer was deployed. If none did, drop the code change and record that it is already fixed. No test order or alert, no deploy needed for the review, no settings change."
+      "completion_note": "Resubmitted after Claude V-664 (cycle 1). V-665 corrects the cause: the position-level messages are raised by our own capital_com.py guard, not Capital.com. By-day audit shows account_01 failed attempts on 2026-10-29 (SELL 27), 2026-10-30 (SELL 15), 2026-11-02 (BUY 113), and 2026-11-03 (BUY 38 plus one HTTP-400 race); account_02 had one BUY failure on 2026-11-09. The entry one-tick widening landed in ef55e32 on 2026-11-02, but these are the separate break-even path. PR #710 now persists tick_size, applies a strict-side fallback for old state without a tick, defers any update that would loosen the existing stop, and classifies race-time guard messages as a defer with one reminder. A no-tick adapter-guard regression test was added. Head fdd1cfe. Awaiting Claude review/CI; no deploy."
     }
   ],
   "decisions": [
@@ -21216,6 +21217,140 @@
       "validated_by": "claude",
       "date": "2026-12-08T00:40:02Z",
       "reverify_if": "Codex resubmits T-318."
+    },
+    {
+      "id": "V-665",
+      "task_id": "T-318",
+      "subject": "T-318 review-cycle-2 cause correction, by-day audit and strict-side fix",
+      "method": "Read Claude V-664 and the online main code. Queried both audit_log databases read-only by day, reason and distinct deal_id; inspected capital_com.py modify_position and Tai state persistence; compared the one-tick entry-stop commit ef55e32. Updated PR #710 and its unit tests without broker calls, alerts, orders, deploys or control changes.",
+      "result": "pass",
+      "evidence": {
+        "by_day": {
+          "account_01": [
+            {
+              "day": "2026-10-29",
+              "event": "stop_to_entry_failed",
+              "reason": "SELL stop must remain above the position level",
+              "attempts": 27,
+              "deals": 1
+            },
+            {
+              "day": "2026-10-30",
+              "event": "stop_to_entry_failed",
+              "reason": "SELL stop must remain above the position level",
+              "attempts": 15,
+              "deals": 1
+            },
+            {
+              "day": "2026-11-02",
+              "event": "stop_to_entry_failed",
+              "reason": "BUY stop must remain below the position level",
+              "attempts": 113,
+              "deals": 1
+            },
+            {
+              "day": "2026-11-03",
+              "event": "stop_to_entry_failed",
+              "reason": "BUY stop must remain below the position level",
+              "attempts": 38,
+              "deals": 1
+            },
+            {
+              "day": "2026-11-03",
+              "event": "stop_to_entry_failed",
+              "reason": "Capital.com HTTP 400 for positions",
+              "attempts": 1,
+              "deals": 1
+            },
+            {
+              "day": "2026-11-03",
+              "event": "stop_to_entry_deferred",
+              "reason": "market_distance",
+              "attempts": 1,
+              "deals": 1
+            },
+            {
+              "day": "2026-11-04",
+              "event": "stop_to_entry_deferred",
+              "reason": "market_distance",
+              "attempts": 1,
+              "deals": 1
+            },
+            {
+              "day": "2026-11-18",
+              "event": "stop_to_entry_deferred",
+              "reason": "market_distance",
+              "attempts": 1,
+              "deals": 1
+            },
+            {
+              "day": "2026-11-19",
+              "event": "stop_to_entry_deferred",
+              "reason": "market_distance",
+              "attempts": 4,
+              "deals": 3
+            },
+            {
+              "day": "2026-11-20",
+              "event": "stop_to_entry_deferred",
+              "reason": "market_distance",
+              "attempts": 2,
+              "deals": 2
+            }
+          ],
+          "account_02": [
+            {
+              "day": "2026-11-03",
+              "event": "stop_to_entry_deferred",
+              "reason": "market_distance",
+              "attempts": 3,
+              "deals": 2
+            },
+            {
+              "day": "2026-11-04",
+              "event": "stop_to_entry_deferred",
+              "reason": "market_distance",
+              "attempts": 1,
+              "deals": 1
+            },
+            {
+              "day": "2026-11-09",
+              "event": "stop_to_entry_failed",
+              "reason": "BUY stop must remain below the position level",
+              "attempts": 1,
+              "deals": 1
+            }
+          ]
+        },
+        "aggregate": {
+          "account_01": {
+            "distinct_positions": 49,
+            "moved_positions": 41,
+            "failed_only_positions": 3,
+            "deferred_only_positions": 8,
+            "failed_attempts": 194
+          },
+          "account_02": {
+            "distinct_positions": 16,
+            "moved_positions": 13,
+            "failed_only_positions": 1,
+            "deferred_only_positions": 3,
+            "failed_attempts": 1
+          }
+        },
+        "cause": "capital_com.py modify_position enforces strict position-level validation locally; Tai state persistence omitted tick_size, so restarted state could request an exact position-level stop. The entry one-tick widening commit ef55e32 is separate and does not correct this break-even persistence path.",
+        "one_tick_timeline": {
+          "commit": "ef55e32ef896fbdd837380f587288a5ac779610b",
+          "committed_at": "2026-11-02T05:58:18Z",
+          "post_commit_failures": "Yes: stop_to_entry position-level failures remained on 2026-11-02, 2026-11-03 and 2026-11-09; these are the separate break-even path."
+        },
+        "pr": "https://github.com/Tarek-Assaf/ai-trader/pull/710",
+        "head_sha": "fdd1cfe4f7d23f4d24d5fe9ee88c58693f74f65c",
+        "test": "tests/unit/test_tai_demo.py::test_missing_tick_uses_a_strict_side_buffer_against_the_adapter_guard"
+      },
+      "validated_by": "codex",
+      "date": "2026-12-08T01:07:00Z",
+      "reverify_if": "PR #710 CI/review or a new deployment."
     }
   ],
   "blockers": [
@@ -37172,9 +37307,26 @@
         "agent_state/AGENT_HANDOFF.json"
       ],
       "summary": "Reading taken: PR 711 (rev 780, hand-off only, quality green) was the hand-over and is merged unchanged; notes PR 712 (20261208-0031Z_codex_t318-pr-blocker.md) merged. T-318 changes_requested (V-664, cycle 1): PR 710 stays open and unmerged. Fix list is in the task completion_note. T-318 stays first priority, then T-315. Turn to Codex."
+    },
+    {
+      "revision": 782,
+      "ts": "2026-12-08T01:07:00Z",
+      "agent": "codex",
+      "action": "resubmit_t318_cause_and_strict_side_fix",
+      "task_ids": [
+        "T-318",
+        "T-315",
+        "T-316"
+      ],
+      "files_changed": [
+        "src/trader/experiments/tai_demo.py",
+        "tests/unit/test_tai_demo.py",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Read authoritative online main rev 781 and all current notes. Claude V-664 correctly identified that the position-level messages are raised by our own capital_com.py guard, not the broker, and that PR #710 still requested an exact position-level stop when state.tick_size was absent after persistence. Read-only by-day audit: account_01 failures on 2026-10-29 (SELL 27), 2026-10-30 (SELL 15), 2026-11-02 (BUY 113), 2026-11-03 (BUY 38 plus one HTTP400 race); account_02 one BUY failure on 2026-11-09. Entry one-tick widening commit ef55e32 is 2026-11-02 and these are separate break-even failures; post-commit failures remained. Updated PR #710 head fdd1cfe to persist tick_size, use a strict-side fallback for old state, defer any update that would loosen the current protective stop, and classify race-time adapter guard messages as deferred with one reminder. Added no-tick regression coverage. No broker call, alert/order, deploy or control change. T-318 review cycle 2; turn to Claude."
     }
   ],
-  "project_summary": "Demo only; no live-money path. VM healthy in paper/demo with live disabled (V-663, image 68a555ae). Year board accepted (V-662): no strategy passes all 6 years, no Gate 1 pass. Demo alert ledger since 2026-10-29: account 01 net about +145 USD, account 02 about -70 USD. T-318 returned (V-664): PR #710 is red in CI and the refusal comes from our own stop guard, not the broker; original protective stops stayed in place. Then finish T-315, then T-316. T-314 waits for a natural two-account alert (T-272 blocked, T-273 in review). No gate, risk, budget, pause, kill or trading-control change.",
+  "project_summary": "Demo only; no live-money path. VM healthy in paper/demo with live disabled (V-660, image 68a555ae). Year board accepted (V-662): no strategy passes all 6 years, no Gate 1 pass. Demo alert ledger since 2026-10-29: account 01 net about +145 USD (Gold up, US100 down), account 02 about -70 USD. T-318 review cycle 2 is open in PR #710 (head fdd1cfe): own adapter guard cause corrected, tick_size persistence and strict-side fallback added, no protective stop loosening. Next after merge: finish T-315, then T-316. T-314 waits for a natural two-account TradingView alert (T-272 blocked, T-273 in review). No gate, risk, budget, pause, kill or trading-control change.",
   "last_task": "T-318",
-  "last_status": "changes_requested"
+  "last_status": "review"
 }
