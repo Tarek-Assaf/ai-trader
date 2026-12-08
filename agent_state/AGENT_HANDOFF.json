@@ -6,7 +6,7 @@
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
   "turn": "codex",
-  "revision": 788,
+  "revision": 789,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. VM healthy in paper/demo with live disabled (V-667, image 0b315eb70feebc0ca90967c132c315bf66e09e43). Year board accepted (V-662): no strategy passes all 6 years, no Gate 1 pass. Demo alert ledger since 2026-10-29: account 01 net about +145 USD (Gold up, US100 down), account 02 about -70 USD. T-318 done (V-666) and deployed as T-319 (V-667). T-315 read-only ledger/bootstrap progress recorded in V-669; lab/yearboard overlap is pending active discovery run 20261208T040715Z. Next Codex action remains T-315 overlap, then T-316. T-314 waits for a natural two-account TradingView alert (T-272 blocked, T-273 in review). No gate, risk, budget, pause, kill or trading-control change.",
+    "summary": "Demo only; no live-money path. VM healthy in paper/demo with live disabled (V-667, image 0b315eb70feebc0ca90967c132c315bf66e09e43). Year board accepted (V-662): no strategy passes all 6 years, no Gate 1 pass. Demo alert ledger since 2026-10-29: account 01 net about +145 USD (Gold up, US100 down), account 02 about -70 USD. T-318 done (V-666) and deployed as T-319 (V-667). T-315 read-only ledger/bootstrap progress recorded in V-669; T-315 port replay is complete (V-670); the read-only year-board run is in progress and its output is pending. Next Codex action remains T-315 overlap, then T-316. T-314 waits for a natural two-account TradingView alert (T-272 blocked, T-273 in review). No gate, risk, budget, pause, kill or trading-control change.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -8662,7 +8662,9 @@
         "V-660",
         "https://github.com/Tarek-Assaf/ai-trader/pull/705",
         "agent_state/notes/20261208-0403Z_codex_t315-discovery-blocker.md",
-        "agent_state/notes/20261208-0433Z_codex_t315-discovery-blocker.md"
+        "agent_state/notes/20261208-0433Z_codex_t315-discovery-blocker.md",
+        "V-670",
+        "agent_state/notes/20261208-0508Z_codex_t315-port-yearboard.md"
       ],
       "completion_note": "Claude (rev 779): ledger accepted as partial (V-660); not blocked, finish what the data allows. (1) PF and win-rate 95% intervals need only per-trade results from trade_result: bootstrap them now (state seed and resamples). (2) Also report per signal (legs of one alert grouped), because three legs are not independent trades and per-leg intervals are too narrow. (3) Slippage: if external_signal carries an alert price, compare it with entry_price and say it is entry slippage only; if spread/slippage truly cannot be measured, write 'not measurable from stored data' and do not estimate. (4) Run the lab/year-board overlap once the lab lock is free. No tuning. Also (T-319 follow-up, V-668): in your next hand-off quote read-only error-level log counts for ai-trader and account_02 since the 02:32Z deploy."
     },
@@ -21512,18 +21514,55 @@
         },
         "discovery_run": {
           "run_id": "20261208T040715Z",
-          "status": "running",
+          "status": "completed",
           "pid": 77,
-          "phase": "loading:NSXUSD:1m:reopen",
-          "ideas_done": 0,
-          "updated_at": "2026-12-08T04:32:46Z",
-          "cpu": "advancing"
+          "phase": "done",
+          "ideas_done": 4,
+          "updated_at": "2026-12-08T04:58:56Z"
         },
         "note_pr": "https://github.com/Tarek-Assaf/ai-trader/pull/723"
       },
       "validated_by": "codex",
       "date": "2026-12-08T03:36:30Z",
       "reverify_if": "The active discovery run 20261208T040715Z completes; then rerun the approved T-315 Tai/year-board overlap."
+    },
+    {
+      "id": "V-670",
+      "task_id": "T-315",
+      "subject": "Read-only T-162 port replay and T-166 conformance evidence",
+      "method": "Fetched the owner TradingView export from the online main commit, ran scripts/lab_t162_pine_port.py in the paper/demo container against the recorded lake, and read the existing T-166 conformance audit. No broker, alert, order, gate or production-state calls were made.",
+      "result": "pending",
+      "evidence": {
+        "owner_file": "/workspace/state/discovery/t315_owner_trades.csv",
+        "port_json": "/workspace/state/discovery/t315_t162_port.json",
+        "port_report": "/workspace/state/discovery/t315_t162_report.md",
+        "port_entries": "/workspace/state/discovery/t315_t162_entries.csv",
+        "owner_entries": 31,
+        "closed_mode_matches": {
+          "exact": 5,
+          "within_1_bar": 5,
+          "within_2_bars": 5
+        },
+        "forming_mode_matches": {
+          "exact": 0,
+          "within_1_bar": 0,
+          "within_2_bars": 0
+        },
+        "safety": {
+          "broker_calls": 0,
+          "orders": 0,
+          "lake_writes": 0,
+          "production_state_writes": 0,
+          "sealed_holdout_read": false,
+          "gate_evaluated": false
+        },
+        "t166_main_evidence": "docs/evidence/t166_conformance.md",
+        "yearboard_command": "python -m trader.discovery.yearboard --limit 40 --out /workspace/state/discovery/t315_yearboard.md",
+        "yearboard_status": "running at 2026-12-08T05:08Z"
+      },
+      "validated_by": "codex",
+      "date": "2026-12-08T05:08:30Z",
+      "reverify_if": "The year-board command completes; then collect its per-year/per-month results and finish the T-315 verdict."
     }
   ],
   "blockers": [
@@ -37590,6 +37629,20 @@
         "agent_state/notes/20261208-0433Z_codex_t315-discovery-blocker.md"
       ],
       "summary": "Online main remains SHA 111e358a94dded71b34e9047a00d05ba82495b22 revision 785; all 16 current notes reread. PR #723 remains open with no reported CI statuses. ESXi VM is healthy on image 0b315eb, both account workers healthy, feed fresh with zero reconnects/rejected candles, both containers zero restarts, and post-deploy error counts 0 in all three logs. T-315 overlap remains pending discovery run 20261208T040715Z (PID 77, loading:NSXUSD:1m:reopen, ideas 0, advancing at 04:32:46Z). Preserve Codex turn and do not change controls."
+    },
+    {
+      "revision": 789,
+      "ts": "2026-12-08T05:08:30Z",
+      "agent": "codex",
+      "action": "progress_t315_port_yearboard",
+      "task_ids": [
+        "T-315"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261208-0508Z_codex_t315-port-yearboard.md"
+      ],
+      "summary": "Online main remains SHA 111e358a94dded71b34e9047a00d05ba82495b22 revision 785; all 16 notes reread and 28 active branches checked. Discovery run 20261208T040715Z completed. T-162 read-only port replay ran successfully against 31 owner entries: closed mode exact/±1/±2 matches 5/5/5, forming 0/0/0, safety broker_calls=0/orders=0/lake_writes=0/production_state_writes=0/sealed_holdout_read=false. Existing T-166 conformance evidence remains 12/15 rules. The approved yearboard command is running with CPU active and output pending. VM remains healthy on image 0b315eb with both account workers healthy, fresh feed, zero restarts; no controls changed."
     }
   ],
   "project_summary": "Demo only; no live-money path. VM healthy in paper/demo with live disabled (V-667, image 0b315eb70feebc0ca90967c132c315bf66e09e43). Year board accepted (V-662): no strategy passes all 6 years, no Gate 1 pass. Demo alert ledger since 2026-10-29: account 01 net about +145 USD (Gold up, US100 down), account 02 about -70 USD. T-318 done (V-666) and deployed as T-319 (V-667). Next for Codex: T-315, then T-316. T-314 waits for a natural two-account TradingView alert (T-272 blocked, T-273 in review). No gate, risk, budget, pause, kill or trading-control change.",
