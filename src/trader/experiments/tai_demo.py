@@ -1454,11 +1454,12 @@ class TaiDemoRunner:
         # the coarsest fractional precision present; retain 0.1 as a safe fallback
         # for old integer-formatted state.  This is only a strict-side buffer: the
         # broker rules provider remains authoritative whenever it supplies tick_size.
-        exponents = [
+        raw = [
             value.as_tuple().exponent
             for value in (position.level, position.stop_level)
             if isinstance(value, Decimal) and value.is_finite() and value > 0
         ]
+        exponents = [exponent for exponent in raw if isinstance(exponent, int)]
         fractional = max((exponent for exponent in exponents if exponent < 0), default=-1)
         return Decimal(1).scaleb(fractional)
 
