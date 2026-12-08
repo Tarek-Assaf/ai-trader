@@ -491,3 +491,27 @@ def agent_cycle(agent: DiscoveryAgent) -> Any:
     from trader.discovery.agent import _Cycle
 
     return _Cycle(cycle_id="c", started_at=NOW)
+
+
+def test_the_idea_step_receives_the_market_study_and_survives_its_failure(tmp_path: Path) -> None:
+    idea = HypothesisBatch(hypotheses=[])
+    llm = FakeLLM(_replies(discovery_researcher=idea))
+    agent, _memory, _sent = _agent(tmp_path, llm, FakeLab(), ideas_per_cycle=2)
+    agent._market_study = lambda: {
+        "computed_at": "2026-12-08T00:00:00+00:00",
+        "survivors": [{"concept": "fair_value_gap"}],
+        "noise": 30,
+    }
+    cycle = agent_cycle(agent)
+    asyncio.run(agent._ideate(cycle))
+    prompt = next(content for role, content in llm.calls if role == "discovery_researcher")
+    assert "market_study" in prompt and "fair_value_gap" in prompt
+    assert any("1 reactions beat random bars" in note for note in cycle.notes)
+
+    def broken() -> None:
+        raise RuntimeError("no candles")
+
+    agent._market_study = broken
+    cycle = agent_cycle(agent)
+    asyncio.run(agent._ideate(cycle))  # must not raise
+    assert any("market study failed" in note for note in cycle.notes)
