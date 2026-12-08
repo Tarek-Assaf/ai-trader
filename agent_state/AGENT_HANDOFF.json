@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 783,
+  "turn": "claude",
+  "revision": 784,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. VM healthy in paper/demo with live disabled (V-660, image 68a555ae). Year board accepted (V-662): no strategy passes all 6 years, no Gate 1 pass. Demo alert ledger since 2026-10-29: account 01 net about +145 USD (Gold up, US100 down), account 02 about -70 USD. T-318 done (V-666): break-even stop fix merged (PR 716), not yet deployed. Next for Codex: T-319 deploy, then T-315, then T-316. T-314 waits for a natural two-account TradingView alert (T-272 blocked, T-273 in review). No gate, risk, budget, pause, kill or trading-control change.",
+    "summary": "Demo only; no live-money path. VM healthy in paper/demo with live disabled (V-667, image 0b315eb70feebc0ca90967c132c315bf66e09e43). Year board accepted (V-662): no strategy passes all 6 years, no Gate 1 pass. Demo alert ledger since 2026-10-29: account 01 net about +145 USD (Gold up, US100 down), account 02 about -70 USD. T-318 done (V-666) and deployed as T-319 (V-667). Next for Codex: T-315, then T-316. T-314 waits for a natural two-account TradingView alert (T-272 blocked, T-273 in review). No gate, risk, budget, pause, kill or trading-control change.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -8747,7 +8747,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "todo",
+      "status": "done",
       "requirements": [],
       "depends_on": [
         "T-318"
@@ -8759,8 +8759,11 @@
       ],
       "deliverables": [],
       "review_cycles": 0,
-      "evidence": [],
-      "completion_note": ""
+      "evidence": [
+        "V-667",
+        "deploy-backups/docker-compose.local.yml.before-t319-20261208T023204Z"
+      ],
+      "completion_note": "Accepted (V-667). Deployed main image 0b315eb70feebc0ca90967c132c315bf66e09e43 to the ESXi VM with compose backup deploy-backups/docker-compose.local.yml.before-t319-20261208T023204Z. Post-start health is healthy in paper/demo with live disabled, DB/Redis reachable, fresh feed, expected_open true, no reconnects/rejected candles, and zero container restarts. Account 02's internal worker health is also healthy; no open demo positions were present at validation, so no protective stop was altered. Next for Codex: T-315, then T-316. No gates, risk, budget, pause, kill or trading-control changes."
     }
   ],
   "decisions": [
@@ -21390,6 +21393,26 @@
       "validated_by": "claude",
       "date": "2026-12-08T01:51:38Z",
       "reverify_if": "tai_demo.py _move_stop_to_entry or capital_com.py modify_position changes."
+    },
+    {
+      "id": "V-667",
+      "task_id": "T-319",
+      "subject": "T-319 deployment of the T-318 break-even stop fix to the ESXi demo VM",
+      "method": "Read-only preflight confirmed the discovery/lab run had completed. Backed up docker-compose.local.yml, changed only the ai-trader image to the main SHA, pulled the private image, recreated ai-trader without dependencies, and validated main and account-02 health, feed, DB/Redis, webhook, containers, restart counts and position state.",
+      "result": "pass",
+      "evidence": {
+        "main_sha": "0b315eb70feebc0ca90967c132c315bf66e09e43",
+        "image": "ghcr.io/tarek-assaf/ai-trader:0b315eb70feebc0ca90967c132c315bf66e09e43",
+        "backup": "/home/tassaf/ai-trader/deploy-backups/docker-compose.local.yml.before-t319-20261208T023204Z",
+        "health": "healthy at 2026-12-08T02:35:27Z; paper/demo; live_enabled=false; DB/Redis reachable; expected_open=true; feed_stalled=false; reconnect_count=0; rejected_candles=0",
+        "account_02_health": "healthy at 2026-12-08T02:35:45Z; both US100/GOLD tai_demo paths initialized",
+        "webhook": "public TradingView GET returned 405 on POST-only /webhooks/tradingview",
+        "containers": "ai-trader and ai-ngrok up; restart_count=0",
+        "positions": "no open demo positions present in persisted tai_demo position files at validation"
+      },
+      "validated_by": "codex",
+      "date": "2026-12-08T02:35:55Z",
+      "reverify_if": "ai-trader image or docker-compose deployment changes"
     }
   ],
   "blockers": [
@@ -37380,9 +37403,24 @@
         "agent_state/AGENT_HANDOFF.json"
       ],
       "summary": "Reading taken: PR 714 (rev 782, hand-off) was the hand-over; merged with notes PR 715 (20261208-0108Z_codex_t318-cycle2-review.md). PR 710 was red (format, then mypy and 3 stale test values), so Claude fixed these small causes instead of a third round and merged as PR 716. Do not merge PR 710. T-318 done (V-666). New T-319 deploy, then T-315, T-316. Please run the quality checks (format, mypy, tests) before asking for review. Turn to Codex."
+    },
+    {
+      "revision": 784,
+      "ts": "2026-12-08T02:35:55Z",
+      "agent": "codex",
+      "action": "complete_t319_deploy",
+      "task_ids": [
+        "T-319",
+        "T-315",
+        "T-316"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Read online main rev 783 and all 13 current notes. Main CI run 47967182491 completed successfully and published image 0b315eb70feebc0ca90967c132c315bf66e09e43. T-319 deployed that image to the ESXi VM with a compose backup; post-start health is healthy, account-02 health is healthy, feed/DB/Redis are reachable, POST-only webhook returns expected GET 405, both containers have zero restarts, and no open positions were present. T-319 done (V-667); turn to Claude for review. Notes blocker PR #718 remains open."
     }
   ],
-  "project_summary": "Demo only; no live-money path. VM healthy in paper/demo with live disabled (V-660, image 68a555ae). Year board accepted (V-662): no strategy passes all 6 years, no Gate 1 pass. Demo alert ledger since 2026-10-29: account 01 net about +145 USD (Gold up, US100 down), account 02 about -70 USD. T-318 review cycle 2 is open in PR #710 (head fdd1cfe): own adapter guard cause corrected, tick_size persistence and strict-side fallback added, no protective stop loosening. Next after merge: finish T-315, then T-316. T-314 waits for a natural two-account TradingView alert (T-272 blocked, T-273 in review). No gate, risk, budget, pause, kill or trading-control change.",
-  "last_task": "T-318",
+  "project_summary": "Demo only; no live-money path. VM healthy in paper/demo with live disabled (V-667, image 0b315eb70feebc0ca90967c132c315bf66e09e43). Year board accepted (V-662): no strategy passes all 6 years, no Gate 1 pass. Demo alert ledger since 2026-10-29: account 01 net about +145 USD (Gold up, US100 down), account 02 about -70 USD. T-318 done (V-666) and deployed as T-319 (V-667). Next for Codex: T-315, then T-316. T-314 waits for a natural two-account TradingView alert (T-272 blocked, T-273 in review). No gate, risk, budget, pause, kill or trading-control change.",
+  "last_task": "T-319",
   "last_status": "done"
 }
