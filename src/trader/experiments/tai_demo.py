@@ -558,6 +558,7 @@ class TaiDemoRunner:
                     "hit": sorted(state.hit),
                     "blocked_exits": sorted(state.blocked_exits),
                     "size_step": str(state.size_step) if state.size_step is not None else None,
+                    "tick_size": str(state.tick_size) if state.tick_size is not None else None,
                     "one_r_value": (
                         str(state.one_r_value) if state.one_r_value is not None else None
                     ),
@@ -1446,6 +1447,29 @@ class TaiDemoRunner:
                         )
                 self._persist_state()
 
+    @staticmethod
+    def _fallback_tick_size(position: Position) -> Decimal:
+        """Return a conservative price-unit buffer when persisted rules lack a tick."""
+        # Current broker prices are normally serialized with their tick precision.  Use
+        # the coarsest fractional precision present; retain 0.1 as a safe fallback
+        # for old integer-formatted state.  This is only a strict-side buffer: the
+        # broker rules provider remains authoritative whenever it supplies tick_size.
+        exponents = [
+            value.as_tuple().exponent
+            for value in (position.level, position.stop_level)
+            if isinstance(value, Decimal) and value.is_finite() and value > 0
+        ]
+        fractional = max((exponent for exponent in exponents if exponent < 0), default=-1)
+        return Decimal(1).scaleb(fractional)
+
+    @staticmethod
+    def _is_position_level_rejection(exc: Exception) -> bool:
+        reason = str(exc).lower()
+        return (
+            "buy stop must remain below the position level" in reason
+            or "sell stop must remain above the position level" in reason
+        )
+
     def _move_stop_to_entry(
         self, position: Position, state: _ManagedPosition, cycle_id: str
     ) -> None:
@@ -1491,15 +1515,37 @@ class TaiDemoRunner:
                 min_stop_distance = None
                 bid = None
                 ask = None
-        if tick is not None and tick > 0:
-            if state.direction is Direction.BUY and stop >= position.level:
-                stop = position.level - tick
-            elif state.direction is Direction.SELL and stop <= position.level:
-                stop = position.level + tick
-        elif state.direction is Direction.BUY and stop > position.level:
-            stop = position.level
-        elif state.direction is Direction.SELL and stop < position.level:
-            stop = position.level
+        if tick is None or tick <= 0:
+            tick = self._fallback_tick_size(position)
+        if state.direction is Direction.BUY and stop >= position.level:
+            stop = position.level - tick
+        elif state.direction is Direction.SELL and stop <= position.level:
+            stop = position.level + tick
+        if position.stop_level is not None and (
+            (state.direction is Direction.BUY and stop < position.stop_level)
+            or (state.direction is Direction.SELL and stop > position.stop_level)
+        ):
+            first_defer = not state.entry_stop_blocked
+            state.entry_stop_blocked = True
+            self._journal_event(
+                cycle_id,
+                "stop_to_entry_deferred",
+                deal_id=position.deal_id,
+                reason="protective_stop",
+                requested_stop=str(stop),
+                existing_stop=str(position.stop_level),
+            )
+            if first_defer:
+                self._send_alert(
+                    f"STOP NOT MOVED TO ENTRY {position.epic}\n"
+                    f"Time: {self._riyadh_time()}\n\n"
+                    "Reason: the broker's current protective stop is already "
+                    "tighter than the requested break-even level.\n"
+                    "Status: existing protective stop remains active; retrying on "
+                    "the next closed bar."
+                )
+            self._persist_state()
+            return
         if min_stop_distance is not None:
             reference = bid if state.direction is Direction.BUY else ask
             if reference is not None:
@@ -1547,24 +1593,12 @@ class TaiDemoRunner:
                 ),
             )
         except Exception as exc:  # noqa: BLE001 - the original stop still protects it
-            # Capital.com can reject an otherwise well-formed break-even PUT when
-            # its position snapshot has moved across the entry level.  This is a
-            # broker validation/defer, not an execution failure: keep the original
-            # protective stop, retry on the next bar, and send one useful reminder
-            # instead of a repeated stop_to_entry_failed alert on every bar.
-            broker_reason = str(exc)
-            reason_lower = broker_reason.lower()
-            position_level_reject = (
-                (
-                    state.direction is Direction.BUY
-                    and "below the position level" in reason_lower
-                )
-                or (
-                    state.direction is Direction.SELL
-                    and "above the position level" in reason_lower
-                )
-            )
-            if position_level_reject:
+            # This message is generated by our own Capital.com adapter guard,
+            # usually because a position snapshot changed between the read above and
+            # the modify call.  Treat it as a defer, not as a broker refusal or a
+            # failed execution; keep the original protective stop and retry once the
+            # next bar supplies a fresh position snapshot.
+            if self._is_position_level_rejection(exc):
                 first_defer = not state.entry_stop_blocked
                 state.entry_stop_blocked = True
                 self._journal_event(
@@ -1573,16 +1607,15 @@ class TaiDemoRunner:
                     deal_id=position.deal_id,
                     reason="position_level",
                     requested_stop=str(stop),
-                    broker_reason=broker_reason[:200],
+                    current_position_level=str(position.level),
                 )
                 if first_defer:
                     self._send_alert(
                         f"STOP NOT MOVED TO ENTRY {position.epic}\n"
                         f"Time: {self._riyadh_time()}\n\n"
-                        "Reason: broker requires a strict stop position relative to "
-                        "the live fill.\n"
-                        "Status: original protective stop remains active; retrying on "
-                        "the next closed bar."
+                        "Reason: the position changed before the stop update; "
+                        "the bot kept the existing protective stop.\n"
+                        "Status: retrying on the next closed bar."
                     )
                 self._persist_state()
                 return
