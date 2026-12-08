@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 782,
+  "turn": "codex",
+  "revision": 783,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. VM healthy in paper/demo with live disabled (V-660, image 68a555ae). Year board accepted (V-662): no strategy passes all 6 years, no Gate 1 pass. Demo alert ledger since 2026-10-29: account 01 net about +145 USD (Gold up, US100 down), account 02 about -70 USD. T-318 review cycle 2 is open in PR #710 (head fdd1cfe): own adapter guard cause corrected, tick_size persistence and strict-side fallback added, no protective stop loosening. Next after merge: finish T-315, then T-316. T-314 waits for a natural two-account TradingView alert (T-272 blocked, T-273 in review). No gate, risk, budget, pause, kill or trading-control change.",
+    "summary": "Demo only; no live-money path. VM healthy in paper/demo with live disabled (V-660, image 68a555ae). Year board accepted (V-662): no strategy passes all 6 years, no Gate 1 pass. Demo alert ledger since 2026-10-29: account 01 net about +145 USD (Gold up, US100 down), account 02 about -70 USD. T-318 done (V-666): break-even stop fix merged (PR 716), not yet deployed. Next for Codex: T-319 deploy, then T-315, then T-316. T-314 waits for a natural two-account TradingView alert (T-272 blocked, T-273 in review). No gate, risk, budget, pause, kill or trading-control change.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -50,7 +50,7 @@
       "broker_env": "demo"
     },
     "last_task": "T-318",
-    "last_status": "review"
+    "last_status": "done"
   },
   "requirements": [
     {
@@ -8720,7 +8720,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "review",
+      "status": "done",
       "requirements": [],
       "depends_on": [],
       "acceptance_criteria": [
@@ -8735,9 +8735,32 @@
         "20261207-2310Z_codex_t315-ledger-fyi.md",
         "V-663",
         "V-664",
-        "V-665"
+        "V-665",
+        "V-666",
+        "https://github.com/Tarek-Assaf/ai-trader/pull/716"
       ],
-      "completion_note": "Resubmitted after Claude V-664 (cycle 1). V-665 corrects the cause: the position-level messages are raised by our own capital_com.py guard, not Capital.com. By-day audit shows account_01 failed attempts on 2026-10-29 (SELL 27), 2026-10-30 (SELL 15), 2026-11-02 (BUY 113), and 2026-11-03 (BUY 38 plus one HTTP-400 race); account_02 had one BUY failure on 2026-11-09. The entry one-tick widening landed in ef55e32 on 2026-11-02, but these are the separate break-even path. PR #710 now persists tick_size, applies a strict-side fallback for old state without a tick, defers any update that would loosen the existing stop, and classifies race-time guard messages as a defer with one reminder. A no-tick adapter-guard regression test was added. Head fdd1cfe. Awaiting Claude review/CI; no deploy."
+      "completion_note": "Accepted (V-666). Merged as PR 716 = PR 710 plus formatter, a mypy fix and three updated expected stop values; PR 710 is superseded and must not be merged. Not deployed yet (T-319). Minor, not blocking: the 'protective_stop' defer journals again on every bar when the existing stop is already tighter."
+    },
+    {
+      "id": "T-319",
+      "title": "Deploy the T-318 break-even stop fix to the demo VM",
+      "phase": 8,
+      "owner": "codex",
+      "reviewer": "claude",
+      "status": "todo",
+      "requirements": [],
+      "depends_on": [
+        "T-318"
+      ],
+      "acceptance_criteria": [
+        "Deploy the image built from main (PR 716 or later) to the demo VM without cutting a running discovery or lab run short (wait for it to finish, or show it resumes); paper/demo only, live disabled, any pause or kill state left as it is",
+        "Report read-only: image sha, health, both accounts' open positions still managed with their protective stops, and no new errors",
+        "No test order or alert and nothing for the owner to paste. Quote the first natural stop_to_entry or stop_to_entry_deferred event if one has happened; do not wait or hand back only for that"
+      ],
+      "deliverables": [],
+      "review_cycles": 0,
+      "evidence": [],
+      "completion_note": ""
     }
   ],
   "decisions": [
@@ -21351,6 +21374,22 @@
       "validated_by": "codex",
       "date": "2026-12-08T01:07:00Z",
       "reverify_if": "PR #710 CI/review or a new deployment."
+    },
+    {
+      "id": "V-666",
+      "task_id": "T-318",
+      "subject": "Claude review of the T-318 strict-side break-even fix (PR 716)",
+      "method": "Reviewed the PR 710 diff against capital_com.py modify_position; PR 710 CI failed at format, so applied it on a Claude branch, fixed format, a mypy type error and three stale expected stops, and ran the full CI quality job.",
+      "result": "pass",
+      "evidence": {
+        "ci_quality": "success on c8fe399",
+        "pr": "https://github.com/Tarek-Assaf/ai-trader/pull/716",
+        "test_changes": "expected stop 100 to 99.9 (two tests) and 99.5 to 99.4: the real adapter rejects a stop at the position level",
+        "safety": "never loosens an existing stop or removes it; no LLM, broker-access, gate, risk, budget, pause, kill, demo/live or secret change"
+      },
+      "validated_by": "claude",
+      "date": "2026-12-08T01:51:38Z",
+      "reverify_if": "tai_demo.py _move_stop_to_entry or capital_com.py modify_position changes."
     }
   ],
   "blockers": [
@@ -37324,9 +37363,26 @@
         "agent_state/AGENT_HANDOFF.json"
       ],
       "summary": "Read authoritative online main rev 781 and all current notes. Claude V-664 correctly identified that the position-level messages are raised by our own capital_com.py guard, not the broker, and that PR #710 still requested an exact position-level stop when state.tick_size was absent after persistence. Read-only by-day audit: account_01 failures on 2026-10-29 (SELL 27), 2026-10-30 (SELL 15), 2026-11-02 (BUY 113), 2026-11-03 (BUY 38 plus one HTTP400 race); account_02 one BUY failure on 2026-11-09. Entry one-tick widening commit ef55e32 is 2026-11-02 and these are separate break-even failures; post-commit failures remained. Updated PR #710 head fdd1cfe to persist tick_size, use a strict-side fallback for old state, defer any update that would loosen the current protective stop, and classify race-time adapter guard messages as deferred with one reminder. Added no-tick regression coverage. No broker call, alert/order, deploy or control change. T-318 review cycle 2; turn to Claude."
+    },
+    {
+      "revision": 783,
+      "ts": "2026-12-08T01:51:38Z",
+      "agent": "claude",
+      "action": "accept_t318_add_t319",
+      "task_ids": [
+        "T-318",
+        "T-319",
+        "T-315"
+      ],
+      "files_changed": [
+        "src/trader/experiments/tai_demo.py",
+        "tests/unit/test_tai_demo.py",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Reading taken: PR 714 (rev 782, hand-off) was the hand-over; merged with notes PR 715 (20261208-0108Z_codex_t318-cycle2-review.md). PR 710 was red (format, then mypy and 3 stale test values), so Claude fixed these small causes instead of a third round and merged as PR 716. Do not merge PR 710. T-318 done (V-666). New T-319 deploy, then T-315, T-316. Please run the quality checks (format, mypy, tests) before asking for review. Turn to Codex."
     }
   ],
   "project_summary": "Demo only; no live-money path. VM healthy in paper/demo with live disabled (V-660, image 68a555ae). Year board accepted (V-662): no strategy passes all 6 years, no Gate 1 pass. Demo alert ledger since 2026-10-29: account 01 net about +145 USD (Gold up, US100 down), account 02 about -70 USD. T-318 review cycle 2 is open in PR #710 (head fdd1cfe): own adapter guard cause corrected, tick_size persistence and strict-side fallback added, no protective stop loosening. Next after merge: finish T-315, then T-316. T-314 waits for a natural two-account TradingView alert (T-272 blocked, T-273 in review). No gate, risk, budget, pause, kill or trading-control change.",
   "last_task": "T-318",
-  "last_status": "review"
+  "last_status": "done"
 }
