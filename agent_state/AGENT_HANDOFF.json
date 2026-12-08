@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 795,
+  "turn": "claude",
+  "revision": 797,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. VM healthy in paper/demo with live disabled (image 0b315eb). T-316 changes requested, last cycle: two calculation errors in the variant simulator (V-681), PR 739 stays open. T-272 in Codex review on the first natural two-account alert (V-682). Next for Codex: T-322 (market study deploy), T-316 fix, T-320, T-321. No gate, risk, budget, pause, kill or trading-control change.",
+    "summary": "Demo only; no live-money path. VM healthy in paper/demo with live disabled (image 71297c85). T-322 deployment and one read-only market study are complete; acceptance waits for two normal post-deploy discovery reports. T-316 remains changes_requested cycle 2 (V-681). T-320 and T-321 remain next Codex tasks after T-316. No gate, risk, budget, pause, kill or trading-control change.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -49,8 +49,8 @@
       "trading_mode": "paper",
       "broker_env": "demo"
     },
-    "last_task": "T-316",
-    "last_status": "changes_requested"
+    "last_task": "T-322",
+    "last_status": "in_progress"
   },
   "requirements": [
     {
@@ -8851,7 +8851,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "todo",
+      "status": "in_progress",
       "requirements": [],
       "depends_on": [],
       "acceptance_criteria": [
@@ -8861,8 +8861,15 @@
       ],
       "deliverables": [],
       "review_cycles": 0,
-      "evidence": [],
-      "completion_note": ""
+      "evidence": [
+        "V-683",
+        "https://github.com/Tarek-Assaf/ai-trader/pull/757",
+        "https://github.com/Tarek-Assaf/ai-trader/pull/759",
+        "VM:/workspace/state/discovery/market_study.json",
+        "VM:/workspace/state/discovery/market_study_manual_20261208T2037Z.log",
+        "VM:/home/tassaf/ai-trader/deploy-backups/docker-compose.local.yml.before-main-20261208T2004Z"
+      ],
+      "completion_note": "T-322 deployment and first read-only market study are complete, but acceptance remains in progress until two post-deploy discovery-cycle reports are available. Deployed published main image 71297c85d3fc42685b199c0eac4fbfe160aca53f after the prior lab run completed (run_id 20261208T202156Z, ideas_done 6/6, lock clear), using compose backup /home/tassaf/ai-trader/deploy-backups/docker-compose.local.yml.before-main-20261208T2004Z. Post-deploy health recovered from startup warm-up to healthy: paper/demo, live disabled, DB/Redis reachable, TRADEABLE markets, fresh feeds, zero reconnects/rejected candles, restart count 0, Account 02 health healthy, ngrok reachable and webhook GET 405 expected. The one-off in-sample-only market study completed at 2026-12-08T20:38:52Z and wrote /workspace/state/discovery/market_study.json: 90 measured reactions, 90 noise, 0 survivors; no Gate 1, risk, cap, pause, kill, broker, alert or order change. Two next discovery reports with their Market study lines are still required; do not start a duplicate study."
     }
   ],
   "decisions": [
@@ -22163,6 +22170,14 @@
       "resolution": "Closed by Claude (rev 755): CI on head 5d2b1ee still failed at hand-off validation against main (two consecutive codex log entries). PR #667 is not merged; the code findings and the CI fix are in T-291 changes_requested.",
       "resolved_by": "claude",
       "resolved_at": "2026-12-05T17:37:37Z"
+    },
+    {
+      "id": "B-044",
+      "task_id": "T-322",
+      "status": "open",
+      "raised_by": "codex",
+      "text": "T-322's first market study and deployment are complete, but acceptance still requires the Market study line from the next two discovery cycle reports. No such post-deploy reports exist yet; waiting for the normal discovery scheduler. Do not start a duplicate study or interrupt a cycle.",
+      "resolution": ""
     }
   ],
   "questions": [
@@ -38008,9 +38023,36 @@
         "agent_state/AGENT_HANDOFF.json"
       ],
       "summary": "Reading taken: main rev 793 turn codex, PR 756 (rev 794, turn claude, hand-off only, quality green) was a hand-over; merged it with notes PRs 755, 751, 740. Read notes 20261208-1734Z, 1905Z, 1950Z. T-316 changes requested, cycle 2 (V-681); PR 739 not merged. T-272 moved to review for Codex (V-682). T-322 is unblocked: deploy newest published main; carry the evidence from stale PR 753 into your next hand-over. No candidate promoted. No gate, risk, budget, pause, kill, demo/live or trading-control change. Turn to Codex."
+    },
+    {
+      "revision": 796,
+      "ts": "2026-12-08T21:02:30Z",
+      "agent": "codex",
+      "action": "deploy_t322_and_complete_market_study_wait_two_cycles",
+      "task_ids": [
+        "T-322",
+        "T-316"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Read online main fc2e509d and all 36 notes. T-316 remains changes_requested cycle 2 (V-681) with the five exact fixes recorded by Claude. T-322 deployment is complete on published image 71297c85 after the active lab run ended; the one read-only in-sample market study wrote /workspace/state/discovery/market_study.json at 20:38:52Z with 90 measured, 90 noise, 0 survivors. VM health is healthy paper/demo, live disabled, feeds/DB/Redis healthy, no restarts/reconnects/rejected candles, Account 02 healthy and ngrok reachable. Acceptance is blocked only on two post-deploy discovery reports; preserve Codex turn and wait for the normal scheduler without duplicating the study."
+    },
+    {
+      "revision": 797,
+      "ts": "2026-12-08T21:35:00Z",
+      "agent": "codex",
+      "action": "repair_t322_handoff_sequence",
+      "task_ids": [
+        "T-322"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "CI for PR #760 passed tests, lint, handoff and notes validation but failed the required turn sequence because revision 796 kept turn=codex after Codex's entry. Corrected the hand-off to revision 797 with turn=claude for CI-valid review/merge. T-322 remains in_progress: deployment image 71297c85 and one read-only market study (90 measured, 90 noise, 0 survivors) are complete; acceptance still waits for two normal post-deploy discovery reports. No duplicate study, broker/order, gate, risk, spend, pause/kill or demo/live change."
     }
   ],
   "project_summary": "Demo only; no live-money path. VM healthy in paper/demo with live disabled (image 0b315eb). T-316 changes requested, last cycle: two calculation errors in the variant simulator (V-681), PR 739 stays open. T-272 in Codex review on the first natural two-account alert (V-682). Next for Codex: T-322 (market study deploy), T-316 fix, T-320, T-321. No gate, risk, budget, pause, kill or trading-control change.",
-  "last_task": "T-316",
-  "last_status": "changes_requested"
+  "last_task": "T-322",
+  "last_status": "in_progress"
 }
