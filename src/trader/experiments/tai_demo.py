@@ -1547,6 +1547,45 @@ class TaiDemoRunner:
                 ),
             )
         except Exception as exc:  # noqa: BLE001 - the original stop still protects it
+            # Capital.com can reject an otherwise well-formed break-even PUT when
+            # its position snapshot has moved across the entry level.  This is a
+            # broker validation/defer, not an execution failure: keep the original
+            # protective stop, retry on the next bar, and send one useful reminder
+            # instead of a repeated stop_to_entry_failed alert on every bar.
+            broker_reason = str(exc)
+            reason_lower = broker_reason.lower()
+            position_level_reject = (
+                (
+                    state.direction is Direction.BUY
+                    and "below the position level" in reason_lower
+                )
+                or (
+                    state.direction is Direction.SELL
+                    and "above the position level" in reason_lower
+                )
+            )
+            if position_level_reject:
+                first_defer = not state.entry_stop_blocked
+                state.entry_stop_blocked = True
+                self._journal_event(
+                    cycle_id,
+                    "stop_to_entry_deferred",
+                    deal_id=position.deal_id,
+                    reason="position_level",
+                    requested_stop=str(stop),
+                    broker_reason=broker_reason[:200],
+                )
+                if first_defer:
+                    self._send_alert(
+                        f"STOP NOT MOVED TO ENTRY {position.epic}\n"
+                        f"Time: {self._riyadh_time()}\n\n"
+                        "Reason: broker requires a strict stop position relative to "
+                        "the live fill.\n"
+                        "Status: original protective stop remains active; retrying on "
+                        "the next closed bar."
+                    )
+                self._persist_state()
+                return
             # A 400 can race with a broker-side stop/close between the position
             # snapshot and the PUT.  Reconcile once so a closed position is not
             # retried forever; if it is still open, defer the update and retain
