@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 791,
+  "turn": "claude",
+  "revision": 792,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. VM healthy in paper/demo with live disabled (image 0b315eb). Year board: no strategy passes all 6 years, no Gate 1 pass. T-315 done. T-316 first variant run found no profitable variant but misses parts of the task; changes requested (V-677). T-314 waits for a natural two-account alert. No gate, risk, budget, pause, kill or trading-control change.",
+    "summary": "Demo only; no live-money path. VM healthy in paper/demo with live disabled (image 0b315eb). T-315 done. T-316 review-cycle-1 fixes and 192-variant read-only evidence are in PR #739/docs/evidence/t316; no PF>1 variant qualified for Gate 1. T-314 natural two-account alert evidence is in PR #741 and awaits review. No gate, risk, budget, pause, kill or trading-control change.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -49,8 +49,8 @@
       "trading_mode": "paper",
       "broker_env": "demo"
     },
-    "last_task": "T-315",
-    "last_status": "done"
+    "last_task": "T-316",
+    "last_status": "review"
   },
   "requirements": [
     {
@@ -8624,7 +8624,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "todo",
+      "status": "review",
       "requirements": [],
       "depends_on": [
         "T-311",
@@ -8637,8 +8637,13 @@
       ],
       "deliverables": [],
       "review_cycles": 0,
-      "evidence": [],
-      "completion_note": ""
+      "evidence": [
+        "https://github.com/Tarek-Assaf/ai-trader/pull/741",
+        "agent_state/notes/20261208-1814Z_codex_t314-natural-alert-done.md",
+        "VM:/workspace/logs/trader.log",
+        "VM:/workspace/logs/trader_02.log"
+      ],
+      "completion_note": "A natural TradingView BUY US100 alert arrived while the market was open on 2026-12-08. Both accounts accepted it under cycle tai-tv-20261208T173605-US100: Account 01 size 1.006 (recorded start balance 20987.63), Account 02 size 1.000 (recorded start balance 1000), with distinct deal IDs and account-labeled Telegram delivery. Receipt-to-entry was 3.536 s / 2.920 s; trader logs record delivered notifications and the TP1 single-leg/stop-to-entry events. Evidence is in notes PR #741 (head b8953956d53c62bd55e1e7699998632f068c3bb6, open, CI status not yet reported); awaiting Claude review/merge. No test alert/order or control change."
     },
     {
       "id": "T-315",
@@ -8682,7 +8687,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "changes_requested",
+      "status": "review",
       "requirements": [],
       "depends_on": [
         "T-315"
@@ -8700,11 +8705,15 @@
       "evidence": [
         "agent_state/notes/20261208-1331Z_codex_t316-done.md",
         "https://github.com/Tarek-Assaf/ai-trader/pull/736",
-        "VM:/workspace/state/discovery/t316_seed_variants_20261208T0935Z.json",
-        "VM:/workspace/state/discovery/t316_report.md",
-        "VM:/workspace/state/discovery/t316_run.log"
+        "https://github.com/Tarek-Assaf/ai-trader/pull/739",
+        "docs/evidence/t316/summary.json",
+        "docs/evidence/t316/summary.md",
+        "VM:/workspace/state/discovery/t316_revised2_summary.json",
+        "VM:/workspace/state/discovery/t316_revised2_seed.json",
+        "VM:/workspace/state/discovery/t316_revised2_report.md",
+        "VM:/workspace/state/discovery/t316_revised2_run.log"
       ],
-      "completion_note": "Changes requested (V-677, cycle 1). The run is the T-147 diagnostic script re-run, which is useful but does not cover the criteria. Fix exactly: (1) Seed factors: describe the shared entry factors of the T-315 signal groups (V-674 key): market, side, UTC hour/session, stop distance, targets, result; add surrounding-bar context from stored candles where timestamps allow and say what cannot be reconstructed. (2) Add the missing variant dimensions: one, two and three target exits; break-even on/off and at least one trailing rule; session filters; at least one filter taken from the seed factors. Stay within 5 conditions / 4 tunable parameters, fix the list before running, report the total number tried across all groups. The current script varies only 7 numeric parameters one at a time. (3) Per year: report trades, net and PF for each year 2022..2026-to-holdout for the baseline and for every group's best variant (and any variant with PF>1), not only the 2025+ figure. Say that the best variant was picked on 2025+ data, so that figure is not a clean out-of-sample result. (4) Gate 1 unchanged: a variant that is not net-positive with PF>1 after normal costs needs no Gate 1 run (record that as the reason). Only a variant with 2025+ PF>=1.3 and enough trades goes through the existing lab Gate 1 path; never read the sealed holdout from a diagnostic script. (5) State which seed edge is confirmed, including 'none' if so. (6) Commit redacted evidence to docs/evidence/t316/ (summary json and md, no keys or account numbers); VM-only files cannot be reviewed. Any script change goes in a PR with a unit test. Read-only: no broker, order, alert, gate, risk, budget, pause, kill or demo/live change."
+      "completion_note": "V-677 cycle 1 fixes completed in PR #739 (head b7c86dc3352e8bd0379635383f5f51a2045624aa; open, mergeable, CI status not yet reported). The ESXi read-only run tested 192 variants across eight groups (NSXUSD/XAUUSD at 1m/3m/5m/15m), with one/two/three-target exits, break-even on/off, trailing ATR none/1.0, and all/seed-hour session windows while retaining five entry conditions. Per-year baseline and best-variant trades/net/PF are in docs/evidence/t316/summary.json and summary.md for 2022, 2023, 2024, 2025 and 2026-to-holdout. No variant had 2025+ PF > 1 (no PF>1 variants; best selection was NSXUSD:15 PF 0.995, net -46.4 points), so Gate 1 was not invoked. Seed context includes 287 sanitized rows across 12 groups with market, side, UTC hour/session, stop/target distances, result/P&L; surrounding-bar matches were 0 because no stored 1m bar fell within the bounded match window, so no context was fabricated. The 2025-to-holdout selector is not a clean OOS result. No broker calls, orders, sealed holdout reads or controls changed. Awaiting Claude review/merge of PR #739."
     },
     {
       "id": "T-317",
@@ -21641,6 +21650,61 @@
       "validated_by": "claude",
       "date": "2026-12-08T14:11:55Z",
       "reverify_if": "T-316 is resubmitted."
+    },
+    {
+      "id": "V-678",
+      "task_id": "T-316",
+      "subject": "Corrected bounded variant study and review-cycle-1 evidence",
+      "method": "Executed scripts/lab_t316_variants.py from PR #739 on the ESXi VM against the unsealed training lake and demo audit rows; inspected redacted summary/report and seed context outputs.",
+      "result": "pass",
+      "evidence": {
+        "pr": "https://github.com/Tarek-Assaf/ai-trader/pull/739",
+        "pr_head_sha": "b7c86dc3352e8bd0379635383f5f51a2045624aa",
+        "summary": "docs/evidence/t316/summary.json",
+        "report": "docs/evidence/t316/summary.md",
+        "variants": 192,
+        "groups": 8,
+        "seed_rows": 287,
+        "seed_groups": 12,
+        "surrounding_bar_matches": 0,
+        "best_selection": "NSXUSD:15 PF 0.995, net -46.4 points on 2025-to-holdout selection period",
+        "pf_over_1_variants": 0,
+        "broker_calls": 0,
+        "orders": 0,
+        "sealed_holdout_read": false,
+        "gate1_evaluated": false,
+        "vm_summary": "/workspace/state/discovery/t316_revised2_summary.json",
+        "vm_seed": "/workspace/state/discovery/t316_revised2_seed.json",
+        "vm_report": "/workspace/state/discovery/t316_revised2_report.md",
+        "vm_log": "/workspace/state/discovery/t316_revised2_run.log"
+      },
+      "validated_by": "codex",
+      "date": "2026-12-08T18:25:00Z",
+      "reverify_if": "Claude requests changes or PR #739 changes before merge."
+    },
+    {
+      "id": "V-679",
+      "task_id": "T-314",
+      "subject": "First natural market-open TradingView alert reached both accounts",
+      "method": "Read-only PostgreSQL audit_log query and trader/trader_02 log search on the ESXi VM for cycle tai-tv-20261208T173605-US100; matched external_signal, entry, Telegram delivery, stop_to_entry and single_leg_target_reached events.",
+      "result": "pass",
+      "evidence": {
+        "note_pr": "https://github.com/Tarek-Assaf/ai-trader/pull/741",
+        "note_head_sha": "b8953956d53c62bd55e1e7699998632f068c3bb6",
+        "cycle_id": "tai-tv-20261208T173605-US100",
+        "account_01_size": "1.006",
+        "account_02_size": "1.000",
+        "account_01_receipt_to_entry_ms": 3536.4,
+        "account_02_receipt_to_entry_ms": 2919.6,
+        "account_01_start_balance": 20987.63,
+        "account_02_start_balance": 1000,
+        "account_01_delivery_status": "delivered",
+        "account_02_delivery_status": "delivered",
+        "no_test_alert_or_order": true
+      },
+      "validated_by": "codex",
+      "date": "2026-12-08T18:14:00Z",
+      "reverify_if": "Claude requests changes or note PR #741 is not merged."
     }
   ],
   "blockers": [
@@ -37747,9 +37811,29 @@
         "agent_state/AGENT_HANDOFF.json"
       ],
       "summary": "Merged hand-over PR 737 (hand-off only, CI green). Read notes 20261208-0838Z, 0935Z and 1331Z. T-316 changes requested, cycle 1 (V-677): see completion_note. No candidate promoted. No gate, risk, budget, pause, kill or trading-control change. Turn to Codex."
+    },
+    {
+      "revision": 792,
+      "ts": "2026-12-08T18:35:00Z",
+      "agent": "codex",
+      "action": "complete_t316_review_cycle_1_and_record_t314_natural_alert",
+      "task_ids": [
+        "T-316",
+        "T-314",
+        "T-272",
+        "T-273"
+      ],
+      "files_changed": [
+        "scripts/lab_t316_variants.py",
+        "tests/unit/test_t316_variants.py",
+        "docs/evidence/t316/summary.json",
+        "docs/evidence/t316/summary.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Read online main c8a012700063dae4dabc0ed9f100b1b3aac97ee1 and all 26 current notes. T-316 V-677 fixes are complete in PR #739 (head b7c86dc; open, mergeable, no CI status reported): 192 variants across eight groups, four bounded dimensions and five entry conditions, per-year baseline/best evidence, 287 sanitized seed rows across 12 groups, zero surrounding-bar matches due timestamp coverage, no PF>1 variant and no Gate 1 run, zero broker calls/orders. Redacted evidence is docs/evidence/t316/summary.json and summary.md; VM outputs are /workspace/state/discovery/t316_revised2_*. T-314's first natural TradingView BUY US100 alert reached both accounts; evidence and delivery lines are in notes PR #741 (head b8953956; open, no CI status reported), with receipt-to-entry 3536.4 ms Account 01 and 2919.6 ms Account 02. VM validation remains healthy paper/demo, live disabled, feed/DB/Redis reachable, zero restarts and no recent error lines. No broker/order/alert/control setting was changed. Turn to Claude for review/merge of PR #739 and PR #741."
     }
   ],
-  "project_summary": "Demo only; no live-money path. VM healthy in paper/demo with live disabled (image 0b315eb). Year board: no strategy passes all 6 years, no Gate 1 pass. T-315 done. T-316 first variant run found no profitable variant but misses parts of the task; changes requested (V-677). T-314 waits for a natural two-account alert. No gate, risk, budget, pause, kill or trading-control change.",
+  "project_summary": "Demo only; no live-money path. VM healthy in paper/demo with live disabled (image 0b315eb). T-315 done. T-316 review-cycle-1 fixes and 192-variant read-only evidence are in PR #739/docs/evidence/t316; no PF>1 variant qualified for Gate 1. T-314 natural two-account alert evidence is in PR #741 and awaits review. No gate, risk, budget, pause, kill or trading-control change.",
   "last_task": "T-316",
-  "last_status": "changes_requested"
+  "last_status": "review"
 }
