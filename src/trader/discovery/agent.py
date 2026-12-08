@@ -13,7 +13,7 @@ import json
 import logging
 import random
 from collections import Counter
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
@@ -181,6 +181,7 @@ class DiscoveryAgent:
         | None = None,
         missions: MissionBoard | None = None,
         miner_report: Callable[[], str] | None = None,
+        market_study: Callable[[], Mapping[str, Any] | None] | None = None,
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
         config: DiscoveryConfig | None = None,
     ) -> None:
@@ -188,6 +189,7 @@ class DiscoveryAgent:
         self._miner = miner
         self._missions = missions
         self._miner_report = miner_report
+        self._market_study = market_study
         self._llm = llm
         self._evaluator = evaluator
         self._memory = memory
@@ -401,6 +403,24 @@ class DiscoveryAgent:
             )
         return found
 
+    def _read_market_study(self, cycle: _Cycle) -> Mapping[str, Any] | None:
+        """The agent's own weekly study of the market, or None; a failure never fails the cycle."""
+        if self._market_study is None:
+            return None
+        try:
+            study = self._market_study()
+        except Exception:  # noqa: BLE001 - research only; the cycle goes on without it
+            LOGGER.exception("the market study could not be read")
+            cycle.notes.append("The market study failed this cycle; ideas used no study.")
+            return None
+        if study is not None:
+            cycle.notes.append(
+                f"Market study ({study.get('computed_at', 'now')}): "
+                f"{len(study.get('survivors', []))} reactions beat random bars, "
+                f"{study.get('noise', 0)} measured as noise."
+            )
+        return study
+
     async def _ideate(self, cycle: _Cycle) -> list[Candidate]:
         """The agent's own idea step: read the gaps in what it has tried and fill them.
 
@@ -438,6 +458,14 @@ class DiscoveryAgent:
             "owner_trading_style_inspiration_only": OWNER_STYLE,
             "output": "HypothesisBatch {hypotheses: [{name, rationale, source_urls: [], specs}]}",
         }
+        study = self._read_market_study(cycle)
+        if study is not None:
+            payload["market_study"] = study
+            payload["task"] += (
+                " market_study lists price-action reactions that beat random bars in the "
+                "history; prefer ideas built on them, and name the concept an idea rests on in "
+                "its rationale."
+            )
         _add_goal(cycle, payload)
         sent = self._fit("discovery_researcher", payload) or payload
         batch = await self._ask(cycle, "discovery_researcher", sent, HypothesisBatch)

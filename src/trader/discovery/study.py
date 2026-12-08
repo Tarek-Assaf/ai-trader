@@ -112,6 +112,18 @@ class BacktestBench:
             self._histories[key] = history[: train_bar_count(len(history))]
         return self._histories[key]
 
+    def candles(self, instrument: str, timeframe: int) -> Sequence[Candle]:
+        """The lab's in-sample candles (never the sealed holdout) for read-only market studies."""
+        return self._history(instrument, timeframe)
+
+    def round_trip_cost(self, instrument: str) -> float:
+        """Spread plus slippage both ways, in price points, from the lab's pessimistic costs."""
+        if self._costs is None:
+            return 0.0
+        spread = float(self._costs.spread_points.get(instrument, 0.0))
+        slip = float(self._costs.slippage_points.get(instrument, 0.0))
+        return spread + 2 * slip
+
     def _frame(self, instrument: str, timeframe: int) -> tuple[Sequence[Candle], IndicatorCache]:
         key = (instrument, timeframe)
         if key not in self._caches:
