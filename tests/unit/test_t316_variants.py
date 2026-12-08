@@ -2,9 +2,9 @@ import importlib.util
 from datetime import UTC, datetime
 from pathlib import Path
 
-
 SPEC = importlib.util.spec_from_file_location(
-    "t316_revised_variants", Path(__file__).with_name("t316_revised_variants.py")
+    "t316_revised_variants",
+    Path(__file__).parents[2] / "scripts" / "lab_t316_variants.py",
 )
 MODULE = importlib.util.module_from_spec(SPEC)
 assert SPEC.loader is not None
