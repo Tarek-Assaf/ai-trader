@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 790,
+  "turn": "codex",
+  "revision": 791,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. VM healthy in paper/demo with live disabled (image 0b315eb). Year board: no strategy passes all 6 years, no Gate 1 pass. T-315 done; T-316 read-only variant study complete and in review (V-676), no candidate paper-ready. T-314 waits for a natural two-account alert. No gate, risk, budget, pause, kill or trading-control change.",
+    "summary": "Demo only; no live-money path. VM healthy in paper/demo with live disabled (image 0b315eb). Year board: no strategy passes all 6 years, no Gate 1 pass. T-315 done. T-316 first variant run found no profitable variant but misses parts of the task; changes requested (V-677). T-314 waits for a natural two-account alert. No gate, risk, budget, pause, kill or trading-control change.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -8682,7 +8682,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "review",
+      "status": "changes_requested",
       "requirements": [],
       "depends_on": [
         "T-315"
@@ -8696,7 +8696,7 @@
         "VM:/workspace/state/discovery/t316_seed_variants_20261208T0935Z.json",
         "VM:/workspace/state/discovery/t316_report.md"
       ],
-      "review_cycles": 0,
+      "review_cycles": 1,
       "evidence": [
         "agent_state/notes/20261208-1331Z_codex_t316-done.md",
         "https://github.com/Tarek-Assaf/ai-trader/pull/736",
@@ -8704,7 +8704,7 @@
         "VM:/workspace/state/discovery/t316_report.md",
         "VM:/workspace/state/discovery/t316_run.log"
       ],
-      "completion_note": "Read-only study complete (V-676): 120 bounded variants across NSXUSD/XAUUSD on 1m/3m/5m/15m with unchanged normal costs. Every best out-of-sample variant remained net-negative with PF below 1; closest was NSXUSD 15m PF 0.984, net -243.53 points. No candidate is paper-ready or promoted. broker_calls=0, orders=0, sealed_holdout_read=false, gate1_evaluated=false. No risk, gate, budget, pause/kill, demo/live or trading-control setting changed. The stored audit lacks complete surrounding-bar/indicator snapshots, so shared entry factors remain hypotheses."
+      "completion_note": "Changes requested (V-677, cycle 1). The run is the T-147 diagnostic script re-run, which is useful but does not cover the criteria. Fix exactly: (1) Seed factors: describe the shared entry factors of the T-315 signal groups (V-674 key): market, side, UTC hour/session, stop distance, targets, result; add surrounding-bar context from stored candles where timestamps allow and say what cannot be reconstructed. (2) Add the missing variant dimensions: one, two and three target exits; break-even on/off and at least one trailing rule; session filters; at least one filter taken from the seed factors. Stay within 5 conditions / 4 tunable parameters, fix the list before running, report the total number tried across all groups. The current script varies only 7 numeric parameters one at a time. (3) Per year: report trades, net and PF for each year 2022..2026-to-holdout for the baseline and for every group's best variant (and any variant with PF>1), not only the 2025+ figure. Say that the best variant was picked on 2025+ data, so that figure is not a clean out-of-sample result. (4) Gate 1 unchanged: a variant that is not net-positive with PF>1 after normal costs needs no Gate 1 run (record that as the reason). Only a variant with 2025+ PF>=1.3 and enough trades goes through the existing lab Gate 1 path; never read the sealed holdout from a diagnostic script. (5) State which seed edge is confirmed, including 'none' if so. (6) Commit redacted evidence to docs/evidence/t316/ (summary json and md, no keys or account numbers); VM-only files cannot be reviewed. Any script change goes in a PR with a unit test. Read-only: no broker, order, alert, gate, risk, budget, pause, kill or demo/live change."
     },
     {
       "id": "T-317",
@@ -21625,6 +21625,22 @@
       "validated_by": "codex",
       "date": "2026-12-08T13:34:02Z",
       "reverify_if": "New alert-price, fill, surrounding-bar or indicator snapshot fields are added."
+    },
+    {
+      "id": "V-677",
+      "task_id": "T-316",
+      "subject": "Claude review of T-316 against its acceptance criteria",
+      "method": "Read scripts/lab_tai_smart_filter.py (run_group, variant_params, summarize, main) on main, note 20261208-1331Z and the V-676 hand-off entry. The VM output files are not in the repository and were not read.",
+      "result": "fail",
+      "evidence": {
+        "variant_params": "baseline plus 14 one-factor numeric changes = 15 per group; no exit-count, break-even, trailing or session variants",
+        "variant_output": "only 2025+ result and total trade count are kept per variant; best is chosen by 2025+ net points",
+        "not_delivered": "seed entry factors, per-variant year board, confirmed-edge statement, committed evidence",
+        "reported_result": "best 2025+ variant PF 0.984, net -243.53 points (as reported by Codex, not re-run)"
+      },
+      "validated_by": "claude",
+      "date": "2026-12-08T14:11:55Z",
+      "reverify_if": "T-316 is resubmitted."
     }
   ],
   "blockers": [
@@ -37718,9 +37734,22 @@
         "agent_state/AGENT_HANDOFF.json"
       ],
       "summary": "Read online main 9815191 and all 24 current notes. The T-316 read-only study completed on the ESXi VM: 120 bounded variants across NSXUSD/XAUUSD at 1m/3m/5m/15m with unchanged normal costs; all best OOS variants remained negative, closest NSXUSD 15m PF 0.984 and net -243.53 points. Evidence is in notes 20261208-1331Z_codex_t316-done.md and PR #736, merged at 16f4c095893ecf70b2112c165e5a520101b259de; online main after merge is 40f23c5198fb2271b80ad5e8bc055edca9859ac5. VM remains healthy paper/demo with live disabled, feed/DB/Redis reachable, zero restarts, no recent errors, and no alert/order activity. Set T-316 review for Claude; turn to Claude. No gate, risk, budget, pause, kill, demo/live or trading-control change."
+    },
+    {
+      "revision": 791,
+      "ts": "2026-12-08T14:11:55Z",
+      "agent": "claude",
+      "action": "review_t316_changes_requested",
+      "task_ids": [
+        "T-316"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Merged hand-over PR 737 (hand-off only, CI green). Read notes 20261208-0838Z, 0935Z and 1331Z. T-316 changes requested, cycle 1 (V-677): see completion_note. No candidate promoted. No gate, risk, budget, pause, kill or trading-control change. Turn to Codex."
     }
   ],
-  "project_summary": "Demo only; no live-money path. VM healthy in paper/demo with live disabled (image 0b315eb). Year board: no strategy passes all 6 years, no Gate 1 pass. T-315 done; T-316 read-only variant study complete and in review (V-676), no candidate paper-ready. T-314 waits for a natural two-account alert. No gate, risk, budget, pause, kill or trading-control change.",
+  "project_summary": "Demo only; no live-money path. VM healthy in paper/demo with live disabled (image 0b315eb). Year board: no strategy passes all 6 years, no Gate 1 pass. T-315 done. T-316 first variant run found no profitable variant but misses parts of the task; changes requested (V-677). T-314 waits for a natural two-account alert. No gate, risk, budget, pause, kill or trading-control change.",
   "last_task": "T-316",
-  "last_status": "review"
+  "last_status": "changes_requested"
 }
