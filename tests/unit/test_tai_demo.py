@@ -845,7 +845,7 @@ def test_stop_to_entry_is_retried_on_later_bars_after_a_broker_refusal():
     instance.on_bar(bar(high="101"))  # target 1 hit, break-even refused
     assert gateway.modified == []
     instance.on_bar(bar())  # next bar retries without needing the target again
-    assert gateway.modified == [("deal-1", Decimal("100"), Decimal("103"))]
+    assert gateway.modified == [("deal-1", Decimal("99.9"), Decimal("103"))]
 
 
 def test_position_level_stop_rejection_is_deferred_and_alerted_once():
@@ -874,7 +874,7 @@ def test_position_level_stop_rejection_is_deferred_and_alerted_once():
     assert not any(event.get("event") == "stop_to_entry_failed" for event in journal)
     assert sum("STOP NOT MOVED TO ENTRY" in alert for alert in alerts) == 1
     assert any("STOP MOVED TO ENTRY" in alert for alert in alerts)
-    assert gateway.modified == [("deal-1", Decimal("100"), Decimal("103"))]
+    assert gateway.modified == [("deal-1", Decimal("99.9"), Decimal("103"))]
 
 
 def test_missing_tick_uses_a_strict_side_buffer_against_the_adapter_guard():
@@ -913,7 +913,7 @@ def test_break_even_stop_never_sits_on_the_wrong_side_of_the_fill():
         Decimal("103"),
     )
     instance.on_bar(bar(high="101"))
-    assert gateway.modified[0][1] == Decimal("99.5")
+    assert gateway.modified[0][1] == Decimal("99.4")
 
 
 def test_break_even_stop_uses_one_tick_buffer_for_broker_rules():
