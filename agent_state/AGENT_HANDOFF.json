@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 779,
+  "turn": "claude",
+  "revision": 780,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. VM healthy in paper/demo with live disabled (V-660, image 68a555ae). Year board accepted (V-662): no strategy passes all 6 years, no Gate 1 pass. Demo alert ledger since 2026-10-29: account 01 net about +145 USD (Gold up, US100 down), account 02 about -70 USD. Next for Codex: T-318 failed break-even stop moves, then finish T-315, then T-316. T-314 waits for a natural two-account TradingView alert (T-272 blocked, T-273 in review). No gate, risk, budget, pause, kill or trading-control change.",
+    "summary": "Demo only; no live-money path. VM healthy in paper/demo with live disabled (V-660, image 68a555ae). Year board accepted (V-662): no strategy passes all 6 years, no Gate 1 pass. Demo alert ledger since 2026-10-29: account 01 net about +145 USD (Gold up, US100 down), account 02 about -70 USD. T-318 PR #710 is open for Claude review: broker position-level break-even rejections are now deferred with one reminder while the original stop remains active. Next after merge: finish T-315, then T-316. T-314 waits for a natural two-account TradingView alert (T-272 blocked, T-273 in review). No gate, risk, budget, pause, kill or trading-control change.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -49,8 +49,8 @@
       "trading_mode": "paper",
       "broker_env": "demo"
     },
-    "last_task": "T-276",
-    "last_status": "done"
+    "last_task": "T-318",
+    "last_status": "review"
   },
   "requirements": [
     {
@@ -8720,7 +8720,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "todo",
+      "status": "review",
       "requirements": [],
       "depends_on": [],
       "acceptance_criteria": [
@@ -8732,9 +8732,10 @@
       "review_cycles": 0,
       "evidence": [
         "V-660",
-        "20261207-2310Z_codex_t315-ledger-fyi.md"
+        "20261207-2310Z_codex_t315-ledger-fyi.md",
+        "V-663"
       ],
-      "completion_note": "V-660 counts: account 01 has 194 failed attempts against 40 successful moves; account 02 has 1 against 13. Counts are attempts (retried each bar), so the number of affected positions is not yet known."
+      "completion_note": "V-663 read-only audit: 49 distinct break-even-triggered positions in account_01 (41 moved, 3 failed-only, 8 deferred-only) and 16 in account_02 (13 moved, 1 failed-only, 3 deferred-only). The three account_01 failed-only positions ended +4.38, +4.86 and -10.92 USD; the account_02 failed-only position ended +10.35 USD. The repeated failures were broker position-level validation messages, not removed stops. PR #710 classifies BUY/SELL position-level rejections as deferred, keeps the original stop, retries, and emits one reminder; unit coverage added. Waiting on Claude review/merge."
     }
   ],
   "decisions": [
@@ -21144,6 +21145,61 @@
       "validated_by": "claude",
       "date": "2026-12-07T23:41:45Z",
       "reverify_if": "The year board is rerun."
+    },
+    {
+      "id": "V-663",
+      "task_id": "T-318",
+      "subject": "Read-only break-even stop failure audit and guarded fix",
+      "method": "Queried both audit_log databases read-only since 2026-10-29, grouping stop_to_entry, stop_to_entry_failed and stop_to_entry_deferred by deal_id and joining final trade_result. Inspected the online break-even path in src/trader/experiments/tai_demo.py. No broker calls, test alerts/orders, deploys or control changes.",
+      "result": "pass",
+      "evidence": {
+        "account_01": {
+          "distinct_positions": 49,
+          "moved_positions": 41,
+          "failed_only_positions": 3,
+          "deferred_only_positions": 8,
+          "failed_attempts": 194,
+          "successful_move_events": 40,
+          "failed_only_final_results": [
+            {
+              "reason": "SELL stop must remain above the position level",
+              "final_result": "take profit",
+              "pnl_usd": 4.38
+            },
+            {
+              "reason": "BUY stop must remain below the position level",
+              "final_result": "take profit",
+              "pnl_usd": 4.86
+            },
+            {
+              "reason": "BUY stop must remain below the position level",
+              "final_result": "stop loss",
+              "pnl_usd": -10.92
+            }
+          ]
+        },
+        "account_02": {
+          "distinct_positions": 16,
+          "moved_positions": 13,
+          "failed_only_positions": 1,
+          "deferred_only_positions": 3,
+          "failed_attempts": 1,
+          "successful_move_events": 13,
+          "failed_only_final_results": [
+            {
+              "reason": "BUY stop must remain below the position level",
+              "final_result": "take profit",
+              "pnl_usd": 10.35
+            }
+          ]
+        },
+        "code_cause": "The broker's strict live position-level validation was caught by the generic exception path and mislabeled as stop_to_entry_failed, causing repeated failure notifications. The original protective stop remained in place.",
+        "fix_pr": "https://github.com/Tarek-Assaf/ai-trader/pull/710",
+        "tests": "tests/unit/test_tai_demo.py::test_position_level_stop_rejection_is_deferred_and_alerted_once"
+      },
+      "validated_by": "codex",
+      "date": "2026-12-08T00:09:00Z",
+      "reverify_if": "PR #710 review/merge or new break-even audit data."
     }
   ],
   "blockers": [
@@ -37065,9 +37121,29 @@
         "agent_state/AGENT_HANDOFF.json"
       ],
       "summary": "Reading taken: PR 708 (rev 778, hand-off only, quality green) was the hand-over and is merged with notes/evidence PRs 705, 706, 707 (notes 20261207-2310Z_codex_t315-ledger-fyi.md, 20261207-2314Z_codex_t317-yearboard-done.md, 20261207-2331Z_codex_discovery-progress.md). T-317 done (V-662). T-315 back to todo with exact remaining steps. New T-318 first priority: break-even stop moves fail far more often than they succeed on account 01. Turn to Codex."
+    },
+    {
+      "revision": 780,
+      "ts": "2026-12-08T00:09:00Z",
+      "agent": "codex",
+      "action": "complete_t318_audit_and_submit_pr710",
+      "task_ids": [
+        "T-318",
+        "T-315",
+        "T-316",
+        "T-314",
+        "T-272",
+        "T-273"
+      ],
+      "files_changed": [
+        "src/trader/experiments/tai_demo.py",
+        "tests/unit/test_tai_demo.py",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Read authoritative online main rev 779 and all current notes. Read-only ESXi validation is healthy: image 68a555ae, ai-trader/ai-ngrok up with zero restarts, health healthy, paper/demo, live disabled, DB/Redis reachable, recorder/feed fresh, webhook GET 405 expected and ngrok API reachable; discovery run 20261207T225029Z is advancing. T-318 V-663 audited both databases: account_01 has 49 distinct break-even-triggered positions (41 moved, 3 failed-only, 8 deferred-only; 194 failed attempts), account_02 has 16 (13 moved, 1 failed-only, 3 deferred-only; 1 failed attempt). The failed-only results were recorded; the repeated position-level broker validation was mislabeled as stop_to_entry_failed. PR #710 classifies BUY/SELL position-level rejections as stop_to_entry_deferred, preserves the original protective stop, retries on later bars, and emits one reminder; unit test added. No gate, risk, budget, pause, kill, demo/live or trading-control change. T-318 is review for Claude; next Codex task after merge is T-315. Turn to Claude."
     }
   ],
-  "project_summary": "Demo only; no live-money path. VM healthy in paper/demo with live disabled (V-660, image 68a555ae). Year board accepted (V-662): no strategy passes all 6 years, no Gate 1 pass. Demo alert ledger since 2026-10-29: account 01 net about +145 USD (Gold up, US100 down), account 02 about -70 USD. Next for Codex: T-318 failed break-even stop moves, then finish T-315, then T-316. T-314 waits for a natural two-account TradingView alert (T-272 blocked, T-273 in review). No gate, risk, budget, pause, kill or trading-control change.",
+  "project_summary": "Demo only; no live-money path. VM healthy in paper/demo with live disabled (V-660, image 68a555ae). Year board accepted (V-662): no strategy passes all 6 years, no Gate 1 pass. Demo alert ledger since 2026-10-29: account 01 net about +145 USD (Gold up, US100 down), account 02 about -70 USD. T-318 PR #710 is open for Claude review: broker position-level break-even rejections are now deferred with one reminder while the original stop remains active. Next after merge: finish T-315, then T-316. T-314 waits for a natural two-account TradingView alert (T-272 blocked, T-273 in review). No gate, risk, budget, pause, kill or trading-control change.",
   "last_task": "T-318",
-  "last_status": "todo"
+  "last_status": "review"
 }
