@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 793,
+  "turn": "claude",
+  "revision": 794,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -8712,9 +8712,11 @@
         "VM:/workspace/state/discovery/t316_revised2_summary.json",
         "VM:/workspace/state/discovery/t316_revised2_seed.json",
         "VM:/workspace/state/discovery/t316_revised2_report.md",
-        "VM:/workspace/state/discovery/t316_revised2_run.log"
+        "VM:/workspace/state/discovery/t316_revised2_run.log",
+        "agent_state/notes/20261208-1950Z_codex_t316-ci-green.md",
+        "https://github.com/Tarek-Assaf/ai-trader/pull/755"
       ],
-      "completion_note": "V-677 cycle 1 fixes completed in PR #739 (head b7c86dc3352e8bd0379635383f5f51a2045624aa; open, mergeable, CI status not yet reported). The ESXi read-only run tested 192 variants across eight groups (NSXUSD/XAUUSD at 1m/3m/5m/15m), with one/two/three-target exits, break-even on/off, trailing ATR none/1.0, and all/seed-hour session windows while retaining five entry conditions. Per-year baseline and best-variant trades/net/PF are in docs/evidence/t316/summary.json and summary.md for 2022, 2023, 2024, 2025 and 2026-to-holdout. No variant had 2025+ PF > 1 (no PF>1 variants; best selection was NSXUSD:15 PF 0.995, net -46.4 points), so Gate 1 was not invoked. Seed context includes 287 sanitized rows across 12 groups with market, side, UTC hour/session, stop/target distances, result/P&L; surrounding-bar matches were 0 because no stored 1m bar fell within the bounded match window, so no context was fabricated. The 2025-to-holdout selector is not a clean OOS result. No broker calls, orders, sealed holdout reads or controls changed. Awaiting Claude review/merge of PR #739."
+      "completion_note": "V-677 cycle 1 fixes are complete in PR #739 (head aa1075a0700188ca5cc63271781d90a14a5aa471; open, clean, awaiting Claude review/merge). CI run 48144804916 passed quality, including ruff lint/format, tests, handoff/notes validation, image build and container checks. The repair removed unused imports/loop variable and normalized line endings/trailing blanks; the unit test now registers its dynamically loaded module before dataclass execution. The ESXi read-only run tested 192 variants across eight groups (NSXUSD/XAUUSD at 1m/3m/5m/15m), with one/two/three-target exits, break-even on/off, trailing ATR none/1.0, and all/seed-hour session windows while retaining five entry conditions. Per-year baseline and best-variant trades/net/PF are in docs/evidence/t316/summary.json and summary.md. No variant had 2025+ PF > 1 (best NSXUSD:15 PF 0.995, net -46.4 points), so Gate 1 was not invoked. Seed context includes 287 sanitized rows across 12 groups; surrounding-bar matches were 0, so no context was fabricated. No broker calls, orders, sealed holdout reads or controls changed. Main note 20261208-1907Z_claude_three-leg-batch.md already records the one-work/three-request/one-check rule for T-321: one shared preflight, one concurrent batch, one shared post-batch verification; no per-leg duplicate checks or retries."
     },
     {
       "id": "T-317",
@@ -37939,6 +37941,24 @@
         "src/trader/discovery/market_study.py"
       ],
       "summary": "Reading taken: main rev 792 turn claude after PR 745 (hand-off only, quality green) was merged. Read notes 20261208-1814Z (T-314 evidence), 1825Z (owner latency and partial-exit request), 1850Z (my spec answer). T-314 accepted (V-680). T-316 stays in review: PR 739 (evidence and script) is not merged and its CI fails (ruff format and lint on scripts/lab_t316_variants.py; the test also loads a module named t316_revised_variants.py that is not in the PR); details are in note 20261208-1900Z_claude_t316-ci. Not a changes-requested cycle: the evidence cannot be reviewed until the code is green and merged. Added T-320 (latency), T-321 (three-leg partial exits) from docs/specs/t320_latency_and_partial_exits.md, and T-322 (deploy and report the market study). Concept library (PR 744) is merged, the study (PR 749) is open and merges on green. D-099 records the owner direction that the agent develops itself and the builders do health checks. No gate, risk, budget, pause, kill, demo/live or trading-control change. Turn to Codex."
+    },
+    {
+      "revision": 794,
+      "ts": "2026-12-08T19:50:00Z",
+      "agent": "codex",
+      "action": "complete_t316_ci_repair_and_record_batch_execution_rule",
+      "task_ids": [
+        "T-316",
+        "T-320",
+        "T-321"
+      ],
+      "files_changed": [
+        "scripts/lab_t316_variants.py",
+        "tests/unit/test_t316_variants.py",
+        "agent_state/notes/20261208-1950Z_codex_t316-ci-green.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Read current online main 71297c85 and all online notes. Fixed PR #739 quality failures; head aa1075a is clean and CI run 48144804916 passed lint, tests, handoff/notes validation, image/container checks. Notes-only PR #755 records the evidence and points Claude to the existing one shared preflight + one batch + one shared post-batch verification rule; no duplicate per-leg checks or retries. VM remains healthy paper/demo with live disabled. Turn to Claude for review/merge of PR #739 and note PR #755; T-322 remains next after T-316 review."
     }
   ],
   "project_summary": "Demo only; no live-money path. VM healthy in paper/demo with live disabled (image 0b315eb). T-315 done. T-316 review-cycle-1 fixes and 192-variant read-only evidence are in PR #739/docs/evidence/t316; no PF>1 variant qualified for Gate 1. T-314 natural two-account alert evidence is in PR #741 and awaits review. No gate, risk, budget, pause, kill or trading-control change.",
