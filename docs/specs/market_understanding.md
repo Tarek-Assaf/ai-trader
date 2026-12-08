@@ -63,6 +63,16 @@ The chat agent (natural language) answers "what is X", "why did you take/skip th
 with Y marked" using Part A labels and `viz`, citing the labels. It states plainly when it does not know.
 Acceptance: five scripted questions answered with chart images and cited labels; no broker calls.
 
+## Part F: trade plans the agent explains (demo/paper only)
+For every signal from a strategy that has passed the gates for its stage, the agent publishes a trade plan to the
+owner on Telegram and in chat: market, direction, entry, stop, targets, size from `risk/sizing.py` (never from an LLM),
+the strategy and the validated evidence behind it (years passed, out-of-sample PF, trades), what would invalidate the
+idea, and the current risk used. It also answers "why this position" and "why not" with the Part A labels and a chart.
+The plan is executed only through the existing paper/demo path and risk guardian. No profit is promised: the plan shows
+the measured record and its uncertainty. Moving any strategy toward live money stays an owner decision.
+Acceptance: plans appear for demo signals with every field above; sizing comes only from `risk/sizing.py` (test);
+no plan text is generated for a strategy that is not paper-ready; no broker call from the LLM side.
+
 ## Order and sizing
-A, then C (cheap, no vision), then B, D, E. Each part is its own task with its own PR. Start with A and C.
+A, then C and C2 (cheap, no vision), then F, then B, D, E. Each part is its own task with its own PR. Start with A and C.
 Owner's methods of interest (ICT, OSTDV, Wyckoff) are first in the concept list; add more on request.
