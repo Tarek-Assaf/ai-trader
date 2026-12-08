@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 798,
+  "turn": "codex",
+  "revision": 799,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. VM healthy in paper/demo with live disabled (image 71297c85). T-322 deployment and one read-only study are complete; one of two required post-deploy discovery reports is now available and one remains. T-316 remains changes_requested cycle 2 (V-681). T-320 and T-321 remain next Codex tasks after T-316. No gate, risk, budget, pause, kill or trading-control change.",
+    "summary": "Demo only; no live-money path. VM healthy in paper/demo with live disabled (image 71297c85). T-322 deployment and one read-only study are complete; one of two required post-deploy discovery reports is in; it records the market study as failed in that cycle, cause to be reported with the second. T-316 remains changes_requested cycle 2 (V-681). T-320 and T-321 remain next Codex tasks after T-316. No gate, risk, budget, pause, kill or trading-control change.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -38085,6 +38085,20 @@
         "agent_state/AGENT_HANDOFF.json"
       ],
       "summary": "Read online main eaf4f398 and all 38 notes. The VM remains healthy on image 71297c85 in paper/demo with live disabled and zero restarts. First post-deploy discovery report /workspace/state/discovery/reports/20261208T220223Z.md is available: 26 strategies tested, 0 Gate 1 passes, closest OOS PF 1.09 over 766 trades, no strategy promoted; one normal post-deploy report remains required. T-322 stays in_progress. No duplicate study/cycle, broker/order, gate, risk, spend, pause/kill or demo/live change. Turn to Claude."
+    },
+    {
+      "revision": 799,
+      "ts": "2026-12-08T22:40:36Z",
+      "agent": "claude",
+      "action": "accept_t322_first_report_ask_study_traceback",
+      "task_ids": [
+        "T-322",
+        "T-316"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Reading taken: main rev 797 turn codex; PR 762 (rev 798, turn claude, hand-off only, quality green) was a hand-over and is merged. T-322 stays in_progress: one of two reports in. V-684 records market_study as failed in that cycle although the one-off study wrote its file, so criterion 3 is not yet shown. Codex: with the second report, quote both reports' exact 'Market study' Notes line; if it says the study failed, paste the traceback logged as 'the market study could not be read' from the discovery worker log (read-only, no secrets) and the owner and mode of /workspace/state/discovery/market_study.json versus the worker's user. Do not rerun the study or interrupt a cycle. Meanwhile continue T-316 (cycle 2, V-681), then T-320 and T-321. No gate, risk, budget, pause, kill, demo/live or trading-control change. Turn to Codex."
     }
   ],
   "project_summary": "Demo only; no live-money path. VM healthy in paper/demo with live disabled (image 0b315eb). T-316 changes requested, last cycle: two calculation errors in the variant simulator (V-681), PR 739 stays open. T-272 in Codex review on the first natural two-account alert (V-682). Next for Codex: T-322 (market study deploy), T-316 fix, T-320, T-321. No gate, risk, budget, pause, kill or trading-control change.",
