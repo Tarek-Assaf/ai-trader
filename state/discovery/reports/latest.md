@@ -1,6 +1,6 @@
-# Strategy discovery cycle 20261206T234815Z
+# Strategy discovery cycle 20261208T221725Z
 
-Discovery: read 17 sources, tested 23 strategies, none passed Gate 1. Closest: mined #4 (screen PF 1.01) on NSXUSD 5m (OOS PF 1.22, trades 409; out_of_sample_profit_factor_below_gate,neighbor_parameters_not_profitable,adjusted_significance_failed).
+Discovery: read 8 sources, tested 15 strategies, none passed Gate 1. Closest: modified modified NSXUSD 1‑min oversold SMA‑RSI long on NSXUSD 1m (OOS PF 0.89, trades 12138; out_of_sample_profit_factor_below_gate,walk_forward_share_below_gate,too_few_profitable_regimes,backtest_drawdown_above_gate,neighbor_parameters_not_profitable,adjusted_significance_failed,cost_stress_failed).
 
 ## Passed Gate 1
 
@@ -10,87 +10,65 @@ None this cycle.
 
 | Strategy | Market | TF | OOS PF | Holdout PF | Trades | Max DD | Verdict |
 |---|---|---|---|---|---|---|---|
-| mined #4 (screen PF 1.01) | NSXUSD | 5m | 1.22 | 1.22 | 409 | 4.96 | out_of_sample_profit_factor_below_gate,neighbor_parameters_not_profitable,adjusted_significance_failed |
-| filtered mined #4 (screen PF 1.01) | NSXUSD | 5m | 1.10 | 1.10 | 236 | 2.01 | too_few_trades,too_few_out_of_sample_trades,out_of_sample_profit_factor_below_gate,walk_forward_share_below_gate,too_few_profitable_regimes,neighbor_parameters_not_profitable,adjusted_significance_failed,cost_stress_failed |
-| refined refined modified modified refined modified XAU 5m prior-day-low reclaim  | NSXUSD | 5m | 1.04 | 1.04 | 233 | 0.59 | too_few_trades,too_few_out_of_sample_trades,out_of_sample_profit_factor_below_gate,walk_forward_share_below_gate,neighbor_parameters_not_profitable,adjusted_significance_failed,cost_stress_failed |
-| refined modified modified refined modified XAU 5m prior-day-low reclaim long wit | XAUUSD | 5m | 1.00 | 1.00 | 161 | 0.32 | too_few_trades,too_few_out_of_sample_trades,out_of_sample_profit_factor_below_gate,walk_forward_share_below_gate,too_few_profitable_regimes,neighbor_parameters_not_profitable,adjusted_significance_failed,cost_stress_failed |
-| mined #2 (screen PF 1.13) | NSXUSD | 5m | 1.00 | 1.00 | 397 | 1.27 | out_of_sample_profit_factor_below_gate,neighbor_parameters_not_profitable,adjusted_significance_failed |
-| modified refined modified modified refined modified XAU 5m prior-day-low reclaim | XAUUSD | 5m | 0.98 | 0.98 | 167 | 0.32 | too_few_trades,too_few_out_of_sample_trades,out_of_sample_profit_factor_below_gate,walk_forward_share_below_gate,too_few_profitable_regimes,neighbor_parameters_not_profitable,adjusted_significance_failed,cost_stress_failed |
-| mined #3 (screen PF 1.09) | NSXUSD | 5m | 0.95 | 0.95 | 387 | 1.20 | out_of_sample_profit_factor_below_gate,walk_forward_share_below_gate,adjusted_significance_failed |
-| refined modified modified refined modified XAU 5m prior-day-low reclaim long wit | NSXUSD | 5m | 0.88 | 0.88 | 280 | 1.29 | too_few_trades,too_few_out_of_sample_trades,out_of_sample_profit_factor_below_gate,walk_forward_share_below_gate,too_few_profitable_regimes,neighbor_parameters_not_profitable,adjusted_significance_failed,cost_stress_failed |
+| modified modified NSXUSD 1‑min oversold SMA‑RSI long | NSXUSD | 1m | 0.89 | 0.89 | 12138 | 48.28 | out_of_sample_profit_factor_below_gate,walk_forward_share_below_gate,too_few_profitable_regimes,backtest_drawdown_above_gate,neighbor_parameters_not_profitable,adjusted_significance_failed,cost_stress_failed |
+| modified modified NSXUSD 1‑min oversold SMA‑RSI long | NSXUSD | 1m | 0.86 | 0.86 | 16528 | 66.11 | out_of_sample_profit_factor_below_gate,walk_forward_share_below_gate,too_few_profitable_regimes,backtest_drawdown_above_gate,neighbor_parameters_not_profitable,adjusted_significance_failed,cost_stress_failed |
+| modified NSXUSD 1‑min oversold SMA‑RSI long | NSXUSD | 1m | 0.85 | 0.85 | 18943 | 78.08 | out_of_sample_profit_factor_below_gate,walk_forward_share_below_gate,too_few_profitable_regimes,backtest_drawdown_above_gate,neighbor_parameters_not_profitable,adjusted_significance_failed,cost_stress_failed |
+| modified modified NSXUSD 1‑min oversold SMA‑RSI long | NSXUSD | 1m | 0.79 | 0.79 | 22151 | 87.72 | out_of_sample_profit_factor_below_gate,walk_forward_share_below_gate,too_few_profitable_regimes,backtest_drawdown_above_gate,neighbor_parameters_not_profitable,adjusted_significance_failed,cost_stress_failed |
+| modified NSXUSD 1‑min oversold SMA‑RSI long | NSXUSD | 1m | 0.78 | 0.78 | 24634 | 101.64 | out_of_sample_profit_factor_below_gate,walk_forward_share_below_gate,too_few_profitable_regimes,backtest_drawdown_above_gate,neighbor_parameters_not_profitable,adjusted_significance_failed,cost_stress_failed |
+| modified modified NSXUSD 1‑min oversold SMA‑RSI long | NSXUSD | 1m | 0.77 | 0.77 | 23612 | 94.49 | out_of_sample_profit_factor_below_gate,walk_forward_share_below_gate,too_few_profitable_regimes,backtest_drawdown_above_gate,neighbor_parameters_not_profitable,adjusted_significance_failed,cost_stress_failed |
+| NSXUSD 1‑min oversold SMA‑RSI long | NSXUSD | 1m | 0.72 | 0.72 | 25531 | 103.15 | out_of_sample_profit_factor_below_gate,walk_forward_share_below_gate,too_few_profitable_regimes,backtest_drawdown_above_gate,neighbor_parameters_not_profitable,adjusted_significance_failed,cost_stress_failed |
+| modified modified NSXUSD 1‑min oversold SMA‑RSI long | NSXUSD | 1m | 0.71 | 0.71 | 29933 | 119.37 | out_of_sample_profit_factor_below_gate,walk_forward_share_below_gate,too_few_profitable_regimes,backtest_drawdown_above_gate,neighbor_parameters_not_profitable,adjusted_significance_failed,cost_stress_failed |
 
 ## Studies and how to trade them (paper only)
 
-### mined #4 (screen PF 1.01) (NSXUSD 5m, rejected)
+### modified modified NSXUSD 1‑min oversold SMA‑RSI long (NSXUSD 1m, rejected)
 
 Plan from measured buckets only (the model was unavailable).
 Confidence: low; paper-ready: no.
 
-Trade when:
-- session: london (PF 1.176, 228 trades)
-- volatility regime: normal_volatility (PF 1.166, 105 trades)
-
-Risks:
-- Survives doubled costs.
-
-Measured: by_hour, by_month, by_session, by_trend_regime, by_volatility_regime, by_weekday, cost_stress, exit_reasons, holding_time, overview, streaks_and_drawdown, walk_forward_stability.
-
-Modified and merged versions tested:
-
-| Version | How | OOS PF | Holdout PF | Trades | Verdict |
-|---|---|---|---|---|---|
-| filtered mined #4 (screen PF 1.01) | study | 1.10 | 1.10 | 236 | too_few_trades,too_few_out_of_sample_trades,out_of_sample_profit_factor_below_gate,walk_forward_share_below_gate,too_few |
-
-### mined #2 (screen PF 1.13) (NSXUSD 5m, rejected)
-
-Paper trade mined #2 long on NSXUSD during high-performing hours and sessions, maintaining strict ATR-based stop-loss and profit target discipline.
-Confidence: medium; paper-ready: yes.
-
-Trade when:
-- During high-performing evening sessions (19h and 20h UTC)
-- When market volatility is normal or trending up
-- During active New York session hours
-
 Stay out when:
-- During low-liquidity Asian or early European hours
-- When trend regime is ranging or choppy
-- During high-impact macroeconomic news releases
+- session: asia (PF 0.743, 4492 trades)
+- session: closed (PF 0.94, 441 trades)
+- session: london (PF 0.794, 6056 trades)
+- session: new_york (PF 0.827, 5586 trades)
+- trend regime: ranging (PF 0.799, 3635 trades)
+- trend regime: trending_down (PF 0.811, 8498 trades)
 
 Risks:
-- Always use the defined ATR-based stop loss
-- Limit maximum daily drawdown per paper trading rules
-- Monitor transaction costs relative to realized edge
+- Not shown to survive doubled costs.
 
-Measured: by_hour, by_month, by_session, by_trend_regime, by_volatility_regime, by_weekday, cost_stress, exit_reasons, holding_time, overview, walk_forward_stability.
+Measured: by_session, by_trend_regime, cost_stress, exit_reasons, overview.
 
-### refined refined modified modified refined modified XAU 5m prior-day-low reclaim  (NSXUSD 5m, rejected)
+### modified modified NSXUSD 1‑min oversold SMA‑RSI long (NSXUSD 1m, rejected)
 
 Plan from measured buckets only (the model was unavailable).
 Confidence: low; paper-ready: no.
 
-Trade when:
-- volatility regime: high_volatility (PF 1.198, 147 trades)
-
 Stay out when:
-- volatility regime: normal_volatility (PF 0.65, 86 trades)
+- session: asia (PF 0.687, 6307 trades)
+- session: closed (PF 0.758, 579 trades)
+- session: london (PF 0.742, 8097 trades)
+- session: new_york (PF 0.788, 7470 trades)
+- trend regime: ranging (PF 0.721, 4411 trades)
+- trend regime: trending_down (PF 0.764, 12111 trades)
 
 Risks:
 - Not shown to survive doubled costs.
 
 Measured: by_hour, by_month, by_session, by_trend_regime, by_volatility_regime, by_weekday, by_year, concentration, cost_stress, exit_reasons, holding_time, monte_carlo, overview, parameter_sensitivity, streaks_and_drawdown, walk_forward_stability.
 
-### refined modified modified refined modified XAU 5m prior-day-low reclaim long wit (XAUUSD 5m, rejected)
+### modified NSXUSD 1‑min oversold SMA‑RSI long (NSXUSD 1m, rejected)
 
 Plan from measured buckets only (the model was unavailable).
 Confidence: low; paper-ready: no.
 
 Stay out when:
-- session: asia (PF 0.141, 34 trades)
-- session: london (PF 0.253, 130 trades)
-- session: new_york (PF 0.338, 95 trades)
-- trend regime: ranging (PF 0.277, 82 trades)
-- trend regime: trending_down (PF 0.146, 69 trades)
-- volatility regime: high_volatility (PF 0.321, 71 trades)
+- session: asia (PF 0.611, 7645 trades)
+- session: closed (PF 0.683, 632 trades)
+- session: london (PF 0.702, 8919 trades)
+- session: new_york (PF 0.753, 8207 trades)
+- trend regime: ranging (PF 0.719, 5424 trades)
+- trend regime: trending_down (PF 0.701, 13512 trades)
 
 Risks:
 - Not shown to survive doubled costs.
@@ -99,52 +77,34 @@ Measured: by_hour, by_month, by_session, by_trend_regime, by_volatility_regime, 
 
 ## What the agent asked for
 
-- Access to detailed intraday order book and tick‑by‑tick trade data for NSXUSD to validate session‑specific hypotheses.
-- Access to detailed session‑level trade logs and intra‑day volatility metrics for NSXUSD would help refine entry filters and exit distances.
-- Explore finer granularities of volatility regimes and holding times.
-- Additional intraday volume and order book imbalance metrics would help refine entry filters.
-- Additional multi-timeframe confirmation indicators and finer cost modeling would help improve strategy robustness.
-- Additional order book imbalance and intraday tick-level volume metrics would help refine entry timing.
+- Add support for custom session-based volatility breakout indicators.
 
 ## Why strategies were rejected
 
-- too_few_trades,too_few_out_of_sample_trades,out_: 13
-- too_few_out_of_sample_trades,out_of_sample_profi: 5
-- out_of_sample_profit_factor_below_gate,walk_forw: 3
-- out_of_sample_profit_factor_below_gate,neighbor_: 2
+- out_of_sample_profit_factor_below_gate,walk_forw: 12
+- too_few_trades,too_few_out_of_sample_trades,out_: 3
 
 ## What the agent learned
 
-- All three prior attempts were the same short fade of a prior-day-high sweep in London during ranging regimes, with RSI>60 and an inverted-shape candle, and no metrics were recorded. They likely failed on too few trades from stacked filters (5 conditions plus session and regime), and on wide or fixed exits that ignore price structure. Variants loosen the filters, change session and regime, add trailing exits, and test a long mirror on the prior-day low.
-- Failed strategies suffered from negative net PnL, high transaction costs relative to gross edge, low win rates, and poor out-of-sample performance. Successful modifications require robust session and regime filters, stricter entry confirmations, and optimized risk-to-reward parameters.
-- mined #2 (screen PF 1.13): Paper trade mined #2 long on NSXUSD during high-performing hours and sessions, maintaining strict ATR-based stop-loss and profit target discipline.
-- mined #2 (screen PF 1.13): Paper trade mined #2 long on NSXUSD during high-performing hours and sessions, maintaining strict ATR-based stop-loss and profit target discipline.
-- mined #2 (screen PF 1.13): Paper trade mined #2 long on NSXUSD during high-performing hours and sessions, maintaining strict ATR-based stop-loss and profit target discipline.
-- mined #2 (screen PF 1.13): Paper trade mined #2 long on NSXUSD during high-performing hours and sessions, maintaining strict ATR-based stop-loss and profit target discipline.
-- Most rejections this cycle: too_few_trades,too_few_out_of_sample_trades,out_ (13 of 23).
+- The strategy failed across all metrics due to a low win rate (33.5%), excessive trading frequency (~14 trades per day), and an unfavorable stop-to-target ratio where stops were hit at a massive loss compared to targets. Cost stress analysis shows transaction costs severely degrade performance, and out-of-sample results failed completely.
+- The three NSXUSD 1‑min SMA‑RSI long strategies all lost money. Profit factor stays below 1, draw‑down exceeds the 78% gate and cost‑stress makes net negative. Losses are driven by frequent stop‑loss hits (large negative avg pnl) while targets are rarely reached. Lack of regime or session filters lets the system trade in non‑trending or low‑volatility periods. Adding filters (trending_up, New York session) and tighter stops or trailing exits reduces exposure and improves PF.
+- Most rejections this cycle: out_of_sample_profit_factor_below_gate,walk_forw (12 of 15).
 
 ## Sources read
 
-- [When is truncated stop loss optimal?](https://arxiv.org/abs/2408.12933v1) (arxiv)
-- [Lunar Laser Ranging Science](https://arxiv.org/abs/gr-qc/0411095v1) (arxiv)
-- [MicroRNAs -- targeting and target prediction](https://arxiv.org/abs/1507.01804v2) (arxiv)
-- [Radiative Corrections to Fixed Target Moller Scattering Including Hard Bremsstrahlung Effects](https://arxiv.org/abs/hep-ph/0210259v2) (arxiv)
-- [Applications of uniform asymptotic regularity to fixed point theorems](https://arxiv.org/abs/1511.04069v2) (arxiv)
-- [Visitor trail attribute expectations for a proposed heritage trail: potential impacts for an integrated resource management regime](https://doi.org/10.24124/1999/bpgub115) (openalex)
-- [Turbulent boundary layer trailing-edge noise: Theory, computation, experiment, and application](https://doi.org/10.1016/j.paerosci.2021.100737) (openalex)
-- [Exchange rate regime choice](https://doi.org/10.2298/pan0603313b) (openalex)
-- [Condensation trails from biofuels/kerosene blends scoping study](https://openalex.org/W2736329876) (openalex)
-- [Constraints for non-zero secondary loadings in confirmatory factor analysis](https://arxiv.org/abs/1503.03405v2) (arxiv)
-- [Bridging a Gap in SAR-ATR: Training on Fully Synthetic and Testing on Measured Data](https://doi.org/10.1109/jstars.2021.3059991) (openalex)
-- [Training SAR-ATR Models for Reliable Operation in Open-World Environments](https://doi.org/10.1109/jstars.2021.3068944) (openalex)
-- [Sophisticated ATR Correction at Arbitrary Incidence Angles and Polarization](https://doi.org/10.1021/acsmeasuresciau.6c00378) (openalex)
-- [Intangibles strategy, appropriability regimes and firm innovation performance](https://doi.org/10.82444/warw.33813349) (openalex)
-- [The impact of stormwater source-control strategies on the (low) flow regime of urban catchments](https://doi.org/10.2166/wst.2013.772) (openalex)
-- [Evaluating Structured Strategy Backtests: Peer Benchmarks, Regime Timing, and Live Performance](https://doi.org/10.48550/arxiv.2604.18821) (openalex)
-- [Political Strategies and Regime Survival in Egypt](https://doi.org/10.71889/5fylantbak.29869154) (openalex)
+- [Criteria for the absence of arbitrage in general diffusion markets](https://arxiv.org/abs/2306.11470v2) (arxiv)
+- [Building Trust Takes Time: Limits to Arbitrage for Blockchain-Based Assets](https://arxiv.org/abs/1812.00595v4) (arxiv)
+- [Asymptotic arbitrage in the Heston model](https://arxiv.org/abs/1302.6491v2) (arxiv)
+- [Client Challenge](https://www.jstor.org/stable/10.1080/00036846.2019.1576234) (web)
+- [Exploring new treatment strategies for mature T-cell neoplasms based on genetic alterations](https://doi.org/10.53846/goediss-10716) (openalex)
+- [Network-based elucidation of colon cancer drug resistance mechanisms by phosphoproteomic time-series analysis](https://doi.org/10.1038/s41467-024-47957-3) (openalex)
+- [Building an ex vivo model of breast cancer lung metastasis](https://openalex.org/W2968498368) (openalex)
+- [Characterisation of a novel group B oncolytic adenovirus, ColoAd1](https://openalex.org/W7225211705) (openalex)
 
 ## Notes
 
-- Data miner: screened 119 strategies in 802s; 0 could not be scored; 91 had enough trades (needs 40 early and 25 later; the most seen were 27535 and 18388); best weaker-half profit factor 1.21; 4 above 1.0 went to the lab. Slowest screen: 178s (XAUUSD 3m).
+- Market study (2026-12-08T20:38:52.436415+00:00): 0 reactions beat random bars, 90 measured as noise.
+- Data miner: screened 126 strategies in 815s; 0 could not be scored; 106 had enough trades (needs 40 early and 25 later; the most seen were 6552 and 4258); best weaker-half profit factor 0.99; 0 above 1.0 went to the lab. Slowest screen: 177s (XAUUSD 3m).
+- The data search found nothing worth testing this cycle.
 
 _A strategy that passes Gate 1 is only a candidate for paper trading. Nothing here places an order or changes a limit._
