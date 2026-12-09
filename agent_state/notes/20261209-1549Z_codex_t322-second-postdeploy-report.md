@@ -10,7 +10,7 @@ Exact Market study line:
 - Market study (2026-12-08T20:38:52.436415+00:00): 0 reactions beat random bars, 90 measured as noise.
 
 The two post-deploy report timings measured from cycle id to report filename:
-- 202609T082900Z -> 20261209T135041Z: 5h21m41s
+- 20261209T082900Z -> 20261209T135041Z: 5h21m41s
 - 20261209T135859Z -> 20261209T154509Z: 1h46m10s
 - delta: -3h35m31s
 
