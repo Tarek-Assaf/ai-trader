@@ -839,6 +839,7 @@ def _guarded_order_manager(
     from trader.runtime.approval import (
         GuardedEntrySubmitter,
         RuntimeApproval,
+        tradingview_skips_drawdown,
         tradingview_skips_limits,
     )
 
@@ -861,8 +862,16 @@ def _guarded_order_manager(
     skip_limits = tradingview_skips_limits(settings)
     if skip_limits:
         _LOG.warning("TradingView entries skip the risk-percent and loss limits (paper/demo only)")
+    skip_drawdown = tradingview_skips_drawdown(settings)
+    if skip_drawdown:
+        _LOG.warning("TradingView entries skip the drawdown halt (paper/demo only, D-100)")
     return GuardedEntrySubmitter(
-        approval, manager, canonical, bypass_guardian=bypass, bypass_relaxed=skip_limits
+        approval,
+        manager,
+        canonical,
+        bypass_guardian=bypass,
+        bypass_relaxed=skip_limits,
+        skip_drawdown_relaxed=skip_drawdown,
     )
 
 

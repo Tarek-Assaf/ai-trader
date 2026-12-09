@@ -47,6 +47,10 @@ class EnvironmentSettings(BaseSettings):
     # daily/weekly loss limits do not stop the trade (demo/paper only; ignored for any other
     # environment).  Kill, pause, stop and target requirements and broker rules still apply.
     tradingview_skips_risk_limits: bool = True
+    # Owner decision D-100 (2026-12-09, overrides the D-091 default): TradingView demo entries
+    # are also not stopped by the 10% drawdown halt.  Demo/paper only, ignored for any other
+    # environment.  Market-open, stop and target, broker rules, kill and pause still apply.
+    tradingview_skips_drawdown_halt: bool = True
     approval_mode: bool = False
     capital_api_key: SecretStr | None = None
     capital_identifier: SecretStr | None = None
