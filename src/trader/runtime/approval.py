@@ -138,6 +138,22 @@ def tradingview_skips_limits(settings: Any) -> bool:
     )
 
 
+def tradingview_skips_drawdown(settings: Any) -> bool:
+    """Owner decision D-100: TradingView demo entries are not stopped by the drawdown halt.
+
+    Same fence as ``tradingview_skips_limits``: only a paper/demo account with live trading off.
+    """
+    return bool(
+        getattr(settings, "tradingview_skips_drawdown_halt", False)
+        and getattr(settings, "broker_env", None) == "demo"
+        and getattr(settings, "trading_mode", None) == "paper"
+        and not getattr(settings, "live_trading_enabled", False)
+    )
+
+
+SAFETY_RULES = ("drawdown", "market_open")
+
+
 class RuntimeApproval:
     """Async graph Guardian plus exact-order approval callback for OrderManager."""
 
@@ -194,6 +210,7 @@ class RuntimeApproval:
         *,
         relaxed: bool = False,
         safety_only: bool = False,
+        safety_rules: tuple[str, ...] = SAFETY_RULES,
     ) -> GuardianDecision:
         inputs = self._context(cycle_id, context, intent, safety_only=safety_only)
         if inputs is None or (not safety_only and inputs.sizing is None):
@@ -213,7 +230,7 @@ class RuntimeApproval:
                 trade_quality_score=inputs.trade_quality_score,
                 now=inputs.timestamp(),
                 cycle_id=cycle_id,
-                only_rules=("drawdown", "market_open") if safety_only else None,
+                only_rules=safety_rules if safety_only else None,
             )
         except Exception:
             LOGGER.exception("Guardian evaluation failed; rejecting cycle")
@@ -270,6 +287,7 @@ class GuardedEntrySubmitter:
         *,
         bypass_guardian: bool = False,
         bypass_relaxed: bool = False,
+        skip_drawdown_relaxed: bool = False,
     ) -> None:
         self._approval = approval
         self._manager = manager
@@ -277,13 +295,20 @@ class GuardedEntrySubmitter:
         self._bypass_guardian = bypass_guardian
         # An owner TradingView signal skips the Guardian's sizing and loss rules (paper/demo only).
         self._bypass_relaxed = bypass_relaxed
+        # Owner decision D-100: the same signals are also not stopped by the drawdown halt.
+        self._skip_drawdown_relaxed = skip_drawdown_relaxed
 
     def _bypassing(self, relaxed: bool) -> bool:
         return self._bypass_guardian or (relaxed and self._bypass_relaxed)
 
-    def _safety_check(self, intent: GraphTradeIntent, cycle_id: str) -> GuardianDecision:
-        """Enforce market-open and drawdown even on a paper/demo size bypass."""
-        return self._approval.evaluate_sync(intent, None, cycle_id, safety_only=True)
+    def _safety_check(
+        self, intent: GraphTradeIntent, cycle_id: str, *, relaxed: bool = False
+    ) -> GuardianDecision:
+        """Enforce market-open (and drawdown, unless D-100 applies) on a paper/demo size bypass."""
+        rules = ("market_open",) if relaxed and self._skip_drawdown_relaxed else SAFETY_RULES
+        return self._approval.evaluate_sync(
+            intent, None, cycle_id, safety_only=True, safety_rules=rules
+        )
 
     def __getattr__(self, name: str) -> Any:
         return getattr(self._manager, name)
@@ -311,7 +336,7 @@ class GuardedEntrySubmitter:
         except (TypeError, ValueError):
             raise ExecutionPaused("guardian rejected: order could not be described") from None
         if self._bypassing(relaxed):
-            safety = self._safety_check(intent, cycle_id)
+            safety = self._safety_check(intent, cycle_id, relaxed=relaxed)
             if not safety.approved:
                 reasons = ",".join(safety.reasons) or "safety_rule_rejected"
                 raise ExecutionPaused(f"guardian safety rejected: {reasons}")
@@ -402,7 +427,7 @@ class GuardedEntrySubmitter:
         except (TypeError, ValueError):
             raise ExecutionPaused("guardian rejected: order could not be described") from None
         if self._bypassing(relaxed):
-            safety = self._safety_check(intent, cycle_id)
+            safety = self._safety_check(intent, cycle_id, relaxed=relaxed)
             if not safety.approved:
                 reasons = ",".join(safety.reasons) or "safety_rule_rejected"
                 raise ExecutionPaused(f"guardian safety rejected: {reasons}")

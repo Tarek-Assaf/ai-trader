@@ -814,6 +814,7 @@ def _guarded_stack(
     ask="100.05",
     bypass_guardian=False,
     bypass_relaxed=False,
+    skip_drawdown_relaxed=False,
     market_open=True,
     market_in_break=False,
     equity=Decimal("10000"),
@@ -936,6 +937,7 @@ def _guarded_stack(
         lambda epic: "NAS100",
         bypass_guardian=bypass_guardian,
         bypass_relaxed=bypass_relaxed,
+        skip_drawdown_relaxed=skip_drawdown_relaxed,
     )
     return submitter, manager, broker
 
@@ -1173,3 +1175,71 @@ def test_tai_audit_write_failure_never_raises() -> None:
 
     _tai_audit_journal(broken)({"event": "entry"})
     _tai_audit_journal(None)({"event": "entry"})
+
+
+def test_tradingview_demo_entries_skip_the_drawdown_halt_but_not_market_open(tmp_path) -> None:
+    """Owner decision D-100: a drawdown at or past the limit no longer stops a TradingView entry."""
+    import pytest
+
+    from trader.execution.manager import ExecutionPaused
+
+    accepted_path = tmp_path / "accepted"
+    accepted_path.mkdir()
+    submitter, _manager, broker = _guarded_stack(
+        accepted_path,
+        bypass_relaxed=True,
+        skip_drawdown_relaxed=True,
+        equity=Decimal("9000"),
+        peak_equity=Decimal("10000"),
+        drawdown_halt_active=True,
+    )
+    receipt = submitter.submit_relaxed("cycle-1", _us100_order("1"))  # the order carries cycle-1
+    assert receipt is not None and broker.calls == 1
+
+    closed_path = tmp_path / "closed"
+    closed_path.mkdir()
+    closed, _manager, broker = _guarded_stack(
+        closed_path,
+        bypass_relaxed=True,
+        skip_drawdown_relaxed=True,
+        market_open=False,
+        equity=Decimal("9000"),
+        peak_equity=Decimal("10000"),
+    )
+    with pytest.raises(ExecutionPaused, match="market_open"):
+        closed.submit_relaxed("cycle-closed", _us100_order("1"))
+    assert broker.calls == 0
+
+    other_path = tmp_path / "other"
+    other_path.mkdir()
+    other, _manager, broker = _guarded_stack(
+        other_path,
+        bypass_relaxed=True,
+        skip_drawdown_relaxed=True,
+        equity=Decimal("9000"),
+        peak_equity=Decimal("10000"),
+    )
+    with pytest.raises(ExecutionPaused, match="drawdown"):
+        other.submit("cycle-not-tradingview", _us100_order("1"))  # not a TradingView entry
+    assert broker.calls == 0
+
+
+def test_the_drawdown_skip_is_fenced_to_paper_demo_with_live_off() -> None:
+    from types import SimpleNamespace
+
+    from trader.runtime.approval import tradingview_skips_drawdown
+
+    def settings(**changes):
+        base = {
+            "tradingview_skips_drawdown_halt": True,
+            "broker_env": "demo",
+            "trading_mode": "paper",
+            "live_trading_enabled": False,
+        }
+        return SimpleNamespace(**{**base, **changes})
+
+    assert tradingview_skips_drawdown(settings())
+    assert not tradingview_skips_drawdown(settings(tradingview_skips_drawdown_halt=False))
+    assert not tradingview_skips_drawdown(settings(broker_env="live"))
+    assert not tradingview_skips_drawdown(settings(trading_mode="live"))
+    assert not tradingview_skips_drawdown(settings(live_trading_enabled=True))
