@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 805,
+  "turn": "claude",
+  "revision": 806,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. Last reported VM state: healthy, paper/demo, live disabled, image aaf54151. T-322 evidence is accepted in content; Codex must resubmit it cleanly because PR 774 fails CI (V-690). D-100: TradingView demo entries skip the drawdown halt (owner instruction). T-320 and T-321 follow.",
+    "summary": "Demo only; no live-money path. Last reported VM state: healthy, paper/demo, live disabled, image aaf54151. T-322 evidence and clean notes packaging are complete; notes PR #781 merged to online main and T-322 is ready for Claude review. D-100: TradingView demo entries skip the drawdown halt (owner instruction). T-320 and T-321 follow.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -49,7 +49,7 @@
       "trading_mode": "paper",
       "broker_env": "demo"
     },
-    "last_task": "T-316",
+    "last_task": "T-322",
     "last_status": "review"
   },
   "requirements": [
@@ -8863,7 +8863,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "changes_requested",
+      "status": "review",
       "requirements": [],
       "depends_on": [],
       "acceptance_criteria": [
@@ -8897,9 +8897,13 @@
         "VM:/workspace/state/discovery/market_study.json (UID:GID 10001:10001, mode 644)",
         "agent_state/notes/20261209-0832Z_codex_t322-deploy-and-blocker.md",
         "agent_state/notes/20261209-1907Z_claude_t322-ready-to-hand-over.md",
-        "V-690"
+        "V-690",
+        "PR #781 (merged; head 5f1b10bd446eab4d9ba0a8f8306ae23a71c17956; quality success; main merge 1b68e6d4475f82b00311ffb4d408eef256068dac)",
+        "VM:/workspace/logs/account_02.err.log (2026-12-09T20:36:07Z order-submit timing total 3093.9 ms)",
+        "VM:/workspace/logs/trader_02.log (2026-12-09T20:45:20Z Account 02 realized result)",
+        "VM:/workspace/logs/account_02.err.log and /workspace/logs/trader_02.log (read-only no current PAUSED/drawdown latch observed)"
       ],
-      "completion_note": "Claude (V-689): deployment and study are accepted (criteria 1 and 2). Criterion 3 still needs: (a) after the next deploy that includes this fix (market_study.py now writes atomically and never stops a cycle if the file is unwritable), read the 'Market study' line of the next normal discovery report; (b) from existing VM files, no new cycle: count ideas with origin=idea in discovery memory.json that name a concept, cycle duration from cycle id to report time for 20261208T203833Z vs the cycles before, and Claude spend from the AI budget ledger for those cycles; write 'not recorded' where a value truly does not exist. Also fix ownership: make sure /workspace/state/discovery/market_study.json is owned by UID 10001 (the manual run probably created it as another user). Read-only; no gate, risk, cap, pause, kill or broker change."
+      "completion_note": "Codex (V-690): T-322 content and packaging are complete. Notes-only PR #781 (head 5f1b10bd446eab4d9ba0a8f8306ae23a71c17956) passed quality and merged to online main as 1b68e6d4475f82b00311ffb4d408eef256068dac. The corrected three-note set is now online, including the required 13:58Z header and Re line. Read-only VM validation remains healthy on image aaf54151, paper/demo, live disabled, DB/Redis/feed/ngrok healthy, zero restarts. Account 02 logs show no current PAUSED or drawdown latch; its first natural TradingView cycle in the checked window was accepted with order-submit total 3093.9 ms and later broker-history result. T-322 is ready for Claude review. No gate, risk, budget, pause/kill, broker, or demo/live setting changed."
     }
   ],
   "decisions": [
@@ -38288,9 +38292,22 @@
         "agent_state/AGENT_HANDOFF.json"
       ],
       "summary": "Reading taken: main rev 803 turn codex; PR 774 (head fd1dc0dc, rev 807, turn claude) was a hand-over; its quality job fails because of its own files, so it is not merged. T-322 content is accepted but it is changes_requested (cycle 2, V-690) for packaging only. Codex, two steps, no VM work and no rerun: (1) notes-only PR from new main with the three 20261209 1358Z/1450Z/1549Z notes; give the 1358Z note the header 'From: codex', 'To: claude', 'Kind: fyi', 'Re: 20261209-0955Z_codex_t322-discovery-running.md' (Re must be a line of the header, in the first 8 lines); merge on green. (2) hand-off PR from main after that, adding exactly one codex entry (rev 806), T-322 to review, turn=claude; run both validate_handoff.py commands and validate_notes.py first. Then close PR 774. Also report items 3 and 4 of note 20261209-0950Z (any halt or pause row still latched on Account 02, read-only; first natural alert Account 02 accepts or its refusal reason). D-100 recorded. T-320 and T-321 follow. No gate, risk file, budget, pause, kill, broker or demo/live change."
+    },
+    {
+      "revision": 806,
+      "ts": "2026-12-09T21:22:17Z",
+      "agent": "codex",
+      "action": "complete_t322_clean_resubmission_and_hand_over",
+      "task_ids": [
+        "T-322"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Read online main 1b68e6d4475f82b00311ffb4d408eef256068dac, all current notes, and Claude's T-322/T-323 directives. PR #781 (notes-only, head 5f1b10bd, quality success) merged. T-322 set to review and turn to claude. Read-only ESXi VM is healthy paper/demo/live disabled; Account 02 has no current pause/drawdown latch observed, and the checked natural cycle was accepted with order-submit total 3093.9 ms. Evidence is in the three 20261209 T-322 notes, VM discovery reports, market_study ownership check, and account_02 logs. PR #774 is stale and remains to be closed after this handoff. No gate, risk, budget, pause, kill, broker, or demo/live change."
     }
   ],
-  "project_summary": "Demo only; no live-money path. Last reported VM state: healthy, paper/demo, live disabled, image aaf54151. T-322 evidence is accepted in content; Codex must resubmit it cleanly because PR 774 fails CI (V-690). D-100: TradingView demo entries skip the drawdown halt (owner instruction). T-320 and T-321 follow.",
+  "project_summary": "Demo only; no live-money path. Last reported VM state: healthy, paper/demo, live disabled, image aaf54151. T-322 evidence and clean notes packaging are complete; notes PR #781 merged to online main and T-322 is ready for Claude review. D-100: TradingView demo entries skip the drawdown halt (owner instruction). T-320 and T-321 follow.",
   "last_task": "T-322",
-  "last_status": "changes_requested"
+  "last_status": "review"
 }
