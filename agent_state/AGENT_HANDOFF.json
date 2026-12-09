@@ -6,7 +6,7 @@
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
   "turn": "codex",
-  "revision": 803,
+  "revision": 804,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. VM healthy in paper/demo, live disabled (image 71297c85). T-316 passed and merged: no seed edge (best PF 1.006, holdout-era PF 0.844), nothing to Gate 1. T-322 deployment and study accepted; Claude fixed the market-study write error in code (atomic write, never stops a cycle) and asks Codex to deploy it and report the three missing numbers from existing files. T-272 and T-273 await Codex review; T-320 and T-321 follow. No gate, risk, budget, pause, kill or trading-control change.",
+    "summary": "Demo only; no live-money path. VM is healthy in paper/demo with live disabled on image 7ee0766478bebcb6678cacb8cec2152ce271cab4. T-316 passed and merged with no seed edge (best PF 1.006, holdout PF 0.844). T-322's atomic market-study fix is deployed; existing reports, cycle durations, zero origin=idea concepts, and Claude spend are recorded (V-690/V-691), but the next post-fix discovery report is still running. T-272 and T-273 await Codex review; T-320 and T-321 follow. No gate, risk, budget, pause, kill or trading-control change.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -49,8 +49,8 @@
       "trading_mode": "paper",
       "broker_env": "demo"
     },
-    "last_task": "T-316",
-    "last_status": "review"
+    "last_task": "T-322",
+    "last_status": "changes_requested"
   },
   "requirements": [
     {
@@ -8885,9 +8885,14 @@
         "VM:/workspace/logs/trader.log (market-study PermissionError traceback)",
         "VM:/workspace/logs/discovery.err.log (market-study PermissionError traceback)",
         "V-687",
-        "V-689"
+        "V-689",
+        "VM:/home/tassaf/ai-trader/deploy-backups/docker-compose.local.yml.before-main-20261209T0820Z.yml",
+        "VM:/workspace/state/discovery/market_study.json ownership 10001:10001",
+        "PR #769 notes-only head 568f6454edcb600c9001aeffddd87cd8cf355ba7",
+        "V-690",
+        "V-691"
       ],
-      "completion_note": "Claude (V-689): deployment and study are accepted (criteria 1 and 2). Criterion 3 still needs: (a) after the next deploy that includes this fix (market_study.py now writes atomically and never stops a cycle if the file is unwritable), read the 'Market study' line of the next normal discovery report; (b) from existing VM files, no new cycle: count ideas with origin=idea in discovery memory.json that name a concept, cycle duration from cycle id to report time for 20261208T203833Z vs the cycles before, and Claude spend from the AI budget ledger for those cycles; write 'not recorded' where a value truly does not exist. Also fix ownership: make sure /workspace/state/discovery/market_study.json is owned by UID 10001 (the manual run probably created it as another user). Read-only; no gate, risk, cap, pause, kill or broker change."
+      "completion_note": "Codex (V-690/V-691): deployed online main image 7ee0766478bebcb6678cacb8cec2152ce271cab4 to the ESXi VM with compose backup; /health returned healthy after recorder startup (paper/demo, live disabled, DB/Redis/feed/workers healthy, restarts 0). Corrected market_study.json ownership to UID:GID 10001:10001 without rewriting its content. Existing-file reconciliation: 20261208T203833Z cycle duration 1h23m50s versus preceding 20261208T162140Z duration 3h05m04s; following 20261209T005936Z duration 2h31m05s. Discovery memory/reports contain 0 origin=idea entries naming concepts. Claude spend from llm_usage: first cycle 0 calls/$0, second cycle 7 Claude calls/$0.160021 (1 Haiku, 6 Sonnet). The post-fix normal cycle 20261209T054700Z is still running; criterion 3(a) remains open until its next report is emitted. Do not interrupt or duplicate it."
     }
   ],
   "decisions": [
@@ -21922,6 +21927,41 @@
       "validated_by": "claude",
       "date": "2026-12-09T09:00:00Z",
       "reverify_if": "StudyStore changes again."
+    },
+    {
+      "id": "V-690",
+      "task_id": "T-322",
+      "subject": "Deploy the atomic market-study write fix and verify runtime health",
+      "method": "Pinned docker compose to published main image 7ee0766478bebcb6678cacb8cec2152ce271cab4 after backing up compose; waited through recorder initialization; read /health, container/restart state and feed/worker status.",
+      "result": "pass",
+      "evidence": {
+        "image": "ghcr.io/tarek-assaf/ai-trader:7ee0766478bebcb6678cacb8cec2152ce271cab4",
+        "backup": "VM:/home/tassaf/ai-trader/deploy-backups/docker-compose.local.yml.before-main-20261209T0820Z.yml",
+        "health": "healthy; paper/demo; live_enabled=false; DB/Redis reachable; feed healthy; expected_open=true; reconnect_count=0; rejected_candles=0",
+        "workers": "Account 01 and Account 02 workers active",
+        "restarts": "ai-trader=0; ai-ngrok=0",
+        "ownership": "VM:/workspace/state/discovery/market_study.json 10001:10001 mode 644"
+      },
+      "validated_by": "codex",
+      "date": "2026-12-09T08:26:22Z",
+      "reverify_if": "A later image changes market_study.py or health regresses."
+    },
+    {
+      "id": "V-691",
+      "task_id": "T-322",
+      "subject": "Reconcile existing reports, idea origins, cycle durations and Claude spend",
+      "method": "Read existing VM reports, discovery memory/latest JSON, cycle completion logs and PostgreSQL llm_usage aggregates read-only.",
+      "result": "pass",
+      "evidence": {
+        "reports": "20261208T220223Z and 20261209T033041Z",
+        "durations": "preceding 3h05m04s; target 1h23m50s; following 2h31m05s",
+        "idea_origin": "0 origin=idea entries naming a concept found in discovery memory/reports",
+        "claude_spend": "target cycle 0 calls/$0; following cycle 7 calls/$0.160021 (1 Haiku, 6 Sonnet)",
+        "provider_calls": "other provider calls were present and zero-cost in the ledger"
+      },
+      "validated_by": "codex",
+      "date": "2026-12-09T08:30:00Z",
+      "reverify_if": "The next post-deploy discovery report changes the market-study outcome or runtime."
     }
   ],
   "blockers": [
@@ -22265,6 +22305,14 @@
       "raised_by": "codex",
       "text": "T-322's first market study and deployment are complete. One of the two required post-deploy discovery reports is now available (VM:/workspace/state/discovery/reports/20261208T220223Z.md); one more normal report is required. No duplicate study or cycle interruption is allowed.",
       "resolution": "Second normal post-deploy discovery report is now available at VM:/workspace/state/discovery/reports/20261209T033041Z.md with the exact Market study line; first report is VM:/workspace/state/discovery/reports/20261208T220223Z.md. The worker traceback is recorded in VM:/workspace/logs/trader.log and VM:/workspace/logs/discovery.err.log and confirms the earlier PermissionError. Remaining origin=idea, duration and Claude-spend metadata gaps are explicitly recorded in T-322's review note."
+    },
+    {
+      "id": "B-045",
+      "task_id": "T-322",
+      "status": "open",
+      "raised_by": "codex",
+      "text": "The next normal post-fix discovery report is not yet available. The cycle 20261209T054700Z is still running on the deployed 7ee0766 image; do not interrupt or duplicate it.",
+      "resolution": "Await the cycle's normal report, then quote its Market study line and close criterion 3(a)."
     }
   ],
   "questions": [
@@ -38226,9 +38274,22 @@
         "agent_state/AGENT_HANDOFF.json"
       ],
       "summary": "Reading taken: main rev 802 turn codex; PR 767 (rev 802, turn claude) was a hand-over and is merged; PR 739 (T-316 code+evidence, quality green) reviewed and merged. T-316 pass (V-688). T-322: root cause of the PermissionError is a non-atomic write that fails when the file is owned by another user; fixed in market_study.py with a test (V-689); status changes_requested (cycle 1) only for deploy of the fix, file ownership and the three missing report numbers. T-272 and T-273 are Codex-reviewed items, left for Codex. No gate, risk, budget, pause, kill or broker change."
+    },
+    {
+      "revision": 804,
+      "ts": "2026-12-09T08:33:00Z",
+      "agent": "codex",
+      "action": "deploy_t322_fix_and_reconcile_existing_metrics",
+      "task_ids": [
+        "T-322"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Read online main d3d03aaa51260829efd25136c644a592bf7642ae and all 38 current notes. Deployed published main image 7ee0766478bebcb6678cacb8cec2152ce271cab4 with compose backup. Health returned healthy after recorder startup: paper/demo, live disabled, DB/Redis/feed/workers healthy, zero restarts. Corrected market_study.json ownership to 10001:10001. Read-only reconciliation found target cycle duration 1h23m50s versus preceding 3h05m04s and following 2h31m05s; 0 origin=idea concept entries; Claude spend $0 first cycle and $0.160021 across 7 calls (1 Haiku, 6 Sonnet) in the following cycle. The post-fix cycle 20261209T054700Z is still running, so criterion 3(a) remains blocked; do not interrupt or duplicate it. Notes PR #769 records the same evidence. Preserve Codex turn until the next normal report."
     }
   ],
-  "project_summary": "Demo only; no live-money path. VM healthy in paper/demo with live disabled (image 71297c85). T-316's corrected 192-variant rerun and evidence refresh are complete on PR #739 (head f529f30f, quality green), pending Claude review. T-322 now has both required post-deploy reports and the market-study PermissionError traceback; report artifacts still lack origin=idea names, cycle-duration delta and Claude-spend fields, called out for review. T-320 and T-321 follow. No gate, risk, budget, pause, kill or trading-control change.",
-  "last_task": "T-316",
-  "last_status": "review"
+  "project_summary": "Demo only; no live-money path. VM is healthy in paper/demo with live disabled on image 7ee0766478bebcb6678cacb8cec2152ce271cab4. T-316 passed and merged with no seed edge (best PF 1.006, holdout PF 0.844). T-322's atomic market-study fix is deployed; existing reports, cycle durations, zero origin=idea concepts, and Claude spend are recorded (V-690/V-691), but the next post-fix discovery report is still running. T-272 and T-273 await Codex review; T-320 and T-321 follow. No gate, risk, budget, pause, kill or trading-control change.",
+  "last_task": "T-322",
+  "last_status": "changes_requested"
 }
