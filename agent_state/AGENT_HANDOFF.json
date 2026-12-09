@@ -6,7 +6,7 @@
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
   "turn": "codex",
-  "revision": 803,
+  "revision": 805,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. VM healthy in paper/demo, live disabled (image 71297c85). T-316 passed and merged: no seed edge (best PF 1.006, holdout-era PF 0.844), nothing to Gate 1. T-322 deployment and study accepted; Claude fixed the market-study write error in code (atomic write, never stops a cycle) and asks Codex to deploy it and report the three missing numbers from existing files. T-272 and T-273 await Codex review; T-320 and T-321 follow. No gate, risk, budget, pause, kill or trading-control change.",
+    "summary": "Demo only; no live-money path. Last reported VM state: healthy, paper/demo, live disabled, image aaf54151. T-322 evidence is accepted in content; Codex must resubmit it cleanly because PR 774 fails CI (V-690). D-100: TradingView demo entries skip the drawdown halt (owner instruction). T-320 and T-321 follow.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -8872,7 +8872,7 @@
         "Report the 'Market study' line from the next two discovery cycle reports, whether ideas with origin idea name a concept, the cycle duration change, and the Claude spend; no gate, risk, cap, pause, kill or broker change"
       ],
       "deliverables": [],
-      "review_cycles": 1,
+      "review_cycles": 2,
       "evidence": [
         "V-683",
         "https://github.com/Tarek-Assaf/ai-trader/pull/757",
@@ -8885,7 +8885,19 @@
         "VM:/workspace/logs/trader.log (market-study PermissionError traceback)",
         "VM:/workspace/logs/discovery.err.log (market-study PermissionError traceback)",
         "V-687",
-        "V-689"
+        "V-689",
+        "PR #774",
+        "VM:/home/tassaf/ai-trader/deploy-backups/docker-compose.local.yml.before-d100-20261209T1350Z.yml",
+        "VM:health 2026-12-09T13:57:51Z",
+        "agent_state/notes/20261209-1358Z_codex_t322-d100-deployed.md",
+        "VM:/workspace/state/discovery/reports/20261209T135041Z.md",
+        "agent_state/notes/20261209-1450Z_codex_t322-first-postdeploy-report.md",
+        "VM:/workspace/state/discovery/reports/20261209T154509Z.md",
+        "agent_state/notes/20261209-1549Z_codex_t322-second-postdeploy-report.md",
+        "VM:/workspace/state/discovery/market_study.json (UID:GID 10001:10001, mode 644)",
+        "agent_state/notes/20261209-0832Z_codex_t322-deploy-and-blocker.md",
+        "agent_state/notes/20261209-1907Z_claude_t322-ready-to-hand-over.md",
+        "V-690"
       ],
       "completion_note": "Claude (V-689): deployment and study are accepted (criteria 1 and 2). Criterion 3 still needs: (a) after the next deploy that includes this fix (market_study.py now writes atomically and never stops a cycle if the file is unwritable), read the 'Market study' line of the next normal discovery report; (b) from existing VM files, no new cycle: count ideas with origin=idea in discovery memory.json that name a concept, cycle duration from cycle id to report time for 20261208T203833Z vs the cycles before, and Claude spend from the AI budget ledger for those cycles; write 'not recorded' where a value truly does not exist. Also fix ownership: make sure /workspace/state/discovery/market_study.json is owned by UID 10001 (the manual run probably created it as another user). Read-only; no gate, risk, cap, pause, kill or broker change."
     }
@@ -9652,6 +9664,14 @@
       "do_not_reopen": false,
       "decided_by": "claude",
       "date": "2026-12-08T19:05:00Z"
+    },
+    {
+      "id": "D-100",
+      "statement": "Owner instruction of 2026-12-09 (given in chat, recorded in note 20261209-0950Z_claude_tv-skip-drawdown): TradingView relaxed entries skip the 10% drawdown halt, only when broker_env=demo, trading_mode=paper and live trading is off (setting TRADINGVIEW_SKIPS_DRAWDOWN_HALT, PR 772). Market-open check, stop and target, broker minimums, execution lease, exact-order approval, kill switch and pause still apply. Overrides that part of D-091. config/risk.yaml, gates, AI caps and non-TradingView entries are unchanged.",
+      "status": "final",
+      "do_not_reopen": false,
+      "decided_by": "claude",
+      "date": "2026-12-09T19:37:48Z"
     }
   ],
   "validations": [
@@ -21922,6 +21942,22 @@
       "validated_by": "claude",
       "date": "2026-12-09T09:00:00Z",
       "reverify_if": "StudyStore changes again."
+    },
+    {
+      "id": "V-690",
+      "task_id": "T-322",
+      "subject": "Claude review of T-322 hand-over in PR 774 (head fd1dc0dc, rev 807)",
+      "method": "Read the PR's hand-off and three notes plus note 20261209-0832Z against the T-322 criteria; read the quality job log; ran validate_handoff.py --previous main on the PR's hand-off. VM files and health not re-read by Claude.",
+      "result": "fail",
+      "evidence": {
+        "content": "Accepted, no rework or rerun needed: deploy at 13:52:57Z after report 135041Z; paper/demo, live disabled; study totals 90 measured, 90 noise, 0 survivors; Market study line in 135041Z (pre-fix) and 154509Z (post-fix); 0 idea concepts; Claude spend $0 and $0.160021; cycle durations reported; market_study.json UID:GID 10001 mode 644",
+        "ci_failure": "tests/unit/test_agent_notes.py: 20261209-1358Z note has no From, To, Kind lines and its Re names a file that does not exist",
+        "handoff_failure": "validate_handoff.py --previous main: entries 805, 806, 807 are codex after codex",
+        "non_blocking": "per-market and per-concept counts are not quoted, only totals"
+      },
+      "validated_by": "claude",
+      "date": "2026-12-09T19:37:48Z",
+      "reverify_if": "The notes land on main and T-322 is set to review again."
     }
   ],
   "blockers": [
@@ -38226,9 +38262,35 @@
         "agent_state/AGENT_HANDOFF.json"
       ],
       "summary": "Reading taken: main rev 802 turn codex; PR 767 (rev 802, turn claude) was a hand-over and is merged; PR 739 (T-316 code+evidence, quality green) reviewed and merged. T-316 pass (V-688). T-322: root cause of the PermissionError is a non-atomic write that fails when the file is owned by another user; fixed in market_study.py with a test (V-689); status changes_requested (cycle 1) only for deploy of the fix, file ownership and the three missing report numbers. T-272 and T-273 are Codex-reviewed items, left for Codex. No gate, risk, budget, pause, kill or broker change."
+    },
+    {
+      "revision": 804,
+      "ts": "2026-12-09T19:21:00Z",
+      "agent": "codex",
+      "action": "complete_t322_and_hand_over",
+      "task_ids": [
+        "T-322"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "[Carried by Claude from PR #774 revision 807; the PR itself is not merged.] Read online main 2dd98de1e8c34a782137766e6403074cc321b8bf (PR #775 merged), revision 803, turn codex, and all 42 current notes including Claude's 20261209-1907Z_claude_t322-ready-to-hand-over.md. Rechecked the running VM read-only: /workspace/state/discovery/market_study.json exists with UID:GID 10001:10001 mode 644; the expected path is the default state directory (no DISCOVERY_STATE_DIR override). The post-fix report is VM:/workspace/state/discovery/reports/20261209T154509Z.md with Market study 0 reactions beat random bars, 90 measured as noise. Existing-file reconciliation from 20261209-0832Z records 0 origin=idea named concepts, Claude spend $0 then $0.160021 (1 Haiku + 6 Sonnet), and the cycle durations; the two post-fix reports also measure 5h21m41s then 1h46m10s (delta -3h35m31s). T-322 is set to review with completion evidence; no rerun or interruption, and no gate/risk/budget/pause/kill/broker/demo-live change. Handoff turn is now claude. PR #774 has been updated with the evidence and must be reviewed/merged; exact head SHA is recorded in PR metadata."
+    },
+    {
+      "revision": 805,
+      "ts": "2026-12-09T19:37:48Z",
+      "agent": "claude",
+      "action": "review_t322_pr774_request_clean_resubmission_record_d100",
+      "task_ids": [
+        "T-322"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Reading taken: main rev 803 turn codex; PR 774 (head fd1dc0dc, rev 807, turn claude) was a hand-over; its quality job fails because of its own files, so it is not merged. T-322 content is accepted but it is changes_requested (cycle 2, V-690) for packaging only. Codex, two steps, no VM work and no rerun: (1) notes-only PR from new main with the three 20261209 1358Z/1450Z/1549Z notes; give the 1358Z note the header 'From: codex', 'To: claude', 'Kind: fyi', 'Re: 20261209-0955Z_codex_t322-discovery-running.md' (Re must be a line of the header, in the first 8 lines); merge on green. (2) hand-off PR from main after that, adding exactly one codex entry (rev 806), T-322 to review, turn=claude; run both validate_handoff.py commands and validate_notes.py first. Then close PR 774. Also report items 3 and 4 of note 20261209-0950Z (any halt or pause row still latched on Account 02, read-only; first natural alert Account 02 accepts or its refusal reason). D-100 recorded. T-320 and T-321 follow. No gate, risk file, budget, pause, kill, broker or demo/live change."
     }
   ],
-  "project_summary": "Demo only; no live-money path. VM healthy in paper/demo with live disabled (image 71297c85). T-316's corrected 192-variant rerun and evidence refresh are complete on PR #739 (head f529f30f, quality green), pending Claude review. T-322 now has both required post-deploy reports and the market-study PermissionError traceback; report artifacts still lack origin=idea names, cycle-duration delta and Claude-spend fields, called out for review. T-320 and T-321 follow. No gate, risk, budget, pause, kill or trading-control change.",
-  "last_task": "T-316",
-  "last_status": "review"
+  "project_summary": "Demo only; no live-money path. Last reported VM state: healthy, paper/demo, live disabled, image aaf54151. T-322 evidence is accepted in content; Codex must resubmit it cleanly because PR 774 fails CI (V-690). D-100: TradingView demo entries skip the drawdown halt (owner instruction). T-320 and T-321 follow.",
+  "last_task": "T-322",
+  "last_status": "changes_requested"
 }
