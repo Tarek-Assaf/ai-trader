@@ -103,11 +103,16 @@ def simulate_variant(
                     if target_index <= level
                 )
                 remaining = 1.0 - sum(spec.weights[:level])
-                stop_r = 0.0 if open_trade["stop_at_be"] else -remaining
-                realized = target_r + stop_r
+                if open_trade["stop_at_be"]:
+                    stop_r = 0.0
+                elif direction == "long":
+                    stop_r = (stop - open_trade["entry"]) / risk
+                else:
+                    stop_r = (open_trade["entry"] - stop) / risk
+                realized = target_r + remaining * stop_r
                 reason = "stop"
             elif reached:
-                level = max(reached)
+                level = max(level, max(reached))
                 if level >= len(spec.targets):
                     realized = sum(
                         weight * multiple
@@ -351,7 +356,7 @@ def run_group(
                     "trailing_atr": spec.trailing_atr,
                     "window": spec.window,
                 },
-                "oos_selection_period": "2025_to_holdout",
+                "oos_selection_period": "calendar_2025",
                 "oos_selection": years["2025"]["real"],
                 "per_year": years,
             }
