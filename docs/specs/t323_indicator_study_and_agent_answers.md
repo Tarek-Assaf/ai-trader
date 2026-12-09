@@ -1,0 +1,45 @@
+# T-323 and T-324: the agent studies indicators itself, and the owner can ask it what it learned
+
+Owner request (2026-12-09): the agent must not rely on hard-coded indicator checks. He wants to ask it in plain language
+whether it tested VWAP and EMA 9, and what it learned. Today the indicator list and the miner templates are written by
+us; the market study (Part C) measures price-structure concepts only. This spec finishes Part C2 and builds Part E.
+
+## Safety (unchanged)
+Research and read-only. No broker access, no change to `config/risk.yaml`, gates, AI caps, pause/kill or demo/live
+settings. No LLM-written code in core or execution. The LLM never writes numbers: figures in answers come from files.
+
+## T-323: indicator reaction study (finishes Part C2)
+1. Indicator events, computed by the existing indicator code, stamped at the bar where they become known (no look-ahead):
+   price crosses session VWAP (up, down); price crosses EMA(p) for each p in a grid (5, 9, 13, 21, 34, 50, 100, 200);
+   EMA(a) crosses EMA(b) for pairs from that grid with a < b; RSI leaves 30/70 zones; Bollinger band touch and close
+   outside; ADX above/below 20/25 with +DI/-DI cross. Each event has a name that contains its parameters, for example
+   `ema_cross_up_9_21`.
+2. Reuse `market_study.reactions(...)`: horizons (6, 12, 36), costs, shuffled-time control, per-year consistency, and the
+   same survival rule (>=40 events, z >= 2.5, mean > 0 after costs, >= 4 positive years of >= 5 measured). Add a
+   multiple-testing guard: with N event definitions tested, require z >= 2.5 + the Bonferroni adjustment for N, or report
+   the survivor as "tentative".
+3. Do not drop failures. Store every tested event with its numbers and its verdict (survives, tentative, noise) in
+   `market_study.json` next to the concept reactions, with `tested_at` and the data window.
+4. The idea step and the miner receive survivors and the list of tested-and-noise events, and cite them. The miner may
+   build a strategy from a surviving indicator event with its tested parameters; it may not use noise events as a basis.
+   Existing templates stay as a fallback and are labelled `origin=template`, new ones `origin=study`.
+5. Acceptance: tests prove no look-ahead for each indicator event; a planted-drift series makes the planted event
+   survive and the others noise; the study table lists `session_vwap` and `ema` 9 events for NSXUSD and XAUUSD on 3m and
+   5m; a study-origin strategy appears in the miner output with its cited event name; nothing under `config/` changes.
+
+## T-324: ask the agent what it learned (Part E, first slice)
+1. New read-only chat intent `knowledge_question` (and `learning_question`) in `ChatRouter`. The model only classifies;
+   it extracts `topic` (an indicator or concept name, or "recent").
+2. A read-only handler reads, in this order: `market_study.json`, the latest discovery report, the year board file, and
+   the lessons file when it exists. It answers in plain text from those files, names each source and its date, and says
+   plainly "I have not tested that" when the name is absent. Example: "Did you test VWAP and EMA 9?" -> lists the VWAP and
+   EMA 9 events tested, counts, verdicts (survives / tentative / noise), years positive, and which strategies cite them.
+3. A second handler answers general trading questions ("what is a fair value gap") from the concept library
+   definitions and a fixed glossary file; it says when a term is not in the glossary. No account data, no advice.
+4. Mock provider path unchanged; control words never reach the LLM; LLM error gives the existing "limited right now" reply.
+5. Acceptance: tests for each intent and for the "not tested" reply; a test that a numbers-bearing answer comes only from
+   file content (the LLM output is not used for figures); no broker, order or settings access; no secrets logged.
+
+## Order
+T-323 first (so there is something to answer from), then T-324. T-322 packaging stays ahead of both. Deploy only by
+Codex, without cutting a running discovery cycle short.
