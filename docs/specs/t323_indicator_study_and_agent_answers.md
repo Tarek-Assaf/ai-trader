@@ -47,3 +47,23 @@ settings. No LLM-written code in core or execution. The LLM never writes numbers
 ## Order
 T-323 first (so there is something to answer from), then T-324. T-322 packaging stays ahead of both. Deploy only by
 Codex, without cutting a running discovery cycle short.
+
+## T-323 addendum (owner request 2026-12-09, from a video he shared): rejection at VWAP / EMA9, run first
+Rule as shown on screen: long if a candle wicks or rejects on top of VWAP or the EMA9 while the trend is continuous;
+short if it wicks or rejects under them. It is a pullback-and-reject rule, not a cross. Vendor backtest figures in the
+video are not evidence; only our measurement counts.
+1. Definitions (coded, fixed, no look-ahead, stamped at the closing bar of the rejecting candle):
+   - level L is session VWAP, anchored VWAP (restarts at the New York open, 09:30 ET) or EMA(9);
+   - uptrend: close above EMA(21) and EMA(21) slope > 0 over the last 10 bars (downtrend mirrored); also test a second
+     trend definition (price on one side of VWAP for the last 10 bars) and report both;
+   - long rejection: bar low <= L (wick touches) and close > L and close > open; short mirrored; also record a variant
+     that requires the previous bar to have closed on the trend side of L.
+   Event names: `reject_up_ema9`, `reject_down_ema9`, `reject_up_vwap`, `reject_down_vwap`, `reject_up_avwap`,
+   `reject_down_avwap`, with a `_trend2` suffix for the second trend definition.
+2. Reaction measured as for every other event (horizons 6, 12, 36 bars, after costs, shuffled-time control, per-year
+   consistency, multiple-testing guard). Also simulate the plain trade: enter at next open, stop beyond the rejecting
+   candle's wick, target 1R/2R, and report PF, trades and net after the lab's pessimistic costs by year.
+3. Report these rows, and the owner's cross rows (`ema_vwap_cross_*_9`), first, for NSXUSD and XAUUSD on 3m and 5m,
+   by session, with verdict survives / tentative / noise. State plainly if everything is noise.
+4. Priority: build this slice before the rest of the grid so the owner gets an answer early. Read-only research; no
+   deploy during a running discovery cycle; no change under `config/`.
