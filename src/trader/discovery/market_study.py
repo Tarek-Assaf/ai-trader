@@ -188,15 +188,27 @@ class StudyStore:
         except (OSError, ValueError, KeyError, TypeError):
             return None
 
+    def _save(self, payload: Mapping[str, Any]) -> None:
+        """Write atomically; an unwritable store never stops a cycle (it just recomputes)."""
+        tmp = self._path.with_name(self._path.name + ".tmp")
+        try:
+            self._path.parent.mkdir(parents=True, exist_ok=True)
+            tmp.write_text(json.dumps(payload), encoding="utf-8")
+            tmp.replace(self._path)  # replacing needs the folder, not the file, to be writable
+        except OSError:
+            try:
+                tmp.unlink(missing_ok=True)
+            except OSError:
+                pass
+
     def current(self) -> Mapping[str, Any] | None:
         """The summary for the idea step; recomputes when missing or older than the refresh time."""
         loaded = self._load()
         now = self._clock()
         if loaded is None or now - loaded[0] > self._refresh:
             table = self._compute()
-            self._path.parent.mkdir(parents=True, exist_ok=True)
             payload = {"computed_at": now.isoformat(), "table": [asdict(r) for r in table]}
-            self._path.write_text(json.dumps(payload), encoding="utf-8")
+            self._save(payload)
             loaded = (now, table)
         result = summary(loaded[1])
         result["computed_at"] = loaded[0].isoformat()

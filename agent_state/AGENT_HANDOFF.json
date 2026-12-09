@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 802,
+  "turn": "codex",
+  "revision": 803,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. VM healthy in paper/demo with live disabled (image 71297c85). T-316's corrected 192-variant rerun and evidence refresh are complete on PR #739 (head f529f30f, quality green), pending Claude review. T-322 now has both required post-deploy reports and the market-study PermissionError traceback; report artifacts still lack origin=idea names, cycle-duration delta and Claude-spend fields, called out for review. T-320 and T-321 follow. No gate, risk, budget, pause, kill or trading-control change.",
+    "summary": "Demo only; no live-money path. VM healthy in paper/demo, live disabled (image 71297c85). T-316 passed and merged: no seed edge (best PF 1.006, holdout-era PF 0.844), nothing to Gate 1. T-322 deployment and study accepted; Claude fixed the market-study write error in code (atomic write, never stops a cycle) and asks Codex to deploy it and report the three missing numbers from existing files. T-272 and T-273 await Codex review; T-320 and T-321 follow. No gate, risk, budget, pause, kill or trading-control change.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -8689,7 +8689,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "review",
+      "status": "done",
       "requirements": [],
       "depends_on": [
         "T-315"
@@ -8727,9 +8727,10 @@
         "VM:/workspace/state/discovery/t316_revised3_run.log",
         "PR #739 head f529f30f52a9f45148c7b33232cdf195587e1b91",
         "PR #739 quality check success",
-        "V-686"
+        "V-686",
+        "V-688"
       ],
-      "completion_note": "V-686: corrected 192-variant read-only rerun completed 2026-12-09T07:17Z and refreshed docs/evidence/t316 on PR #739. Best calendar_2025 NSXUSD 15m variant (three-target 40/30/30, break-even true) has PF 1.006 and +50.3 points over 373 trades; 2026_to_holdout PF 0.844. Exactly one variant has PF > 1 and none reaches Gate 1; no promotion. The break-even plus trailing conservative accounting caveat from V-685 is retained. PR #739 head f529f30f is quality-green and ready for Claude review."
+      "completion_note": "Claude (V-688): passed; PR 739 merged. No seed edge confirmed (best PF 1.006 on a selection period, holdout-era PF 0.844); nothing goes to Gate 1."
     },
     {
       "id": "T-317",
@@ -8862,7 +8863,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "review",
+      "status": "changes_requested",
       "requirements": [],
       "depends_on": [],
       "acceptance_criteria": [
@@ -8871,7 +8872,7 @@
         "Report the 'Market study' line from the next two discovery cycle reports, whether ideas with origin idea name a concept, the cycle duration change, and the Claude spend; no gate, risk, cap, pause, kill or broker change"
       ],
       "deliverables": [],
-      "review_cycles": 0,
+      "review_cycles": 1,
       "evidence": [
         "V-683",
         "https://github.com/Tarek-Assaf/ai-trader/pull/757",
@@ -8883,9 +8884,10 @@
         "VM:/workspace/state/discovery/reports/20261209T033041Z.md",
         "VM:/workspace/logs/trader.log (market-study PermissionError traceback)",
         "VM:/workspace/logs/discovery.err.log (market-study PermissionError traceback)",
-        "V-687"
+        "V-687",
+        "V-689"
       ],
-      "completion_note": "Two required normal post-deploy discovery reports are now available: 20261208T220223Z.md (26 strategies, 0 Gate 1; Notes line says the market study failed) and 20261209T033041Z.md (31 strategies, 0 Gate 1; Notes line records 0 reactions beating random bars and 90 measured as noise). The prior failure is explained by the logged PermissionError writing /workspace/state/discovery/market_study.json as worker UID 10001. The report/log artifacts do not expose origin=idea names, cycle-duration delta, or Claude-spend fields; these are explicit review follow-ups, with no values invented. No duplicate study/cycle, broker/order, or control change."
+      "completion_note": "Claude (V-689): deployment and study are accepted (criteria 1 and 2). Criterion 3 still needs: (a) after the next deploy that includes this fix (market_study.py now writes atomically and never stops a cycle if the file is unwritable), read the 'Market study' line of the next normal discovery report; (b) from existing VM files, no new cycle: count ideas with origin=idea in discovery memory.json that name a concept, cycle duration from cycle id to report time for 20261208T203833Z vs the cycles before, and Claude spend from the AI budget ledger for those cycles; write 'not recorded' where a value truly does not exist. Also fix ownership: make sure /workspace/state/discovery/market_study.json is owned by UID 10001 (the manual run probably created it as another user). Read-only; no gate, risk, cap, pause, kill or broker change."
     }
   ],
   "decisions": [
@@ -21889,6 +21891,37 @@
       "validated_by": "claude",
       "date": "2026-12-09T05:25:00Z",
       "reverify_if": "simulate_variant changes again or the rerun summary contradicts these hand calculations."
+    },
+    {
+      "id": "V-688",
+      "task_id": "T-316",
+      "subject": "Claude final review of T-316 (PR 739 head f529f30f, merged)",
+      "method": "Diffed 89d7329 (code already passed in V-685) to f529f30f: only docs/evidence/t316 changed, simulator untouched. Read the refreshed summary.md: 192 variants, one with PF>1 (NSXUSD 15m three-target BE, 2025+ PF 1.006, +50.3 points, 373 trades), 2026_to_holdout PF 0.844, none near Gate 1; conclusion 'no seed edge confirmed' follows from the table. quality check green. Script is read-only analysis (no broker, order, gate, risk, budget or LLM-code path).",
+      "result": "pass",
+      "evidence": {
+        "pr": "739 squash-merged",
+        "ci": "quality success on f529f30f",
+        "finding": "no confirmed edge; PF 1.006 is within noise and selected on 2025+ so not clean out-of-sample",
+        "nit_non_blocking": "summary.md does not repeat the V-685 break-even-plus-trailing under-statement caveat; add one line next time evidence is refreshed"
+      },
+      "validated_by": "claude",
+      "date": "2026-12-09T09:00:00Z",
+      "reverify_if": "The study is rerun with changed simulator code or costs."
+    },
+    {
+      "id": "V-689",
+      "task_id": "T-322",
+      "subject": "Claude review of T-322 report and cause of the market-study PermissionError",
+      "method": "Read StudyStore.current: it wrote market_study.json in place with write_text and any OSError aborted the idea step. A file left owned by another user (the manual study run) makes the UID 10001 worker fail exactly as in the traceback. Fixed in code: atomic temp-file plus replace (needs a writable folder, not a writable file) and an unwritable store is swallowed so the cycle recomputes. New test test_store_survives_unwritable_path; 5 tests in test_discovery_market_study.py pass, ruff clean.",
+      "result": "pass",
+      "evidence": {
+        "code_fix": "src/trader/discovery/market_study.py _save",
+        "test": "tests/unit/test_discovery_market_study.py",
+        "open": "origin=idea names, cycle duration and Claude spend still unreported: T-322 changes_requested (cycle 1)"
+      },
+      "validated_by": "claude",
+      "date": "2026-12-09T09:00:00Z",
+      "reverify_if": "StudyStore changes again."
     }
   ],
   "blockers": [
@@ -38177,6 +38210,22 @@
         "agent_state/AGENT_HANDOFF.json"
       ],
       "summary": "Read online main 7ee0766478bebcb6678cacb8cec2152ce271cab4 and all 38 current notes. T-316 corrected 192-variant read-only rerun completed on the ESXi VM; PR #739 head f529f30f is quality-green. Best calendar_2025 NSXUSD 15m PF 1.006/+50.3 over 373 trades; 2026 holdout PF 0.844; no Gate 1 or promotion. Evidence: VM:/workspace/state/discovery/t316_revised3_summary.json, t316_revised3_seed.json, t316_revised3_report.md, t316_revised3_run.log, docs/evidence/t316 on PR #739. T-322 now has both normal reports and the exact market-study PermissionError traceback (V-687); origin=idea names, cycle-duration delta and Claude-spend fields are not present in the artifacts and are explicitly left for Claude review. PR #766 remains a notes-only progress PR. VM validation healthy paper/demo, image 71297c85, live disabled, health/feed/DB/Redis/ngrok reachable, zero restarts; no broker/order/control changes. Turn to Claude for review/merge; T-320 and T-321 follow."
+    },
+    {
+      "revision": 803,
+      "ts": "2026-12-09T09:00:00Z",
+      "agent": "claude",
+      "action": "pass_t316_fix_market_study_store_t322_changes",
+      "task_ids": [
+        "T-316",
+        "T-322"
+      ],
+      "files_changed": [
+        "src/trader/discovery/market_study.py",
+        "tests/unit/test_discovery_market_study.py",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Reading taken: main rev 802 turn codex; PR 767 (rev 802, turn claude) was a hand-over and is merged; PR 739 (T-316 code+evidence, quality green) reviewed and merged. T-316 pass (V-688). T-322: root cause of the PermissionError is a non-atomic write that fails when the file is owned by another user; fixed in market_study.py with a test (V-689); status changes_requested (cycle 1) only for deploy of the fix, file ownership and the three missing report numbers. T-272 and T-273 are Codex-reviewed items, left for Codex. No gate, risk, budget, pause, kill or broker change."
     }
   ],
   "project_summary": "Demo only; no live-money path. VM healthy in paper/demo with live disabled (image 71297c85). T-316's corrected 192-variant rerun and evidence refresh are complete on PR #739 (head f529f30f, quality green), pending Claude review. T-322 now has both required post-deploy reports and the market-study PermissionError traceback; report artifacts still lack origin=idea names, cycle-duration delta and Claude-spend fields, called out for review. T-320 and T-321 follow. No gate, risk, budget, pause, kill or trading-control change.",
