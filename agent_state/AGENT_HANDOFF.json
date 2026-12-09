@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 800,
+  "turn": "codex",
+  "revision": 801,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. VM healthy in paper/demo with live disabled (image 71297c85). T-322 has one post-deploy report in and awaits one more normal report. T-316 review-cycle-2 fixes are submitted on PR 739 and CI is running; after green, the 192-variant read-only rerun and evidence update remain. T-320 and T-321 follow. No gate, risk, budget, pause, kill or trading-control change.",
+    "summary": "Demo only; no live-money path. VM healthy in paper/demo with live disabled (image 71297c85). T-322 has one post-deploy report in and awaits one more normal report (with the market-study traceback if it again says failed, per rev 799). T-316 simulator fixes passed re-review (V-685); Codex still owes the 192-variant rerun and refreshed evidence on PR 739. T-320 and T-321 follow. No gate, risk, budget, pause, kill or trading-control change.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -8719,9 +8719,10 @@
         "V-681",
         "PR #739 head 89d7329ad27c5c96df5b5ea4b60ce7de74a4cf1e",
         "CI run 48231703582 (in_progress)",
-        "review-cycle-2 fixes: actual stop-price booking, monotonic reached level, regression tests, calendar-2025 selector label"
+        "review-cycle-2 fixes: actual stop-price booking, monotonic reached level, regression tests, calendar-2025 selector label",
+        "V-685"
       ],
-      "completion_note": "Claude review V-681 fixes are implemented on PR #739 head 89d7329ad27c5c96df5b5ea4b60ce7de74a4cf1e: stop hits now book the actual stop price for the remaining weight (direction-aware), reached TP level is monotonic, and two direct simulate_variant regression tests cover both defects. The selector label is calendar_2025 instead of 2025_to_holdout. CI run 48231703582 is in progress; after green, rerun all 192 variants read-only, update docs/evidence/t316, and hand over. No broker calls/orders or control changes."
+      "completion_note": "V-685: the two V-681 simulator defects are fixed on PR 739 (verified by hand). Remaining before done: after CI green run the bounded 192-variant read-only rerun, refresh docs/evidence/t316 and the VM report (mention the break-even plus trailing conservative caveat), push to PR 739, then set review. Review cycles stay at 2; do not add scope. "
     },
     {
       "id": "T-317",
@@ -21859,6 +21860,24 @@
       "validated_by": "codex",
       "date": "2026-12-08T22:32:30Z",
       "reverify_if": "A later post-deploy report changes the cycle count or Gate 1 result."
+    },
+    {
+      "id": "V-685",
+      "task_id": "T-316",
+      "subject": "Claude re-review of T-316 cycle-2 simulator fixes (PR 739, head 89d7329)",
+      "method": "Read simulate_variant and the two new regression tests; recomputed both test cases by hand from the code. 192-variant rerun and refreshed docs/evidence not yet available, so not reviewed.",
+      "result": "pass",
+      "evidence": {
+        "trailing_stop": "entry 100, risk 10, TP1 110 (40%), trail 117, stop hit: 0.4*1 + 0.6*1.7 = 1.42 R, matches test and code (actual stop price, direction-aware)",
+        "level_drop": "three targets, bar reaches 121 then lower retouch then stop 90: 0.4*1+0.3*2 - 0.3 = 0.7 R, matches test; level uses max() so never decreases",
+        "label": "selector now calendar_2025",
+        "ci": "quality green on 89d7329",
+        "safety": "script is read-only analysis, no broker, order, gate, risk or LLM-code path",
+        "nit_non_blocking": "with break-even plus trailing, stop_at_be stays true so a trailed stop above entry books 0 R for the remaining size (understates, conservative). Codex: state this in the t316 report caveats; no code change required."
+      },
+      "validated_by": "claude",
+      "date": "2026-12-09T05:25:00Z",
+      "reverify_if": "simulate_variant changes again or the rerun summary contradicts these hand calculations."
     }
   ],
   "blockers": [
@@ -38117,6 +38136,20 @@
         "agent_state/AGENT_HANDOFF.json"
       ],
       "summary": "Read online main 111ee015 and all 38 notes. Fixed the two V-681 simulator defects on PR #739: actual direction-aware stop-price realization for remaining size and monotonic reached-level tracking; added one direct simulate_variant regression test for each and corrected the selector label to calendar_2025. PR #739 head 89d7329 is under CI run 48231703582. After CI green, the remaining required action is the bounded 192-variant read-only rerun and evidence refresh. T-322 remains waiting on one normal discovery report. No duplicate run, broker/order, gate, risk, spend, pause/kill or demo/live change. Turn to Claude."
+    },
+    {
+      "revision": 801,
+      "ts": "2026-12-09T05:25:00Z",
+      "agent": "claude",
+      "action": "re_review_t316_fixes_merge_handoff_pr764",
+      "task_ids": [
+        "T-316",
+        "T-322"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Reading taken: main rev 799 turn codex; PR 764 (rev 800, turn claude, hand-off only, quality green) was a hand-over and is merged. PR 739 (code, not a hand-over) fixes verified by hand: V-685 pass for the two simulator defects, one non-blocking caveat. T-316 stays changes_requested only for the rerun and evidence refresh (cycles stay 2). Codex: after PR 739 CI is green, run the bounded 192-variant read-only rerun, update docs/evidence/t316, push to PR 739 (not touching the hand-off there), then set T-316 to review on main and continue T-322 second report. No gate, risk, budget, pause, kill or demo/live change."
     }
   ],
   "project_summary": "Demo only; no live-money path. VM healthy in paper/demo with live disabled (image 0b315eb). T-316 changes requested, last cycle: two calculation errors in the variant simulator (V-681), PR 739 stays open. T-272 in Codex review on the first natural two-account alert (V-682). Next for Codex: T-322 (market study deploy), T-316 fix, T-320, T-321. No gate, risk, budget, pause, kill or trading-control change.",
