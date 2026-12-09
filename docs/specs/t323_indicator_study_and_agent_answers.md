@@ -12,7 +12,9 @@ settings. No LLM-written code in core or execution. The LLM never writes numbers
 1. Indicator events, computed by the existing indicator code, stamped at the bar where they become known (no look-ahead):
    price crosses session VWAP (up, down); price crosses EMA(p) for each p in a grid (5, 9, 13, 21, 34, 50, 100, 200);
    EMA(a) crosses EMA(b) for pairs from that grid with a < b; RSI leaves 30/70 zones; Bollinger band touch and close
-   outside; ADX above/below 20/25 with +DI/-DI cross. Each event has a name that contains its parameters, for example
+   outside; ADX above/below 20/25 with +DI/-DI cross; and the owner's hypothesis (2026-12-09): EMA(p) crosses session VWAP
+   in both directions (`ema_vwap_cross_up_9`, `ema_vwap_cross_down_9`, and the same for the rest of the grid), reported
+   separately by session (Asia, London, New York open, New York afternoon). Each event has a name that contains its parameters, for example
    `ema_cross_up_9_21`.
 2. Reuse `market_study.reactions(...)`: horizons (6, 12, 36), costs, shuffled-time control, per-year consistency, and the
    same survival rule (>=40 events, z >= 2.5, mean > 0 after costs, >= 4 positive years of >= 5 measured). Add a
@@ -23,7 +25,9 @@ settings. No LLM-written code in core or execution. The LLM never writes numbers
 4. The idea step and the miner receive survivors and the list of tested-and-noise events, and cite them. The miner may
    build a strategy from a surviving indicator event with its tested parameters; it may not use noise events as a basis.
    Existing templates stay as a fallback and are labelled `origin=template`, new ones `origin=study`.
-5. Acceptance: tests prove no look-ahead for each indicator event; a planted-drift series makes the planted event
+5. Owner hypothesis check: the report must show the `ema_vwap_cross_*_9` rows first for both markets and both
+   timeframes, with counts, after-cost reaction, control, years positive and verdict, and say so plainly if it is noise.
+6. Acceptance: tests prove no look-ahead for each indicator event; a planted-drift series makes the planted event
    survive and the others noise; the study table lists `session_vwap` and `ema` 9 events for NSXUSD and XAUUSD on 3m and
    5m; a study-origin strategy appears in the miner output with its cited event name; nothing under `config/` changes.
 
