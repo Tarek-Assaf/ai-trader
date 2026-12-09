@@ -1193,8 +1193,8 @@ def test_tradingview_demo_entries_skip_the_drawdown_halt_but_not_market_open(tmp
         peak_equity=Decimal("10000"),
         drawdown_halt_active=True,
     )
-    submitter.submit_relaxed("cycle-dd", _us100_order("1"))
-    assert broker.calls == 1
+    receipt = submitter.submit_relaxed("cycle-1", _us100_order("1"))  # the order carries cycle-1
+    assert receipt is not None and broker.calls == 1
 
     closed_path = tmp_path / "closed"
     closed_path.mkdir()
