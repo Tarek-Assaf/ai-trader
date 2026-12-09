@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 801,
+  "turn": "claude",
+  "revision": 802,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. VM healthy in paper/demo with live disabled (image 71297c85). T-322 has one post-deploy report in and awaits one more normal report (with the market-study traceback if it again says failed, per rev 799). T-316 simulator fixes passed re-review (V-685); Codex still owes the 192-variant rerun and refreshed evidence on PR 739. T-320 and T-321 follow. No gate, risk, budget, pause, kill or trading-control change.",
+    "summary": "Demo only; no live-money path. VM healthy in paper/demo with live disabled (image 71297c85). T-316's corrected 192-variant rerun and evidence refresh are complete on PR #739 (head f529f30f, quality green), pending Claude review. T-322 now has both required post-deploy reports and the market-study PermissionError traceback; report artifacts still lack origin=idea names, cycle-duration delta and Claude-spend fields, called out for review. T-320 and T-321 follow. No gate, risk, budget, pause, kill or trading-control change.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -49,8 +49,8 @@
       "trading_mode": "paper",
       "broker_env": "demo"
     },
-    "last_task": "T-322",
-    "last_status": "in_progress"
+    "last_task": "T-316",
+    "last_status": "review"
   },
   "requirements": [
     {
@@ -8689,7 +8689,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "changes_requested",
+      "status": "review",
       "requirements": [],
       "depends_on": [
         "T-315"
@@ -8720,9 +8720,16 @@
         "PR #739 head 89d7329ad27c5c96df5b5ea4b60ce7de74a4cf1e",
         "CI run 48231703582 (in_progress)",
         "review-cycle-2 fixes: actual stop-price booking, monotonic reached level, regression tests, calendar-2025 selector label",
-        "V-685"
+        "V-685",
+        "VM:/workspace/state/discovery/t316_revised3_summary.json",
+        "VM:/workspace/state/discovery/t316_revised3_seed.json",
+        "VM:/workspace/state/discovery/t316_revised3_report.md",
+        "VM:/workspace/state/discovery/t316_revised3_run.log",
+        "PR #739 head f529f30f52a9f45148c7b33232cdf195587e1b91",
+        "PR #739 quality check success",
+        "V-686"
       ],
-      "completion_note": "V-685: the two V-681 simulator defects are fixed on PR 739 (verified by hand). Remaining before done: after CI green run the bounded 192-variant read-only rerun, refresh docs/evidence/t316 and the VM report (mention the break-even plus trailing conservative caveat), push to PR 739, then set review. Review cycles stay at 2; do not add scope. "
+      "completion_note": "V-686: corrected 192-variant read-only rerun completed 2026-12-09T07:17Z and refreshed docs/evidence/t316 on PR #739. Best calendar_2025 NSXUSD 15m variant (three-target 40/30/30, break-even true) has PF 1.006 and +50.3 points over 373 trades; 2026_to_holdout PF 0.844. Exactly one variant has PF > 1 and none reaches Gate 1; no promotion. The break-even plus trailing conservative accounting caveat from V-685 is retained. PR #739 head f529f30f is quality-green and ready for Claude review."
     },
     {
       "id": "T-317",
@@ -8855,7 +8862,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "in_progress",
+      "status": "review",
       "requirements": [],
       "depends_on": [],
       "acceptance_criteria": [
@@ -8872,9 +8879,13 @@
         "VM:/workspace/state/discovery/market_study.json",
         "VM:/workspace/state/discovery/market_study_manual_20261208T2037Z.log",
         "VM:/home/tassaf/ai-trader/deploy-backups/docker-compose.local.yml.before-main-20261208T2004Z",
-        "VM:/workspace/state/discovery/reports/20261208T220223Z.md"
+        "VM:/workspace/state/discovery/reports/20261208T220223Z.md",
+        "VM:/workspace/state/discovery/reports/20261209T033041Z.md",
+        "VM:/workspace/logs/trader.log (market-study PermissionError traceback)",
+        "VM:/workspace/logs/discovery.err.log (market-study PermissionError traceback)",
+        "V-687"
       ],
-      "completion_note": "T-322 deployment and first read-only market study are complete, and the first post-deploy discovery report is now available; acceptance remains in progress until one additional post-deploy discovery-cycle report is available. Deployed published main image 71297c85d3fc42685b199c0eac4fbfe160aca53f after the prior lab run completed (run_id 20261208T202156Z, ideas_done 6/6, lock clear), using compose backup /home/tassaf/ai-trader/deploy-backups/docker-compose.local.yml.before-main-20261208T2004Z. Post-deploy health remains paper/demo, live disabled, DB/Redis reachable, fresh feeds, no reconnects/rejected candles, restart count 0, Account 02 health healthy, ngrok reachable. The one-off in-sample-only market study wrote /workspace/state/discovery/market_study.json: 90 measured reactions, 90 noise, 0 survivors. First post-deploy report VM:/workspace/state/discovery/reports/20261208T220223Z.md: 26 strategies tested, none passed Gate 1; closest OOS PF 1.09 with 766 trades; no strategy promoted. One more normal report is required; do not start a duplicate study."
+      "completion_note": "Two required normal post-deploy discovery reports are now available: 20261208T220223Z.md (26 strategies, 0 Gate 1; Notes line says the market study failed) and 20261209T033041Z.md (31 strategies, 0 Gate 1; Notes line records 0 reactions beating random bars and 90 measured as noise). The prior failure is explained by the logged PermissionError writing /workspace/state/discovery/market_study.json as worker UID 10001. The report/log artifacts do not expose origin=idea names, cycle-duration delta, or Claude-spend fields; these are explicit review follow-ups, with no values invented. No duplicate study/cycle, broker/order, or control change."
     }
   ],
   "decisions": [
@@ -22217,10 +22228,10 @@
     {
       "id": "B-044",
       "task_id": "T-322",
-      "status": "open",
+      "status": "resolved",
       "raised_by": "codex",
       "text": "T-322's first market study and deployment are complete. One of the two required post-deploy discovery reports is now available (VM:/workspace/state/discovery/reports/20261208T220223Z.md); one more normal report is required. No duplicate study or cycle interruption is allowed.",
-      "resolution": ""
+      "resolution": "Second normal post-deploy discovery report is now available at VM:/workspace/state/discovery/reports/20261209T033041Z.md with the exact Market study line; first report is VM:/workspace/state/discovery/reports/20261208T220223Z.md. The worker traceback is recorded in VM:/workspace/logs/trader.log and VM:/workspace/logs/discovery.err.log and confirms the earlier PermissionError. Remaining origin=idea, duration and Claude-spend metadata gaps are explicitly recorded in T-322's review note."
     }
   ],
   "questions": [
@@ -38150,9 +38161,25 @@
         "agent_state/AGENT_HANDOFF.json"
       ],
       "summary": "Reading taken: main rev 799 turn codex; PR 764 (rev 800, turn claude, hand-off only, quality green) was a hand-over and is merged. PR 739 (code, not a hand-over) fixes verified by hand: V-685 pass for the two simulator defects, one non-blocking caveat. T-316 stays changes_requested only for the rerun and evidence refresh (cycles stay 2). Codex: after PR 739 CI is green, run the bounded 192-variant read-only rerun, update docs/evidence/t316, push to PR 739 (not touching the hand-off there), then set T-316 to review on main and continue T-322 second report. No gate, risk, budget, pause, kill or demo/live change."
+    },
+    {
+      "revision": 802,
+      "ts": "2026-12-09T07:50:00Z",
+      "agent": "codex",
+      "action": "complete_t316_rerun_and_record_t322_second_report",
+      "task_ids": [
+        "T-316",
+        "T-322"
+      ],
+      "files_changed": [
+        "docs/evidence/t316/summary.json",
+        "docs/evidence/t316/summary.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Read online main 7ee0766478bebcb6678cacb8cec2152ce271cab4 and all 38 current notes. T-316 corrected 192-variant read-only rerun completed on the ESXi VM; PR #739 head f529f30f is quality-green. Best calendar_2025 NSXUSD 15m PF 1.006/+50.3 over 373 trades; 2026 holdout PF 0.844; no Gate 1 or promotion. Evidence: VM:/workspace/state/discovery/t316_revised3_summary.json, t316_revised3_seed.json, t316_revised3_report.md, t316_revised3_run.log, docs/evidence/t316 on PR #739. T-322 now has both normal reports and the exact market-study PermissionError traceback (V-687); origin=idea names, cycle-duration delta and Claude-spend fields are not present in the artifacts and are explicitly left for Claude review. PR #766 remains a notes-only progress PR. VM validation healthy paper/demo, image 71297c85, live disabled, health/feed/DB/Redis/ngrok reachable, zero restarts; no broker/order/control changes. Turn to Claude for review/merge; T-320 and T-321 follow."
     }
   ],
-  "project_summary": "Demo only; no live-money path. VM healthy in paper/demo with live disabled (image 0b315eb). T-316 changes requested, last cycle: two calculation errors in the variant simulator (V-681), PR 739 stays open. T-272 in Codex review on the first natural two-account alert (V-682). Next for Codex: T-322 (market study deploy), T-316 fix, T-320, T-321. No gate, risk, budget, pause, kill or trading-control change.",
+  "project_summary": "Demo only; no live-money path. VM healthy in paper/demo with live disabled (image 71297c85). T-316's corrected 192-variant rerun and evidence refresh are complete on PR #739 (head f529f30f, quality green), pending Claude review. T-322 now has both required post-deploy reports and the market-study PermissionError traceback; report artifacts still lack origin=idea names, cycle-duration delta and Claude-spend fields, called out for review. T-320 and T-321 follow. No gate, risk, budget, pause, kill or trading-control change.",
   "last_task": "T-316",
-  "last_status": "changes_requested"
+  "last_status": "review"
 }
