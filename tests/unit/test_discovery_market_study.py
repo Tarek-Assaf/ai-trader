@@ -78,3 +78,14 @@ def test_store_computes_once_then_reads_until_stale(tmp_path: Path) -> None:
     store.current()
     assert len(calls) == 2
     assert json.loads((tmp_path / "s.json").read_text())["table"][0]["concept"] == "fair_value_gap"
+
+
+def test_store_survives_unwritable_path(tmp_path: Path) -> None:
+    blocker = tmp_path / "file"
+    blocker.write_text("x", encoding="utf-8")  # a file where the folder belongs
+
+    def compute() -> list[study.Reaction]:
+        return [study.Reaction("NSXUSD", "fair_value_gap", 1, 12, 100, 0.2, 0.55, 0.0, 4.0, 6, 5)]
+
+    result = study.StudyStore(blocker / "s.json", compute=compute).current()
+    assert result is not None and len(result["survivors"]) == 1
