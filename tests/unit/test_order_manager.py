@@ -979,6 +979,7 @@ def test_post_submit_reconcile_failure_pauses_entries(tmp_path):
     manager.reconcile = fail
     assert manager.submit("cycle-1", order) is not None
     assert failed.wait(1.0)
-    manager._wait_for_post_submit_reconcile()
+    with pytest.raises(ExecutionPaused):
+        manager._wait_for_post_submit_reconcile()
     assert manager.paused
     assert alerts
