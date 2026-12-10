@@ -762,6 +762,7 @@ class OrderManager:
 
     def _schedule_post_submit_reconcile(self, cycle_id: str) -> None:
         """Verify broker truth after returning the validated receipt to the caller."""
+
         def verify() -> None:
             try:
                 ok = self.reconcile()
@@ -883,8 +884,11 @@ class OrderManager:
                     (reconcile_done - journal_done) * 1000,
                     (reconcile_done - submit_started) * 1000,
                     reconcile_skipped,
-                    (f"{(time.monotonic() - self._alert_received_at.pop(cycle_id)) * 1000:.1f}"
-                     if cycle_id in self._alert_received_at else "na"),
+                    (
+                        f"{(time.monotonic() - self._alert_received_at.pop(cycle_id)) * 1000:.1f}"
+                        if cycle_id in self._alert_received_at
+                        else "na"
+                    ),
                 )
             except OrderRejected as exc:
                 # The broker refused the request, so there is nothing to reconcile and nothing
