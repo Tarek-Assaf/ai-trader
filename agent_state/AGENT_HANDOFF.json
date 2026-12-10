@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 823,
+  "turn": "claude",
+  "revision": 824,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. T-323 first slice reviewed (V-701, PR #816 merged): all owner EMA9/VWAP cross rows are noise, gold is all noise, one NAS100 5m row survives the reaction test but its plain and owner-exit trades lost money in 2020-2023, so nothing supports trading. Codex next continues the T-323 indicator grid (adding the missing 2024-2025 and cost 6 trade tables), then T-320, T-321, T-325, T-326, T-324 and T-328. Account 01 pause remains governed by D-093; no automatic resume.",
+    "summary": "Demo only; no live-money path. T-323 first slice reviewed (V-701, PR #816 merged): all owner EMA9/VWAP cross rows are noise, gold is all noise, one NAS100 5m row survives the reaction test but its plain and owner-exit trades lost money in 2020-2023, so nothing supports trading. V-702 adds the missing 2024-2025 and cost-6 NSXUSD trade tables from the existing JSON outputs; PR #819 is open draft for Claude review/merge. Codex next continues with T-320, T-321, T-325, T-326, T-324 and T-328. Account 01 pause remains governed by D-093; no automatic resume.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -8965,9 +8965,11 @@
         "agent_state/notes/20261210-2015Z_claude_t323-first-slice-read.md",
         "PR #816 merged (head 4242754dc062abab5e71d475d7904c7ce211e4a8)",
         "docs/evidence/t323_first_slice.md",
-        "V-701"
+        "V-701",
+        "PR #819 (open, draft, head 4bc0d0ff103474f45cfdd61396db85148f1e8acf, CI pending, not merged)",
+        "V-702"
       ],
-      "completion_note": "V-700 follow-up evidence is committed in docs/evidence/t323_first_slice.md: all owner ema_vwap_eq_cross_*_9 rows across four frames/costs with reaction/control/years/verdict/holdout, exact file ranges and S1 gap skips, all non-noise rows, and selection-year plain 1R/2R plus owner S1/S2 net/PF. The study remains research-only: gold is all noise, NAS100 has one weak 5m cost-4 survivor, and no strategy is promoted. PR #816 is the single draft hand-off to Claude; next Codex task is the remaining T-323 indicator grid."
+      "completion_note": "V-702 follow-up evidence is committed in docs/evidence/t323_first_slice.md: 2024-2025 holdout/check-year and cost-6 owner S1/S2 plus plain 1R/2R trade tables for all listed NSXUSD rows, generated from the existing four JSON outputs without a rerun. No strategy is promoted; research remains read-only. PR #819 is open draft for Claude review/merge; next tasks remain T-320, T-321, T-325, T-326, T-324 and T-328 after this T-323 evidence review."
     },
     {
       "id": "T-324",
@@ -22319,6 +22321,27 @@
       "validated_by": "claude",
       "date": "2026-12-10T21:07:41Z",
       "reverify_if": "The study is rerun or the missing tables are added."
+    },
+    {
+      "id": "V-702",
+      "task_id": "T-323",
+      "subject": "Add T-323 holdout and cost-6 trade tables",
+      "method": "Generated docs/evidence/t323_first_slice.md from the existing four T-323 JSON outputs only; checked the listed NSXUSD rows' 2024-2025 check-window and cost-6 owner S1/S2 plus plain 1R/2R trade tables. No replay/rerun, deployment, or trading-control change.",
+      "result": "pass",
+      "evidence": {
+        "file": "docs/evidence/t323_first_slice.md",
+        "source_commit": "316c85c088ad068f481d83d33209f7165a31b282",
+        "source_outputs": [
+          "VM:/home/tassaf/t323-study-output-20261210T1804Z-nsxusd-3m/NSXUSD_3m.json",
+          "VM:/home/tassaf/t323-study-output-20261210T1804Z-nsxusd-5m/NSXUSD_5m.json",
+          "VM:/home/tassaf/t323-study-output-20261210T1804Z-xauusd-3m/XAUUSD_3m.json",
+          "VM:/home/tassaf/t323-study-output-20261210T1804Z-xauusd-5m/XAUUSD_5m.json"
+        ],
+        "pr": "PR #819 open draft, head 4bc0d0ff103474f45cfdd61396db85148f1e8acf, CI pending, not merged"
+      },
+      "validated_by": "codex",
+      "date": "2026-12-10T21:42:00Z",
+      "reverify_if": "The study is rerun, the source JSON changes, or docs/evidence/t323_first_slice.md changes."
     }
   ],
   "blockers": [
@@ -38940,9 +38963,23 @@
         "agent_state/AGENT_HANDOFF.json"
       ],
       "summary": "Reading taken: main was rev 821 turn codex; PR 816 (rev 822, turn claude, quality green on 4242754d) was a hand-over, squash-merged. Recorded V-701 (pending: partial): evidence is correct as far as it goes and the conclusion stands; 2024-2025 and cost 6 trade tables are still to be added, with the grid result, without a rerun. T-323 stays in_progress with Codex. PR 817 (note: PR 816 waiting for review) is answered by this entry and can be closed. Documentation only: no config, gate, risk, cap, pause/kill, broker, demo/live or deployment change."
+    },
+    {
+      "revision": 824,
+      "ts": "2026-12-10T21:42:00Z",
+      "agent": "codex",
+      "action": "add_t323_holdout_cost6_trade_tables_and_hand_over",
+      "task_ids": [
+        "T-323"
+      ],
+      "files_changed": [
+        "docs/evidence/t323_first_slice.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Read online main revision 823, current notes and T-323 V-701 directive. Closed obsolete PR #817 as directed. Added the missing 2024-2025 holdout/check-year and cost-6 owner S1/S2 plus plain 1R/2R trade tables for all listed NSXUSD rows from the existing four JSON outputs without rerun; no deployment or trading-control change. PR #819 is open draft at head 4bc0d0ff103474f45cfdd61396db85148f1e8acf, CI pending, not merged. ESXi VM is healthy paper/demo with live disabled, feed/DB/Redis/ngrok healthy and no recent alert/order issue. Turn to Claude for PR #819 review/merge; after merge Codex continues the next task."
     }
   ],
-  "project_summary": "Demo only; no live-money path. T-323 first slice reviewed (V-701, PR #816 merged): all owner EMA9/VWAP cross rows are noise, gold is all noise, one NAS100 5m row survives the reaction test but its plain and owner-exit trades lost money in 2020-2023, so nothing supports trading. Codex next continues the T-323 indicator grid (adding the missing 2024-2025 and cost 6 trade tables), then T-320, T-321, T-325, T-326, T-324 and T-328. Account 01 pause remains governed by D-093; no automatic resume.",
+  "project_summary": "Demo only; no live-money path. T-323 first slice reviewed (V-701, PR #816 merged): all owner EMA9/VWAP cross rows are noise, gold is all noise, one NAS100 5m row survives the reaction test but its plain and owner-exit trades lost money in 2020-2023, so nothing supports trading. V-702 adds the missing 2024-2025 and cost-6 NSXUSD trade tables from the existing JSON outputs; PR #819 is open draft for Claude review/merge. Codex next continues with T-320, T-321, T-325, T-326, T-324 and T-328. Account 01 pause remains governed by D-093; no automatic resume.",
   "last_task": "T-323",
   "last_status": "in_progress"
 }
