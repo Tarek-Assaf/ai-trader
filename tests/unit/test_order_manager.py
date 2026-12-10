@@ -928,3 +928,57 @@ def test_an_entry_during_a_network_outage_is_skipped_without_a_latched_preflight
         manager.submit("cycle-1", order)
     assert broker.calls == 0
     assert journal.pause_reason() == "broker_unreachable"
+
+
+def test_recent_reconcile_is_reused_only_for_a_quiet_snapshot(tmp_path):
+    manager, _broker, _journal, _lease, _alerts, order = setup(tmp_path)
+    manager._last_reconcile = datetime.now(UTC)
+    manager._reconcile_mutation_seq = manager._mutation_seq
+    manager._positions = ()
+    calls = []
+    manager.reconcile = lambda: calls.append(True) or True
+    manager._schedule_post_submit_reconcile = lambda _cycle_id: None
+
+    assert manager.submit("cycle-1", order) is not None
+    assert calls == []
+
+
+def test_post_submit_reconcile_runs_after_validated_receipt(tmp_path):
+    from threading import Event
+
+    manager, _broker, _journal, _lease, _alerts, order = setup(tmp_path)
+    manager._last_reconcile = datetime.now(UTC)
+    manager._reconcile_mutation_seq = manager._mutation_seq
+    manager._positions = ()
+    called = Event()
+    original = manager.reconcile
+
+    def wrapped():
+        called.set()
+        return original()
+
+    manager.reconcile = wrapped
+    assert manager.submit("cycle-1", order) is not None
+    assert called.wait(1.0)
+    manager._wait_for_post_submit_reconcile()
+
+
+def test_post_submit_reconcile_failure_pauses_entries(tmp_path):
+    from threading import Event
+
+    manager, _broker, _journal, _lease, alerts, order = setup(tmp_path)
+    manager._last_reconcile = datetime.now(UTC)
+    manager._reconcile_mutation_seq = manager._mutation_seq
+    manager._positions = ()
+    failed = Event()
+
+    def fail():
+        failed.set()
+        raise RuntimeError("verification unavailable")
+
+    manager.reconcile = fail
+    assert manager.submit("cycle-1", order) is not None
+    assert failed.wait(1.0)
+    manager._wait_for_post_submit_reconcile()
+    assert manager.paused
+    assert alerts
