@@ -110,7 +110,6 @@ def test_rejection_events_include_long_and_short_without_lookahead() -> None:
     assert any(event.concept == "reject_down_vwap_eq_trend2" for event in short_events)
 
 
-
 def test_t323_zero_volume_emits_equal_weight_events() -> None:
     bars = [
         replace(bar, volume=0.0)
