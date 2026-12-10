@@ -107,8 +107,7 @@ def _control_pool(
     return [
         index
         for index in valid
-        if index + horizon < len(candles)
-        and _session_bucket(candles[index].ts_utc) == session
+        if index + horizon < len(candles) and _session_bucket(candles[index].ts_utc) == session
     ]
 
 
