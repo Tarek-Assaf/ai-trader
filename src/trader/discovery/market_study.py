@@ -20,8 +20,8 @@ from pathlib import Path
 from typing import Any
 
 from trader.analysis import concepts, indicators
-from trader.discovery.indicator_study import t323_events
 from trader.data.resample import Candle
+from trader.discovery.indicator_study import t323_events
 
 HORIZONS = (6, 12, 36)  # bars after the event (30, 60 and 180 minutes on 5-minute bars)
 MIN_EVENTS = 40
@@ -74,7 +74,6 @@ def _moves(
     raw = candles[index + h].close - candles[index].close
     move = abs(raw) if direction == 0 else raw * direction
     return (move - cost) / unit
-
 
 
 
@@ -199,7 +198,7 @@ def plain_trade_table(
             for bar in candles[entry_index : min(len(candles), entry_index + horizon_bars + 1)]:
                 if event.direction > 0:
                     if bar.low <= stop:
-                        exit_price, lost = stop, True
+                        exit_price = stop
                         break
                     if bar.high >= target:
                         exit_price, won = target, True
@@ -215,9 +214,19 @@ def plain_trade_table(
             key = (event.concept, event.direction, session, float(target_r), signal.ts_utc.year)
             row = stats.setdefault(
                 key,
-                {"instrument": instrument, "concept": event.concept, "direction": event.direction,
-                 "session": session, "target_r": float(target_r), "year": signal.ts_utc.year,
-                 "trades": 0, "wins": 0, "gross_profit": 0.0, "gross_loss": 0.0, "net": 0.0},
+                {
+                    "instrument": instrument,
+                    "concept": event.concept,
+                    "direction": event.direction,
+                    "session": session,
+                    "target_r": float(target_r),
+                    "year": signal.ts_utc.year,
+                    "trades": 0,
+                    "wins": 0,
+                    "gross_profit": 0.0,
+                    "gross_loss": 0.0,
+                    "net": 0.0,
+                },
             )
             row["trades"] = int(row["trades"]) + 1
             row["wins"] = int(row["wins"]) + int(won)
@@ -234,7 +243,16 @@ def plain_trade_table(
         row["gross_profit"] = round(float(row["gross_profit"]), 4)
         row["gross_loss"] = round(float(row["gross_loss"]), 4)
         result.append(row)
-    return sorted(result, key=lambda row: (str(row["concept"]), int(row["direction"]), str(row["session"]), float(row["target_r"]), int(row["year"])))
+    return sorted(
+        result,
+        key=lambda row: (
+            str(row["concept"]),
+            int(row["direction"]),
+            str(row["session"]),
+            float(row["target_r"]),
+            int(row["year"]),
+        ),
+    )
 
 
 def summary(table: Sequence[Reaction], top: int = 8) -> dict[str, Any]:
