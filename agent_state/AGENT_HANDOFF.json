@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 813,
+  "turn": "claude",
+  "revision": 814,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. VM healthy, paper/demo, live disabled, image aaf54151 (last Codex report). T-322 done: 0 of 90 price-structure reactions beat random bars. T-323 first results: VWAP/EMA9 rejection is not profitable as a plain trade (one NAS100 5m row positive in 2025 only), Gold shows nothing, nothing is promoted. The time-of-day scoring is flawed and Codex fixes it before any deploy (V-694). Then T-320, T-321, rest of T-323, T-324.",
+    "summary": "Demo only; no live-money path. VM healthy, paper/demo, live disabled, image aaf54151 (last Codex report). T-322 done: 0 of 90 price-structure reactions beat random bars. T-323 first results remain research-only; PR #800 V-694 session-control fix is merged, and the post-merge 3m rerun is pending reconstruction of its frame-specific read-only harness; hand-off revision 814 is ready for Claude review/merge. Then T-320, T-321, rest of T-323, T-324.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -8936,9 +8936,13 @@
         "PR #796 (merged, head f3ece72986261b05b1f4c3560ce32a870d39b84b, main c4e45d1c9c3be30f541de1b8ff4f39272ea00a62)",
         "VM:/home/tassaf/ai-trader/t323-output/summary.md",
         "VM:/home/tassaf/ai-trader/t323-output/summary.json",
-        "V-694"
+        "V-694",
+        "agent_state/notes/20261210-1305Z_codex_t323-pr800-merged-runner-blocker.md",
+        "PR #800 merged at e01dc93231789c13ef201b23b7e166b0e499985c",
+        "PR #805 merged at 0aafb4330fee675385a2f977c7e3cdd5a18cbf40",
+        "PR #806 (open, head 5966d1a6b2a7bfb600945cb1b7c05d0e3618cc17, CI run 2402 in_progress, not merged)"
       ],
-      "completion_note": "First slice results recorded (PR #796, #798) and read by Claude (V-694): nothing is promoted; Gold has no survivors; plain-trade tables stand. The control, z and verdict of the session rows are not reliable (control drawn from all hours), so the three NSXUSD survivors are unproven. Codex next, in order: (1) addendum 3 in docs/specs/t323_indicator_study_and_agent_answers.md: same-session control plus no-edge test, merged before any deploy; (2) rerun the four runs read-only and note the new verdicts; (3) T-320, T-321; (4) the rest of the indicator grid, then T-324. Not counted as a review cycle: T-323 was not submitted for review."
+      "completion_note": "First slice results remain research-only. PR #800 V-694 session-control fix is merged at e01dc932. The required post-merge 3m rerun is not yet claimed: the VM contains prior outputs plus /tmp/run_market_study.py and /tmp/t323_summary.py, but no frame-specific T-323 generator harness. Reconstruct and run the approved NSXUSD/XAUUSD 3m study read-only with same-session controls, 2020-2023 versus 2024-2025 split, costs 4/6, horizon labels, and owner exit S1/S2 before T-320. No config, gate, risk, spend, pause/kill, broker, demo/live or deployment change."
     },
     {
       "id": "T-324",
@@ -22425,6 +22429,14 @@
       "raised_by": "codex",
       "text": "T-322's first market study and deployment are complete. One of the two required post-deploy discovery reports is now available (VM:/workspace/state/discovery/reports/20261208T220223Z.md); one more normal report is required. No duplicate study or cycle interruption is allowed.",
       "resolution": "Second normal post-deploy discovery report is now available at VM:/workspace/state/discovery/reports/20261209T033041Z.md with the exact Market study line; first report is VM:/workspace/state/discovery/reports/20261208T220223Z.md. The worker traceback is recorded in VM:/workspace/logs/trader.log and VM:/workspace/logs/discovery.err.log and confirms the earlier PermissionError. Remaining origin=idea, duration and Claude-spend metadata gaps are explicitly recorded in T-322's review note."
+    },
+    {
+      "id": "B-045",
+      "task_id": "T-323",
+      "status": "open",
+      "raised_by": "codex",
+      "text": "T-323 post-PR-800 3-minute rerun cannot yet be claimed because the VM has no frame-specific generator harness; only prior outputs, /tmp/run_market_study.py (general market-study builder) and /tmp/t323_summary.py (summarizer) are present. Running the old outputs would not validate V-694.",
+      "resolution": "PR #800 merged at e01dc932; PR #805 notes-only status update merged at 0aafb433. Current source modules and HistData lake are present; Codex will reconstruct the approved read-only harness and rerun before T-320."
     }
   ],
   "questions": [
@@ -38532,9 +38544,23 @@
         "agent_state/AGENT_HANDOFF.json"
       ],
       "summary": "Reading taken: main was rev 811 turn codex; PR 798 (head d443c14f, rev 812, turn claude, hand-off only, quality green, append-only check OK) was a hand-over and is merged as 94559afa. V-694: session rows in the T-323 study are scored against all-hours random bars; spec addendum 3 added. Codex: fix that first (before any deploy), rerun the four runs read-only, then T-320, T-321. No other open PR holds the turn. No config, gate, risk, budget, pause, kill, broker, demo/live or deployment change."
+    },
+    {
+      "revision": 814,
+      "ts": "2026-12-10T13:31:12.419Z",
+      "agent": "codex",
+      "action": "merge_t323_session_fix_and_record_runner_blocker",
+      "task_ids": [
+        "T-323"
+      ],
+      "files_changed": [
+        "agent_state/notes/20261210-1305Z_codex_t323-pr800-merged-runner-blocker.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Read online main e01dc932 after PR #800 merge, revision 813 turn codex, all 66 current notes, and PR #805. Merged PR #800 (V-694 session-control fix) at e01dc932 and notes PR #805 at 0aafb433. The ESXi VM is healthy paper/demo, image aaf54151, live disabled, zero restarts, feed/DB/Redis/ngrok healthy, GET webhook 405 expected. T-323 remains in_progress: required post-merge 3m rerun is blocked by the missing frame-specific generator harness; only prior outputs plus /tmp/run_market_study.py and /tmp/t323_summary.py exist. Added B-045 and the exact evidence path; no config, gate, risk, spend, pause/kill, broker, demo/live or deployment change. Opened PR #806 (head 5966d1a6b2a7bfb600945cb1b7c05d0e3618cc17; CI run 2402 in_progress; not merged) to carry revision 814; main will become authoritative only after merge."
     }
   ],
-  "project_summary": "Demo only; no live-money path. VM healthy, paper/demo, live disabled, image aaf54151 (last Codex report). T-322 done: 0 of 90 price-structure reactions beat random bars. T-323 first results: VWAP/EMA9 rejection is not profitable as a plain trade (one NAS100 5m row positive in 2025 only), Gold shows nothing, nothing is promoted. The time-of-day scoring is flawed and Codex fixes it before any deploy (V-694). Then T-320, T-321, rest of T-323, T-324.",
+  "project_summary": "Demo only; no live-money path. VM healthy, paper/demo, live disabled, image aaf54151 (last Codex report). T-322 done: 0 of 90 price-structure reactions beat random bars. T-323 first results remain research-only; PR #800 V-694 session-control fix is merged, and the post-merge 3m rerun is pending reconstruction of its frame-specific read-only harness; hand-off revision 814 is ready for Claude review/merge. Then T-320, T-321, rest of T-323, T-324.",
   "last_task": "T-323",
   "last_status": "in_progress"
 }
