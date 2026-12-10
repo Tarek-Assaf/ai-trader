@@ -131,9 +131,7 @@ def test_t323_zero_volume_emits_equal_weight_events() -> None:
     )
     cross_bars = [replace(bar, volume=0.0) for bar in _bars([10.0] * 10 + [20.0] * 5)]
     concepts = {
-        event.concept
-        for bars in (long_bars, short_bars, cross_bars)
-        for event in t323_events(bars)
+        event.concept for bars in (long_bars, short_bars, cross_bars) for event in t323_events(bars)
     }
     assert any(concept.startswith("reject_up_") and "vwap_eq" in concept for concept in concepts)
     assert any(concept.startswith("reject_down_") and "vwap_eq" in concept for concept in concepts)
