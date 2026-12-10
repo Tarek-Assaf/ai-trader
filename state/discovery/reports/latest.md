@@ -1,6 +1,8 @@
-# Strategy discovery cycle 20261208T221725Z
+# Strategy discovery cycle 20261209T234920Z
 
-Discovery: read 8 sources, tested 15 strategies, none passed Gate 1. Closest: modified modified NSXUSD 1‑min oversold SMA‑RSI long on NSXUSD 1m (OOS PF 0.89, trades 12138; out_of_sample_profit_factor_below_gate,walk_forward_share_below_gate,too_few_profitable_regimes,backtest_drawdown_above_gate,neighbor_parameters_not_profitable,adjusted_significance_failed,cost_stress_failed).
+Discovery: read 2 sources, tested 6 strategies, none passed Gate 1. Closest: mined #4 (screen PF 1.18) on NSXUSD 5m (OOS PF 1.06, trades 168; too_few_trades,too_few_out_of_sample_trades,out_of_sample_profit_factor_below_gate,walk_forward_share_below_gate,adjusted_significance_failed).
+
+> The language model was unavailable (budget or provider); only deterministic modifications of earlier near-misses were tried.
 
 ## Passed Gate 1
 
@@ -10,101 +12,84 @@ None this cycle.
 
 | Strategy | Market | TF | OOS PF | Holdout PF | Trades | Max DD | Verdict |
 |---|---|---|---|---|---|---|---|
-| modified modified NSXUSD 1‑min oversold SMA‑RSI long | NSXUSD | 1m | 0.89 | 0.89 | 12138 | 48.28 | out_of_sample_profit_factor_below_gate,walk_forward_share_below_gate,too_few_profitable_regimes,backtest_drawdown_above_gate,neighbor_parameters_not_profitable,adjusted_significance_failed,cost_stress_failed |
-| modified modified NSXUSD 1‑min oversold SMA‑RSI long | NSXUSD | 1m | 0.86 | 0.86 | 16528 | 66.11 | out_of_sample_profit_factor_below_gate,walk_forward_share_below_gate,too_few_profitable_regimes,backtest_drawdown_above_gate,neighbor_parameters_not_profitable,adjusted_significance_failed,cost_stress_failed |
-| modified NSXUSD 1‑min oversold SMA‑RSI long | NSXUSD | 1m | 0.85 | 0.85 | 18943 | 78.08 | out_of_sample_profit_factor_below_gate,walk_forward_share_below_gate,too_few_profitable_regimes,backtest_drawdown_above_gate,neighbor_parameters_not_profitable,adjusted_significance_failed,cost_stress_failed |
-| modified modified NSXUSD 1‑min oversold SMA‑RSI long | NSXUSD | 1m | 0.79 | 0.79 | 22151 | 87.72 | out_of_sample_profit_factor_below_gate,walk_forward_share_below_gate,too_few_profitable_regimes,backtest_drawdown_above_gate,neighbor_parameters_not_profitable,adjusted_significance_failed,cost_stress_failed |
-| modified NSXUSD 1‑min oversold SMA‑RSI long | NSXUSD | 1m | 0.78 | 0.78 | 24634 | 101.64 | out_of_sample_profit_factor_below_gate,walk_forward_share_below_gate,too_few_profitable_regimes,backtest_drawdown_above_gate,neighbor_parameters_not_profitable,adjusted_significance_failed,cost_stress_failed |
-| modified modified NSXUSD 1‑min oversold SMA‑RSI long | NSXUSD | 1m | 0.77 | 0.77 | 23612 | 94.49 | out_of_sample_profit_factor_below_gate,walk_forward_share_below_gate,too_few_profitable_regimes,backtest_drawdown_above_gate,neighbor_parameters_not_profitable,adjusted_significance_failed,cost_stress_failed |
-| NSXUSD 1‑min oversold SMA‑RSI long | NSXUSD | 1m | 0.72 | 0.72 | 25531 | 103.15 | out_of_sample_profit_factor_below_gate,walk_forward_share_below_gate,too_few_profitable_regimes,backtest_drawdown_above_gate,neighbor_parameters_not_profitable,adjusted_significance_failed,cost_stress_failed |
-| modified modified NSXUSD 1‑min oversold SMA‑RSI long | NSXUSD | 1m | 0.71 | 0.71 | 29933 | 119.37 | out_of_sample_profit_factor_below_gate,walk_forward_share_below_gate,too_few_profitable_regimes,backtest_drawdown_above_gate,neighbor_parameters_not_profitable,adjusted_significance_failed,cost_stress_failed |
+| mined #4 (screen PF 1.18) | NSXUSD | 5m | 1.06 | 1.06 | 168 | 0.81 | too_few_trades,too_few_out_of_sample_trades,out_of_sample_profit_factor_below_gate,walk_forward_share_below_gate,adjusted_significance_failed |
+| mined #1 (screen PF 1.38) | NSXUSD | 5m | 1.03 | 1.03 | 168 | 0.61 | too_few_trades,too_few_out_of_sample_trades,out_of_sample_profit_factor_below_gate,walk_forward_share_below_gate,adjusted_significance_failed |
+| mined #2 (screen PF 1.22) | NSXUSD | 5m | 0.91 | 0.91 | 168 | 0.85 | too_few_trades,too_few_out_of_sample_trades,out_of_sample_profit_factor_below_gate,walk_forward_share_below_gate,adjusted_significance_failed |
+| mined #3 (screen PF 1.21) | NSXUSD | 5m | 0.86 | 0.86 | 168 | 0.67 | too_few_trades,too_few_out_of_sample_trades,out_of_sample_profit_factor_below_gate,walk_forward_share_below_gate,adjusted_significance_failed |
+| mined #5 (screen PF 1.16) | NSXUSD | 5m | 0.77 | 0.77 | 168 | 1.02 | too_few_trades,too_few_out_of_sample_trades,out_of_sample_profit_factor_below_gate,walk_forward_share_below_gate,adjusted_significance_failed |
+| mined #6 (screen PF 1.03) | NSXUSD | 5m | 0.71 | 0.71 | 168 | 0.73 | too_few_trades,too_few_out_of_sample_trades,out_of_sample_profit_factor_below_gate,walk_forward_share_below_gate,adjusted_significance_failed |
 
 ## Studies and how to trade them (paper only)
 
-### modified modified NSXUSD 1‑min oversold SMA‑RSI long (NSXUSD 1m, rejected)
+### mined #1 (screen PF 1.38) (NSXUSD 5m, rejected)
 
 Plan from measured buckets only (the model was unavailable).
 Confidence: low; paper-ready: no.
 
-Stay out when:
-- session: asia (PF 0.743, 4492 trades)
-- session: closed (PF 0.94, 441 trades)
-- session: london (PF 0.794, 6056 trades)
-- session: new_york (PF 0.827, 5586 trades)
-- trend regime: ranging (PF 0.799, 3635 trades)
-- trend regime: trending_down (PF 0.811, 8498 trades)
-
 Risks:
 - Not shown to survive doubled costs.
 
-Measured: by_session, by_trend_regime, cost_stress, exit_reasons, overview.
+Measured: exit_reasons, overview, parameter_sensitivity, walk_forward_stability.
 
-### modified modified NSXUSD 1‑min oversold SMA‑RSI long (NSXUSD 1m, rejected)
+### mined #4 (screen PF 1.18) (NSXUSD 5m, rejected)
 
 Plan from measured buckets only (the model was unavailable).
 Confidence: low; paper-ready: no.
 
+Trade when:
+- session: london (PF 1.172, 167 trades)
+- session: new_york (PF 1.234, 101 trades)
+- trend regime: trending_down (PF 1.183, 168 trades)
+- volatility regime: high_volatility (PF 1.237, 66 trades)
+
 Stay out when:
-- session: asia (PF 0.687, 6307 trades)
-- session: closed (PF 0.758, 579 trades)
-- session: london (PF 0.742, 8097 trades)
-- session: new_york (PF 0.788, 7470 trades)
-- trend regime: ranging (PF 0.721, 4411 trades)
-- trend regime: trending_down (PF 0.764, 12111 trades)
+- session: asia (PF 0.664, 33 trades)
 
 Risks:
-- Not shown to survive doubled costs.
+- Survives doubled costs.
 
 Measured: by_hour, by_month, by_session, by_trend_regime, by_volatility_regime, by_weekday, by_year, concentration, cost_stress, exit_reasons, holding_time, monte_carlo, overview, parameter_sensitivity, streaks_and_drawdown, walk_forward_stability.
 
-### modified NSXUSD 1‑min oversold SMA‑RSI long (NSXUSD 1m, rejected)
+### mined #2 (screen PF 1.22) (NSXUSD 5m, rejected)
 
 Plan from measured buckets only (the model was unavailable).
 Confidence: low; paper-ready: no.
 
-Stay out when:
-- session: asia (PF 0.611, 7645 trades)
-- session: closed (PF 0.683, 632 trades)
-- session: london (PF 0.702, 8919 trades)
-- session: new_york (PF 0.753, 8207 trades)
-- trend regime: ranging (PF 0.719, 5424 trades)
-- trend regime: trending_down (PF 0.701, 13512 trades)
+Trade when:
+- session: london (PF 1.308, 167 trades)
+- session: new_york (PF 1.253, 101 trades)
+- trend regime: trending_down (PF 1.322, 168 trades)
+- volatility regime: high_volatility (PF 1.393, 66 trades)
+- volatility regime: normal_volatility (PF 1.221, 102 trades)
 
 Risks:
-- Not shown to survive doubled costs.
+- Survives doubled costs.
 
 Measured: by_hour, by_month, by_session, by_trend_regime, by_volatility_regime, by_weekday, by_year, concentration, cost_stress, exit_reasons, holding_time, monte_carlo, overview, parameter_sensitivity, streaks_and_drawdown, walk_forward_stability.
 
 ## What the agent asked for
 
-- Add support for custom session-based volatility breakout indicators.
+- Explore alternative indicator combinations for NSXUSD to improve out-of-sample robustness.
 
 ## Why strategies were rejected
 
-- out_of_sample_profit_factor_below_gate,walk_forw: 12
-- too_few_trades,too_few_out_of_sample_trades,out_: 3
+- too_few_trades,too_few_out_of_sample_trades,out_: 6
 
 ## What the agent learned
 
-- The strategy failed across all metrics due to a low win rate (33.5%), excessive trading frequency (~14 trades per day), and an unfavorable stop-to-target ratio where stops were hit at a massive loss compared to targets. Cost stress analysis shows transaction costs severely degrade performance, and out-of-sample results failed completely.
-- The three NSXUSD 1‑min SMA‑RSI long strategies all lost money. Profit factor stays below 1, draw‑down exceeds the 78% gate and cost‑stress makes net negative. Losses are driven by frequent stop‑loss hits (large negative avg pnl) while targets are rarely reached. Lack of regime or session filters lets the system trade in non‑trending or low‑volatility periods. Adding filters (trending_up, New York session) and tighter stops or trailing exits reduces exposure and improves PF.
-- Most rejections this cycle: out_of_sample_profit_factor_below_gate,walk_forw (12 of 15).
+- Most rejections this cycle: too_few_trades,too_few_out_of_sample_trades,out_ (6 of 6).
 
 ## Sources read
 
-- [Criteria for the absence of arbitrage in general diffusion markets](https://arxiv.org/abs/2306.11470v2) (arxiv)
-- [Building Trust Takes Time: Limits to Arbitrage for Blockchain-Based Assets](https://arxiv.org/abs/1812.00595v4) (arxiv)
-- [Asymptotic arbitrage in the Heston model](https://arxiv.org/abs/1302.6491v2) (arxiv)
-- [Client Challenge](https://www.jstor.org/stable/10.1080/00036846.2019.1576234) (web)
-- [Exploring new treatment strategies for mature T-cell neoplasms based on genetic alterations](https://doi.org/10.53846/goediss-10716) (openalex)
-- [Network-based elucidation of colon cancer drug resistance mechanisms by phosphoproteomic time-series analysis](https://doi.org/10.1038/s41467-024-47957-3) (openalex)
-- [Building an ex vivo model of breast cancer lung metastasis](https://openalex.org/W2968498368) (openalex)
-- [Characterisation of a novel group B oncolytic adenovirus, ColoAd1](https://openalex.org/W7225211705) (openalex)
+- [JFAA: Technical Report for the EPIC-KITCHENS-100 Action Anticipation Challenge at EgoVis 2026](https://arxiv.org/abs/2605.20904v1) (arxiv)
+- [SAIC_Cambridge-HuPBA-FBK Submission to the EPIC-Kitchens-100 Action Recognition Challenge 2021](https://arxiv.org/abs/2110.02902v1) (arxiv)
 
 ## Notes
 
 - Market study (2026-12-08T20:38:52.436415+00:00): 0 reactions beat random bars, 90 measured as noise.
-- Data miner: screened 126 strategies in 815s; 0 could not be scored; 106 had enough trades (needs 40 early and 25 later; the most seen were 6552 and 4258); best weaker-half profit factor 0.99; 0 above 1.0 went to the lab. Slowest screen: 177s (XAUUSD 3m).
-- The data search found nothing worth testing this cycle.
+- The model returned unusable output for discovery_researcher.
+- The model returned unusable output for discovery_analyst.
+- Data miner: screened 139 strategies in 620s; 0 could not be scored; 109 had enough trades (needs 40 early and 25 later; the most seen were 11449 and 8516); best weaker-half profit factor 1.38; 6 above 1.0 went to the lab. Slowest screen: 179s (XAUUSD 3m).
+- The language model is unavailable (ModelUnavailable: model and configured fallback failed safely: model endpoint returned HTTP 400).
 
 _A strategy that passes Gate 1 is only a candidate for paper trading. Nothing here places an order or changes a limit._
