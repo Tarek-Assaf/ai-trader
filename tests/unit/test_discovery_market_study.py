@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from dataclasses import replace
 import json
 import random
 from datetime import UTC, datetime, timedelta
@@ -106,6 +107,8 @@ def test_t323_indicator_reactions_are_measured_by_session() -> None:
 
 def test_plain_trade_table_is_yearly_and_pessimistic_on_stop_tie() -> None:
     candles = series(100)
+    candles[20] = replace(candles[20], open=100.0, high=102.0, low=99.0, close=101.0)
+    candles[21] = replace(candles[21], open=102.0, high=104.0, low=101.5, close=103.0)
     event = Event("reject_up_vwap_eq", 20, 1, 1.0, level=100.0)
     rows = study.plain_trade_table(candles, "NSXUSD", events=[event], target_rs=(1.0,))
     assert rows
