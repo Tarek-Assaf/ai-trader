@@ -109,6 +109,17 @@ def test_t323_indicator_reactions_are_measured_by_session() -> None:
     }
 
 
+def test_t323_session_control_has_no_edge_on_zero_move(monkeypatch) -> None:
+    candles = series(12000, seed=19)
+
+    monkeypatch.setattr(study, "_moves", lambda *args, **kwargs: 0.0)
+    table = study.reactions(candles, "NSXUSD", draws=20)
+    session_rows = [row for row in table if row.session != "all"]
+
+    assert session_rows
+    assert all(abs(row.z) < study.MIN_Z for row in session_rows)
+
+
 def test_plain_trade_table_is_yearly_and_pessimistic_on_stop_tie() -> None:
     candles = series(100)
     candles[20] = replace(candles[20], open=100.0, high=102.0, low=99.0, close=101.0)
