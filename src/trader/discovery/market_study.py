@@ -21,6 +21,7 @@ from typing import Any
 
 from trader.analysis import concepts, indicators
 from trader.data.resample import Candle
+from trader.discovery.indicator_study import t323_events
 
 HORIZONS = (6, 12, 36)  # bars after the event (30, 60 and 180 minutes on 5-minute bars)
 MIN_EVENTS = 40
@@ -43,6 +44,7 @@ class Reaction:
     z: float  # how many control standard deviations above the control the mean is
     years_measured: int
     years_positive: int
+    session: str = "all"
 
     @property
     def survives(self) -> bool:
@@ -74,6 +76,21 @@ def _moves(
     return (move - cost) / unit
 
 
+def _event_session(event: concepts.Event, candles: Sequence[Candle]) -> str:
+    """Assign T-323 events to four UTC session buckets; legacy concepts stay in all."""
+    if not (event.concept.startswith("reject_") or event.concept.startswith("ema_vwap_eq_cross_")):
+        return "all"
+    stamp = candles[event.index].ts_utc
+    minutes = stamp.hour * 60 + stamp.minute
+    if minutes < 8 * 60:
+        return "Asia"
+    if minutes < 13 * 60 + 30:
+        return "London"
+    if minutes < 17 * 60:
+        return "New York open"
+    return "New York afternoon"
+
+
 def reactions(
     candles: Sequence[Candle],
     instrument: str,
@@ -82,16 +99,21 @@ def reactions(
     horizons: Sequence[int] = HORIZONS,
     draws: int = CONTROL_DRAWS,
     seed: int = 1,
+    include_t323: bool = True,
 ) -> list[Reaction]:
-    """Measure every concept's reaction table for one instrument's candles."""
+    """Measure every concept and the T-323 indicator slice for one instrument's candles."""
     atrs = indicators.atr(candles, 14)
     rng = random.Random(seed)
     valid = [i for i in range(len(candles)) if atrs[i]]
-    groups: dict[tuple[str, int], list[int]] = {}
-    for event in concepts.all_events(candles):
-        groups.setdefault((event.concept, event.direction), []).append(event.index)
+    groups: dict[tuple[str, int, str], list[int]] = {}
+    events = concepts.all_events(candles)
+    if include_t323:
+        events.extend(t323_events(candles))
+    for event in events:
+        session = _event_session(event, candles)
+        groups.setdefault((event.concept, event.direction, session), []).append(event.index)
     found: list[Reaction] = []
-    for (concept, direction), indexes in sorted(groups.items()):
+    for (concept, direction, session), indexes in sorted(groups.items()):
         for h in horizons:
             values = [
                 (i, v)
@@ -132,9 +154,103 @@ def reactions(
                     z=round((mean - control) / spread, 2),
                     years_measured=len(measured),
                     years_positive=len(positive),
+                    session=session,
                 )
             )
     return found
+
+
+def plain_trade_table(
+    candles: Sequence[Candle],
+    instrument: str,
+    *,
+    events: Sequence[concepts.Event] | None = None,
+    cost_points: float = 0.0,
+    horizon_bars: int = 36,
+    target_rs: Sequence[float] = (1.0, 2.0),
+) -> list[dict[str, Any]]:
+    """Evaluate the plain next-open rejection trade by year, without look-ahead.
+
+    Only T-323 rejection events are eligible. A stop hit wins the same-bar tie against a target,
+    and an unhit trade is marked at the horizon close. This is a study report, not an order model.
+    """
+    selected = events if events is not None else t323_events(candles)
+    stats: dict[tuple[str, int, str, float, int], dict[str, Any]] = {}
+    for event in selected:
+        if not event.concept.startswith("reject_") or event.direction not in (-1, 1):
+            continue
+        entry_index = event.index + 1
+        if entry_index >= len(candles):
+            continue
+        entry = candles[entry_index].open
+        signal = candles[event.index]
+        risk = (entry - signal.low) if event.direction > 0 else (signal.high - entry)
+        if risk <= 0:
+            continue
+        session = _event_session(event, candles)
+        for target_r in target_rs:
+            target = entry + event.direction * risk * target_r
+            stop = signal.low if event.direction > 0 else signal.high
+            exit_price = candles[min(len(candles) - 1, entry_index + horizon_bars)].close
+            won = False
+            for bar in candles[entry_index : min(len(candles), entry_index + horizon_bars + 1)]:
+                if event.direction > 0:
+                    if bar.low <= stop:
+                        exit_price = stop
+                        break
+                    if bar.high >= target:
+                        exit_price, won = target, True
+                        break
+                else:
+                    if bar.high >= stop:
+                        exit_price = stop
+                        break
+                    if bar.low <= target:
+                        exit_price, won = target, True
+                        break
+            pnl = (exit_price - entry) * event.direction - cost_points
+            key = (event.concept, event.direction, session, float(target_r), signal.ts_utc.year)
+            row = stats.setdefault(
+                key,
+                {
+                    "instrument": instrument,
+                    "concept": event.concept,
+                    "direction": event.direction,
+                    "session": session,
+                    "target_r": float(target_r),
+                    "year": signal.ts_utc.year,
+                    "trades": 0,
+                    "wins": 0,
+                    "gross_profit": 0.0,
+                    "gross_loss": 0.0,
+                    "net": 0.0,
+                },
+            )
+            row["trades"] = int(row["trades"]) + 1
+            row["wins"] = int(row["wins"]) + int(won)
+            row["gross_profit"] = float(row["gross_profit"]) + max(0.0, pnl)
+            row["gross_loss"] = float(row["gross_loss"]) + min(0.0, pnl)
+            row["net"] = float(row["net"]) + pnl
+    result: list[dict[str, Any]] = []
+    for row in stats.values():
+        gross_loss = abs(float(row["gross_loss"]))
+        row["profit_factor"] = (
+            round(float(row["gross_profit"]) / gross_loss, 4) if gross_loss else None
+        )
+        row["net"] = round(float(row["net"]), 4)
+        row["gross_profit"] = round(float(row["gross_profit"]), 4)
+        row["gross_loss"] = round(float(row["gross_loss"]), 4)
+        result.append(row)
+    return sorted(
+        result,
+        key=lambda row: (
+            str(row["concept"]),
+            int(row["direction"]),
+            str(row["session"]),
+            float(row["target_r"]),
+            int(row["year"]),
+        ),
+    )
 
 
 def summary(table: Sequence[Reaction], top: int = 8) -> dict[str, Any]:
@@ -154,6 +270,7 @@ def summary(table: Sequence[Reaction], top: int = 8) -> dict[str, Any]:
                 "hit_rate": r.hit_rate,
                 "z_vs_random_bars": r.z,
                 "years_positive": f"{r.years_positive}/{r.years_measured}",
+                "session": r.session,
             }
             for r in survivors[:top]
         ],
