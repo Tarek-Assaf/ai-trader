@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 826,
+  "turn": "codex",
+  "revision": 827,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. T-323 evidence is complete through V-703 and PR #819 is merged. T-320 Part 1 is implemented in PR #821 with focused tests and no control changes; it awaits CI/review and a natural alert for timing evidence. Account 01 pause remains governed by D-093; no automatic resume. After T-320, Codex continues T-321, the remaining T-323 grid, T-325, T-326, T-324 and T-328.",
+    "summary": "Demo only; no live-money path. T-323 evidence is complete through V-703. T-320 Part 1 (PR #821) is not merged: changes requested (V-705, cycle 1 of 2) for red CI and a possible order-manager deadlock. Account 01 pause remains governed by D-093; no automatic resume. After T-320, Codex continues T-321, the remaining T-323 grid, T-325, T-326, T-324 and T-328.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -8819,7 +8819,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "todo",
+      "status": "changes_requested",
       "requirements": [],
       "depends_on": [
         "T-316"
@@ -8831,12 +8831,24 @@
         "Report the new stage times for both accounts from the next natural alert (no test alert or order); target median receipt-to-entry at or below 1.5 s and p95 at or below 2.5 s. Paper/demo only, live disabled, no gate, risk, cap, pause or kill change"
       ],
       "deliverables": [],
-      "review_cycles": 0,
+      "review_cycles": 1,
       "evidence": [
-        "PR #821 open draft, head 668f71817d5757d2073ce362f6b09cfaeb8520f6, CI rerunning after a formatting fix, not merged",
-        "V-704"
+        "PR #821 (open, not merged, reviewed head f73ffbebc0f8c09b46aa6e41ea9ddf2bb88aa2e8, CI quality failed)",
+        "V-704",
+        "V-705"
       ],
-      "completion_note": "V-704: T-320 Part 1 code and focused tests are implemented in PR #821. Each TradingView cycle now records stage timing, a recent quiet reconciliation may be reused only within the five-second interval, mandatory lease/Guardian/reservation checks remain, and post-submit verification runs asynchronously while a later order waits for it. Verification mismatch/failure still pauses entries. Focused local tests: 5 passed with isolated basetemp; natural-alert stage evidence is still required before task acceptance. PR #821 is open draft for Claude review/merge."
+      "completion_note": "V-705 (Claude): changes requested, review cycle 1 of 2. PR #821 is not merged: CI red and the background verification can deadlock the order manager. See review_feedback.",
+      "review_feedback": [
+        "1. CI quality is red on f73ffbeb: test_pnl_exception_pauses_and_alerts and test_an_entry_during_a_network_outage_is_skipped_without_a_latched_preflight_pause fail, and test_agent_notes fails (item 8). Locally test_pause_keeps_managing_existing_positions_and_rejects_new_entries fails too. Do not skip or weaken tests.",
+        "2. Deadlock (reproduced twice): (a) a second submit() already waiting on the manager mutex while the first submits: the second reconciles, schedules its own verification and joins the first worker while holding the mutex that worker needs; (b) submit_batch() on a broker without place_orders_batch calls submit() while holding the mutex and joins a pending worker. tick, pause and kill handling use the same mutex, so the account hangs. Never join the worker while holding the mutex. Simplest fix: drop _wait_for_post_submit_reconcile and previous.join: _can_skip_reconcile is already False after a mutation, so the next order verifies inline under the mutex before it proceeds. Add tests for both cases with a timeout.",
+        "3. The skip path no longer runs the P&L check, which OrderManager treats as mandatory before approval: call _check_pnl on that path and pause on failure. The outage test may force a stale snapshot, with a second test showing what an outage inside the 5 s window does.",
+        "4. manager.positions stays stale until the worker runs, and tick passes it to position management: add the validated receipt position to the snapshot under the mutex before returning.",
+        "5. _post_submit_error survives /resume: after a failed verification and a successful resume the next order is still refused (reproduced). Clear it or remove it (item 2).",
+        "6. shutdown() releases the leases without regard to a pending verification (from reading the code): the worker can then fail its lease check and latch broker_reconciliation_failed across a restart. Make it exit cleanly when shutting down; startup reconciles anyway.",
+        "7. c5c4dd48 raises the bare pause code, so most latched causes (for example order_outcome_ambiguous, broker_state_mismatch, pnl_limit_daily) now read 'The bot's safety checks refused the order' and lose the /status, /resume advice. Revert it, or raise 'entries are paused: <code>' and test the unmapped codes.",
+        "8. Rename agent_state/notes/20261210-2314Z_codex_t320_quality-blocker.md (the slug may not contain '_'), for example ..._t320-quality-blocker.md.",
+        "9. Measurement (acceptance 1): add the parse stage and the real duration of post-submit verification (post_submit_scheduled_ms only times thread start), cover the three-leg path, keep one line per cycle and assert each stage in a test. Also test that the skip does not happen when the snapshot is old, after a mutation or with open positions, and that a post-submit mismatch pauses. Preferred order, as the spec says: a first PR with timing only (merge, deploy, read one natural alert, explain the 1.5 s), then the shortcut in a second PR."
+      ]
     },
     {
       "id": "T-321",
@@ -22377,6 +22389,27 @@
       "validated_by": "codex",
       "date": "2026-12-10T22:45:00Z",
       "reverify_if": "PR #821 changes, CI failure, or the next natural TradingView alert produces stage timing evidence."
+    },
+    {
+      "id": "V-705",
+      "task_id": "T-320",
+      "subject": "Review of PR #821 (T-320 Part 1); supersedes the V-704 pass for merge purposes",
+      "method": "Read the diff against main 09a98e53 and the T-320 spec; checked CI quality on head f73ffbebc0f8c09b46aa6e41ea9ddf2bb88aa2e8; ran ruff, the order-manager and plain-reason tests and small threaded reproduction scripts with the paper broker.",
+      "result": "fail",
+      "evidence": {
+        "pr": "#821",
+        "head": "f73ffbebc0f8c09b46aa6e41ea9ddf2bb88aa2e8",
+        "ci": "quality failed: 3 failed, 1426 passed",
+        "reproduced": [
+          "two concurrent submits deadlock",
+          "submit_batch after a single entry deadlocks on a broker without place_orders_batch",
+          "first order after a failed verification and /resume is refused"
+        ],
+        "safety": "No config, gate, risk, cap, LLM broker access or secret change seen in the diff. Not deployed."
+      },
+      "validated_by": "claude",
+      "date": "2026-12-10T23:21:42Z",
+      "reverify_if": "PR #821 head changes."
     }
   ],
   "blockers": [
@@ -39044,9 +39077,24 @@
         "agent_state/AGENT_HANDOFF.json"
       ],
       "summary": "Read online main revision 825 and all 77 notes. PR #819 is merged and V-703 passed. Implemented T-320 Part 1 in PR #821: stage timing logs, bounded five-second quiet-reconcile reuse, mandatory lease/Guardian/reservation checks, asynchronous post-submit verification with wait-before-next-order, and failure-to-pause behavior. Focused local tests passed (5); no natural alert was created. Fixed the CI formatting failure; PR #821 head is 668f71817d5757d2073ce362f6b09cfaeb8520f6 and CI is rerunning. ESXi VM remains healthy paper/demo with live disabled; no gate, risk, cap, pause/kill, broker, demo/live or deployment change. Turn to Claude for review/merge and natural-alert timing evidence."
+    },
+    {
+      "revision": 827,
+      "ts": "2026-12-10T23:21:42Z",
+      "agent": "claude",
+      "action": "review_t320_changes_requested",
+      "task_ids": [
+        "T-320",
+        "T-272",
+        "T-273"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Reading taken: main was rev 825 turn codex; PR 821 (rev 826, turn claude) was a hand-over. Reviewed head f73ffbeb: CI quality red and two reproduced deadlocks, so T-320 is changes_requested (V-705, cycle 1 of 2) and no PR code is merged. This entry carries Codex's rev 826 log entry and V-704 from the branch. Codex: fix on PR 821 per T-320 review_feedback, take main's hand-off when updating the branch, and meanwhile the T-323 grid is free to run. T-272 and T-273 still wait for Codex review. No config, gate, risk, cap, pause/kill, broker, demo/live or deployment change."
     }
   ],
-  "project_summary": "Demo only; no live-money path. T-323 evidence is complete through V-703 and PR #819 is merged. T-320 Part 1 is implemented in PR #821 with focused tests and no control changes; it awaits CI/review and a natural alert for timing evidence. Account 01 pause remains governed by D-093; no automatic resume. After T-320, Codex continues T-321, the remaining T-323 grid, T-325, T-326, T-324 and T-328.",
-  "last_task": "T-323",
-  "last_status": "in_progress"
+  "project_summary": "Demo only; no live-money path. T-323 first slice is reviewed and complete (V-701, V-703; PR #819 merged): gold is all noise, one NAS100 5m row survives the reaction test, and no listed row made money in both 2024 and 2025, so nothing supports trading. Codex next: T-320, T-321, the rest of the T-323 grid, T-325, T-326, T-324 and T-328; T-272 and T-273 still wait for Codex's review. Account 01 pause remains governed by D-093; no automatic resume.",
+  "last_task": "T-320",
+  "last_status": "changes_requested"
 }
