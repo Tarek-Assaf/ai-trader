@@ -172,3 +172,30 @@ def test_t323_skips_session_reset_cross_and_rejection() -> None:
         "reject_down_avwap_eq",
     }
     assert not any(event.index == 10 and event.concept in reset_concepts for event in events)
+
+
+def test_previous_side_variant_is_not_emitted_without_a_usable_previous_level() -> None:
+    bars = _bars([10.5] * 12)
+    bars[-1] = replace(bars[-1], open=10.5, high=11.2, low=9.8, close=11.0)
+    levels = [10.0] * len(bars)
+    reset_bar = len(bars) - 2
+
+    def names(resets: frozenset[int], values: list[float | None]) -> set[str]:
+        return {
+            event.concept
+            for event in rejection_events(
+                bars,
+                level_name="vwap_eq",
+                levels=values,
+                trend="level",
+                trend_levels=levels,
+                previous_side=True,
+                reset_indices=resets,
+            )
+            if event.index == len(bars) - 1
+        }
+
+    assert "reject_up_vwap_eq_trend2_prev" in names(frozenset(), levels)
+    assert not names(frozenset({reset_bar}), levels)
+    missing = [*levels[:reset_bar], None, levels[-1]]
+    assert not names(frozenset(), missing)

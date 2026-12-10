@@ -197,12 +197,14 @@ def rejection_events(
             short_ok = False
         else:
             short_ok = candle.high >= level and candle.close < level and candle.close < candle.open
-        previous_allowed = reset_indices is None or index - 1 not in reset_indices
-        if previous_side and index > 0 and previous_allowed:
-            previous = levels[index - 1]
-            if previous is not None:
-                long_ok = long_ok and candles[index - 1].close > previous
-                short_ok = short_ok and candles[index - 1].close < previous
+        if previous_side:
+            # No usable previous level (series start, warm-up, or the first bar of a reset line,
+            # whose level is only its own typical price) means the condition cannot be met.
+            previous = None
+            if index > 0 and (reset_indices is None or index - 1 not in reset_indices):
+                previous = levels[index - 1]
+            long_ok = long_ok and previous is not None and candles[index - 1].close > previous
+            short_ok = short_ok and previous is not None and candles[index - 1].close < previous
         suffix = "_trend2" if trend == "level" else ""
         suffix += "_prev" if previous_side else ""
         if long_ok:
