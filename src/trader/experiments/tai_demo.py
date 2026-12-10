@@ -977,6 +977,11 @@ class TaiDemoRunner:
                 )
             )
             return self._outcome(cycle_id, "DRY_RUN", "order_would_submit")
+        timing_start = alert_received_at if alert_received_at is not None else time.monotonic()
+        set_alert_time = getattr(self._orders, "set_alert_received_at", None)
+        if callable(set_alert_time) and alert_received_at is not None:
+            set_alert_time(cycle_id, alert_received_at)
+        sizing_done = time.monotonic()
         try:
             submit_relaxed = getattr(self._orders, "submit_relaxed", None)
             submit_legs = getattr(self._orders, "submit_legs", None)
@@ -1021,6 +1026,7 @@ class TaiDemoRunner:
                 return self._record_three_leg_entry(
                     signal, epic, cycle_id, receipts, leg_orders, rules
                 )
+            submit_started = time.monotonic()
             if external and callable(submit_relaxed):
                 if alert_received_at is not None:
                     LOGGER.info(
@@ -1108,6 +1114,8 @@ class TaiDemoRunner:
             one_r_value=self._managed[position.deal_id].one_r_value,
         )
         self._persist_state()
+        journal_done = time.monotonic()
+        telegram_started = time.monotonic()
         self._send_alert(
             self._entry_text(
                 epic,
@@ -1118,6 +1126,16 @@ class TaiDemoRunner:
                 cycle_id=cycle_id,
                 deal_ids=(position.deal_id,),
             )
+        )
+        LOGGER.info(
+            "tradingview stage timing cycle_id=%s signal_and_sizing_ms=%.1f submit_call_ms=%.1f "
+            "journal_ms=%.1f telegram_ms=%.1f total_ms=%.1f",
+            cycle_id,
+            (sizing_done - timing_start) * 1000,
+            (submit_started - sizing_done) * 1000,
+            (journal_done - submit_started) * 1000,
+            (time.monotonic() - telegram_started) * 1000,
+            (time.monotonic() - timing_start) * 1000,
         )
         return self._outcome(cycle_id, "SUBMITTED", "entry_submitted")
 
