@@ -175,7 +175,7 @@ def plain_trade_table(
     and an unhit trade is marked at the horizon close. This is a study report, not an order model.
     """
     selected = events if events is not None else t323_events(candles)
-    stats: dict[tuple[str, int, str, float, int], dict[str, float | int]] = {}
+    stats: dict[tuple[str, int, str, float, int], dict[str, Any]] = {}
     for event in selected:
         if not event.concept.startswith("reject_") or event.direction not in (-1, 1):
             continue
