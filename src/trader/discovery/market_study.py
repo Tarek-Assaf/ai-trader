@@ -20,6 +20,7 @@ from pathlib import Path
 from typing import Any
 
 from trader.analysis import concepts, indicators
+from trader.discovery.indicator_study import t323_events
 from trader.data.resample import Candle
 
 HORIZONS = (6, 12, 36)  # bars after the event (30, 60 and 180 minutes on 5-minute bars)
@@ -43,6 +44,7 @@ class Reaction:
     z: float  # how many control standard deviations above the control the mean is
     years_measured: int
     years_positive: int
+    session: str = "all"
 
     @property
     def survives(self) -> bool:
@@ -74,6 +76,23 @@ def _moves(
     return (move - cost) / unit
 
 
+
+
+def _event_session(event: concepts.Event, candles: Sequence[Candle]) -> str:
+    """Assign T-323 events to four UTC session buckets; legacy concepts stay in all."""
+    if not (event.concept.startswith("reject_") or event.concept.startswith("ema_vwap_eq_cross_")):
+        return "all"
+    stamp = candles[event.index].ts_utc
+    minutes = stamp.hour * 60 + stamp.minute
+    if minutes < 8 * 60:
+        return "Asia"
+    if minutes < 13 * 60 + 30:
+        return "London"
+    if minutes < 17 * 60:
+        return "New York open"
+    return "New York afternoon"
+
+
 def reactions(
     candles: Sequence[Candle],
     instrument: str,
@@ -82,16 +101,21 @@ def reactions(
     horizons: Sequence[int] = HORIZONS,
     draws: int = CONTROL_DRAWS,
     seed: int = 1,
+    include_t323: bool = True,
 ) -> list[Reaction]:
-    """Measure every concept's reaction table for one instrument's candles."""
+    """Measure every concept and the T-323 indicator slice for one instrument's candles."""
     atrs = indicators.atr(candles, 14)
     rng = random.Random(seed)
     valid = [i for i in range(len(candles)) if atrs[i]]
-    groups: dict[tuple[str, int], list[int]] = {}
-    for event in concepts.all_events(candles):
-        groups.setdefault((event.concept, event.direction), []).append(event.index)
+    groups: dict[tuple[str, int, str], list[int]] = {}
+    events = concepts.all_events(candles)
+    if include_t323:
+        events.extend(t323_events(candles))
+    for event in events:
+        session = _event_session(event, candles)
+        groups.setdefault((event.concept, event.direction, session), []).append(event.index)
     found: list[Reaction] = []
-    for (concept, direction), indexes in sorted(groups.items()):
+    for (concept, direction, session), indexes in sorted(groups.items()):
         for h in horizons:
             values = [
                 (i, v)
@@ -132,6 +156,7 @@ def reactions(
                     z=round((mean - control) / spread, 2),
                     years_measured=len(measured),
                     years_positive=len(positive),
+                    session=session,
                 )
             )
     return found
@@ -154,6 +179,7 @@ def summary(table: Sequence[Reaction], top: int = 8) -> dict[str, Any]:
                 "hit_rate": r.hit_rate,
                 "z_vs_random_bars": r.z,
                 "years_positive": f"{r.years_positive}/{r.years_measured}",
+                "session": r.session,
             }
             for r in survivors[:top]
         ],
