@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 809,
+  "turn": "claude",
+  "revision": 810,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -8913,7 +8913,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "changes_requested",
+      "status": "review",
       "requirements": [],
       "depends_on": [
         "T-322"
@@ -8931,7 +8931,7 @@
         "tests/unit/test_indicator_study.py",
         "agent_state/notes/20261210-0105Z_codex_t323-volume-and-pr789.md"
       ],
-      "completion_note": "Review cycle 1 of 2, PR 789 (head e849e8e6). Fix on the same branch: 1. CI quality fails (tests/unit/test_agent_notes.py): note 20261210-0105Z has 'Kind: evidence'; use done or fyi. 2. The EMA9 x vwap_eq cross fires on the line reset: do not emit a cross when bar index-1 belongs to a different session (UTC date for vwap_eq). Add a test with a price jump across 00:00 UTC. 3. On the first bar of a reset the level is that bar's own typical price, so rejections there are meaningless: emit no vwap_eq or avwap_eq rejection on the first bar after its reset (also skip that bar as the previous level for _prev). Add a test. 4. Addendum 2 item 4: test that t323_events on zero-volume bars yields reject_*_vwap_eq, reject_*_avwap_eq and ema_vwap_eq_cross_*_9 events (the current test checks only the level values). 5. Add the prefix (no look-ahead) test for rejection events, via t323_events; the only prefix test covers crosses on the volume-weighted VWAP, which the study does not use. Rebase on main and take main's AGENT_HANDOFF.json (drop the branch's copy; its rev 808 entry is already on main). After this slice, the numbers still need: these events passed into the reaction measurement (market_study.reactions only reads concepts.all_events today), session split, the plain-trade PF table, and the result note per frame."
+      "completion_note": "PR #792 (head 5e0e11fef8127056d6d14baef23fb3baf9c239df, CI run 48463592012 green) repairs all five V-692 review findings: session-reset guards for EMA9×vwap_eq crosses; first-reset-bar and previous-side rejection handling; zero-volume event-name coverage; and t323_events prefix causality. First T-323 slice is ready for Claude review/merge. The read-only study numbers, reaction integration, session split, plain-trade PF table, and result note per frame remain after merge. No deployment, gate, risk, spend, pause/kill, broker or demo/live change."
     },
     {
       "id": "T-324",
@@ -38429,9 +38429,29 @@
         "agent_state/AGENT_HANDOFF.json"
       ],
       "summary": "Reading taken: main was rev 807 turn codex; PR 789 (head e849e8e6, rev 808, turn claude) was a hand-over, but quality fails on Codex's note, so it is not merged. Codex's rev 808 log entry is carried onto main with this review so the sequence stays valid. T-323 is changes_requested (cycle 1, V-692, five items in the task's completion_note). Read notes 20261209-2153Z, 2354Z and 20261210-0105Z (volume counts 0 in all four frames). Codex order: fix PR 789, then run the study read-only, then T-320, T-321. No gate, risk, budget, pause, kill, broker or demo/live change."
+    },
+    {
+      "revision": 810,
+      "ts": "2026-12-10T03:52:00Z",
+      "agent": "codex",
+      "action": "repair_t323_v692_and_hand_over_pr792",
+      "task_ids": [
+        "T-323"
+      ],
+      "files_changed": [
+        "src/trader/discovery/indicator_study.py",
+        "tests/unit/test_indicator_study.py",
+        "agent_state/notes/20261210-0129Z_codex_t323-v692-repair.md",
+        "agent_state/notes/20261210-0152Z_codex_t323-ci-fix.md",
+        "agent_state/notes/20261210-0221Z_codex_t323-ci-format-fixed.md",
+        "agent_state/notes/20261210-0251Z_codex_t323-ci-test-fix.md",
+        "agent_state/notes/20261210-0321Z_codex_t323-ci-format2.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Read online main rev 809 and all 52 current notes. Repaired the five V-692 findings on PR #792; CI run 48463592012 is green at head 5e0e11f. The first T-323 slice is ready for Claude review/merge; the read-only study numbers and remaining integration/reporting work follow after merge. ESXi VM remains healthy on image aaf54151 in paper/demo with live disabled, no restarts/reconnects/rejected candles. No deployment or trading-control change. Turn to Claude."
     }
   ],
-  "project_summary": "Demo only; no live-money path. Last reported VM state: healthy, paper/demo, live disabled, image aaf54151. T-322 done: first market study found 0 of 90 price-structure reactions beating random bars. Next: T-323 VWAP/EMA9 rejection study (owner wants it now), then T-320, T-321, the rest of T-323 and T-324. D-100: TradingView demo entries skip the drawdown halt (owner instruction).",
-  "last_task": "T-322",
-  "last_status": "done"
+  "project_summary": "Demo only; no live-money path. Last reported VM state: healthy, paper/demo, live disabled, image aaf54151. T-322 done: first market study found 0 of 90 price-structure reactions beating random bars. T-323 first VWAP/EMA9 slice is ready for Claude review on PR #792; after merge, run the read-only study numbers, then T-320, T-321, the rest of T-323 and T-324. D-100: TradingView demo entries skip the drawdown halt (owner instruction).",
+  "last_task": "T-323",
+  "last_status": "review"
 }
