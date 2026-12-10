@@ -1,0 +1,152 @@
+from dataclasses import replace
+from datetime import UTC, datetime, timedelta
+
+from trader.data.resample import Candle
+from trader.discovery.indicator_study import (
+    anchored_vwap,
+    anchored_vwap_equal,
+    ema_vwap_cross_events,
+    rejection_events,
+    session_vwap_equal,
+    t323_events,
+)
+
+
+def _bars(values: list[float]) -> list[Candle]:
+    start = datetime(2026, 1, 2, 14, 30, tzinfo=UTC)
+    return [
+        Candle(
+            ts_utc=start + timedelta(minutes=index),
+            open=value - 0.2,
+            high=value + 0.5,
+            low=value - 0.5,
+            close=value,
+            volume=10.0,
+        )
+        for index, value in enumerate(values)
+    ]
+
+
+def test_anchored_vwap_uses_new_york_open_and_resets() -> None:
+    bars = [
+        Candle(
+            ts_utc=datetime(2026, 1, 2, 14, 29, tzinfo=UTC),
+            open=9,
+            high=11,
+            low=9,
+            close=10,
+            volume=10,
+        ),
+        Candle(
+            ts_utc=datetime(2026, 1, 2, 14, 30, tzinfo=UTC),
+            open=19,
+            high=21,
+            low=19,
+            close=20,
+            volume=10,
+        ),
+        Candle(
+            ts_utc=datetime(2026, 1, 2, 14, 31, tzinfo=UTC),
+            open=29,
+            high=31,
+            low=29,
+            close=30,
+            volume=10,
+        ),
+    ]
+    values = anchored_vwap(bars)
+    assert values[0] == 10
+    assert values[1] == 20
+    assert values[2] == 25
+
+
+def test_ema_vwap_cross_is_causal_on_prefix() -> None:
+    values = [10, 9, 8, 9, 11, 12, 10, 8, 9, 13, 14, 12, 10, 15, 16, 14, 12, 17, 18, 16]
+    bars = _bars(values)
+    full = ema_vwap_cross_events(bars)
+    prefix = ema_vwap_cross_events(bars[:15])
+    full_prefix = [(e.concept, e.index, e.direction) for e in full if e.index < 15]
+    short_prefix = [(e.concept, e.index, e.direction) for e in prefix]
+    assert short_prefix == full_prefix
+
+
+def test_t323_events_have_only_known_bar_indexes() -> None:
+    bars = _bars([10 + ((index % 6) - 2) * 0.7 for index in range(80)])
+    events = t323_events(bars)
+    assert events
+    assert all(0 <= event.index < len(bars) for event in events)
+    assert all(event.concept.startswith(("reject_", "ema_vwap_eq_cross_")) for event in events)
+
+
+def test_equal_weight_levels_work_without_volume() -> None:
+    bars = _bars([10, 12, 14])
+    bars = [replace(bar, volume=0.0) for bar in bars]
+    assert session_vwap_equal(bars) == (10.0, 11.0, 12.0)
+    assert anchored_vwap_equal(bars) == (10.0, 11.0, 12.0)
+
+
+def test_rejection_events_include_long_and_short_without_lookahead() -> None:
+    long_bars = _bars([10.5] * 10 + [11.0])
+    long_bars[-1] = replace(long_bars[-1], open=10.5, high=11.2, low=9.8, close=11.0)
+    long_levels = [10.0] * len(long_bars)
+    long_events = rejection_events(
+        long_bars,
+        level_name="vwap_eq",
+        levels=long_levels,
+        trend="level",
+        trend_levels=long_levels,
+    )
+    assert any(event.concept == "reject_up_vwap_eq_trend2" for event in long_events)
+    short_bars = _bars([9.5] * 10 + [9.0])
+    short_bars[-1] = replace(short_bars[-1], open=9.5, high=11.0, low=8.8, close=9.0)
+    short_levels = [10.0] * len(short_bars)
+    short_events = rejection_events(
+        short_bars,
+        level_name="vwap_eq",
+        levels=short_levels,
+        trend="level",
+        trend_levels=short_levels,
+    )
+    assert any(event.concept == "reject_down_vwap_eq_trend2" for event in short_events)
+
+
+
+def test_t323_zero_volume_emits_equal_weight_events() -> None:
+    bars = [replace(bar, volume=0.0) for bar in _bars([10 + ((index % 6) - 2) * 0.7 for index in range(80)])]
+    events = t323_events(bars)
+    concepts = {event.concept for event in events}
+    assert any(concept.startswith("reject_") and "vwap_eq" in concept for concept in concepts)
+    assert any(concept.startswith("reject_") and "avwap_eq" in concept for concept in concepts)
+    assert any(concept.startswith("ema_vwap_eq_cross_") for concept in concepts)
+
+
+def test_t323_rejection_events_are_causal_on_prefix() -> None:
+    bars = _bars([10 + ((index % 6) - 2) * 0.7 for index in range(80)])
+    full = t323_events(bars)
+    prefix = t323_events(bars[:50])
+    full_prefix = [(event.concept, event.index, event.direction) for event in full if event.index < 50]
+    short_prefix = [(event.concept, event.index, event.direction) for event in prefix]
+    assert short_prefix == full_prefix
+
+
+def test_t323_skips_session_reset_cross_and_rejection() -> None:
+    bars = _bars([10.0] * 10 + [12.0])
+    bars[9] = replace(bars[9], ts_utc=datetime(2026, 1, 1, 23, 59, tzinfo=UTC))
+    bars[10] = replace(
+        bars[10],
+        ts_utc=datetime(2026, 1, 2, 0, 0, tzinfo=UTC),
+        open=11.5,
+        high=12.5,
+        low=9.5,
+        close=12.0,
+    )
+    events = t323_events(bars)
+    reset_concepts = {
+        "ema_vwap_eq_cross_up_9",
+        "ema_vwap_eq_cross_down_9",
+        "reject_up_vwap_eq",
+        "reject_down_vwap_eq",
+        "reject_up_avwap_eq",
+        "reject_down_avwap_eq",
+    }
+    assert not any(event.index == 10 and event.concept in reset_concepts for event in events)
