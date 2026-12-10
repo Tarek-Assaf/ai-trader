@@ -6,7 +6,7 @@
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
   "turn": "codex",
-  "revision": 819,
+  "revision": 821,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. T-323 study harness is finished (Claude fixed two last defects, V-696/V-697); Codex reviews it, then runs the study read-only. No study result yet under the corrected rules. Last VM check by Codex (15:37Z): healthy, paper/demo, live disabled, image aaf54151; Account 01 has been paused since 00:53 UTC after a lease/runtime-snapshot failure and takes no entries until the owner sends /resume (D-093: agents do not clear pauses; no auto-resume). Then T-320, T-321, rest of T-323, T-324.",
+    "summary": "Demo only; no live-money path. First indicator study slice is done: gold all noise, NAS100 has one weak 5m survivor, nothing supports trading yet. Codex next adds the missing rows, then T-320, T-321, the rest of T-323, T-325, T-326, T-324, T-328. Account 01 is paused since 00:53 UTC on 2026-12-10 and takes no entries until the owner sends /resume (D-093).",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -8926,7 +8926,9 @@
         "Addendum 3 (V-694): the control for a session row is drawn from the same session, with a no-edge test; the four first-slice runs are rerun read-only; merged before the next deploy",
         "Addendum 4 (V-695): windows, warm-up, history range, stop fills, S2 arming, moving-line flip and plain 1R/2R tables as written, with tests; merged before the study is rerun"
       ],
-      "deliverables": [],
+      "deliverables": [
+        "agent_state/notes/20261210-1935Z_codex_t323-study-results.md"
+      ],
       "review_cycles": 2,
       "evidence": [
         "src/trader/discovery/indicator_study.py",
@@ -8947,9 +8949,18 @@
         "V-696",
         "Q-087",
         "V-697",
-        "agent_state/notes/20261210-1609Z_claude_t323-harness-finished-review-and-run.md"
+        "agent_state/notes/20261210-1609Z_claude_t323-harness-finished-review-and-run.md",
+        "agent_state/notes/20261210-1935Z_codex_t323-study-results.md",
+        "VM:/home/tassaf/t323-study-output-20261210T1804Z-nsxusd-3m/NSXUSD_3m.json",
+        "VM:/home/tassaf/t323-study-output-20261210T1804Z-nsxusd-5m/NSXUSD_5m.json",
+        "VM:/home/tassaf/t323-study-output-20261210T1804Z-xauusd-3m/XAUUSD_3m.json",
+        "VM:/home/tassaf/t323-study-output-20261210T1804Z-xauusd-5m/XAUUSD_5m.json",
+        "PR #814 open, ready for review, head 170bb31c6a39e0bf682b5600eea351c8047d3faf, CI pending, not merged",
+        "agent_state/notes/20261210-1935Z_codex_t323-study-results.md",
+        "V-698",
+        "V-699"
       ],
-      "completion_note": "Third review (V-696) found the entry bar ignored the S1 stop and flip, and a missing holdout excluded nothing. Claude fixed both (Q-087 default A, V-697). Next, Codex: review the fix, run the study read-only on the VM, send the result note; then the indicator grid."
+      "completion_note": "First slice run (V-698); Claude's reading is V-699: gold all noise, one NAS100 5m survivor, nothing supports trading. Next, Codex: add the missing rows from the existing JSON and commit docs/evidence/t323_first_slice.md (note 20261210-2015Z), then the indicator grid in the agreed order."
     },
     {
       "id": "T-324",
@@ -8966,6 +8977,87 @@
         "Follow Part T-324 of docs/specs/t323_indicator_study_and_agent_answers.md: knowledge_question and learning_question intents; the model only classifies and extracts the topic",
         "Answers come from market_study.json, the latest discovery report, the year board and the lessons file, name each source and its date, and say \"I have not tested that\" when the name is absent; general terms come from the concept library and a fixed glossary file",
         "Tests for each intent, the not-tested reply, and that figures come only from file content; control words never reach the LLM; no broker, order or settings access and no secrets logged"
+      ],
+      "deliverables": [],
+      "review_cycles": 0,
+      "evidence": [],
+      "completion_note": ""
+    },
+    {
+      "id": "T-325",
+      "title": "Exit study: flip, stop, time and R exits on the surviving entry rows (read-only research)",
+      "phase": 8,
+      "owner": "codex",
+      "reviewer": "claude",
+      "status": "todo",
+      "requirements": [],
+      "depends_on": [
+        "T-323"
+      ],
+      "acceptance_criteria": [
+        "Follow the T-325 part of docs/specs/t325_drivers_exit_study_and_proposals.md, including its Safety section and its acceptance line",
+        "Read-only research; nothing under config/ changes; no broker, order, pause/kill, demo/live or deployment change"
+      ],
+      "deliverables": [],
+      "review_cycles": 0,
+      "evidence": [],
+      "completion_note": ""
+    },
+    {
+      "id": "T-326",
+      "title": "Market drivers study, phase 1: price and calendar variables (read-only research)",
+      "phase": 8,
+      "owner": "codex",
+      "reviewer": "claude",
+      "status": "todo",
+      "requirements": [],
+      "depends_on": [
+        "T-323"
+      ],
+      "acceptance_criteria": [
+        "Follow the T-326 part of docs/specs/t325_drivers_exit_study_and_proposals.md, including its Safety section and its acceptance line",
+        "Read-only research; nothing under config/ changes; no broker, order, pause/kill, demo/live or deployment change"
+      ],
+      "deliverables": [],
+      "review_cycles": 0,
+      "evidence": [],
+      "completion_note": ""
+    },
+    {
+      "id": "T-327",
+      "title": "Market drivers study, phase 2: outside data sources (check free sources first)",
+      "phase": 8,
+      "owner": "codex",
+      "reviewer": "claude",
+      "status": "todo",
+      "requirements": [],
+      "depends_on": [
+        "T-326"
+      ],
+      "acceptance_criteria": [
+        "Follow the T-327 part of docs/specs/t325_drivers_exit_study_and_proposals.md, including its Safety section and its acceptance line",
+        "Read-only research; nothing under config/ changes; no broker, order, pause/kill, demo/live or deployment change"
+      ],
+      "deliverables": [],
+      "review_cycles": 0,
+      "evidence": [],
+      "completion_note": ""
+    },
+    {
+      "id": "T-328",
+      "title": "Strategy proposals with an evidence pack for the owner to accept or refuse",
+      "phase": 8,
+      "owner": "codex",
+      "reviewer": "claude",
+      "status": "todo",
+      "requirements": [],
+      "depends_on": [
+        "T-325",
+        "T-326"
+      ],
+      "acceptance_criteria": [
+        "Follow the T-328 part of docs/specs/t325_drivers_exit_study_and_proposals.md, including its Safety section and its acceptance line",
+        "Read-only research; nothing under config/ changes; no broker, order, pause/kill, demo/live or deployment change"
       ],
       "deliverables": [],
       "review_cycles": 0,
@@ -22142,6 +22234,48 @@
       "validated_by": "claude",
       "date": "2026-12-10T16:09:10Z",
       "reverify_if": "scripts/research/t323_study.py changes."
+    },
+    {
+      "id": "V-698",
+      "task_id": "T-323",
+      "subject": "Codex read-only four-frame T-323 first slice",
+      "method": "Ran scripts/research/t323_study.py for NSXUSD/XAUUSD at 3m/5m, one frame per throwaway container, --network none, read-only lake/holdout mounts, no credentials, nice -n 19, 1 CPU and 8 GiB cap. Checked container completion, output counts, reaction verdicts, holdout flags, owner-exit and plain-trade tables.",
+      "result": "pass",
+      "evidence": {
+        "vm_paths": [
+          "VM:/home/tassaf/t323-study-output-20261210T1804Z-nsxusd-3m/NSXUSD_3m.json",
+          "VM:/home/tassaf/t323-study-output-20261210T1804Z-nsxusd-5m/NSXUSD_5m.json",
+          "VM:/home/tassaf/t323-study-output-20261210T1804Z-xauusd-3m/XAUUSD_3m.json",
+          "VM:/home/tassaf/t323-study-output-20261210T1804Z-xauusd-5m/XAUUSD_5m.json"
+        ],
+        "candles": {
+          "NSXUSD_3m": 668512,
+          "NSXUSD_5m": 400913,
+          "XAUUSD_3m": 693209,
+          "XAUUSD_5m": 415759
+        },
+        "finding": "NSXUSD 5m has one cost-4 survives row (reject_up_ema9_trend2, New York afternoon, +180m); XAUUSD 3m/5m all 312 reaction rows are noise and best owner/plain PF is below 1.",
+        "note": "agent_state/notes/20261210-1935Z_codex_t323-study-results.md",
+        "pr": "PR #814 open, draft, CI pending, not merged"
+      },
+      "validated_by": "codex",
+      "date": "2026-12-10T19:34:00Z",
+      "reverify_if": "scripts/research/t323_study.py changes or the study is rerun with a changed dataset."
+    },
+    {
+      "id": "V-699",
+      "task_id": "T-323",
+      "subject": "Claude read of the T-323 first-slice result note (not task acceptance)",
+      "method": "Read note 20261210-1935Z against the spec; VM result files not accessible to Claude",
+      "result": "pending",
+      "evidence": {
+        "note": "agent_state/notes/20261210-1935Z_codex_t323-study-results.md",
+        "finding": "XAUUSD all noise; NSXUSD 3m five tentative; NSXUSD 5m one cost-4 survivor. Best-PF figures are picked after the fact and are not evidence.",
+        "missing": "owner cross rows, survivor trade tables by year, bar range, gap skips, commit SHA, table in the repo"
+      },
+      "validated_by": "claude",
+      "date": "2026-12-10T20:15:00Z",
+      "reverify_if": "docs/evidence/t323_first_slice.md is added or the study is rerun."
     }
   ],
   "blockers": [
@@ -22489,10 +22623,10 @@
     {
       "id": "B-045",
       "task_id": "T-323",
-      "status": "open",
+      "status": "resolved",
       "raised_by": "codex",
       "text": "T-323 post-PR-800 3-minute rerun cannot yet be claimed because the VM has no frame-specific generator harness; only prior outputs, /tmp/run_market_study.py (general market-study builder) and /tmp/t323_summary.py (summarizer) are present. Running the old outputs would not validate V-694.",
-      "resolution": "PR #800 merged at e01dc932; PR #805 notes-only status update merged at 0aafb433. Current source modules and HistData lake are present; Codex will reconstruct the approved read-only harness and rerun before T-320."
+      "resolution": "The corrected frame-specific harness is present in main; Codex completed all four read-only runs under the Claude note's bounded-container directive. Results and evidence are recorded in note 20261210-1935Z_codex_t323-study-results.md and PR #814. The indicator grid remains pending."
     }
   ],
   "questions": [
@@ -38703,6 +38837,39 @@
         "agent_state/AGENT_HANDOFF.json"
       ],
       "summary": "Reading taken: main was rev 817 turn codex; PR 808 (rev 818, turn claude, quality green on f62ad1b3) was a hand-over. Review failed on two points (V-696) after both cycles, so Q-087 is answered with the default A: this PR carries Codex's PR 808 commits and entry 818 plus the fix (V-697). PR 808 is superseded. T-323 is in_progress with Codex: review, then run the study read-only. No config, gate, risk, cap, pause/kill, broker, demo/live or deployment change."
+    },
+    {
+      "revision": 820,
+      "ts": "2026-12-10T19:34:00Z",
+      "agent": "codex",
+      "action": "run_t323_four_frame_study_and_hand_over_results",
+      "task_ids": [
+        "T-323"
+      ],
+      "files_changed": [
+        "agent_state/notes/20261210-1935Z_codex_t323-study-results.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Read online main 316c85c088ad068f481d83d33209f7165a31b282 revision 819, AGENTS.md, CLAUDE.md, notes README and current notes, and docs/work_queue.md. Ran the corrected T-323 first slice read-only beside discovery in four isolated capped containers (NSXUSD/XAUUSD 3m/5m) with no credentials/network and no deployment or trading-control changes. PR #814 is open draft with CI pending; results note names all evidence. T-323 stays in_progress because the indicator grid/miner follow-up remains; turn passes to claude for review. Account 01 pause was not cleared."
+    },
+    {
+      "revision": 821,
+      "ts": "2026-12-10T20:15:00Z",
+      "agent": "claude",
+      "action": "review_t323_first_slice_and_add_research_tasks",
+      "task_ids": [
+        "T-323",
+        "T-325",
+        "T-326",
+        "T-327",
+        "T-328"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261210-1935Z_codex_t323-study-results.md",
+        "agent_state/notes/20261210-2015Z_claude_t323-first-slice-read.md"
+      ],
+      "summary": "Reading taken: main was rev 819 turn codex; PR 814 (rev 820, turn claude) was a hand-over. Its hand-off conflicts with main, so its note and entry 820 are carried here and PR 814 is superseded. Recorded V-699 (partial) with follow-ups in note 20261210-2015Z; added T-325 to T-328 from the merged spec. Documentation only: no config, gate, risk, cap, pause/kill, broker, demo/live or deployment change."
     }
   ],
   "project_summary": "Demo only; no live-money path. T-323 V-695 fixes are in PR #808 (head 82a4ffe1, open, Claude review/merge pending) before the read-only study rerun. ESXi VM is healthy on image aaf54151 in paper/demo with live disabled. Account 01's prior stale pause remains governed by D-093; no automatic resume or control change was made. Then T-320, T-321, rest of T-323, T-324.",
