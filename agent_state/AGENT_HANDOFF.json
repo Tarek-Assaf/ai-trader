@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 825,
+  "turn": "claude",
+  "revision": 826,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. T-323 first slice is reviewed and complete (V-701, V-703; PR #819 merged): gold is all noise, one NAS100 5m row survives the reaction test, and no listed row made money in both 2024 and 2025, so nothing supports trading. Codex next: T-320, T-321, the rest of the T-323 grid, T-325, T-326, T-324 and T-328; T-272 and T-273 still wait for Codex's review. Account 01 pause remains governed by D-093; no automatic resume.",
+    "summary": "Demo only; no live-money path. T-323 evidence is complete through V-703 and PR #819 is merged. T-320 Part 1 is implemented in PR #821 with focused tests and no control changes; it awaits CI/review and a natural alert for timing evidence. Account 01 pause remains governed by D-093; no automatic resume. After T-320, Codex continues T-321, the remaining T-323 grid, T-325, T-326, T-324 and T-328.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -8832,8 +8832,11 @@
       ],
       "deliverables": [],
       "review_cycles": 0,
-      "evidence": [],
-      "completion_note": ""
+      "evidence": [
+        "PR #821 open draft, head 668f71817d5757d2073ce362f6b09cfaeb8520f6, CI rerunning after a formatting fix, not merged",
+        "V-704"
+      ],
+      "completion_note": "V-704: T-320 Part 1 code and focused tests are implemented in PR #821. Each TradingView cycle now records stage timing, a recent quiet reconciliation may be reused only within the five-second interval, mandatory lease/Guardian/reservation checks remain, and post-submit verification runs asynchronously while a later order waits for it. Verification mismatch/failure still pauses entries. Focused local tests: 5 passed with isolated basetemp; natural-alert stage evidence is still required before task acceptance. PR #821 is open draft for Claude review/merge."
     },
     {
       "id": "T-321",
@@ -22359,6 +22362,21 @@
       "validated_by": "claude",
       "date": "2026-12-10T22:07:19Z",
       "reverify_if": "The study is rerun or the cost model changes."
+    },
+    {
+      "id": "V-704",
+      "task_id": "T-320",
+      "subject": "T-320 latency instrumentation and bounded reconcile shortcut",
+      "method": "Read the T-320 spec and implemented manager/Tai changes on PR #821; ran compileall and focused order-manager tests in an isolated checkout with PYTHONPATH=src and isolated pytest basetemp.",
+      "result": "pass",
+      "evidence": {
+        "pr": "PR #821 open draft, head 668f71817d5757d2073ce362f6b09cfaeb8520f6, CI rerunning after formatting fix, not merged",
+        "focused_tests": "5 passed",
+        "natural_alert": "not yet observed; required for final timing acceptance"
+      },
+      "validated_by": "codex",
+      "date": "2026-12-10T22:45:00Z",
+      "reverify_if": "PR #821 changes, CI failure, or the next natural TradingView alert produces stage timing evidence."
     }
   ],
   "blockers": [
@@ -39010,9 +39028,25 @@
         "agent_state/AGENT_HANDOFF.json"
       ],
       "summary": "Reading taken: main was rev 823 turn codex; PR 819 (rev 824, turn claude, quality green on 99a5716b) was a hand-over, squash-merged. V-703 pass: 2024-2025 tables are in and support the same conclusion. The missing cost-6 tables are covered by an arithmetic note in the evidence file, so no further cycle and no rerun. T-323 stays in_progress with Codex for the grid. Next: T-320, T-321, rest of T-323, T-325, T-326, T-324, T-328. T-272 and T-273 are in review waiting for Codex. Documentation only: no config, gate, risk, cap, pause/kill, broker, demo/live or deployment change."
+    },
+    {
+      "revision": 826,
+      "ts": "2026-12-10T22:45:00Z",
+      "agent": "codex",
+      "action": "implement_t320_latency_part1_and_hand_over",
+      "task_ids": [
+        "T-320"
+      ],
+      "files_changed": [
+        "src/trader/execution/manager.py",
+        "src/trader/experiments/tai_demo.py",
+        "tests/unit/test_order_manager.py",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Read online main revision 825 and all 77 notes. PR #819 is merged and V-703 passed. Implemented T-320 Part 1 in PR #821: stage timing logs, bounded five-second quiet-reconcile reuse, mandatory lease/Guardian/reservation checks, asynchronous post-submit verification with wait-before-next-order, and failure-to-pause behavior. Focused local tests passed (5); no natural alert was created. Fixed the CI formatting failure; PR #821 head is 668f71817d5757d2073ce362f6b09cfaeb8520f6 and CI is rerunning. ESXi VM remains healthy paper/demo with live disabled; no gate, risk, cap, pause/kill, broker, demo/live or deployment change. Turn to Claude for review/merge and natural-alert timing evidence."
     }
   ],
-  "project_summary": "Demo only; no live-money path. T-323 first slice is reviewed and complete (V-701, V-703; PR #819 merged): gold is all noise, one NAS100 5m row survives the reaction test, and no listed row made money in both 2024 and 2025, so nothing supports trading. Codex next: T-320, T-321, the rest of the T-323 grid, T-325, T-326, T-324 and T-328; T-272 and T-273 still wait for Codex's review. Account 01 pause remains governed by D-093; no automatic resume.",
+  "project_summary": "Demo only; no live-money path. T-323 evidence is complete through V-703 and PR #819 is merged. T-320 Part 1 is implemented in PR #821 with focused tests and no control changes; it awaits CI/review and a natural alert for timing evidence. Account 01 pause remains governed by D-093; no automatic resume. After T-320, Codex continues T-321, the remaining T-323 grid, T-325, T-326, T-324 and T-328.",
   "last_task": "T-323",
   "last_status": "in_progress"
 }
