@@ -261,3 +261,5 @@ These tables were added from the existing four T-323 JSON outputs; no replay or 
 | NSXUSD_5m | 6 | reject_up_avwap_eq_trend2 | New York afternoon (up; 180m) | -1106.5802/0.5701 (210) | 1045.2355/1.3486 (208) | -1119.2760/0.4918 (213) | 1433.0410/1.5864 (210) | -1171.7940/0.5244 (213) | -1065.3150/0.6579 (210) | -1048.3020/0.6645 (213) | -840.4710/0.7823 (210) |
 
 The holdout tables do not change promotion status. They are evidence only; the owner strategy remains unpromoted because the listed rows are mixed or negative out of sample, and no gate, risk, spend, pause, kill, demo, or live setting was changed.
+
+**Cost 6 for the rows listed only at cost 4** (added at review, V-703). The harness subtracts the cost once from each trade, so on the same trades `net at cost 6 = net at cost 4 − 2 × trades`. Every losing net above therefore loses more at cost 6. Profit factor at cost 6 for these rows is not copied here; it is in the cost-6 run of each JSON file. None of the 11 listed rows made money in both 2024 and 2025 under any of the four exits.
