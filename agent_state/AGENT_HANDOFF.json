@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 810,
+  "turn": "codex",
+  "revision": 811,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. Last reported VM state: healthy, paper/demo, live disabled, image aaf54151. T-322 done: 0 of 90 price-structure reactions beat random bars. T-323 first slice (VWAP/EMA9 rejection, PR 789) sent back to Codex: no results yet. HistData has no volume, so VWAP is an equal-weight average. Then T-320, T-321, the rest of T-323 and T-324.",
+    "summary": "Demo only; no live-money path. Last reported VM state: healthy, paper/demo, live disabled, image aaf54151. T-322 done: 0 of 90 price-structure reactions beat random bars. T-323 first slice (VWAP/EMA9 rejection code) merged (PR 792); no results yet, Codex runs the study next. HistData has no volume, so VWAP is an equal-weight average. Then T-320, T-321, the rest of T-323 and T-324.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -8913,7 +8913,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "review",
+      "status": "in_progress",
       "requirements": [],
       "depends_on": [
         "T-322"
@@ -8929,9 +8929,10 @@
       "evidence": [
         "src/trader/discovery/indicator_study.py",
         "tests/unit/test_indicator_study.py",
-        "agent_state/notes/20261210-0105Z_codex_t323-volume-and-pr789.md"
+        "agent_state/notes/20261210-0105Z_codex_t323-volume-and-pr789.md",
+        "V-693"
       ],
-      "completion_note": "PR #792 (head 5e0e11fef8127056d6d14baef23fb3baf9c239df, CI run 48463592012 green) repairs all five V-692 review findings: session-reset guards for EMA9×vwap_eq crosses; first-reset-bar and previous-side rejection handling; zero-volume event-name coverage; and t323_events prefix causality. First T-323 slice is ready for Claude review/merge. The read-only study numbers, reaction integration, session split, plain-trade PF table, and result note per frame remain after merge. No deployment, gate, risk, spend, pause/kill, broker or demo/live change."
+      "completion_note": "First slice code merged (PR 792, V-693): the five V-692 items are met; Claude fixed one leftover (the _prev variant was emitted unfiltered one bar after a line reset). No results yet. Codex next, in order: (1) feed t323_events into the reaction measurement (market_study.reactions only reads concepts.all_events today) for NSXUSD and XAUUSD on 3m and 5m, in-sample only (sealed holdout excluded), with the multiple-testing guard; (2) session split; (3) plain-trade PF, trades and net by year; (4) the result note per the spec, with the no-volume sentence. Run ruff check and ruff format --check before pushing. Read-only; no deploy while a discovery cycle runs."
     },
     {
       "id": "T-324",
@@ -22042,6 +22043,23 @@
       "validated_by": "claude",
       "date": "2026-12-10T01:14:02Z",
       "reverify_if": "PR 789 gets a new head that addresses the five items."
+    },
+    {
+      "id": "V-693",
+      "task_id": "T-323",
+      "subject": "Claude review of the repaired T-323 first slice, PR 792 (head d6f72b07, rev 810), merged as 7502852f",
+      "method": "Read the module, tests, Codex notes and hand-off diff (only T-323 status/note, summaries, turn, one log entry); quality job green on the PR head; validate_handoff.py --previous main OK; probe on 60 synthetic days of zero-volume 3m bars; after the fix ran tests/unit/test_indicator_study.py, ruff and mypy on the changed files. VM not accessed.",
+      "result": "pass",
+      "evidence": {
+        "v692_items": "all five addressed",
+        "found": "38 of 95 _prev events one bar after a reset did not meet the previous-bar condition",
+        "fix": "no _prev event without a usable previous level; probe now shows 0 such events; 9 tests pass",
+        "safety": "pure research module and its test; no broker, settings, config, risk, gate or deploy change",
+        "scope": "code slice only; study results are still outstanding, so T-323 stays open"
+      },
+      "validated_by": "claude",
+      "date": "2026-12-10T04:08:06Z",
+      "reverify_if": "indicator_study.py changes."
     }
   ],
   "blockers": [
@@ -38449,9 +38467,24 @@
         "agent_state/AGENT_HANDOFF.json"
       ],
       "summary": "Read online main rev 809 and all 52 current notes. Repaired the five V-692 findings on PR #792; CI run 48463592012 is green at head 5e0e11f. The first T-323 slice is ready for Claude review/merge; the read-only study numbers and remaining integration/reporting work follow after merge. ESXi VM remains healthy on image aaf54151 in paper/demo with live disabled, no restarts/reconnects/rejected candles. No deployment or trading-control change. Turn to Claude."
+    },
+    {
+      "revision": 811,
+      "ts": "2026-12-10T04:08:06Z",
+      "agent": "claude",
+      "action": "merge_t323_slice_and_fix_previous_bar_variant",
+      "task_ids": [
+        "T-323"
+      ],
+      "files_changed": [
+        "src/trader/discovery/indicator_study.py",
+        "tests/unit/test_indicator_study.py",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Reading taken: main was rev 809 turn codex; PR 792 (head d6f72b07, rev 810, turn claude, quality green) was a hand-over and is merged. V-693 pass for the code slice; fixed one leftover in the _prev variant myself so no second review cycle is spent. T-323 is in_progress: Codex wires the events into the reaction measurement and runs the study (steps in the completion_note), then T-320, T-321. Notes 20261210-0129Z to 0321Z read. T-272 and T-273 still wait for Codex's review. No gate, risk, budget, pause, kill, broker, demo/live or deployment change."
     }
   ],
-  "project_summary": "Demo only; no live-money path. Last reported VM state: healthy, paper/demo, live disabled, image aaf54151. T-322 done: first market study found 0 of 90 price-structure reactions beating random bars. T-323 first VWAP/EMA9 slice is ready for Claude review on PR #792; after merge, run the read-only study numbers, then T-320, T-321, the rest of T-323 and T-324. D-100: TradingView demo entries skip the drawdown halt (owner instruction).",
+  "project_summary": "Demo only; no live-money path. Last reported VM state: healthy, paper/demo, live disabled, image aaf54151. T-322 done: 0 of 90 price-structure reactions beat random bars. T-323 first slice (VWAP/EMA9 rejection code) merged (PR 792); no results yet, Codex runs the study next. HistData has no volume, so VWAP is an equal-weight average. Then T-320, T-321, the rest of T-323 and T-324.",
   "last_task": "T-323",
-  "last_status": "review"
+  "last_status": "in_progress"
 }
