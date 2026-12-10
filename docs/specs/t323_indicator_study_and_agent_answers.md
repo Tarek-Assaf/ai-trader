@@ -77,3 +77,17 @@ no value on this history and produce no events. Zero events here is "not measure
    These names replace the `vwap`, `avwap` and `ema_vwap_cross_*` names above.
 3. Every result file and every answer states: "HistData has no volume: this is an equal-weight average, not true VWAP."
 4. A test feeds zero-volume bars and shows that the `vwap_eq`, `avwap_eq` and cross events still appear.
+
+## T-323 addendum 3 (2026-12-10): compare each session with itself
+Review finding (V-694). `market_study.reactions` splits T-323 events by session but draws the shuffled-time control from
+bars at all hours. Costs measured in ATRs differ a lot between quiet and busy hours, so the comparison is unfair. On
+synthetic bars with no edge (random walk, high volatility 17:00-21:00 UTC, 3000 random events in those hours, cost 4
+points) the code reports z = 10.3 at 6 bars and 5.5 at 12 bars.
+1. For a group with a session other than `all`, draw the control only from valid bars of that same session. Groups with
+   session `all` are unchanged.
+2. Test: the synthetic no-edge case above gives z below 2.5 at every horizon; the planted-drift test still passes.
+3. Rerun the four first-slice runs read-only and replace `control`, `z` and `verdict` for the session rows. Mean after
+   cost and the plain-trade tables do not depend on the control. Until then no session verdict counts, and the three
+   NSXUSD "survivors" are unproven.
+4. Merge this before the next deploy: `Reaction.survives` feeds the idea step, and the weekly study runs these events.
+5. When storing verdicts (item 3 of T-323), compute them in repository code with a test, not in a one-off script.
