@@ -111,14 +111,34 @@ def test_rejection_events_include_long_and_short_without_lookahead() -> None:
 
 
 def test_t323_zero_volume_emits_equal_weight_events() -> None:
-    bars = [
-        replace(bar, volume=0.0)
-        for bar in _bars([10 + ((index % 6) - 2) * 0.7 for index in range(80)])
-    ]
-    events = t323_events(bars)
-    concepts = {event.concept for event in events}
-    assert any(concept.startswith("reject_") and "vwap_eq" in concept for concept in concepts)
-    assert any(concept.startswith("reject_") and "avwap_eq" in concept for concept in concepts)
+    long_bars = _bars([10 + index * 0.5 for index in range(12)])
+    long_bars[-1] = replace(
+        long_bars[-1],
+        open=15.0,
+        high=16.5,
+        low=11.0,
+        close=16.0,
+        volume=0.0,
+    )
+    short_bars = _bars([20 - index * 0.5 for index in range(12)])
+    short_bars[-1] = replace(
+        short_bars[-1],
+        open=15.0,
+        high=19.0,
+        low=13.5,
+        close=14.0,
+        volume=0.0,
+    )
+    cross_bars = [replace(bar, volume=0.0) for bar in _bars([10.0] * 10 + [20.0] * 5)]
+    concepts = {
+        event.concept
+        for bars in (long_bars, short_bars, cross_bars)
+        for event in t323_events(bars)
+    }
+    assert any(concept.startswith("reject_up_") and "vwap_eq" in concept for concept in concepts)
+    assert any(concept.startswith("reject_down_") and "vwap_eq" in concept for concept in concepts)
+    assert any(concept.startswith("reject_up_") and "avwap_eq" in concept for concept in concepts)
+    assert any(concept.startswith("reject_down_") and "avwap_eq" in concept for concept in concepts)
     assert any(concept.startswith("ema_vwap_eq_cross_") for concept in concepts)
 
 
