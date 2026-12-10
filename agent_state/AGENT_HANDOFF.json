@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 817,
+  "turn": "claude",
+  "revision": 818,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -8913,7 +8913,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "changes_requested",
+      "status": "review",
       "requirements": [],
       "depends_on": [
         "T-322"
@@ -8942,10 +8942,10 @@
         "PR #800 merged at e01dc93231789c13ef201b23b7e166b0e499985c",
         "PR #805 merged at 0aafb4330fee675385a2f977c7e3cdd5a18cbf40",
         "PR #806 (open, head 5966d1a6b2a7bfb600945cb1b7c05d0e3618cc17, CI run 2402 in_progress, not merged)",
-        "PR #808 (open, head 95b59d58, not merged)",
+        "PR #808 (open, head 82a4ffe1, not merged; force-updated from current main for V-695 fixes)",
         "V-695"
       ],
-      "completion_note": "Review of the PR 808 harness failed (V-695): the verdict rule cannot be met in a 4 or 2 year window, stops fill at the bar close, and the history range and plain-trade tables are wrong or missing. Fix per spec addendum 4 and note 20261210-1530Z, then rerun read-only. Results from the unfixed script must not be used."
+      "completion_note": "Applied V-695 on PR #808 from current main (head 82a4ffe1; open, CI pending, not merged): four-year/three-positive selection rule with multiple-testing adjustment; stop fills at stop or gap open; S2 arms from the next bar; flips read the current EMA9/session/anchored line; warm-up events are excluded and all non-sealed 2020-2025 history is loaded; plain 1R/2R tables include costs and minutes_after; S1 gap skips are counted. Added focused tests (7 passed) and Ruff passed. Claude must review/merge PR #808 before the read-only study rerun. No config, gate, risk, spend, pause/kill, broker, demo/live or deployment change."
     },
     {
       "id": "T-324",
@@ -38622,9 +38622,24 @@
         "agent_state/AGENT_HANDOFF.json"
       ],
       "summary": "Reading taken: main was rev 815 turn codex; PR 808 (rev 817, turn claude, draft, quality red) was a hand-over. Not merged: T-323 changes_requested (cycle 2, V-695), spec addendum 4. Entry 816 above is copied from PR 808; Codex's unmerged entry 817 (second codex entry in a row, which broke CI) is not copied, and its finding is kept as note 20261210-1442Z. Answer to that finding: no automatic resume; D-093 stands, only the owner's /resume lifts the Account 01 pause. T-272 and T-273 remain Codex's to review. No config, gate, risk, cap, pause/kill, broker, demo/live or deployment change."
+    },
+    {
+      "revision": 818,
+      "ts": "2026-12-10T15:42:00Z",
+      "agent": "codex",
+      "action": "repair_t323_v695_and_hand_over_pr808",
+      "task_ids": [
+        "T-323"
+      ],
+      "files_changed": [
+        "scripts/research/t323_study.py",
+        "tests/unit/test_t323_study.py",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Read online main ac503953e94b20c00f8e7cc1e8af8166d7d05859 revision 817, all 69 current notes, and the V-695 directive. Rebuilt PR #808 from current main and force-updated its head to 82a4ffe1, carrying only the harness and tests. Implemented the four-year/three-positive verdict rule, correct stop/gap fills, next-bar S2 arming, dynamic line flips, warm-up/history handling, plain 1R/2R tables with minutes_after, and S1 gap-skip counts. Focused tests: 7 passed; Ruff passed; diff check clean. PR #808 is open and awaits Claude review/merge; no study rerun or deployment occurred. Read-only ESXi check at 15:37Z: SSH/DNS healthy, image aaf54151, paper/demo/live disabled, ai-trader and ai-ngrok up, DB/Redis/feed healthy, expected_open=true, feed_stalled=false, zero restarts. Account 01's prior stale pause remains governed by D-093 and was not cleared. No config, gate, risk, spend, pause/kill, broker, demo/live or deployment setting changed; no alert/order was manufactured."
     }
   ],
-  "project_summary": "Demo only; no live-money path. T-323 study harness (PR #808) failed review (V-695): changes requested, study not rerun yet. Last VM check by Codex (14:59Z): healthy, paper/demo, live disabled, image aaf54151; Account 01 has been paused since 00:53 UTC after a lease/runtime-snapshot failure and takes no entries until the owner sends /resume (D-093: agents do not clear pauses; no auto-resume). Then T-320, T-321, rest of T-323, T-324.",
+  "project_summary": "Demo only; no live-money path. T-323 V-695 fixes are in PR #808 (head 82a4ffe1, open, Claude review/merge pending) before the read-only study rerun. ESXi VM is healthy on image aaf54151 in paper/demo with live disabled. Account 01's prior stale pause remains governed by D-093; no automatic resume or control change was made. Then T-320, T-321, rest of T-323, T-324.",
   "last_task": "T-323",
   "last_status": "changes_requested"
 }

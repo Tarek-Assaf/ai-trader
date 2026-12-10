@@ -157,6 +157,7 @@ def _study_reactions(
 ) -> list[dict[str, Any]]:
     """Measure only events in ``years`` while retaining warm-up indicator state."""
     from trader.analysis import indicators
+
     atrs = indicators.atr(candles, 14)
     rng = random.Random(1)
     valid = [i for i, candle in enumerate(candles) if _in_years(candle.ts_utc, years) and atrs[i]]
@@ -172,9 +173,7 @@ def _study_reactions(
             values = [
                 (index, value)
                 for index in indexes
-                if (
-                    value := _moves(candles, atrs, index, direction, horizon, cost_points)
-                )
+                if (value := _moves(candles, atrs, index, direction, horizon, cost_points))
                 is not None
             ]
             if len(values) < min_events:
@@ -199,8 +198,7 @@ def _study_reactions(
             mean = sum(moves) / len(moves)
             control = sum(controls) / len(controls)
             spread = (
-                math.sqrt(sum((item - control) ** 2 for item in controls) / len(controls))
-                or 1e-9
+                math.sqrt(sum((item - control) ** 2 for item in controls) / len(controls)) or 1e-9
             )
             by_year: dict[int, list[float]] = {}
             for index, value in values:

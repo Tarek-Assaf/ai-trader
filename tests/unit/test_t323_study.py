@@ -132,8 +132,7 @@ def test_warmup_events_are_not_measured(monkeypatch) -> None:
             )
         )
     events = [Event("reject_up_ema9", 20, 1, 1.0, level=100.0)] + [
-        Event("reject_up_ema9", index, 1, 1.0, level=101.0)
-        for index in range(35, 40)
+        Event("reject_up_ema9", index, 1, 1.0, level=101.0) for index in range(35, 40)
     ]
     monkeypatch.setattr(module, "t323_events", lambda _: events)
     rows = module._study_reactions(
