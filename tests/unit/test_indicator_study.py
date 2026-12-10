@@ -112,7 +112,10 @@ def test_rejection_events_include_long_and_short_without_lookahead() -> None:
 
 
 def test_t323_zero_volume_emits_equal_weight_events() -> None:
-    bars = [replace(bar, volume=0.0) for bar in _bars([10 + ((index % 6) - 2) * 0.7 for index in range(80)])]
+    bars = [
+        replace(bar, volume=0.0)
+        for bar in _bars([10 + ((index % 6) - 2) * 0.7 for index in range(80)])
+    ]
     events = t323_events(bars)
     concepts = {event.concept for event in events}
     assert any(concept.startswith("reject_") and "vwap_eq" in concept for concept in concepts)
@@ -124,7 +127,9 @@ def test_t323_rejection_events_are_causal_on_prefix() -> None:
     bars = _bars([10 + ((index % 6) - 2) * 0.7 for index in range(80)])
     full = t323_events(bars)
     prefix = t323_events(bars[:50])
-    full_prefix = [(event.concept, event.index, event.direction) for event in full if event.index < 50]
+    full_prefix = [
+        (event.concept, event.index, event.direction) for event in full if event.index < 50
+    ]
     short_prefix = [(event.concept, event.index, event.direction) for event in prefix]
     assert short_prefix == full_prefix
 
