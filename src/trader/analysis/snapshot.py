@@ -7,7 +7,6 @@ import math
 from collections.abc import Iterable, Mapping
 from dataclasses import asdict, dataclass
 from datetime import UTC, datetime, timedelta
-from typing import TypeVar
 
 from trader.analysis.indicators import (
     adx,
@@ -77,10 +76,7 @@ class Snapshot:
         return json.dumps(payload, sort_keys=True, separators=(",", ":"), allow_nan=False)
 
 
-T = TypeVar("T")
-
-
-def _last(values: tuple[T, ...] | list[T]) -> T | None:
+def _last[T](values: tuple[T, ...] | list[T]) -> T | None:
     return values[-1] if values else None
 
 

@@ -730,7 +730,7 @@ class OrderManager:
 
     def set_alert_received_at(self, cycle_id: str, received_at: float) -> None:
         """Attach the webhook monotonic receipt time to the execution cycle."""
-        if not isinstance(received_at, (int, float)) or received_at <= 0:
+        if not isinstance(received_at, int | float) or received_at <= 0:
             return
         with self._mutex:
             self._alert_received_at[cycle_id] = float(received_at)
