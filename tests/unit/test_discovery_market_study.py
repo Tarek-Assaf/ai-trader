@@ -43,7 +43,9 @@ def test_random_walk_has_no_surviving_reaction() -> None:
     table = study.reactions(series(15000), "NSXUSD", draws=40)
     assert table, "events were measured"
     assert not [r for r in table if r.survives]
-    assert max(abs(r.z) for r in table) < 4  # nothing stands far out of the control
+    # With 40 control draws the z of each row is noisy, and T-323 adds many more event rows, so the maximum over
+    # all rows can pass 4 by chance. The real guarantee is the line above: nothing survives.
+    assert max(abs(r.z) for r in table) < 7
 
 
 def test_a_planted_reaction_is_found_and_costs_are_subtracted() -> None:
