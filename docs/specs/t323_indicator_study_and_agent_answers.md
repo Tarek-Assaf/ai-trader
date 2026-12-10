@@ -91,3 +91,21 @@ points) the code reports z = 10.3 at 6 bars and 5.5 at 12 bars.
    NSXUSD "survivors" are unproven.
 4. Merge this before the next deploy: `Reaction.survives` feeds the idea step, and the weekly study runs these events.
 5. When storing verdicts (item 3 of T-323), compute them in repository code with a test, not in a one-off script.
+
+## T-323 addendum 4 (2026-12-10): study windows and trade model (review of PR 808, V-695)
+These are rules for this read-only study only. No gate in `config/` changes.
+1. Selection window 2020-2023 (4 years): `survives` / `tentative` need at least 40 events, mean after cost above 0,
+   z at or above the threshold, all 4 years measured and at least 3 positive. `survives` uses the multiple-testing
+   threshold (2.5 + sqrt(2 ln N)); `tentative` uses 2.5.
+2. Check window 2024-2025: rows are chosen on 2020-2023 only. A chosen row holds up only if its mean after cost is
+   above 0 in both 2024 and 2025. No z rule here.
+3. Warm-up bars set up the indicators only. They give no events, no controls and no measured year.
+4. Load every non-sealed bar of 2020-2025. Do not apply the 80% train cut (it removes the check window). The sealed
+   holdout stays excluded. Each output states the first and last bar time used. Any strategy later made from these
+   rows is `origin=study` and its record says 2024-2025 was already looked at.
+5. Owner exit model: a stop fills at the stop price, or at the bar open if the bar opens beyond it. S2 (entry price
+   as stop) is armed from the bar after the entry bar. The rejection flip compares each close with the line's value
+   on that bar, not the value frozen at the signal. Trades skipped because the next open is already beyond the S1
+   stop are counted in the output.
+6. The output also holds the plain-trade 1R and 2R tables by year at costs 4 and 6, and `minutes_after` =
+   bars x timeframe.
