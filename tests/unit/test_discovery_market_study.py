@@ -1,13 +1,13 @@
 from __future__ import annotations
 
-from dataclasses import replace
 import json
 import random
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
-from trader.data.resample import Candle
 from trader.analysis.concepts import Event
+from trader.data.resample import Candle
 from trader.discovery import market_study as study
 
 START = datetime(2020, 1, 6, 14, 30, tzinfo=UTC)
@@ -95,7 +95,9 @@ def test_store_survives_unwritable_path(tmp_path: Path) -> None:
 
 def test_t323_indicator_reactions_are_measured_by_session() -> None:
     table = study.reactions(series(12000), "NSXUSD", draws=5)
-    indicator_rows = [row for row in table if row.concept.startswith(("reject_", "ema_vwap_eq_cross_"))]
+    indicator_rows = [
+        row for row in table if row.concept.startswith(("reject_", "ema_vwap_eq_cross_"))
+    ]
     assert indicator_rows
     assert {row.session for row in indicator_rows} <= {
         "Asia",
