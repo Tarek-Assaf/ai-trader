@@ -117,6 +117,14 @@ class OrderManager:
         # reconciliation.  The flag is only held while submit_batch() owns the
         # manager mutex, so ordinary single-order safety checks are unchanged.
         self._batch_submission = False
+        # Mutation sequence lets a recent successful reconcile be reused only
+        # while no entry/close/stop mutation has happened since that snapshot.
+        self._mutation_seq = 0
+        self._reconcile_mutation_seq = 0
+        self._post_reconcile_lock = threading.Lock()
+        self._post_submit_reconcile: threading.Thread | None = None
+        self._post_submit_error: str | None = None
+        self._alert_received_at: dict[str, float] = {}
 
     @property
     def paused(self) -> bool:
@@ -358,6 +366,7 @@ class OrderManager:
                 self._journal.clear_pause()
                 self._paused = False
             self._last_reconcile = datetime.now(UTC)
+            self._reconcile_mutation_seq = self._mutation_seq
             if mismatch:
                 self._pause("broker_state_mismatch")
             elif recovered_unresolved and self._journal.pause_reason() in {
@@ -719,7 +728,70 @@ class OrderManager:
             cursor = window_end
         return activity
 
+    def set_alert_received_at(self, cycle_id: str, received_at: float) -> None:
+        """Attach the webhook monotonic receipt time to the execution cycle."""
+        if not isinstance(received_at, (int, float)) or received_at <= 0:
+            return
+        with self._mutex:
+            self._alert_received_at[cycle_id] = float(received_at)
+
+    def _can_skip_reconcile(self) -> bool:
+        """Allow the bounded five-second preflight shortcut only on a quiet snapshot."""
+        if self._last_reconcile is None:
+            return False
+        if datetime.now(UTC) - self._last_reconcile >= self._interval:
+            return False
+        if self._mutation_seq != self._reconcile_mutation_seq:
+            return False
+        # A non-empty snapshot may have been changed by a close/stop outside this
+        # manager; require a fresh broker read before another entry in that case.
+        return not self._positions
+
+    def _wait_for_post_submit_reconcile(self) -> None:
+        with self._post_reconcile_lock:
+            worker = self._post_submit_reconcile
+        if worker is not None and worker.is_alive():
+            worker.join()
+        with self._post_reconcile_lock:
+            error = self._post_submit_error
+            if worker is self._post_submit_reconcile:
+                self._post_submit_reconcile = None
+                self._post_submit_error = None
+        if error is not None:
+            raise ExecutionPaused(error)
+
+    def _schedule_post_submit_reconcile(self, cycle_id: str) -> None:
+        """Verify broker truth after returning the validated receipt to the caller."""
+        def verify() -> None:
+            try:
+                ok = self.reconcile()
+                if not ok:
+                    LOGGER.error("post-submit reconciliation mismatch cycle_id=%s", cycle_id)
+            except Exception as exc:  # noqa: BLE001 - fail closed after the entry
+                LOGGER.error("post-submit reconciliation failed cycle_id=%s: %s", cycle_id, exc)
+                with self._post_reconcile_lock:
+                    self._post_submit_error = "post-submit reconciliation failed"
+                self._pause("broker_reconciliation_failed")
+
+        worker = threading.Thread(
+            target=verify,
+            name=f"post-submit-reconcile-{cycle_id}",
+            daemon=True,
+        )
+        with self._post_reconcile_lock:
+            previous = self._post_submit_reconcile
+            if previous is not None and previous.is_alive():
+                # The caller should normally have waited, but never overlap two
+                # account mutations in the same manager.
+                previous.join()
+            self._post_submit_reconcile = worker
+            self._post_submit_error = None
+            worker.start()
+
     def submit(self, cycle_id: str, order: OrderRequest) -> OrderReceipt | None:
+        # A second order for the account waits for the previous verification;
+        # the first caller is not blocked by that read.
+        self._wait_for_post_submit_reconcile()
         with self._mutex:
             submit_started = time.perf_counter()
             preflight_started = submit_started
@@ -733,10 +805,14 @@ class OrderManager:
                 raise ExecutionPaused("entries are paused")
             try:
                 self._execution_lease.check()
-                if not self._batch_submission and not self.reconcile():
-                    if self._unreachable_retry_at is not None:
-                        raise BrokerUnreachable("broker unreachable; entry skipped")
-                    raise ExecutionPaused("broker state mismatch")
+                reconcile_skipped = False
+                if not self._batch_submission:
+                    if self._can_skip_reconcile():
+                        reconcile_skipped = True
+                    elif not self.reconcile():
+                        if self._unreachable_retry_at is not None:
+                            raise BrokerUnreachable("broker unreachable; entry skipped")
+                        raise ExecutionPaused("broker state mismatch")
                 preflight_done = time.perf_counter()
                 self._guardian_lease.check()
                 approval = self._approve(order, cycle_id)
@@ -786,20 +862,29 @@ class OrderManager:
                     or receipt.position.stop_level != order.stop_level
                 ):
                     raise ValueError("broker receipt mismatch")
+                receipt_validated = time.perf_counter()
                 self._journal.mark(cycle_id, "submitted", deal_id=receipt.deal_id)
+                journal_done = time.perf_counter()
+                self._mutation_seq += 1
                 if not self._batch_submission:
-                    self.reconcile()
+                    self._schedule_post_submit_reconcile(cycle_id)
                 reconcile_done = time.perf_counter()
                 LOGGER.info(
                     "order submit timing cycle_id=%s preflight_ms=%.1f guardian_ms=%.1f "
-                    "reserve_ms=%.1f broker_ms=%.1f post_reconcile_ms=%.1f total_ms=%.1f",
+                    "reserve_ms=%.1f broker_ms=%.1f receipt_validation_ms=%.1f journal_ms=%.1f "
+                    "post_submit_scheduled_ms=%.1f total_ms=%.1f reconcile_skipped=%s alert_to_entry_ms=%s",
                     cycle_id,
                     (preflight_done - preflight_started) * 1000,
                     (guardian_done - preflight_done) * 1000,
                     (reserved_done - guardian_done) * 1000,
                     (broker_done - reserved_done) * 1000,
-                    (reconcile_done - broker_done) * 1000,
+                    (receipt_validated - broker_done) * 1000,
+                    (journal_done - receipt_validated) * 1000,
+                    (reconcile_done - journal_done) * 1000,
                     (reconcile_done - submit_started) * 1000,
+                    reconcile_skipped,
+                    (f"{(time.monotonic() - self._alert_received_at.pop(cycle_id)) * 1000:.1f}"
+                     if cycle_id in self._alert_received_at else "na"),
                 )
             except OrderRejected as exc:
                 # The broker refused the request, so there is nothing to reconcile and nothing
