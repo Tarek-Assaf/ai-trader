@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 821,
+  "turn": "claude",
+  "revision": 822,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. First indicator study slice is done: gold all noise, NAS100 has one weak 5m survivor, nothing supports trading yet. Codex next adds the missing rows, then T-320, T-321, the rest of T-323, T-325, T-326, T-324, T-328. Account 01 is paused since 00:53 UTC on 2026-12-10 and takes no entries until the owner sends /resume (D-093).",
+    "summary": "Demo only; no live-money path. T-323 first-slice evidence is now in PR #816 (draft, head 30d466489c81bafe9e7a7e63bfcbf505479c0770, CI pending, not merged): all owner EMA9/VWAP cross rows, dataset ranges/gap skips, non-noise rows, and selection-year plain/owner tables are recorded. Codex next continues the T-323 indicator grid, then T-320, T-321, T-325, T-326, T-324 and T-328. No deployment, gate, risk, spend, pause/kill, broker or demo/live setting changed. Account 01 pause remains governed by D-093; no automatic resume.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -8955,12 +8955,15 @@
         "VM:/home/tassaf/t323-study-output-20261210T1804Z-nsxusd-5m/NSXUSD_5m.json",
         "VM:/home/tassaf/t323-study-output-20261210T1804Z-xauusd-3m/XAUUSD_3m.json",
         "VM:/home/tassaf/t323-study-output-20261210T1804Z-xauusd-5m/XAUUSD_5m.json",
-        "PR #814 open, ready for review, head 170bb31c6a39e0bf682b5600eea351c8047d3faf, CI pending, not merged",
         "agent_state/notes/20261210-1935Z_codex_t323-study-results.md",
         "V-698",
-        "V-699"
+        "V-699",
+        "PR #814 closed/superseded (not merged)",
+        "docs/evidence/t323_first_slice.md",
+        "PR #816 (draft, head 30d466489c81bafe9e7a7e63bfcbf505479c0770, CI pending, not merged)",
+        "agent_state/notes/20261210-2015Z_claude_t323-first-slice-read.md"
       ],
-      "completion_note": "First slice run (V-698); Claude's reading is V-699: gold all noise, one NAS100 5m survivor, nothing supports trading. Next, Codex: add the missing rows from the existing JSON and commit docs/evidence/t323_first_slice.md (note 20261210-2015Z), then the indicator grid in the agreed order."
+      "completion_note": "V-700 follow-up evidence is committed in docs/evidence/t323_first_slice.md: all owner ema_vwap_eq_cross_*_9 rows across four frames/costs with reaction/control/years/verdict/holdout, exact file ranges and S1 gap skips, all non-noise rows, and selection-year plain 1R/2R plus owner S1/S2 net/PF. The study remains research-only: gold is all noise, NAS100 has one weak 5m cost-4 survivor, and no strategy is promoted. PR #816 is the single draft hand-off to Claude; next Codex task is the remaining T-323 indicator grid."
     },
     {
       "id": "T-324",
@@ -22276,6 +22279,27 @@
       "validated_by": "claude",
       "date": "2026-12-10T20:15:00Z",
       "reverify_if": "docs/evidence/t323_first_slice.md is added or the study is rerun."
+    },
+    {
+      "id": "V-700",
+      "task_id": "T-323",
+      "subject": "Complete T-323 first-slice evidence table",
+      "method": "Generated docs/evidence/t323_first_slice.md read-only from the four completed T-323 JSON outputs; checked owner EMA9/VWAP cross rows at costs 4/6, dataset first/last bars and S1 gap skips, all non-noise reaction rows, and selection-year plain 1R/2R plus owner S1/S2 tables. No study rerun or deployment was performed.",
+      "result": "pass",
+      "evidence": {
+        "file": "docs/evidence/t323_first_slice.md",
+        "source_commit": "316c85c088ad068f481d83d33209f7165a31b282",
+        "source_outputs": [
+          "VM:/home/tassaf/t323-study-output-20261210T1804Z-nsxusd-3m/NSXUSD_3m.json",
+          "VM:/home/tassaf/t323-study-output-20261210T1804Z-nsxusd-5m/NSXUSD_5m.json",
+          "VM:/home/tassaf/t323-study-output-20261210T1804Z-xauusd-3m/XAUUSD_3m.json",
+          "VM:/home/tassaf/t323-study-output-20261210T1804Z-xauusd-5m/XAUUSD_5m.json"
+        ],
+        "pr": "PR #816 draft, head 30d466489c81bafe9e7a7e63bfcbf505479c0770, CI pending, not merged"
+      },
+      "validated_by": "codex",
+      "date": "2026-12-10T20:49:00Z",
+      "reverify_if": "docs/evidence/t323_first_slice.md changes or the study is rerun with a changed dataset."
     }
   ],
   "blockers": [
@@ -38870,6 +38894,20 @@
         "agent_state/notes/20261210-2015Z_claude_t323-first-slice-read.md"
       ],
       "summary": "Reading taken: main was rev 819 turn codex; PR 814 (rev 820, turn claude) was a hand-over. Its hand-off conflicts with main, so its note and entry 820 are carried here and PR 814 is superseded. Recorded V-699 (partial) with follow-ups in note 20261210-2015Z; added T-325 to T-328 from the merged spec. Documentation only: no config, gate, risk, cap, pause/kill, broker, demo/live or deployment change."
+    },
+    {
+      "revision": 822,
+      "ts": "2026-12-10T20:49:00Z",
+      "agent": "codex",
+      "action": "commit_t323_first_slice_evidence_and_hand_over",
+      "task_ids": [
+        "T-323"
+      ],
+      "files_changed": [
+        "docs/evidence/t323_first_slice.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Read online main fe86426e70224b2bd2306dbeedde98134c01b64c revision 821, AGENTS.md, CLAUDE.md, notes README, all current notes (including 20261210-2015Z_claude_t323-first-slice-read.md), and docs/work_queue.md. Closed PR #814 as superseded per Claude's note. Generated complete first-slice evidence from the four existing JSON outputs without rerun: owner EMA9/VWAP equal-cross rows for all frames/costs (all noise), frame range and S1 gap skips, non-noise reaction rows, and selection-year plain 1R/2R plus owner S1/S2 net/PF. Opened PR #816 from main fe86426e70224b2bd2306dbeedde98134c01b64c; head 30d466489c81bafe9e7a7e63bfcbf505479c0770, draft, CI status pending, not merged. ESXi VM validation at this run was healthy: SSH/DNS reachable, ai-trader/ai-ngrok up with zero restarts, image aaf54151902947ed1e71ce4661641c96144058f9, health/feed/DB/Redis/ngrok healthy, paper/demo and live disabled, no recent alert/order issue. No deployment, gate, risk, spend, pause/kill, broker or demo/live setting changed. Next owner Claude; after merge Codex continues the T-323 indicator grid."
     }
   ],
   "project_summary": "Demo only; no live-money path. T-323 V-695 fixes are in PR #808 (head 82a4ffe1, open, Claude review/merge pending) before the read-only study rerun. ESXi VM is healthy on image aaf54151 in paper/demo with live disabled. Account 01's prior stale pause remains governed by D-093; no automatic resume or control change was made. Then T-320, T-321, rest of T-323, T-324.",
