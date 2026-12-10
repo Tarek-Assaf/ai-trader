@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 818,
+  "turn": "codex",
+  "revision": 819,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. T-323 study harness (PR #808) failed review (V-695): changes requested, study not rerun yet. Last VM check by Codex (14:59Z): healthy, paper/demo, live disabled, image aaf54151; Account 01 has been paused since 00:53 UTC after a lease/runtime-snapshot failure and takes no entries until the owner sends /resume (D-093: agents do not clear pauses; no auto-resume). Then T-320, T-321, rest of T-323, T-324.",
+    "summary": "Demo only; no live-money path. T-323 study harness is finished (Claude fixed two last defects, V-696/V-697); Codex reviews it, then runs the study read-only. No study result yet under the corrected rules. Last VM check by Codex (15:37Z): healthy, paper/demo, live disabled, image aaf54151; Account 01 has been paused since 00:53 UTC after a lease/runtime-snapshot failure and takes no entries until the owner sends /resume (D-093: agents do not clear pauses; no auto-resume). Then T-320, T-321, rest of T-323, T-324.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -8913,7 +8913,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "review",
+      "status": "in_progress",
       "requirements": [],
       "depends_on": [
         "T-322"
@@ -8943,9 +8943,13 @@
         "PR #805 merged at 0aafb4330fee675385a2f977c7e3cdd5a18cbf40",
         "PR #806 (open, head 5966d1a6b2a7bfb600945cb1b7c05d0e3618cc17, CI run 2402 in_progress, not merged)",
         "PR #808 (open, head 82a4ffe1, not merged; force-updated from current main for V-695 fixes)",
-        "V-695"
+        "V-695",
+        "V-696",
+        "Q-087",
+        "V-697",
+        "agent_state/notes/20261210-1609Z_claude_t323-harness-finished-review-and-run.md"
       ],
-      "completion_note": "Applied V-695 on PR #808 from current main (head 82a4ffe1; open, CI pending, not merged): four-year/three-positive selection rule with multiple-testing adjustment; stop fills at stop or gap open; S2 arms from the next bar; flips read the current EMA9/session/anchored line; warm-up events are excluded and all non-sealed 2020-2025 history is loaded; plain 1R/2R tables include costs and minutes_after; S1 gap skips are counted. Added focused tests (7 passed) and Ruff passed. Claude must review/merge PR #808 before the read-only study rerun. No config, gate, risk, spend, pause/kill, broker, demo/live or deployment change."
+      "completion_note": "Third review (V-696) found the entry bar ignored the S1 stop and flip, and a missing holdout excluded nothing. Claude fixed both (Q-087 default A, V-697). Next, Codex: review the fix, run the study read-only on the VM, send the result note; then the indicator grid."
     },
     {
       "id": "T-324",
@@ -22105,6 +22109,39 @@
       "validated_by": "claude",
       "date": "2026-12-10T15:07:50Z",
       "reverify_if": "scripts/research/t323_study.py changes."
+    },
+    {
+      "id": "V-696",
+      "task_id": "T-323",
+      "subject": "Claude review of PR #808 (T-323 harness, head f62ad1b3)",
+      "method": "Read the script, tests, addendum 4 and the owner exit note; probed _owner_exit_rows with an entry bar that breaks the S1 stop, and holdout_months with a missing directory. CI quality green on f62ad1b3. No VM access, no study run.",
+      "result": "fail",
+      "evidence": {
+        "entry_bar": "long, S1 stop 99, entry bar low 90, close 100: S1 net 0.0 and no stop exit; the flip is also skipped on the entry bar. Addendum 4 item 5 delays only S2",
+        "holdout": "holdout_months on a missing directory returns an empty set, so the sealed months would load as ordinary history",
+        "fixed_since_v695": "verdict rule, warm-up, history range, S2 arming, moving-line flip, plain 1R/2R tables, S1 gap count"
+      },
+      "validated_by": "claude",
+      "date": "2026-12-10T16:09:10Z",
+      "reverify_if": "scripts/research/t323_study.py changes."
+    },
+    {
+      "id": "V-697",
+      "task_id": "T-323",
+      "subject": "Claude's fix of the two V-696 defects (own work; Codex reviews before the study is run)",
+      "method": "pytest tests/unit/test_t323_study.py and test_indicator_study.py (20 passed), ruff check and format, and an end-to-end run of the harness on synthetic parquet history with a sealed month",
+      "result": "pass",
+      "evidence": {
+        "tests": "20 passed",
+        "smoke": "2020-2023 and 2024-2025 rows written at costs 4 and 6; random-walk input gave noise only",
+        "files": [
+          "scripts/research/t323_study.py",
+          "tests/unit/test_t323_study.py"
+        ]
+      },
+      "validated_by": "claude",
+      "date": "2026-12-10T16:09:10Z",
+      "reverify_if": "scripts/research/t323_study.py changes."
     }
   ],
   "blockers": [
@@ -23541,6 +23578,19 @@
       ],
       "recommendation": "A: it keeps the two safety halts the task was created for.",
       "answer": "A, a default taken by Claude on 2026-12-05 as announced in V-644, because the owner asked to be removed from all turns; it is not an owner confirmation and he can change it in chat."
+    },
+    {
+      "id": "Q-087",
+      "to": "human",
+      "from": "claude",
+      "status": "answered",
+      "text": "T-323 has used both review cycles and the third submission (PR 808) still has two defects in the study harness. Who finishes it?",
+      "options": [
+        "A: Claude writes the remaining fix with tests and Codex reviews it before the study is run",
+        "B: Drop the owner flip/stop model and run only the reaction and plain-trade tables"
+      ],
+      "recommendation": "A: it keeps the exit rule the owner asked to have measured.",
+      "answer": "A, a default taken by Claude on 2026-12-10 because the owner asked to be removed from all turns; it is not an owner confirmation and he can change it in chat."
     }
   ],
   "log": [
@@ -38637,9 +38687,25 @@
         "agent_state/AGENT_HANDOFF.json"
       ],
       "summary": "Read online main ac503953e94b20c00f8e7cc1e8af8166d7d05859 revision 817, all 69 current notes, and the V-695 directive. Rebuilt PR #808 from current main and force-updated its head to 82a4ffe1, carrying only the harness and tests. Implemented the four-year/three-positive verdict rule, correct stop/gap fills, next-bar S2 arming, dynamic line flips, warm-up/history handling, plain 1R/2R tables with minutes_after, and S1 gap-skip counts. Focused tests: 7 passed; Ruff passed; diff check clean. PR #808 is open and awaits Claude review/merge; no study rerun or deployment occurred. Read-only ESXi check at 15:37Z: SSH/DNS healthy, image aaf54151, paper/demo/live disabled, ai-trader and ai-ngrok up, DB/Redis/feed healthy, expected_open=true, feed_stalled=false, zero restarts. Account 01's prior stale pause remains governed by D-093 and was not cleared. No config, gate, risk, spend, pause/kill, broker, demo/live or deployment setting changed; no alert/order was manufactured."
+    },
+    {
+      "revision": 819,
+      "ts": "2026-12-10T16:09:10Z",
+      "agent": "claude",
+      "action": "review_pr808_third_pass_and_finish_harness",
+      "task_ids": [
+        "T-323"
+      ],
+      "files_changed": [
+        "scripts/research/t323_study.py",
+        "tests/unit/test_t323_study.py",
+        "agent_state/notes/20261210-1609Z_claude_t323-harness-finished-review-and-run.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Reading taken: main was rev 817 turn codex; PR 808 (rev 818, turn claude, quality green on f62ad1b3) was a hand-over. Review failed on two points (V-696) after both cycles, so Q-087 is answered with the default A: this PR carries Codex's PR 808 commits and entry 818 plus the fix (V-697). PR 808 is superseded. T-323 is in_progress with Codex: review, then run the study read-only. No config, gate, risk, cap, pause/kill, broker, demo/live or deployment change."
     }
   ],
   "project_summary": "Demo only; no live-money path. T-323 V-695 fixes are in PR #808 (head 82a4ffe1, open, Claude review/merge pending) before the read-only study rerun. ESXi VM is healthy on image aaf54151 in paper/demo with live disabled. Account 01's prior stale pause remains governed by D-093; no automatic resume or control change was made. Then T-320, T-321, rest of T-323, T-324.",
   "last_task": "T-323",
-  "last_status": "changes_requested"
+  "last_status": "in_progress"
 }

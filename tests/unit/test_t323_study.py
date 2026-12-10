@@ -2,10 +2,14 @@
 
 from __future__ import annotations
 
+import argparse
 import importlib.util
+import json
 import sys
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
+
+import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
 
@@ -90,8 +94,8 @@ def test_owner_stop_uses_stop_or_gap_open_and_arms_s2_next_bar() -> None:
         candles, [event], instrument="NSXUSD", cost_points=0.0, years=(2021, 2021)
     )
     by_mode = {row["stop_mode"]: row for row in result["rows"]}
-    # The entry bar's low is ignored for both modes; the next bar gaps below the stop.
-    assert by_mode["S1"]["net"] == -3.0
+    # S1 is live on the entry bar; S2 is not, so it fills where the next bar gaps open.
+    assert by_mode["S1"]["net"] == -1.0
     assert by_mode["S2"]["net"] == -3.0
 
 
@@ -149,3 +153,107 @@ def test_t323_events_have_no_future_index() -> None:
     assert all(0 <= event.index < len(candles) for event in events)
     prefix = module.t323_events(candles[:40])
     assert all(event.index < 40 for event in prefix)
+
+
+def _bars(stamps: list[datetime], closes: list[float]) -> tuple[Candle, ...]:
+    return tuple(
+        Candle(ts_utc=ts, open=100.0, high=max(101.0, c), low=min(99.5, c), close=c, volume=0.0)
+        for ts, c in zip(stamps, closes, strict=True)
+    )
+
+
+def test_owner_flip_can_exit_on_the_entry_bar() -> None:
+    module = _module()
+    stamps = [datetime(2021, 1, 1, tzinfo=UTC) + timedelta(minutes=3 * i) for i in range(20)]
+    closes = [100.0] * 20
+    closes[11] = 99.6
+    event = Event("reject_up_ema9", 10, 1, 1.0, level=99.0)
+    result = module._owner_exit_rows(
+        _bars(stamps, closes), [event], instrument="NSXUSD", cost_points=0.0, years=(2021, 2021)
+    )
+    for row in result["rows"]:
+        assert row["exit_flip"] == 1
+        assert row["avg_bars_held"] == 1.0
+
+
+def test_planted_row_survives_selection_and_check_rows_exist(monkeypatch) -> None:
+    module = _module()
+    candles: list[Candle] = []
+    marks: list[int] = []
+    # Five Asia-session blocks a year, so one session group holds enough events.
+    for year in range(2020, 2026):
+        for day in range(1, 6):
+            price = 100.0
+            for index in range(160):
+                if 20 <= index < 150 and index % 20 == 0:
+                    marks.append(len(candles))
+                if 20 <= index < 150 and 0 < index % 20 <= 6:
+                    price += 1.0
+                candles.append(
+                    Candle(
+                        ts_utc=datetime(year, 3, day, tzinfo=UTC) + timedelta(minutes=3 * index),
+                        open=price,
+                        high=price + 0.5,
+                        low=price - 0.5,
+                        close=price,
+                        volume=0.0,
+                    )
+                )
+
+    def planted_events(window: tuple[Candle, ...]) -> list[Event]:
+        wanted = {candles[i].ts_utc for i in marks}
+        return [
+            Event("reject_up_ema9", i, 1, 1.0, level=c.low)
+            for i, c in enumerate(window)
+            if c.ts_utc in wanted
+        ]
+
+    monkeypatch.setattr(module, "t323_events", planted_events)
+    train = module.study_window(
+        candles, instrument="NSXUSD", timeframe=3, cost_points=0.0, years=(2020, 2023)
+    )
+    check = module.study_window(
+        candles,
+        instrument="NSXUSD",
+        timeframe=3,
+        cost_points=0.0,
+        years=(2024, 2025),
+        check_window=True,
+    )
+    six = next(row for row in train["reactions"] if row["horizon_bars"] == 6)
+    assert six["verdict"] == "survives"
+    assert six["minutes_after"] == 18
+    assert any(set(row["year_metrics"]) == {"2024", "2025"} for row in check["reactions"])
+
+
+def test_missing_holdout_is_refused(tmp_path: Path) -> None:
+    module = _module()
+    with pytest.raises(ValueError, match="holdout"):
+        module._load_history(tmp_path, tmp_path / "absent", tmp_path, "NSXUSD", 3)
+
+
+def test_run_writes_used_bar_range(tmp_path: Path, monkeypatch) -> None:
+    module = _module()
+    stamps = [
+        datetime(year, 3, 1, tzinfo=UTC) + timedelta(minutes=3 * i)
+        for year in (2018, 2020, 2024, 2026)
+        for i in range(40)
+    ]
+    history = _bars(stamps, [100.0] * len(stamps))
+    monkeypatch.setattr(module, "_load_history", lambda *_: history)
+    args = argparse.Namespace(
+        instruments="NSXUSD",
+        timeframes="3",
+        costs="4",
+        years="2020-2023,2024-2025",
+        out_dir=str(tmp_path),
+        lake="unused",
+        holdout="unused",
+        config="unused",
+        warmup_bars=10,
+    )
+    module.run(args)
+    payload = json.loads((tmp_path / "NSXUSD_3m.json").read_text(encoding="utf-8"))
+    assert payload["first_bar"].startswith("2020-03-01")
+    assert payload["last_bar"].startswith("2024-03-01")
+    assert payload["history_candles"] == 80

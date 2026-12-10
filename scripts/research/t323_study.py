@@ -276,8 +276,9 @@ def _owner_exit_rows(
             reason = "cap"
             for index in range(entry_index, len(candles)):
                 bar = candles[index]
-                # The entry bar cannot trigger a stop or flip: S2 is armed from the next bar.
-                if index >= entry_index + 1:
+                # S1 and the flip are live from the entry bar. Only S2 (stop at the entry
+                # price) waits for the next bar, because every entry bar touches its open.
+                if stop_mode == "S1" or index > entry_index:
                     if event.direction > 0 and bar.low <= stop:
                         exit_index, reason = index, "stop"
                         break
@@ -285,18 +286,17 @@ def _owner_exit_rows(
                         exit_index, reason = index, "stop"
                         break
                 flip = False
-                if index >= entry_index + 1:
-                    if "ema9" in event.concept:
-                        line = ema9[index]
-                    elif "avwap_eq" in event.concept:
-                        line = avwap[index]
-                    else:
-                        line = vwap[index]
-                    if is_cross and ema9[index] is not None and line is not None:
-                        diff = ema9[index] - line
-                        flip = diff <= 0 if event.direction > 0 else diff >= 0
-                    elif not is_cross and line is not None:
-                        flip = bar.close <= line if event.direction > 0 else bar.close >= line
+                if "ema9" in event.concept:
+                    line = ema9[index]
+                elif "avwap_eq" in event.concept:
+                    line = avwap[index]
+                else:
+                    line = vwap[index]
+                if is_cross and ema9[index] is not None and line is not None:
+                    diff = ema9[index] - line
+                    flip = diff <= 0 if event.direction > 0 else diff >= 0
+                elif not is_cross and line is not None:
+                    flip = bar.close <= line if event.direction > 0 else bar.close >= line
                 if flip:
                     exit_index, reason = index, "flip"
                     break
@@ -416,6 +416,7 @@ def study_window(
     for row in reaction_rows:
         row["tested_at"] = datetime.now(UTC).isoformat()
         row["data_window"] = {"years": list(years), "warmup_bars": warmup_bars}
+        row["minutes_after"] = row["horizon_bars"] * timeframe
     owner = _owner_exit_rows(
         window,
         measured_events,
@@ -458,6 +459,9 @@ def _load_history(
     from trader.lab.runner import holdout_months, load_histdata_candles
 
     sealed = holdout_months(holdout, (instrument,))
+    if not sealed:
+        # An empty set would load the sealed months as ordinary history.
+        raise ValueError(f"no sealed holdout months for {instrument} under {holdout}")
     candles = load_histdata_candles(lake, instrument, timeframe, exclude_months=sealed)
     # T-323 explicitly loads every non-sealed candle in 2020-2025.  The lab's
     # generic training-year cap and 80% train split would silently drop 2024-25.
@@ -481,6 +485,11 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
                 instrument,
                 timeframe,
             )
+            # Keep only the studied years (plus warm-up) so the stated bar times are
+            # the ones actually used.
+            studied = (min(start for start, _ in splits), max(end for _, end in splits))
+            candles = split_window(candles, studied, warmup_bars=args.warmup_bars)
+            measured = [candle for candle in candles if _in_years(candle.ts_utc, studied)]
             train_years = splits[0]
             check_years = splits[1] if len(splits) > 1 else None
             run_rows: list[dict[str, Any]] = []
@@ -535,10 +544,10 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
             payload = {
                 "instrument": instrument,
                 "timeframe": timeframe,
-                "history_candles": len(candles),
+                "history_candles": len(measured),
                 "note": NO_VOLUME_NOTE,
-                "first_bar": candles[0].ts_utc.isoformat() if candles else None,
-                "last_bar": candles[-1].ts_utc.isoformat() if candles else None,
+                "first_bar": measured[0].ts_utc.isoformat() if measured else None,
+                "last_bar": measured[-1].ts_utc.isoformat() if measured else None,
                 "runs": run_rows,
             }
             path = out_dir / f"{instrument}_{timeframe}m.json"
@@ -548,7 +557,7 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
                     "instrument": instrument,
                     "timeframe": timeframe,
                     "path": str(path),
-                    "history_candles": len(candles),
+                    "history_candles": len(measured),
                 }
             )
     summary_path = out_dir / "summary.json"
