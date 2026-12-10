@@ -76,7 +76,6 @@ def _moves(
     return (move - cost) / unit
 
 
-
 def _event_session(event: concepts.Event, candles: Sequence[Candle]) -> str:
     """Assign T-323 events to four UTC session buckets; legacy concepts stay in all."""
     if not (event.concept.startswith("reject_") or event.concept.startswith("ema_vwap_eq_cross_")):
@@ -194,7 +193,6 @@ def plain_trade_table(
             stop = signal.low if event.direction > 0 else signal.high
             exit_price = candles[min(len(candles) - 1, entry_index + horizon_bars)].close
             won = False
-            lost = False
             for bar in candles[entry_index : min(len(candles), entry_index + horizon_bars + 1)]:
                 if event.direction > 0:
                     if bar.low <= stop:
@@ -205,7 +203,7 @@ def plain_trade_table(
                         break
                 else:
                     if bar.high >= stop:
-                        exit_price, lost = stop, True
+                        exit_price = stop
                         break
                     if bar.low <= target:
                         exit_price, won = target, True
