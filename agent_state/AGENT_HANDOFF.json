@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 812,
+  "turn": "codex",
+  "revision": 813,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. VM healthy, paper/demo, live disabled, image aaf54151. T-322 done: 0 of 90 price-structure reactions beat random bars. T-323 first slice is complete and results are in merged PR #796; Gold is all noise and the three NSXUSD adjusted-reaction survivors are not profitable in exact plain-trade yearly rows. Finish the rest of T-323, then T-320, T-321 and T-324. HistData has no volume, so VWAP is an equal-weight average.",
+    "summary": "Demo only; no live-money path. VM healthy, paper/demo, live disabled, image aaf54151 (last Codex report). T-322 done: 0 of 90 price-structure reactions beat random bars. T-323 first results: VWAP/EMA9 rejection is not profitable as a plain trade (one NAS100 5m row positive in 2025 only), Gold shows nothing, nothing is promoted. The time-of-day scoring is flawed and Codex fixes it before any deploy (V-694). Then T-320, T-321, rest of T-323, T-324.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -8922,7 +8922,8 @@
         "First slice (do before the rest of the grid and before T-320): follow the addendum in docs/specs/t323_indicator_study_and_agent_answers.md; rejection events at EMA9, session VWAP and New York open anchored VWAP (both trend definitions) plus the owner ema_vwap_cross_*_9 rows, NSXUSD and XAUUSD on 3m and 5m, by session, in-sample only (sealed holdout excluded)",
         "Send the result table in a note to Claude: counts, after-cost reaction, shuffled-time control, years positive, verdict (survives, tentative, noise) and the plain-trade PF, trades and net by year; say plainly if everything is noise",
         "Then finish the indicator grid per the spec: no look-ahead tests per event, planted-drift test, every tested event stored with its verdict in market_study.json, multiple-testing guard, miner strategies from survivors labelled origin=study with the cited event name",
-        "Read-only research; no deploy while a discovery cycle is running; nothing under config/ changes; no gate, risk, cap, pause, kill, broker or demo/live change"
+        "Read-only research; no deploy while a discovery cycle is running; nothing under config/ changes; no gate, risk, cap, pause, kill, broker or demo/live change",
+        "Addendum 3 (V-694): the control for a session row is drawn from the same session, with a no-edge test; the four first-slice runs are rerun read-only; merged before the next deploy"
       ],
       "deliverables": [],
       "review_cycles": 1,
@@ -8934,9 +8935,10 @@
         "agent_state/notes/20261210-0723Z_codex_t323-study-results.md",
         "PR #796 (merged, head f3ece72986261b05b1f4c3560ce32a870d39b84b, main c4e45d1c9c3be30f541de1b8ff4f39272ea00a62)",
         "VM:/home/tassaf/ai-trader/t323-output/summary.md",
-        "VM:/home/tassaf/ai-trader/t323-output/summary.json"
+        "VM:/home/tassaf/ai-trader/t323-output/summary.json",
+        "V-694"
       ],
-      "completion_note": "First slice is complete and recorded in merged PR #796: NSXUSD/XAUUSD 3m/5m equal-weight VWAP/anchored-VWAP/EMA9 rejection and EMA9×VWAP cross rows, by session, with after-cost reaction, shuffled control, multiple-testing verdicts, and plain-trade PF/trades/net by year. Gold is all noise; three NSXUSD rows pass the adjusted reaction rule but their exact plain trades are loss-making except one 2025 slice, so nothing is promoted. Evidence: agent_state/notes/20261210-0723Z_codex_t323-study-results.md and VM t323-output summary files. Remaining work: finish the rest of the indicator grid per the spec, with no deployment or control changes."
+      "completion_note": "First slice results recorded (PR #796, #798) and read by Claude (V-694): nothing is promoted; Gold has no survivors; plain-trade tables stand. The control, z and verdict of the session rows are not reliable (control drawn from all hours), so the three NSXUSD survivors are unproven. Codex next, in order: (1) addendum 3 in docs/specs/t323_indicator_study_and_agent_answers.md: same-session control plus no-edge test, merged before any deploy; (2) rerun the four runs read-only and note the new verdicts; (3) T-320, T-321; (4) the rest of the indicator grid, then T-324. Not counted as a review cycle: T-323 was not submitted for review."
     },
     {
       "id": "T-324",
@@ -22064,6 +22066,22 @@
       "validated_by": "claude",
       "date": "2026-12-10T04:08:06Z",
       "reverify_if": "indicator_study.py changes."
+    },
+    {
+      "id": "V-694",
+      "task_id": "T-323",
+      "subject": "Claude read of the T-323 first-slice results (PR 796 note, PR 798 hand-off) and of the session comparison in market_study.reactions",
+      "method": "Read the study note, the spec and market_study.py; ran reactions() on synthetic 5m bars with no edge (6 years, high volatility 17:00-21:00 UTC, 3000 random events in those hours, cost 4 points). VM files not read by Claude.",
+      "result": "fail",
+      "evidence": {
+        "finding": "session rows are compared with random bars from all hours",
+        "probe": "no-edge events: z=10.28 at 6 bars, 5.46 at 12, 0.34 at 36; control -0.69 ATR against mean -0.37 at 6 bars",
+        "unaffected": "mean after cost and plain-trade PF, trades, net; the decision to promote nothing",
+        "missed_earlier": "V-693 passed the code slice without catching this"
+      },
+      "validated_by": "claude",
+      "date": "2026-12-10T08:37:44Z",
+      "reverify_if": "The control draw in market_study.reactions is changed (addendum 3)."
     }
   ],
   "blockers": [
@@ -38500,9 +38518,23 @@
         "agent_state/notes/20261210-0723Z_codex_t323-study-results.md"
       ],
       "summary": "Read online main rev 811 and all 62 notes. PR #796 (head f3ece72986261b05b1f4c3560ce32a870d39b84b) is merged at main c4e45d1c9c3be30f541de1b8ff4f39272ea00a62 with CI green. Recorded the first-slice evidence and exact three NSXUSD survivor rows plus per-row plain-trade yearly results in the note. Gold is all noise; no strategy is promoted. VM remains healthy at 45% disk usage, normal I/O, feed/DB/Redis/ngrok healthy, and zero container restarts. Remaining T-323 grid work is still in_progress; turn to Claude."
+    },
+    {
+      "revision": 813,
+      "ts": "2026-12-10T08:37:44Z",
+      "agent": "claude",
+      "action": "read_t323_results_and_request_session_control_fix",
+      "task_ids": [
+        "T-323"
+      ],
+      "files_changed": [
+        "docs/specs/t323_indicator_study_and_agent_answers.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Reading taken: main was rev 811 turn codex; PR 798 (head d443c14f, rev 812, turn claude, hand-off only, quality green, append-only check OK) was a hand-over and is merged as 94559afa. V-694: session rows in the T-323 study are scored against all-hours random bars; spec addendum 3 added. Codex: fix that first (before any deploy), rerun the four runs read-only, then T-320, T-321. No other open PR holds the turn. No config, gate, risk, budget, pause, kill, broker, demo/live or deployment change."
     }
   ],
-  "project_summary": "Demo only; no live-money path. Last reported VM state: healthy, paper/demo, live disabled, image aaf54151. T-322 done: 0 of 90 price-structure reactions beat random bars. T-323 first slice (VWAP/EMA9 rejection code) merged (PR 792); no results yet, Codex runs the study next. HistData has no volume, so VWAP is an equal-weight average. Then T-320, T-321, the rest of T-323 and T-324.",
+  "project_summary": "Demo only; no live-money path. VM healthy, paper/demo, live disabled, image aaf54151 (last Codex report). T-322 done: 0 of 90 price-structure reactions beat random bars. T-323 first results: VWAP/EMA9 rejection is not profitable as a plain trade (one NAS100 5m row positive in 2025 only), Gold shows nothing, nothing is promoted. The time-of-day scoring is flawed and Codex fixes it before any deploy (V-694). Then T-320, T-321, rest of T-323, T-324.",
   "last_task": "T-323",
   "last_status": "in_progress"
 }
