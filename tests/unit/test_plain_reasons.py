@@ -8,6 +8,12 @@ def test_known_codes_get_plain_sentences() -> None:
     assert "history" in plain_reason("ATR is not ready for an external signal")
 
 
+def test_latched_runtime_failure_keeps_its_cause() -> None:
+    text = plain_reason("broker_reconciliation_failed")
+    assert "reconciliation" in text.lower()
+    assert "no order was sent" in text.lower()
+
+
 def test_unknown_codes_fall_back_and_message_has_the_layout() -> None:
     text = refusal_text("US100", "BUY", "something_new", "29 Oct 19:00 (Riyadh)")
     lines = text.splitlines()

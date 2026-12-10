@@ -912,6 +912,15 @@ def test_a_refusal_from_the_broker_still_latches_the_pause(tmp_path, monkeypatch
     assert alerts[-1] == "broker_reconciliation_failed"
 
 
+def test_paused_entry_reports_the_durable_pause_reason(tmp_path):
+    manager, _broker, journal, _lease, _alerts, order = setup(tmp_path)
+    journal.save_pause("broker_reconciliation_failed")
+    manager._paused = True
+
+    with pytest.raises(ExecutionPaused, match="broker_reconciliation_failed"):
+        manager.submit("cycle-1", order)
+
+
 def test_an_entry_during_a_network_outage_is_skipped_without_a_latched_preflight_pause(
     tmp_path, monkeypatch
 ):

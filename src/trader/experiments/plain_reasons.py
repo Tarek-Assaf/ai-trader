@@ -8,6 +8,26 @@ _STOP_TOO_CLOSE = re.compile(r"error\.invalid\.stoploss\.minvalue:?\s*([0-9][0-9
 
 _FRAGMENTS: tuple[tuple[str, str], ...] = (
     (
+        "broker_reconciliation_failed",
+        "Broker reconciliation failed before this alert; no order was sent. Verify /status, "
+        "then use /resume only after broker state is confirmed.",
+    ),
+    (
+        "execution_startup_failed",
+        "The execution service failed during startup; no order was sent. Verify /status, "
+        "then use /resume only after the service is healthy.",
+    ),
+    (
+        "execution_control_state_unavailable",
+        "The execution control state was unavailable; no order was sent. Verify /status "
+        "before using /resume.",
+    ),
+    (
+        "broker_unreachable",
+        "Capital.com was temporarily unreachable; no order was sent. The bot will retry "
+        "reconciliation without submitting an order.",
+    ),
+    (
         "entries are paused",
         "Entries are paused (a safety stop is latched). Send /status, then /resume.",
     ),

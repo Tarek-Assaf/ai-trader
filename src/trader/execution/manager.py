@@ -789,6 +789,16 @@ class OrderManager:
             self._post_submit_error = None
             worker.start()
 
+    def _latched_pause_reason(self) -> str:
+        """Return the durable pause cause without allowing a read failure to trade."""
+        try:
+            reason = self._journal.pause_reason()
+        except Exception:
+            reason = None
+        if isinstance(reason, str) and reason.strip():
+            return reason.strip()
+        return "entries are paused"
+
     def submit(self, cycle_id: str, order: OrderRequest) -> OrderReceipt | None:
         # A second order for the account waits for the previous verification;
         # the first caller is not blocked by that read.
@@ -803,7 +813,7 @@ class OrderManager:
             if mode is not ControlMode.RUN:
                 raise ExecutionPaused("external pause or kill is active")
             if not self._started or self._paused:
-                raise ExecutionPaused("entries are paused")
+                raise ExecutionPaused(self._latched_pause_reason())
             try:
                 self._execution_lease.check()
                 reconcile_skipped = False
@@ -873,7 +883,8 @@ class OrderManager:
                 LOGGER.info(
                     "order submit timing cycle_id=%s preflight_ms=%.1f guardian_ms=%.1f "
                     "reserve_ms=%.1f broker_ms=%.1f receipt_validation_ms=%.1f journal_ms=%.1f "
-                    "post_submit_scheduled_ms=%.1f total_ms=%.1f reconcile_skipped=%s alert_to_entry_ms=%s",
+                    "post_submit_scheduled_ms=%.1f total_ms=%.1f reconcile_skipped=%s "
+                    "alert_to_entry_ms=%s",
                     cycle_id,
                     (preflight_done - preflight_started) * 1000,
                     (guardian_done - preflight_done) * 1000,
@@ -945,7 +956,7 @@ class OrderManager:
                 raise ExecutionPaused("execution has not started")
             mode = self._apply_controls()
             if mode is not ControlMode.RUN or self._paused:
-                raise ExecutionPaused("entries are paused")
+                raise ExecutionPaused(self._latched_pause_reason())
             batch_started = time.perf_counter()
             reconcile_started = batch_started
             if not self.reconcile():
