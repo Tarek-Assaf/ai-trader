@@ -168,6 +168,7 @@ def _runner_for(runtime: Any, symbol: str) -> Any:
 
 @router.post("/webhooks/tradingview")
 async def tradingview_alert(request: Request, background: BackgroundTasks) -> dict[str, Any]:
+    parse_started = _monotonic()
     secret = os.getenv("TRADINGVIEW_WEBHOOK_SECRET", "")
     if len(secret) < MIN_SECRET_LENGTH:
         raise HTTPException(status_code=404, detail="not found")
@@ -205,6 +206,7 @@ async def tradingview_alert(request: Request, background: BackgroundTasks) -> di
         LOGGER.warning("tradingview %s alert ignored: %ss after the bar closed", signal, age)
         return {"status": "stale", "signal": signal, "age_seconds": age}
     plan = _plan(payload)
+    parse_ms = (_monotonic() - parse_started) * 1000
     key = f"{symbol}:{signal}"
     with _lock:
         previous = _last_accepted.get(key)
@@ -223,6 +225,7 @@ async def tradingview_alert(request: Request, background: BackgroundTasks) -> di
         _close_price(payload),
         plan,
         accepted_at,
+        parse_ms,
     )
     return {"status": "accepted", "signal": signal}
 
@@ -282,6 +285,7 @@ def _trade(
     close: Decimal | None,
     plan: tuple[Decimal, Decimal, tuple[Decimal, ...]] | None = None,
     accepted_at: float | None = None,
+    parse_ms: float | None = None,
 ) -> None:
     started = _monotonic()
     try:
@@ -298,6 +302,8 @@ def _trade(
             kwargs["entry_price"], kwargs["stop_price"], kwargs["target_prices"] = plan
         if accepted_at is not None:
             kwargs["alert_received_at"] = accepted_at
+        if parse_ms is not None:
+            kwargs["parse_ms"] = parse_ms
         outcome = runner.on_external_signal(direction, **kwargs)
         completed = _monotonic()
         LOGGER.warning(

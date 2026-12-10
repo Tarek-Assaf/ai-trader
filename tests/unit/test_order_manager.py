@@ -928,6 +928,9 @@ def test_an_entry_during_a_network_outage_is_skipped_without_a_latched_preflight
 
     _fast_retries(monkeypatch)
     manager, broker, journal, _lease, _alerts, order = setup(tmp_path)
+    # Force the preflight snapshot outside the bounded reuse window: a broker
+    # outage must still be observed and reported as a transient refusal.
+    manager._last_reconcile = datetime.now(UTC) - timedelta(seconds=10)
 
     def down():
         raise NetworkDown()
@@ -937,6 +940,36 @@ def test_an_entry_during_a_network_outage_is_skipped_without_a_latched_preflight
         manager.submit("cycle-1", order)
     assert broker.calls == 0
     assert journal.pause_reason() == "broker_unreachable"
+
+
+def test_network_outage_inside_reconcile_window_uses_validated_snapshot(tmp_path):
+    manager, broker, journal, _lease, _alerts, order = setup(tmp_path)
+    manager._schedule_post_submit_reconcile = lambda _cycle_id: None
+
+    def down():
+        raise NetworkDown()
+
+    broker.get_positions = down
+    manager._last_reconcile = datetime.now(UTC)
+    manager._reconcile_mutation_seq = manager._mutation_seq
+    manager._positions = ()
+
+    assert manager.submit("cycle-1", order) is not None
+    assert journal.pause_reason() is None
+
+
+def test_concurrent_distinct_submits_do_not_deadlock(tmp_path):
+    from concurrent.futures import ThreadPoolExecutor
+
+    manager, _broker, _journal, _lease, _alerts, order = setup(tmp_path)
+    second = replace(order, client_order_id="cycle-2")
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        futures = [
+            pool.submit(manager.submit, "cycle-1", order),
+            pool.submit(manager.submit, "cycle-2", second),
+        ]
+        results = [future.result(timeout=2) for future in futures]
+    assert all(result is not None for result in results)
 
 
 def test_recent_reconcile_is_reused_only_for_a_quiet_snapshot(tmp_path):

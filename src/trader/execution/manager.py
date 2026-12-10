@@ -214,6 +214,8 @@ class OrderManager:
         few times, then blocks entries under a pause that clears itself when the broker answers
         again. Every other failure still latches a pause that needs the owner's /resume.
         """
+        if self._shutdown_event.is_set():
+            return False
         with self._mutex:
             for attempt in range(1, _TRANSIENT_ATTEMPTS + 1):
                 try:
@@ -488,6 +490,11 @@ class OrderManager:
             self._external_pause_latched = False
             self._last_pause_alert = None
             self._kill_alerted = False
+            with self._post_reconcile_lock:
+                self._post_submit_error = None
+                worker = self._post_submit_reconcile
+                if worker is not None and not worker.is_alive():
+                    self._post_submit_reconcile = None
 
     def _read_controls(self) -> ControlMode:
         if self._control_source is None:
@@ -764,15 +771,27 @@ class OrderManager:
         """Verify broker truth after returning the validated receipt to the caller."""
 
         def verify() -> None:
+            started = time.perf_counter()
+            if self._shutdown_event.is_set():
+                return
             try:
                 ok = self.reconcile()
-                if not ok:
+                if not ok and not self._shutdown_event.is_set():
                     LOGGER.error("post-submit reconciliation mismatch cycle_id=%s", cycle_id)
             except Exception as exc:  # noqa: BLE001 - fail closed after the entry
+                if self._shutdown_event.is_set():
+                    return
                 LOGGER.error("post-submit reconciliation failed cycle_id=%s: %s", cycle_id, exc)
                 with self._post_reconcile_lock:
                     self._post_submit_error = "post-submit reconciliation failed"
                 self._pause("broker_reconciliation_failed")
+            finally:
+                LOGGER.info(
+                    "post-submit verification cycle_id=%s duration_ms=%.1f shutdown=%s",
+                    cycle_id,
+                    (time.perf_counter() - started) * 1000,
+                    self._shutdown_event.is_set(),
+                )
 
         worker = threading.Thread(
             target=verify,
@@ -780,11 +799,6 @@ class OrderManager:
             daemon=True,
         )
         with self._post_reconcile_lock:
-            previous = self._post_submit_reconcile
-            if previous is not None and previous.is_alive():
-                # The caller should normally have waited, but never overlap two
-                # account mutations in the same manager.
-                previous.join()
             self._post_submit_reconcile = worker
             self._post_submit_error = None
             worker.start()
@@ -796,7 +810,7 @@ class OrderManager:
         except Exception:
             reason = None
         if isinstance(reason, str) and reason.strip():
-            return reason.strip()
+            return f"entries are paused: {reason.strip()}"
         return "entries are paused"
 
     def submit(self, cycle_id: str, order: OrderRequest) -> OrderReceipt | None:
@@ -820,6 +834,7 @@ class OrderManager:
                 if not self._batch_submission:
                     if self._can_skip_reconcile():
                         reconcile_skipped = True
+                        self._check_pnl(self._positions)
                     elif not self.reconcile():
                         if self._unreachable_retry_at is not None:
                             raise BrokerUnreachable("broker unreachable; entry skipped")
@@ -877,6 +892,11 @@ class OrderManager:
                 self._journal.mark(cycle_id, "submitted", deal_id=receipt.deal_id)
                 journal_done = time.perf_counter()
                 self._mutation_seq += 1
+                self._positions = tuple(
+                    position
+                    for position in self._positions
+                    if position.deal_id != receipt.position.deal_id
+                ) + (receipt.position,)
                 if not self._batch_submission:
                     self._schedule_post_submit_reconcile(cycle_id)
                 reconcile_done = time.perf_counter()
@@ -949,6 +969,17 @@ class OrderManager:
         """
         if len(orders) != 3:
             raise ExecutionPaused("batch submission requires exactly three orders")
+        batch_place = getattr(self._broker, "place_orders_batch", None)
+        if not callable(batch_place):
+            # Do not call submit() while holding the manager mutex: submit waits
+            # for any prior post-submit verification before taking that mutex.
+            with self._mutex:
+                if self._batch_submission:
+                    raise ExecutionPaused("nested batch submission")
+            return tuple(
+                self.submit(f"{cycle_id}-tp{index}", order)
+                for index, order in enumerate(orders, start=1)
+            )
         with self._mutex:
             if self._batch_submission:
                 raise ExecutionPaused("nested batch submission")
@@ -970,69 +1001,66 @@ class OrderManager:
             prepared: list[tuple[str, OrderRequest]] = []
             preflight_ms = 0.0
             broker_call_ms = 0.0
-            batch_place: Callable[..., Sequence[OrderReceipt]] | None = None
             broker_started = False
             try:
-                candidate_batch_place = getattr(self._broker, "place_orders_batch", None)
-                if callable(candidate_batch_place):
-                    batch_place = candidate_batch_place
-                if callable(batch_place):
-                    for index, order in enumerate(orders, start=1):
-                        leg_cycle = f"{cycle_id}-tp{index}"
-                        self._order_without_server_side_stop = order.stop_level is None
-                        try:
-                            self._execution_lease.check()
-                            self._guardian_lease.check()
-                            approval = self._approve(order, leg_cycle)
-                            decision = approval.decision
-                            if (
-                                approval.order != order
-                                or approval.cycle_id != leg_cycle
-                                or not decision.approved
-                                or not decision.audit_written
-                                or decision.halt_system
-                                or decision.approved_size != order.size
-                            ):
-                                raise ExecutionPaused("exact-order Guardian approval is required")
-                            if self._journal.reserve(leg_cycle, order):
-                                prepared.append((leg_cycle, order))
-                            self._execution_lease.check()
-                            self._guardian_lease.check()
-                        except BrokerUnreachable:
-                            raise
-                        except Exception:
-                            self._pause("entry_preflight_failed")
-                            raise ExecutionPaused("entry preflight failed") from None
-                    if len(prepared) == 0:
-                        return (None, None, None)
-                    preflight_ms = (time.perf_counter() - started) * 1000
-                    mode = self._apply_controls()
-                    if mode is not ControlMode.RUN:
-                        raise ExecutionPaused("control activated before broker submission")
-                    broker_started = True
-                    broker_call_started = time.perf_counter()
-                    batch_receipts = tuple(batch_place(tuple(order for _, order in prepared)))
-                    broker_call_ms = (time.perf_counter() - broker_call_started) * 1000
-                    if len(batch_receipts) != len(prepared):
-                        raise ValueError("broker batch receipt count mismatch")
-                    receipt_by_id = {receipt.client_order_id: receipt for receipt in batch_receipts}
-                    for leg_cycle, order in prepared:
-                        receipt = receipt_by_id.get(order.client_order_id)
+                for index, order in enumerate(orders, start=1):
+                    leg_cycle = f"{cycle_id}-tp{index}"
+                    self._order_without_server_side_stop = order.stop_level is None
+                    try:
+                        self._execution_lease.check()
+                        self._guardian_lease.check()
+                        approval = self._approve(order, leg_cycle)
+                        decision = approval.decision
                         if (
-                            receipt is None
-                            or receipt.client_order_id != order.client_order_id
-                            or receipt.deal_id != receipt.position.deal_id
-                            or receipt.position.epic != order.epic
-                            or receipt.position.direction != order.direction
-                            or receipt.position.size != order.size
-                            or receipt.position.stop_level != order.stop_level
+                            approval.order != order
+                            or approval.cycle_id != leg_cycle
+                            or not decision.approved
+                            or not decision.audit_written
+                            or decision.halt_system
+                            or decision.approved_size != order.size
                         ):
-                            raise ValueError("broker receipt mismatch")
-                        self._journal.mark(leg_cycle, "submitted", deal_id=receipt.deal_id)
-                    receipts.extend(receipt_by_id.get(order.client_order_id) for order in orders)
-                else:
-                    for index, order in enumerate(orders, start=1):
-                        receipts.append(self.submit(f"{cycle_id}-tp{index}", order))
+                            raise ExecutionPaused("exact-order Guardian approval is required")
+                        if self._journal.reserve(leg_cycle, order):
+                            prepared.append((leg_cycle, order))
+                        self._execution_lease.check()
+                        self._guardian_lease.check()
+                    except BrokerUnreachable:
+                        raise
+                    except Exception:
+                        self._pause("entry_preflight_failed")
+                        raise ExecutionPaused("entry preflight failed") from None
+                if len(prepared) == 0:
+                    return (None, None, None)
+                preflight_ms = (time.perf_counter() - started) * 1000
+                mode = self._apply_controls()
+                if mode is not ControlMode.RUN:
+                    raise ExecutionPaused("control activated before broker submission")
+                broker_started = True
+                broker_call_started = time.perf_counter()
+                batch_receipts = tuple(batch_place(tuple(order for _, order in prepared)))
+                broker_call_ms = (time.perf_counter() - broker_call_started) * 1000
+                if len(batch_receipts) != len(prepared):
+                    raise ValueError("broker batch receipt count mismatch")
+                receipt_by_id = {receipt.client_order_id: receipt for receipt in batch_receipts}
+                for leg_cycle, order in prepared:
+                    receipt = receipt_by_id.get(order.client_order_id)
+                    if (
+                        receipt is None
+                        or receipt.client_order_id != order.client_order_id
+                        or receipt.deal_id != receipt.position.deal_id
+                        or receipt.position.epic != order.epic
+                        or receipt.position.direction != order.direction
+                        or receipt.position.size != order.size
+                        or receipt.position.stop_level != order.stop_level
+                    ):
+                        raise ValueError("broker receipt mismatch")
+                    self._journal.mark(leg_cycle, "submitted", deal_id=receipt.deal_id)
+                    self._positions = tuple(
+                        position
+                        for position in self._positions
+                        if position.deal_id != receipt.position.deal_id
+                    ) + (receipt.position,)
+                receipts.extend(receipt_by_id.get(order.client_order_id) for order in orders)
                 mode = self._apply_controls()
                 if mode is ControlMode.KILL:
                     raise ExecutionPaused("kill activated during batch submission")
@@ -1049,7 +1077,7 @@ class OrderManager:
                 )
                 return tuple(receipts)
             except Exception:
-                if broker_started and callable(batch_place):
+                if broker_started:
                     self._pause("order_outcome_ambiguous")
                     for leg_cycle, _order in prepared:
                         try:
