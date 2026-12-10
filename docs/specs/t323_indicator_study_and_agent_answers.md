@@ -67,3 +67,13 @@ video are not evidence; only our measurement counts.
    by session, with verdict survives / tentative / noise. State plainly if everything is noise.
 4. Priority: build this slice before the rest of the grid so the owner gets an answer early. Read-only research; no
    deploy during a running discovery cycle; no change under `config/`.
+
+## T-323 addendum 2 (2026-12-10): HistData has no volume
+HistData documents volume as unavailable and the importer keeps it at 0, so `session_vwap` and an anchored VWAP return
+no value on this history and produce no events. Zero events here is "not measured", never "noise".
+1. For the study only, use an equal-weight session average of typical price (each bar weight 1) in place of VWAP, with the
+   same resets: 00:00 UTC for the session line, 09:30 New York for the anchored line. Do not change `session_vwap`.
+2. Name these levels `vwap_eq` and `avwap_eq` (`reject_up_vwap_eq`, `reject_down_avwap_eq`, `ema_vwap_eq_cross_up_9`).
+   These names replace the `vwap`, `avwap` and `ema_vwap_cross_*` names above.
+3. Every result file and every answer states: "HistData has no volume: this is an equal-weight average, not true VWAP."
+4. A test feeds zero-volume bars and shows that the `vwap_eq`, `avwap_eq` and cross events still appear.
