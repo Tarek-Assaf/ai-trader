@@ -6,6 +6,7 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from trader.data.resample import Candle
+from trader.analysis.concepts import Event
 from trader.discovery import market_study as study
 
 START = datetime(2020, 1, 6, 14, 30, tzinfo=UTC)
@@ -89,3 +90,26 @@ def test_store_survives_unwritable_path(tmp_path: Path) -> None:
 
     result = study.StudyStore(blocker / "s.json", compute=compute).current()
     assert result is not None and len(result["survivors"]) == 1
+
+
+def test_t323_indicator_reactions_are_measured_by_session() -> None:
+    table = study.reactions(series(12000), "NSXUSD", draws=5)
+    indicator_rows = [row for row in table if row.concept.startswith(("reject_", "ema_vwap_eq_cross_"))]
+    assert indicator_rows
+    assert {row.session for row in indicator_rows} <= {
+        "Asia",
+        "London",
+        "New York open",
+        "New York afternoon",
+    }
+
+
+def test_plain_trade_table_is_yearly_and_pessimistic_on_stop_tie() -> None:
+    candles = series(100)
+    event = Event("reject_up_vwap_eq", 20, 1, 1.0, level=100.0)
+    rows = study.plain_trade_table(candles, "NSXUSD", events=[event], target_rs=(1.0,))
+    assert rows
+    row = rows[0]
+    assert row["year"] == candles[20].ts_utc.year
+    assert row["trades"] == 1
+    assert "profit_factor" in row
