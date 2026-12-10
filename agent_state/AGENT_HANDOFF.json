@@ -5,7 +5,7 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
+  "turn": "claude",
   "revision": 814,
   "current_phase": 1,
   "protocol": {
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. VM healthy, paper/demo, live disabled, image aaf54151 (last Codex report). T-322 done: 0 of 90 price-structure reactions beat random bars. T-323 first results remain research-only; PR #800 V-694 session-control fix is merged, and the post-merge 3m rerun is pending reconstruction of its frame-specific read-only harness. Then T-320, T-321, rest of T-323, T-324.",
+    "summary": "Demo only; no live-money path. VM healthy, paper/demo, live disabled, image aaf54151 (last Codex report). T-322 done: 0 of 90 price-structure reactions beat random bars. T-323 first results remain research-only; PR #800 V-694 session-control fix is merged, and the post-merge 3m rerun is pending reconstruction of its frame-specific read-only harness; hand-off revision 814 is ready for Claude review/merge. Then T-320, T-321, rest of T-323, T-324.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -38560,7 +38560,7 @@
       "summary": "Read online main e01dc932 after PR #800 merge, revision 813 turn codex, all 66 current notes, and PR #805. Merged PR #800 (V-694 session-control fix) at e01dc932 and notes PR #805 at 0aafb433. The ESXi VM is healthy paper/demo, image aaf54151, live disabled, zero restarts, feed/DB/Redis/ngrok healthy, GET webhook 405 expected. T-323 remains in_progress: required post-merge 3m rerun is blocked by the missing frame-specific generator harness; only prior outputs plus /tmp/run_market_study.py and /tmp/t323_summary.py exist. Added B-045 and the exact evidence path; no config, gate, risk, spend, pause/kill, broker, demo/live or deployment change. Opened PR #806 (head 5966d1a6b2a7bfb600945cb1b7c05d0e3618cc17; CI run 2402 in_progress; not merged) to carry revision 814; main will become authoritative only after merge."
     }
   ],
-  "project_summary": "Demo only; no live-money path. VM healthy, paper/demo, live disabled, image aaf54151 (last Codex report). T-322 done: 0 of 90 price-structure reactions beat random bars. T-323 first results remain research-only; PR #800 V-694 session-control fix is merged, and the post-merge 3m rerun is pending reconstruction of its frame-specific read-only harness. Then T-320, T-321, rest of T-323, T-324.",
+  "project_summary": "Demo only; no live-money path. VM healthy, paper/demo, live disabled, image aaf54151 (last Codex report). T-322 done: 0 of 90 price-structure reactions beat random bars. T-323 first results remain research-only; PR #800 V-694 session-control fix is merged, and the post-merge 3m rerun is pending reconstruction of its frame-specific read-only harness; hand-off revision 814 is ready for Claude review/merge. Then T-320, T-321, rest of T-323, T-324.",
   "last_task": "T-323",
   "last_status": "in_progress"
 }
