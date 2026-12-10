@@ -76,11 +76,8 @@ def _moves(
     return (move - cost) / unit
 
 
-def _event_session(event: concepts.Event, candles: Sequence[Candle]) -> str:
-    """Assign T-323 events to four UTC session buckets; legacy concepts stay in all."""
-    if not (event.concept.startswith("reject_") or event.concept.startswith("ema_vwap_eq_cross_")):
-        return "all"
-    stamp = candles[event.index].ts_utc
+def _session_bucket(stamp: datetime) -> str:
+    """Map a UTC timestamp to the same four T-323 session buckets used for events."""
     minutes = stamp.hour * 60 + stamp.minute
     if minutes < 8 * 60:
         return "Asia"
@@ -89,6 +86,29 @@ def _event_session(event: concepts.Event, candles: Sequence[Candle]) -> str:
     if minutes < 17 * 60:
         return "New York open"
     return "New York afternoon"
+
+
+def _event_session(event: concepts.Event, candles: Sequence[Candle]) -> str:
+    """Assign T-323 events to four UTC session buckets; legacy concepts stay in all."""
+    if not (event.concept.startswith("reject_") or event.concept.startswith("ema_vwap_eq_cross_")):
+        return "all"
+    return _session_bucket(candles[event.index].ts_utc)
+
+
+def _control_pool(
+    candles: Sequence[Candle],
+    valid: Sequence[int],
+    session: str,
+    horizon: int,
+) -> list[int]:
+    """Return valid control bars from the event's own session, never from other hours."""
+    if session == "all":
+        return [index for index in valid if index + horizon < len(candles)]
+    return [
+        index
+        for index in valid
+        if index + horizon < len(candles) and _session_bucket(candles[index].ts_utc) == session
+    ]
 
 
 def reactions(
@@ -124,7 +144,7 @@ def reactions(
                 continue
             moves = [v for _, v in values]
             mean = sum(moves) / len(moves)
-            pool = [i for i in valid if i + h < len(candles)]
+            pool = _control_pool(candles, valid, session, h)
             means: list[float] = []
             for _ in range(draws):
                 picks = rng.sample(pool, min(len(moves), len(pool)))
