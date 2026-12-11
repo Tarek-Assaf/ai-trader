@@ -109,3 +109,8 @@ These are rules for this read-only study only. No gate in `config/` changes.
    stop are counted in the output.
 6. The output also holds the plain-trade 1R and 2R tables by year at costs 4 and 6, and `minutes_after` =
    bars x timeframe.
+
+## T-323 addendum 5 (2026-12-11): costs are per instrument; remaining work is T-329
+The "costs 4 and 6" in addendum 4 and the later run notes are NSXUSD figures (modelled round trip, then +50%). XAUUSD is
+studied at 1.6 and 2.4 points. T-323 is closed as the first slice (V-713, Q-089); T-329 carries the gold rerun and the
+rest of the grid in items 1, 3, 4 and 6 above. No gate or cost in `config/` changes.
