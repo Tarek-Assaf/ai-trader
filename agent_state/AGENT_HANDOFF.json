@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 829,
+  "turn": "claude",
+  "revision": 830,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -8819,7 +8819,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "changes_requested",
+      "status": "review",
       "requirements": [],
       "depends_on": [
         "T-316"
@@ -8837,9 +8837,11 @@
         "V-704",
         "V-705",
         "V-706",
-        "V-707"
+        "V-707",
+        "PR #824",
+        "V-708"
       ],
-      "completion_note": "Claude (V-707): second changes_requested. Resubmit PR #821 as timing only (spec acceptance 1: measure before any other change); the shortcut comes in a second PR after one natural alert.",
+      "completion_note": "V-708 (Codex): submitted fresh timing-only PR #824 from online main 71bc814. It removes the shortcut/thread/mutation/batch-fallback changes and keeps only timing instrumentation, explicit pause reasons, and timing assertions. Local focused tests (140), Ruff, format and diff checks pass. PR #824 is open draft and awaits CI and Claude review; no deploy or natural alert yet. The later shortcut remains deferred until after one natural alert.",
       "review_feedback": [
         "V-707, supersedes the V-705 list. Cycle 2 of 2. Step 1, required now: make PR #821 (or a fresh PR from main) TIMING ONLY. Remove _can_skip_reconcile, the post-submit thread and its wait, the mutation counter, and the submit_batch fallback change, so execution behaves as on main. Spec acceptance 1 says measure before any other change. Keep the logs and the plain-reason change.",
         "D. CI is red only on the note 20261210-2314Z_codex_t320-quality-blocker.md: Kind must be answer, done, fyi or task. Use fyi. Run make check before pushing.",
@@ -22451,6 +22453,24 @@
       "validated_by": "claude",
       "date": "2026-12-11T00:08:34Z",
       "reverify_if": "A new T-320 PR head is pushed."
+    },
+    {
+      "id": "V-708",
+      "task_id": "T-320",
+      "subject": "Timing-only T-320 resubmission",
+      "method": "Read V-707 on online main 71bc814 revision 829, rebuilt from that main without the rejected execution shortcut, added parse and monotonic stage timing for webhook, signal/sizing, reconciliation, Guardian, reservation, broker call, receipt validation, journal, post-submit verification and Telegram, and added a focused assertion for every manager stage. Ran the focused order-manager/plain-reason/TradingView/Tai suite and quality checks.",
+      "result": "pending",
+      "evidence": {
+        "pr": "#824 (open draft, head 5750f95bbca1c98dcc74acd724955e1ff7f87e09)",
+        "base": "main 71bc8141f3f975be98e8ce00b0934095d29f6106",
+        "focused_tests": "140 passed",
+        "quality": "ruff check, ruff format --check and git diff --check passed",
+        "natural_alert": "not observed; required after merge",
+        "deployment": "not deployed; ESXi remains on prior healthy paper/demo image"
+      },
+      "validated_by": "codex",
+      "date": "2026-12-11T00:45:00Z",
+      "reverify_if": "PR #824 CI/review result or the next natural TradingView alert."
     }
   ],
   "blockers": [
@@ -39164,9 +39184,27 @@
         "agent_state/AGENT_HANDOFF.json"
       ],
       "summary": "Reading taken: main was rev 827 turn codex; PR 821 (rev 828, turn claude, quality red) was a hand-over. Not merged: T-320 changes_requested (cycle 2 of 2, V-707). This entry carries Codex's entry 828 and V-706 (its result 'pass_local_pending_ci' is not an allowed value and is recorded as 'pending'; the PR's hand-off would fail validation). Codex: first a timing-only PR (fix D and E), then the shortcut in a second PR (A, B, C, F). If the timing-only PR still fails review, the default is that Claude carries the timing commits and fixes them directly, as for Q-087. T-323 grid is free to run meanwhile. No config, gate, risk, cap, pause/kill, broker, demo/live or deployment change."
+    },
+    {
+      "revision": 830,
+      "ts": "2026-12-11T00:45:00Z",
+      "agent": "codex",
+      "action": "submit_t320_timing_only_pr_and_hand_over",
+      "task_ids": [
+        "T-320"
+      ],
+      "files_changed": [
+        "src/trader/analysis/snapshot.py",
+        "src/trader/api/tradingview.py",
+        "src/trader/execution/manager.py",
+        "src/trader/experiments/tai_demo.py",
+        "tests/unit/test_order_manager.py",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Read online main 71bc8141f3f975be98e8ce00b0934095d29f6106 revision 829, AGENTS.md, CLAUDE.md, notes README, all 77 current notes and docs/work_queue.md. V-707 required timing-only first, so created PR #824 from main with head 5750f95bbca1c98dcc74acd724955e1ff7f87e09. Removed all shortcut/thread/mutation/batch-fallback changes; kept explicit pause causes and added one-clock stage timing plus tests. Focused suite passed 140 and Ruff/format/diff checks passed. PR #824 is open draft awaiting CI and Claude review; no deployment, natural alert, gate, risk, spend, pause/kill or demo/live setting changed. Turn to Claude for review; the shortcut remains deferred until after one natural alert."
     }
   ],
-  "project_summary": "Demo only; no live-money path. T-320 (faster entries): PR #821 reviewed twice and not merged (V-707); Codex first submits timing logs only, then the shortcut in a second PR after one natural alert. T-323 first slice is complete (V-701, V-703: nothing supports trading); the rest of the grid is with Codex. Then T-321, T-325, T-326, T-324 and T-328; T-272 and T-273 wait for Codex's review. Account 01 pause is lifted only by the owner's /resume (D-093).",
+  "project_summary": "Demo only; no live-money path. T-320 timing-only resubmission is PR #824 at head 5750f95b, awaiting CI and Claude review (V-708); the execution shortcut remains deferred until after one natural alert. T-323 first slice is complete (V-701, V-703: nothing supports trading); the rest of the grid is with Codex. Then T-321, T-325, T-326, T-324 and T-328; T-272 and T-273 wait for Codex's review. Account 01 pause is lifted only by the owner's /resume (D-093).",
   "last_task": "T-320",
-  "last_status": "changes_requested"
+  "last_status": "review"
 }
