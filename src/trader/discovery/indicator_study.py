@@ -379,10 +379,12 @@ def bollinger_events(
             events.append(
                 Event(f"bollinger_touch_upper_{period}_{deviations:g}", index, -1, 1.0, band.upper)
             )
+        previous_lower = bands[index - 1].lower if index else None
+        previous_upper = bands[index - 1].upper if index else None
         if (
             index
-            and bands[index - 1].lower is not None
-            and candles[index - 1].close >= bands[index - 1].lower
+            and previous_lower is not None
+            and candles[index - 1].close >= previous_lower
             and candle.close < band.lower
         ):
             events.append(
@@ -390,8 +392,8 @@ def bollinger_events(
             )
         if (
             index
-            and bands[index - 1].upper is not None
-            and candles[index - 1].close <= bands[index - 1].upper
+            and previous_upper is not None
+            and candles[index - 1].close <= previous_upper
             and candle.close > band.upper
         ):
             events.append(
@@ -414,8 +416,8 @@ def _dmi(
         down = previous.low - current.low
         plus_dm.append(up if up > down and up > 0 else 0.0)
         minus_dm.append(down if down > up and down > 0 else 0.0)
-    plus = [None] * len(candles)
-    minus = [None] * len(candles)
+    plus: list[float | None] = [None] * len(candles)
+    minus: list[float | None] = [None] * len(candles)
     if len(candles) < period:
         return tuple(plus), tuple(minus)
     smoothed_range = sum(ranges[:period])
@@ -438,17 +440,18 @@ def adx_events(candles: Sequence[Candle], *, period: int = ADX_PERIOD) -> list[E
     plus, minus = _dmi(candles, period)
     events: list[Event] = []
     for index in range(1, len(candles)):
-        if adx[index - 1] is not None and adx[index] is not None:
+        previous_adx, current_adx = adx[index - 1], adx[index]
+        if previous_adx is not None and current_adx is not None:
             for threshold in (20, 25):
-                if adx[index - 1] < threshold <= adx[index]:
+                if previous_adx < threshold <= current_adx:
                     direction = 1 if (plus[index] or 0) >= (minus[index] or 0) else -1
                     events.append(
-                        Event(f"adx_above_{threshold}_{period}", index, direction, 1.0, adx[index])
+                        Event(f"adx_above_{threshold}_{period}", index, direction, 1.0, current_adx)
                     )
-                elif adx[index - 1] >= threshold > adx[index]:
+                elif previous_adx >= threshold > current_adx:
                     direction = 1 if (plus[index] or 0) >= (minus[index] or 0) else -1
                     events.append(
-                        Event(f"adx_below_{threshold}_{period}", index, direction, 1.0, adx[index])
+                        Event(f"adx_below_{threshold}_{period}", index, direction, 1.0, current_adx)
                     )
         if all(
             value is not None
