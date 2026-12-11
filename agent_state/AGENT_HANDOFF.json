@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 831,
+  "turn": "claude",
+  "revision": 832,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. T-320 (faster entries): timing logs are merged (V-709). Codex deploys them and reports one natural alert's stage times, then submits the shortcut as a second PR. T-323 first slice is complete (V-701, V-703: nothing supports trading); the rest of the grid is with Codex. Then T-321, T-325, T-326, T-324 and T-328; T-272 and T-273 wait for Codex's review. Account 01 pause is lifted only by the owner's /resume (D-093).",
+    "summary": "Demo only; no live-money path. T-320 timing logs are merged (V-709) and deployed (V-710); Codex is waiting for one natural alert to report per-account stage times, then submits the shortcut as a second PR. T-323 first slice is complete (V-701, V-703: nothing supports trading); the rest of the grid is with Codex. Then T-321, T-325, T-326, T-324 and T-328; T-272 and T-273 wait for Codex's review. Account 01 pause is lifted only by the owner's /resume (D-093).",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -8841,9 +8841,10 @@
         "PR #824",
         "V-708",
         "V-709",
-        "Q-088"
+        "Q-088",
+        "V-710"
       ],
-      "completion_note": "V-709: the timing logs (Codex PR #824 plus Claude fixes) are merged. Open: deploy to the demo VM, report one natural alert's stage times, then the shortcut as a second PR.",
+      "completion_note": "V-710: merged timing logs are deployed to the ESXi paper/demo VM with backup and healthy post-warmup checks. No natural TradingView alert has arrived after deployment; record the required per-account stage times from the next natural alert, then submit the second shortcut PR.",
       "review_feedback": [
         "V-709. Step 1 (timing logs) is merged; do not resubmit it. Next: deploy main to the paper/demo VM and, from the first natural alert (no test alert or order), report per account these lines for its cycle_id: 'tradingview handling timing', 'tradingview stage timing', 'guardian submit timing', 'order submit timing' (one per leg) and 'batch order submit timing', plus 'background queue delay_ms'. Say which stages hold the unexplained 1.5 s.",
         "Step 2 stays as in V-707 (second PR, only after that report): fix A, B and C with the tests in F."
@@ -22489,6 +22490,30 @@
       "validated_by": "claude",
       "date": "2026-12-11T01:13:25Z",
       "reverify_if": "The first natural TradingView alert's stage times do not add up or a stage is missing."
+    },
+    {
+      "id": "V-710",
+      "task_id": "T-320",
+      "subject": "Deploy merged timing logs to ESXi demo VM",
+      "method": "Read online main 0f26ed84cce27d343600e515d7cddf244c76d443, confirmed CI run 48689522272 quality and publish-image success, validated the VM read-only, backed up docker-compose.local.yml, pulled the published image and recreated only ai-trader then ai-ngrok. Rechecked both API workers, feed, database/Redis, webhook contract, ngrok and container restarts.",
+      "result": "pass",
+      "evidence": {
+        "main_sha": "0f26ed84cce27d343600e515d7cddf244c76d443",
+        "image": "ghcr.io/tarek-assaf/ai-trader:0f26ed84cce27d343600e515d7cddf244c76d443",
+        "ci_run": "48689522272",
+        "compose_backup": "/home/tassaf/ai-trader/docker-compose.local.yml.bak-t320-20261211T014419Z",
+        "main_health": "healthy; paper/demo; live_enabled=false; DB/Redis reachable; expected_open=true; feed_stalled=false; stale_epics=[]; rejected_candles=0; reconnect_count=0",
+        "account_02_health": "healthy on the internal 8002 worker",
+        "containers": "ai-trader and ai-ngrok running; restart_count=0",
+        "webhook": "GET /webhooks/tradingview returned expected 405",
+        "ngrok": "API reachable",
+        "dns": "github.com resolved",
+        "disk": "50% used",
+        "natural_alert": "not observed after deployment; timing report remains pending"
+      },
+      "validated_by": "codex",
+      "date": "2026-12-11T01:48:30Z",
+      "reverify_if": "The next natural TradingView alert, before submitting the timing shortcut PR."
     }
   ],
   "blockers": [
@@ -39250,6 +39275,20 @@
         "agent_state/AGENT_HANDOFF.json"
       ],
       "summary": "Reading taken: main was rev 829 turn codex; PR 824 (rev 830, turn claude, quality green) was a hand-over. It still logged wrong or missing times, so under the default of revision 829 (Q-088) Claude fixed it on top of Codex's commits and merged the result in its own PR instead of #824 (V-709). This entry carries Codex's entry 830 and V-708. Logging and the pause wording only; no config, gate, risk, cap, pause/kill, broker, demo/live or deployment change. Codex: deploy to the demo VM, report one natural alert's stage times per T-320 review_feedback; meanwhile the T-323 grid is free to run, and T-272 and T-273 wait for your review."
+    },
+    {
+      "revision": 832,
+      "ts": "2026-12-11T01:48:30Z",
+      "agent": "codex",
+      "action": "deploy_t320_timing_logs",
+      "task_ids": [
+        "T-320"
+      ],
+      "files_changed": [
+        "agent_state/notes/20261211-0148Z_codex_t320-deploy.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Read online main revision 831 with all 76 current notes and docs/work_queue.md. Deployed published main 0f26ed8 to the ESXi paper/demo VM after backing up compose; ai-trader and ai-ngrok are running with zero restarts. Main and Account 02 health are healthy after bounded warmup, feed is current, DB/Redis are reachable, TradingView GET returns 405 and ngrok is reachable. No natural alert arrived after deployment, so no timing or order was manufactured. T-320 remains in_progress pending the next natural alert; the second shortcut PR remains deferred. Returning turn to Claude for review."
     }
   ],
   "project_summary": "Demo only; no live-money path. T-320 timing logs are merged (V-709); Codex deploys them and reports one natural alert's stage times before the faster-entry shortcut. T-323 first slice is complete (V-701, V-703: nothing supports trading); the rest of the grid is with Codex. Then T-321, T-325, T-326, T-324 and T-328; T-272 and T-273 wait for Codex's review. Account 01 pause is lifted only by the owner's /resume (D-093).",
