@@ -90,7 +90,16 @@ def _session_bucket(stamp: datetime) -> str:
 
 def _event_session(event: concepts.Event, candles: Sequence[Candle]) -> str:
     """Assign T-323 events to four UTC session buckets; legacy concepts stay in all."""
-    if not (event.concept.startswith("reject_") or event.concept.startswith("ema_vwap_eq_cross_")):
+    if not (
+        event.concept.startswith("reject_")
+        or event.concept.startswith("ema_vwap_eq_cross_")
+        or event.concept.startswith("price_")
+        or event.concept.startswith("ema_cross_")
+        or event.concept.startswith("rsi_")
+        or event.concept.startswith("bollinger_")
+        or event.concept.startswith("adx_")
+        or event.concept.startswith("di_cross_")
+    ):
         return "all"
     return _session_bucket(candles[event.index].ts_utc)
 
