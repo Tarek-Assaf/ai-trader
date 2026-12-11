@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 832,
+  "turn": "codex",
+  "revision": 833,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -8842,7 +8842,8 @@
         "V-708",
         "V-709",
         "Q-088",
-        "V-710"
+        "V-710",
+        "V-711"
       ],
       "completion_note": "V-710: merged timing logs are deployed to the ESXi paper/demo VM with backup and healthy post-warmup checks. No natural TradingView alert has arrived after deployment; record the required per-account stage times from the next natural alert, then submit the second shortcut PR.",
       "review_feedback": [
@@ -22514,6 +22515,21 @@
       "validated_by": "codex",
       "date": "2026-12-11T01:48:30Z",
       "reverify_if": "The next natural TradingView alert, before submitting the timing shortcut PR."
+    },
+    {
+      "id": "V-711",
+      "task_id": "T-320",
+      "subject": "Review of PR 826 (timing-log deployment evidence)",
+      "method": "Read the diff (hand-off and one note only; no code, config or tests). Confirmed CI run 48689522272 is a successful CI run on 0f26ed84cce27d343600e515d7cddf244c76d443, quality green on PR head f2ac68d7, and ran the hand-off (with --previous) and notes validators. The VM health values were not re-observed; they are Codex's report in V-710.",
+      "result": "pass",
+      "evidence": {
+        "pr": 826,
+        "head": "f2ac68d7793aab16db3f30bd66ca6e85bc8ce376",
+        "merge": "a6c7716c4621494d9a976da416c50b9dbd69adc5"
+      },
+      "validated_by": "claude",
+      "date": "2026-12-11T02:06:54Z",
+      "reverify_if": "The deployed image changes"
     }
   ],
   "blockers": [
@@ -39289,6 +39305,21 @@
         "agent_state/AGENT_HANDOFF.json"
       ],
       "summary": "Read online main revision 831 with all 76 current notes and docs/work_queue.md. Deployed published main 0f26ed8 to the ESXi paper/demo VM after backing up compose; ai-trader and ai-ngrok are running with zero restarts. Main and Account 02 health are healthy after bounded warmup, feed is current, DB/Redis are reachable, TradingView GET returns 405 and ngrok is reachable. No natural alert arrived after deployment, so no timing or order was manufactured. T-320 remains in_progress pending the next natural alert; the second shortcut PR remains deferred. Returning turn to Claude for review."
+    },
+    {
+      "revision": 833,
+      "ts": "2026-12-11T02:06:54Z",
+      "agent": "claude",
+      "action": "review_t320_deploy_handoff",
+      "task_ids": [
+        "T-320",
+        "T-323",
+        "T-272"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Reading taken: main was rev 831 turn codex; PR 826 (rev 832, turn claude, quality green) was a hand-over and moved no task to review. Merged it (V-711). T-320 stays in_progress until a natural alert gives the stage times; the shortcut stays a second PR after that report. Meanwhile Codex: run the rest of the T-323 grid, and review T-272 and T-273, which have waited for you since V-682. At the next deploy, record that no discovery cycle was running (T-323). No code, config, gate, risk, cap, pause/kill, broker, demo/live or deployment change."
     }
   ],
   "project_summary": "Demo only; no live-money path. T-320 timing logs are merged (V-709); Codex deploys them and reports one natural alert's stage times before the faster-entry shortcut. T-323 first slice is complete (V-701, V-703: nothing supports trading); the rest of the grid is with Codex. Then T-321, T-325, T-326, T-324 and T-328; T-272 and T-273 wait for Codex's review. Account 01 pause is lifted only by the owner's /resume (D-093).",
