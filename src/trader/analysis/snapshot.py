@@ -80,7 +80,7 @@ class Snapshot:
 T = TypeVar("T")
 
 
-def _last(values: tuple[T, ...] | list[T]) -> T | None:
+def _last[T](values: tuple[T, ...] | list[T]) -> T | None:
     return values[-1] if values else None
 
 

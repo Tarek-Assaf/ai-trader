@@ -648,6 +648,7 @@ class TaiDemoRunner:
         stop_price: Decimal | None = None,
         target_prices: Sequence[Decimal] | None = None,
         alert_received_at: float | None = None,
+        parse_ms: float | None = None,
     ) -> DemoOutcome:
         """Enter on a signal produced outside this process (the owner's TradingView alert).
 
@@ -726,6 +727,7 @@ class TaiDemoRunner:
                         cycle_id,
                         rules,
                         alert_received_at,
+                        parse_ms,
                     )
             rules = self._rules_provider(epic) if self._rules_provider is not None else None
             return self._build_external_entry(
@@ -738,6 +740,7 @@ class TaiDemoRunner:
                 cycle_id,
                 rules,
                 alert_received_at,
+                parse_ms,
             )
 
     def _build_external_entry(
@@ -751,6 +754,7 @@ class TaiDemoRunner:
         cycle_id: str,
         rules: TaiInstrumentRules | None,
         alert_received_at: float | None,
+        parse_ms: float | None = None,
     ) -> DemoOutcome:
         """Build and submit one external entry using one rules snapshot."""
         try:
@@ -787,6 +791,7 @@ class TaiDemoRunner:
             external=True,
             rules=rules,
             alert_received_at=alert_received_at,
+            parse_ms=parse_ms,
         )
 
     def _has_open_position(
@@ -854,6 +859,7 @@ class TaiDemoRunner:
         retried: bool = False,
         rules: TaiInstrumentRules | None = None,
         alert_received_at: float | None = None,
+        parse_ms: float | None = None,
     ) -> DemoOutcome:
         try:
             if rules is None and self._rules_provider is not None:
@@ -888,6 +894,8 @@ class TaiDemoRunner:
             return self._outcome(cycle_id, "REJECTED", "order_rules_unavailable")
         if requested_size is not None and order.size != requested_size:
             order = replace(order, size=requested_size)
+        timing_start = alert_received_at if alert_received_at is not None else time.monotonic()
+        sizing_done = time.monotonic()
         allows_price_rounding = bool(getattr(self._order_factory, "allows_price_rounding", False))
         if (
             order.client_order_id != cycle_id
@@ -1001,7 +1009,10 @@ class TaiDemoRunner:
                         max(0.0, (time.monotonic() - alert_received_at) * 1000),
                         cycle_id,
                     )
-                submit_started = time.perf_counter()
+                set_alert_time = getattr(self._orders, "set_alert_received_at", None)
+                if callable(set_alert_time) and alert_received_at is not None:
+                    set_alert_time(cycle_id, alert_received_at)
+                submit_started = time.monotonic()
                 receipts = submit_legs(
                     cycle_id,
                     leg_orders,
@@ -1019,8 +1030,21 @@ class TaiDemoRunner:
                     len(receipts),
                 )
                 return self._record_three_leg_entry(
-                    signal, epic, cycle_id, receipts, leg_orders, rules
+                    signal,
+                    epic,
+                    cycle_id,
+                    receipts,
+                    leg_orders,
+                    rules,
+                    timing_start=timing_start,
+                    sizing_done=sizing_done,
+                    submit_started=submit_started,
+                    parse_ms=parse_ms,
                 )
+            set_alert_time = getattr(self._orders, "set_alert_received_at", None)
+            if callable(set_alert_time) and alert_received_at is not None:
+                set_alert_time(cycle_id, alert_received_at)
+            submit_started = time.monotonic()
             if external and callable(submit_relaxed):
                 if alert_received_at is not None:
                     LOGGER.info(
@@ -1037,6 +1061,7 @@ class TaiDemoRunner:
                         cycle_id,
                     )
                 receipt = self._orders.submit(cycle_id, order)
+            submit_done = time.monotonic()
         except ExecutionPaused as exc:
             reason = str(exc) or "execution_paused"
             # The broker's own refusal arrives the same way; say so instead of blaming the guard.
@@ -1061,6 +1086,7 @@ class TaiDemoRunner:
                     retried=True,
                     rules=rules,
                     alert_received_at=alert_received_at,
+                    parse_ms=parse_ms,
                 )
             self._journal_event(cycle_id, label, epic=epic, reason=reason)
             self._send_alert(
@@ -1108,6 +1134,8 @@ class TaiDemoRunner:
             one_r_value=self._managed[position.deal_id].one_r_value,
         )
         self._persist_state()
+        journal_done = time.monotonic()
+        telegram_started = time.monotonic()
         self._send_alert(
             self._entry_text(
                 epic,
@@ -1118,6 +1146,17 @@ class TaiDemoRunner:
                 cycle_id=cycle_id,
                 deal_ids=(position.deal_id,),
             )
+        )
+        LOGGER.info(
+            "tradingview stage timing cycle_id=%s signal_and_sizing_ms=%.1f "
+            "submit_call_ms=%.1f journal_ms=%.1f telegram_ms=%.1f total_ms=%.1f parse_ms=%.1f",
+            cycle_id,
+            (sizing_done - timing_start) * 1000,
+            (submit_done - submit_started) * 1000,
+            (journal_done - submit_done) * 1000,
+            (time.monotonic() - telegram_started) * 1000,
+            (time.monotonic() - timing_start) * 1000,
+            parse_ms or 0.0,
         )
         return self._outcome(cycle_id, "SUBMITTED", "entry_submitted")
 
@@ -1146,8 +1185,14 @@ class TaiDemoRunner:
         receipts: Sequence[object],
         orders: Sequence[OrderRequest],
         rules: TaiInstrumentRules | None,
+        *,
+        timing_start: float,
+        sizing_done: float,
+        submit_started: float,
+        parse_ms: float | None,
     ) -> DemoOutcome:
         """Track each independent leg without invoking the Guardian again."""
+        submit_done = time.monotonic()
         positions: list[Position] = []
         for receipt, _order in zip(receipts, orders, strict=True):
             position = getattr(receipt, "position", None)
@@ -1187,6 +1232,8 @@ class TaiDemoRunner:
                 fraction=("0.40" if len(positions) == 1 else "0.30"),
             )
         self._persist_state()
+        journal_done = time.monotonic()
+        telegram_started = time.monotonic()
         self._send_alert(
             self._entry_text(
                 epic,
@@ -1200,6 +1247,19 @@ class TaiDemoRunner:
             + "\nThree legs: 40% / 30% / 30% ("
             + self.settings.three_leg_approval_text
             + ")."
+        )
+        LOGGER.info(
+            "tradingview stage timing cycle_id=%s signal_and_sizing_ms=%.1f "
+            "submit_call_ms=%.1f journal_ms=%.1f telegram_ms=%.1f total_ms=%.1f "
+            "parse_ms=%.1f legs=%s",
+            cycle_id,
+            (sizing_done - timing_start) * 1000,
+            (submit_done - submit_started) * 1000,
+            (journal_done - submit_done) * 1000,
+            (time.monotonic() - telegram_started) * 1000,
+            (time.monotonic() - timing_start) * 1000,
+            parse_ms or 0.0,
+            len(positions),
         )
         return self._outcome(cycle_id, "SUBMITTED", "three_leg_entry_submitted")
 

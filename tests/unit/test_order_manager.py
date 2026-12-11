@@ -148,6 +148,29 @@ def test_duplicate_trigger_never_submits_twice(tmp_path):
     assert journal.get("cycle-1")["initial_stop"] == "90"
 
 
+def test_submit_timing_log_contains_each_execution_stage(tmp_path, caplog):
+    manager, _broker, _journal, _lease, _alerts, order = setup(tmp_path)
+    caplog.set_level("INFO", logger="trader.execution.manager")
+
+    assert manager.submit("cycle-1", order) is not None
+
+    timing = next(
+        record.message for record in caplog.records if "order submit timing" in record.message
+    )
+    for stage in (
+        "reconcile_ms=",
+        "guardian_ms=",
+        "reservation_ms=",
+        "broker_ms=",
+        "receipt_validation_ms=",
+        "journal_ms=",
+        "post_submit_verification_ms=",
+        "total_ms=",
+        "alert_to_entry_ms=na",
+    ):
+        assert stage in timing
+
+
 def test_concurrent_duplicate_triggers_submit_once(tmp_path):
     from concurrent.futures import ThreadPoolExecutor
 
