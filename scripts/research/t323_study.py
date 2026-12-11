@@ -59,6 +59,16 @@ WARMUP_BARS = 250
 NO_VOLUME_NOTE = "HistData has no volume: this is an equal-weight average, not true VWAP."
 
 
+def costs_for(instrument: str, override: tuple[float, ...] | None) -> tuple[float, ...]:
+    """Return explicit or instrument-specific costs; reject unknown instruments."""
+    if override is not None:
+        return override
+    try:
+        return DEFAULT_COSTS_BY_INSTRUMENT[instrument]
+    except KeyError:
+        raise ValueError(f"no default study costs configured for {instrument}") from None
+
+
 def parse_year_splits(value: str) -> tuple[tuple[int, int], ...]:
     """Parse comma-separated inclusive year ranges such as ``2020-2023,2024-2025``."""
     result: list[tuple[int, int]] = []
@@ -475,9 +485,7 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
     instruments = tuple(item.strip() for item in args.instruments.split(",") if item.strip())
     timeframes = tuple(int(item) for item in parse_numbers(args.timeframes, cast=int))
     costs_override = (
-        tuple(float(item) for item in parse_numbers(args.costs, cast=float))
-        if args.costs
-        else None
+        tuple(float(item) for item in parse_numbers(args.costs, cast=float)) if args.costs else None
     )
     splits = parse_year_splits(args.years)
     out_dir = Path(args.out_dir)
@@ -500,9 +508,7 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
             train_years = splits[0]
             check_years = splits[1] if len(splits) > 1 else None
             run_rows: list[dict[str, Any]] = []
-            costs = costs_override or DEFAULT_COSTS_BY_INSTRUMENT.get(
-                instrument, (4.0, 6.0)
-            )
+            costs = costs_for(instrument, costs_override)
             for cost in costs:
                 train = study_window(
                     candles,
