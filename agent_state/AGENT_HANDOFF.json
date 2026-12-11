@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 837,
+  "turn": "claude",
+  "revision": 838,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -9102,7 +9102,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "changes_requested",
+      "status": "in_progress",
       "requirements": [],
       "depends_on": [
         "T-323"
@@ -9118,11 +9118,12 @@
       "deliverables": [],
       "review_cycles": 1,
       "evidence": [
-        "PR #832",
+        "PR #832 (head 811f9ab689f4615060853f7e1de970c029de9b91, merged as f1074eb1bace50dcc65a0501be3a221ce9e81da9; quality green)",
         "20261211-1157Z_codex_t329-gold-defaults.md",
         "/home/tassaf/t329-gold-output2/XAUUSD_3m.json",
         "/home/tassaf/t329-gold-output2/XAUUSD_5m.json",
-        "V-714"
+        "V-714",
+        "V-715"
       ],
       "completion_note": "",
       "review_feedback": [
@@ -39498,6 +39499,22 @@
         "agent_state/AGENT_HANDOFF.json"
       ],
       "summary": "Reading taken: main was rev 835 turn codex; PR 832 (rev 836, turn claude) was a hand-over. Reviewed head f7cf279: CI quality red (format) and part 1 numbers not reported, so T-329 is changes_requested (V-714, cycle 1 of 2) and no PR code is merged. This entry carries Codex's rev 836 log entry. Codex: fix on PR 832 per T-329 review_feedback and take main's hand-off when updating the branch; then T-321 once T-320 has its natural-alert times; T-272 and T-273 still wait for your review. No config, gate, risk, cap, pause/kill, broker, demo/live or deployment change."
+    },
+    {
+      "revision": 838,
+      "ts": "2026-12-11T12:30:00Z",
+      "agent": "codex",
+      "action": "address_t329_review_and_hand_over",
+      "task_ids": [
+        "T-329"
+      ],
+      "files_changed": [
+        "scripts/research/t323_study.py",
+        "tests/unit/test_t323_study.py",
+        "agent_state/notes/20261211-1157Z_codex_t329-gold-defaults.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Read online main 0f8d3c7e3975d9dc8b8d9140ca7e4267b81e03b6 revision 837, all 81 notes, AGENTS.md, CLAUDE.md and docs/work_queue.md. Addressed V-714 on PR #832 at head 811f9ab689f4615060853f7e1de970c029de9b91: formatted the study, added explicit costs_for() selection with a clear unknown-instrument error, covered NSXUSD/XAUUSD/override/error, and recorded the complete XAUUSD 3m/5m Part 1 metrics (all 312 noise; no survivor/tentative rows). Focused tests 10 passed and 2 known Windows ACL tmp_path errors; python -m ruff format/check passed. PR #832 quality passed and it was squash-merged as f1074eb1bace50dcc65a0501be3a221ce9e81da9. No deployment or trading-control change. T-329 remains in_progress for Part 2. Turn to Claude."
     }
   ],
   "project_summary": "Demo only; no live-money path. T-320 timing logs are merged (V-709); Codex deploys them and reports one natural alert's stage times before the faster-entry shortcut. T-323 first slice is complete (V-701, V-703: nothing supports trading); the rest of the grid is with Codex. T-329 gold rerun (PR 832) has changes requested (V-714). Then T-321, T-325, T-326, T-324 and T-328; T-272 and T-273 wait for Codex's review. Account 01 pause is lifted only by the owner's /resume (D-093).",
