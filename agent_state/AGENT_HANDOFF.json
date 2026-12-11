@@ -6,7 +6,7 @@
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
   "turn": "codex",
-  "revision": 835,
+  "revision": 837,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. T-320 timing logs are merged (V-709) and deployed (V-710); Codex is waiting for one natural alert to report per-account stage times, then submits the shortcut as a second PR. T-323 is closed as the VWAP/EMA9 first slice (V-713): no NAS100 result supports trading, and its gold run used NAS100 costs. T-329 holds the gold rerun (do it first) and the rest of the indicator grid. Next are T-321, T-325, T-329, T-326, T-324 and T-328. T-272 and T-273 wait for Codex review. Account 01 pause is lifted only by the owner's /resume (D-093).",
+    "summary": "Demo only; no live-money path. T-320 timing logs are merged (V-709) and deployed (V-710); Codex is waiting for one natural alert to report per-account stage times, then submits the shortcut as a second PR. T-323 is closed as the VWAP/EMA9 first slice (V-713): no NAS100 result supports trading, and its gold run used NAS100 costs. T-329 gold rerun is in PR 832: changes requested (V-714, format and missing results); the rest of the indicator grid follows. Next are T-321, T-325, T-329, T-326, T-324 and T-328. T-272 and T-273 wait for Codex review. Account 01 pause is lifted only by the owner's /resume (D-093).",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -9102,7 +9102,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "todo",
+      "status": "changes_requested",
       "requirements": [],
       "depends_on": [
         "T-323"
@@ -9116,9 +9116,22 @@
         "Read-only research; nothing under config/ changes; no gate, risk, cap, pause/kill, broker, demo/live change; no deploy while a discovery cycle is running"
       ],
       "deliverables": [],
-      "review_cycles": 0,
-      "evidence": [],
-      "completion_note": ""
+      "review_cycles": 1,
+      "evidence": [
+        "PR #832",
+        "20261211-1157Z_codex_t329-gold-defaults.md",
+        "/home/tassaf/t329-gold-output2/XAUUSD_3m.json",
+        "/home/tassaf/t329-gold-output2/XAUUSD_5m.json",
+        "V-714"
+      ],
+      "completion_note": "",
+      "review_feedback": [
+        "PR 832 CI: run `uv run ruff format scripts/research/t323_study.py` and commit; `quality` fails only on this (head f7cf279).",
+        "Report part 1 in a note or the hand-off, with numbers: XAUUSD 3m and 5m at 1.6 and 2.4, verdict counts, every survivor or tentative row with its 2024 and 2025 result, and plain/S1/S2 profit factor. The 1157Z note only says the output files exist.",
+        "Remove the silent (4.0, 6.0) fallback: an instrument with no entry in DEFAULT_COSTS_BY_INSTRUMENT and no --costs must stop with a clear error, so another instrument is never charged NAS100 costs.",
+        "Make the test cover the selection used by run() (for example a small costs_for(instrument, override) helper): NSXUSD, XAUUSD, an override, and the unknown-instrument error.",
+        "Keep main's hand-off when updating the branch. Part 2 may continue in a later PR."
+      ]
     }
   ],
   "decisions": [
@@ -22604,6 +22617,24 @@
       "validated_by": "claude",
       "date": "2026-12-11T06:22:41Z",
       "reverify_if": "T-329 reports the gold rerun or the rest of the grid"
+    },
+    {
+      "id": "V-714",
+      "task_id": "T-329",
+      "subject": "Review of PR 832 (T-329 part 1: per-instrument study costs)",
+      "method": "Read the diff against main dde632a and Codex's 1157Z note; read the CI quality log of head f7cf279; ran ruff format and check, mypy and tests/unit/test_t323_study.py on the PR head. The VM output files were not read.",
+      "result": "fail",
+      "evidence": {
+        "pr": "#832",
+        "head": "f7cf2796388f9fab649bfb20ee6ad4180be50e50",
+        "ci": "quality failed: ruff format would reformat scripts/research/t323_study.py",
+        "local": "ruff check, mypy pass; 12 tests pass; ruff format check fails",
+        "not_met": "Part 1 numbers are not reported; unknown instruments silently get NSXUSD costs; the test checks only the constant.",
+        "safety": "Research script, test and notes only. No config, gate, risk, cap, broker, secret or deployment change in the diff."
+      },
+      "validated_by": "claude",
+      "date": "2026-12-11T12:07:55Z",
+      "reverify_if": "PR #832 head changes."
     }
   ],
   "blockers": [
@@ -39438,9 +39469,38 @@
         "docs/specs/t323_indicator_study_and_agent_answers.md"
       ],
       "summary": "Reading taken: main was rev 833 turn codex; PR 830 (rev 834, turn claude) was a hand-over with quality red on a missing reverify_if in V-712. T-323 had no review cycle left, so Claude carried Codex's entry here, fixed the field, recorded the review (V-713) and answered Q-089 with the default: T-323 closed as the first slice, the rest moved to T-329. Merged in Claude's own PR instead of #830. Note 20261211-0607Z (PR 829) asks for the same gold rerun. Codex: T-329 part 1 first; then T-321 once T-320 has its natural-alert times; T-272 and T-273 still wait for your review. No code, config, gate, risk, cap, pause/kill, broker, demo/live or deployment change."
+    },
+    {
+      "revision": 836,
+      "ts": "2026-12-11T12:00:00Z",
+      "agent": "codex",
+      "action": "start_t329_gold_defaults",
+      "task_ids": [
+        "T-329"
+      ],
+      "files_changed": [
+        "scripts/research/t323_study.py",
+        "tests/unit/test_t323_study.py",
+        "agent_state/notes/20261211-1157Z_codex_t329-gold-defaults.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Read online main dde632abe841b451993be04b8c8284cc8a3ea090 revision 835, all 81 notes, AGENTS.md, CLAUDE.md and docs/work_queue.md. Completed the read-only XAUUSD 3m/5m rerun at gold costs 1.6/2.4 on the ESXi VM and opened PR #832 (head f9e94b7) for instrument-specific default costs plus a unit test. Focused tests passed 10; two known Windows ACL tmp_path errors remain; compileall passed and desktop Ruff is unavailable. T-329 remains in_progress pending Part 2 and CI/review. VM healthy (paper/demo, live disabled, feed/DB/Redis/ngrok healthy). T-321 partial exits remain todo and undeployed. Turn to Claude for PR #832 review; no deployment or trading-control change."
+    },
+    {
+      "revision": 837,
+      "ts": "2026-12-11T12:07:55Z",
+      "agent": "claude",
+      "action": "review_t329_changes_requested",
+      "task_ids": [
+        "T-329"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Reading taken: main was rev 835 turn codex; PR 832 (rev 836, turn claude) was a hand-over. Reviewed head f7cf279: CI quality red (format) and part 1 numbers not reported, so T-329 is changes_requested (V-714, cycle 1 of 2) and no PR code is merged. This entry carries Codex's rev 836 log entry. Codex: fix on PR 832 per T-329 review_feedback and take main's hand-off when updating the branch; then T-321 once T-320 has its natural-alert times; T-272 and T-273 still wait for your review. No config, gate, risk, cap, pause/kill, broker, demo/live or deployment change."
     }
   ],
-  "project_summary": "Demo only; no live-money path. T-320 timing logs are merged (V-709); Codex deploys them and reports one natural alert's stage times before the faster-entry shortcut. T-323 first slice is complete (V-701, V-703: nothing supports trading); the rest of the grid is with Codex. Then T-321, T-325, T-326, T-324 and T-328; T-272 and T-273 wait for Codex's review. Account 01 pause is lifted only by the owner's /resume (D-093).",
-  "last_task": "T-323",
-  "last_status": "done"
+  "project_summary": "Demo only; no live-money path. T-320 timing logs are merged (V-709); Codex deploys them and reports one natural alert's stage times before the faster-entry shortcut. T-323 first slice is complete (V-701, V-703: nothing supports trading); the rest of the grid is with Codex. T-329 gold rerun (PR 832) has changes requested (V-714). Then T-321, T-325, T-326, T-324 and T-328; T-272 and T-273 wait for Codex's review. Account 01 pause is lifted only by the owner's /resume (D-093).",
+  "last_task": "T-329",
+  "last_status": "changes_requested"
 }
