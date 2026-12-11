@@ -117,6 +117,7 @@ class OrderManager:
         # reconciliation.  The flag is only held while submit_batch() owns the
         # manager mutex, so ordinary single-order safety checks are unchanged.
         self._batch_submission = False
+        self._alert_received_at: dict[str, float] = {}
 
     @property
     def paused(self) -> bool:
@@ -719,25 +720,50 @@ class OrderManager:
             cursor = window_end
         return activity
 
+    def set_alert_received_at(self, cycle_id: str, received_at: float) -> None:
+        """Attach the webhook monotonic receipt time to an execution cycle."""
+        if not isinstance(received_at, int | float) or received_at <= 0:
+            return
+        with self._mutex:
+            self._alert_received_at[cycle_id] = float(received_at)
+
+    @staticmethod
+    def _since_alert(received_at: float | None) -> str:
+        if received_at is None:
+            return "na"
+        return f"{(time.monotonic() - received_at) * 1000:.1f}"
+
+    def _latched_pause_reason(self) -> str:
+        """Return the durable pause cause without allowing a read failure to trade."""
+        try:
+            reason = self._journal.pause_reason()
+        except Exception:
+            reason = None
+        if isinstance(reason, str) and reason.strip():
+            return f"entries are paused: {reason.strip()}"
+        return "entries are paused"
+
     def submit(self, cycle_id: str, order: OrderRequest) -> OrderReceipt | None:
         with self._mutex:
             submit_started = time.perf_counter()
-            preflight_started = submit_started
             self._order_without_server_side_stop = order.stop_level is None
+            alert_received_at = self._alert_received_at.pop(cycle_id, None)
             if not self._started:
                 raise ExecutionPaused("execution has not started")
             mode = self._apply_controls()
             if mode is not ControlMode.RUN:
                 raise ExecutionPaused("external pause or kill is active")
             if not self._started or self._paused:
-                raise ExecutionPaused("entries are paused")
+                raise ExecutionPaused(self._latched_pause_reason())
             try:
                 self._execution_lease.check()
+                reconcile_started = time.perf_counter()
                 if not self._batch_submission and not self.reconcile():
                     if self._unreachable_retry_at is not None:
                         raise BrokerUnreachable("broker unreachable; entry skipped")
                     raise ExecutionPaused("broker state mismatch")
-                preflight_done = time.perf_counter()
+                preflight_reconcile_done = time.perf_counter()
+                guardian_started = time.perf_counter()
                 self._guardian_lease.check()
                 approval = self._approve(order, cycle_id)
                 decision = approval.decision
@@ -751,6 +777,7 @@ class OrderManager:
                 ):
                     raise ExecutionPaused("exact-order Guardian approval is required")
                 guardian_done = time.perf_counter()
+                reservation_started = time.perf_counter()
                 if not self._journal.reserve(cycle_id, order):
                     return None
                 reserved_done = time.perf_counter()
@@ -777,6 +804,7 @@ class OrderManager:
                 else:
                     receipt = self._broker.place_order(order)
                 broker_done = time.perf_counter()
+                receipt_validation_started = broker_done
                 if (
                     receipt.client_order_id != order.client_order_id
                     or receipt.deal_id != receipt.position.deal_id
@@ -786,20 +814,32 @@ class OrderManager:
                     or receipt.position.stop_level != order.stop_level
                 ):
                     raise ValueError("broker receipt mismatch")
+                receipt_validated = time.perf_counter()
+                journal_started = receipt_validated
                 self._journal.mark(cycle_id, "submitted", deal_id=receipt.deal_id)
+                journal_done = time.perf_counter()
                 if not self._batch_submission:
+                    post_reconcile_started = time.perf_counter()
                     self.reconcile()
-                reconcile_done = time.perf_counter()
+                    post_reconcile_done = time.perf_counter()
+                else:
+                    post_reconcile_started = post_reconcile_done = time.perf_counter()
+                submit_done = time.perf_counter()
                 LOGGER.info(
-                    "order submit timing cycle_id=%s preflight_ms=%.1f guardian_ms=%.1f "
-                    "reserve_ms=%.1f broker_ms=%.1f post_reconcile_ms=%.1f total_ms=%.1f",
+                    "order submit timing cycle_id=%s reconcile_ms=%.1f guardian_ms=%.1f "
+                    "reservation_ms=%.1f broker_ms=%.1f receipt_validation_ms=%.1f "
+                    "journal_ms=%.1f post_submit_verification_ms=%.1f total_ms=%.1f "
+                    "alert_to_entry_ms=%s",
                     cycle_id,
-                    (preflight_done - preflight_started) * 1000,
-                    (guardian_done - preflight_done) * 1000,
-                    (reserved_done - guardian_done) * 1000,
+                    (preflight_reconcile_done - reconcile_started) * 1000,
+                    (guardian_done - guardian_started) * 1000,
+                    (reserved_done - reservation_started) * 1000,
                     (broker_done - reserved_done) * 1000,
-                    (reconcile_done - broker_done) * 1000,
-                    (reconcile_done - submit_started) * 1000,
+                    (receipt_validated - receipt_validation_started) * 1000,
+                    (journal_done - journal_started) * 1000,
+                    (post_reconcile_done - post_reconcile_started) * 1000,
+                    (submit_done - submit_started) * 1000,
+                    self._since_alert(alert_received_at),
                 )
             except OrderRejected as exc:
                 # The broker refused the request, so there is nothing to reconcile and nothing
@@ -854,9 +894,10 @@ class OrderManager:
                 raise ExecutionPaused("nested batch submission")
             if not self._started:
                 raise ExecutionPaused("execution has not started")
+            alert_received_at = self._alert_received_at.pop(cycle_id, None)
             mode = self._apply_controls()
             if mode is not ControlMode.RUN or self._paused:
-                raise ExecutionPaused("entries are paused")
+                raise ExecutionPaused(self._latched_pause_reason())
             batch_started = time.perf_counter()
             reconcile_started = batch_started
             if not self.reconcile():
@@ -936,16 +977,21 @@ class OrderManager:
                 mode = self._apply_controls()
                 if mode is ControlMode.KILL:
                     raise ExecutionPaused("kill activated during batch submission")
+                verification_started = time.perf_counter()
                 self.reconcile()
+                verification_ms = (time.perf_counter() - verification_started) * 1000
                 LOGGER.info(
                     "batch order submit timing cycle_id=%s legs=%s reconcile_before_ms=%.1f "
-                    "preflight_ms=%.1f broker_call_ms=%.1f total_ms=%.1f",
+                    "preflight_ms=%.1f broker_call_ms=%.1f post_submit_verification_ms=%.1f "
+                    "total_ms=%.1f alert_to_entry_ms=%s",
                     cycle_id,
                     len(receipts),
                     reconcile_before_ms,
                     preflight_ms,
                     broker_call_ms,
+                    verification_ms,
                     (time.perf_counter() - batch_started) * 1000,
+                    self._since_alert(alert_received_at),
                 )
                 return tuple(receipts)
             except Exception:

@@ -407,6 +407,7 @@ class GuardedEntrySubmitter:
         idempotency checks for every leg, but the expensive Guardian decision
         is evaluated once for the aggregate intent.
         """
+        started = time.perf_counter()
         if len(orders) != 3 or len(target_levels) != 3:
             raise ExecutionPaused("three-leg submission requires exactly three orders")
         if any(order.stop_level is None or order.profit_level is None for order in orders):
@@ -488,6 +489,12 @@ class GuardedEntrySubmitter:
             submission_orders = tuple(
                 replace(order, size=size) for order, size in zip(orders, sizes, strict=True)
             )
+        LOGGER.info(
+            "guardian submit timing cycle_id=%s evaluation_ms=%.1f approved_size=%s legs=3",
+            cycle_id,
+            (time.perf_counter() - started) * 1000,
+            approved_total,
+        )
         receipts: list[Any] = []
         try:
             for index, order in enumerate(submission_orders, start=1):
