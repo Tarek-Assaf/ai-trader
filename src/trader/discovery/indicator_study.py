@@ -474,8 +474,11 @@ def adx_events(candles: Sequence[Candle], *, period: int = ADX_PERIOD) -> list[E
     return events
 
 
-def t323_events(candles: Sequence[Candle]) -> list[Event]:
-    """All causal T-323 indicator events for the read-only research study."""
+def t323_events(candles: Sequence[Candle], *, grid: bool = True) -> list[Event]:
+    """All causal T-323 indicator events for the read-only research study.
+
+    ``grid=False`` keeps only the first slice (rejections and the EMA-9/VWAP crosses).
+    """
     if not candles:
         return []
     closes = [candle.close for candle in candles]
@@ -513,9 +516,10 @@ def t323_events(candles: Sequence[Candle]) -> list[Event]:
                 )
     # Remaining grid events from T-329 Part 2.  Every series is computed from
     # values available at or before the event bar; no future confirmation is used.
-    for period in EMA_PERIODS:
+    for period in EMA_PERIODS if grid else (9,):
         ema = indicators.ema(closes, period)
-        events.extend(_cross_events(candles, ema, name=f"ema_{period}"))
+        if grid:
+            events.extend(_cross_events(candles, ema, name=f"ema_{period}"))
         events.extend(
             ema_vwap_cross_events(
                 candles,
@@ -525,6 +529,8 @@ def t323_events(candles: Sequence[Candle]) -> list[Event]:
                 reset_indices=vwap_resets,
             )
         )
+    if not grid:
+        return sorted(events, key=lambda event: (event.index, event.concept, event.direction))
     events.extend(_cross_events(candles, vwap_eq, name="vwap_eq", reset_indices=vwap_resets))
     for index, fast_period in enumerate(EMA_PERIODS):
         for slow_period in EMA_PERIODS[index + 1 :]:

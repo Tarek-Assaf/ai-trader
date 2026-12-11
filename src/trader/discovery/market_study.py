@@ -135,6 +135,7 @@ def reactions(
     draws: int = CONTROL_DRAWS,
     seed: int = 1,
     include_t323: bool = True,
+    include_grid: bool = True,
 ) -> list[Reaction]:
     """Measure every concept and the T-323 indicator slice for one instrument's candles."""
     atrs = indicators.atr(candles, 14)
@@ -143,7 +144,7 @@ def reactions(
     groups: dict[tuple[str, int, str], list[int]] = {}
     events = concepts.all_events(candles)
     if include_t323:
-        events.extend(t323_events(candles))
+        events.extend(t323_events(candles, grid=include_grid))
     for event in events:
         session = _event_session(event, candles)
         groups.setdefault((event.concept, event.direction, session), []).append(event.index)

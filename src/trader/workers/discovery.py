@@ -118,6 +118,9 @@ def build_market_study(bench: Any, instruments: Any) -> Any:
                 bench.candles(instrument, 5),
                 instrument,
                 cost_points=bench.round_trip_cost(instrument),
+                # T-330: the full indicator grid stays out of the worker until its
+                # runtime and memory are measured.
+                include_grid=False,
             )
         return table
 

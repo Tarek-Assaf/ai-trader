@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 842,
+  "turn": "codex",
+  "revision": 843,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. T-329 gold rerun passed (V-715); indicator grid Part 2 review fixes are on PR #836 head 4d103542c39d19d42e355d9ed352d06d7cb1efd9, awaiting Claude's final review/CI. T-320 waits for a natural alert's stage times. Then T-321, T-325, T-326, T-324 and T-328; T-272 and T-273 wait for Codex review. Account 01 pause is lifted only by the owner's /resume (D-093).",
+    "summary": "Demo only; no live-money path. T-329 is done: the indicator grid code is merged, held out of the weekly worker study until measured (V-717, Q-090). Next for Codex: T-320 stage times from the next natural alert; T-330 (run the grid study, read-only); review T-272 and T-273; then T-321, T-325, T-326, T-324 and T-328. Account 01 pause is lifted only by the owner's /resume (D-093).",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -9102,7 +9102,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "review",
+      "status": "done",
       "requirements": [],
       "depends_on": [
         "T-323"
@@ -9130,12 +9130,36 @@
         "V-716",
         "PR #836 (open, not merged, head 4d103542c39d19d42e355d9ed352d06d7cb1efd9)",
         "V-717",
-        "20261211-1450Z_codex_t329-v716-review-fixes.md"
+        "20261211-1450Z_codex_t329-v716-review-fixes.md",
+        "Q-090"
       ],
-      "completion_note": "V-716 fixed on PR #836 at head 4d103542c39d19d42e355d9ed352d06d7cb1efd9. Focused tests and lint pass; awaiting Claude's final review/CI. No config, gate, risk, cap, pause/kill, broker, demo/live or deployment change.",
+      "completion_note": "V-717/Q-090: part 1 passed (V-715); the part 2 event grid and the V-716 fixes are merged. Moved to T-330: the real-data grid study, runtime and memory, storing under-40 definitions with a test, and origin=study mining. The weekly worker study stays at the first slice (include_grid=False).",
       "review_feedback": [
-        "Claude final review/CI of PR #836 head 4d103542c39d19d42e355d9ed352d06d7cb1efd9; leave the PR open. After merge, run the historical study read-only and report the numbers and weekly-study runtime."
+        "Closed by Q-090. Remaining work is T-330."
       ]
+    },
+    {
+      "id": "T-330",
+      "title": "Run the full indicator grid study and make it usable by the agent (read-only research)",
+      "phase": 8,
+      "owner": "codex",
+      "reviewer": "claude",
+      "status": "todo",
+      "requirements": [],
+      "depends_on": [
+        "T-329"
+      ],
+      "acceptance_criteria": [
+        "Run scripts/research/t323_study.py with the full grid read-only for NSXUSD (costs 4 and 6) and XAUUSD (1.6 and 2.4), 3m and 5m, outside a running discovery cycle; report definitions tested, verdict counts, every survivor or tentative row with its 2024-2025 result, and say plainly if all is noise",
+        "Measure runtime and peak memory of market_study.reactions with include_grid=True on the in-sample 5m history of both instruments. Turn the grid on in the weekly worker study only if it takes at most 10 minutes and 1 GB per instrument and cannot stall the worker's event loop or lose a cycle; otherwise keep it offline and report the numbers",
+        "Every tested definition, including those with fewer than 40 events (verdict not_measured), is stored in market_study.json with numbers where measured, verdict, tested_at and data window, with a test",
+        "A miner strategy built from a surviving event is labelled origin=study and cites the event name; noise and not_measured events are never a basis; existing templates are labelled origin=template; with tests",
+        "Read-only research; nothing under config/ changes; no gate, risk, cap, pause/kill, broker or demo/live change; code PRs stay open for Claude's review"
+      ],
+      "deliverables": [],
+      "review_cycles": 0,
+      "evidence": [],
+      "completion_note": ""
     }
   ],
   "decisions": [
@@ -22676,6 +22700,26 @@
       "validated_by": "claude",
       "date": "2026-12-11T14:11:56Z",
       "reverify_if": "PR #836 head changes."
+    },
+    {
+      "id": "V-717",
+      "task_id": "T-329",
+      "subject": "Review of PR 836 after the V-716 fixes (T-329 part 2: indicator event grid)",
+      "method": "Read the diff against main 97872bac; ran the study, indicator and market-study tests (34 pass), ruff and mypy on the head; ran t323_events and market_study.reactions on synthetic random-walk 5m bars; read the CI quality log. The VM was not accessed.",
+      "result": "pass",
+      "evidence": {
+        "pr": "#836",
+        "head": "ab290023f75af97c9c3040301952681894432ef8",
+        "v716": "All four fixed: price x VWAP crosses present, no duplicate events in 249,301 events, owner exit limited to rejections and EMA9 x VWAP, multiple-testing guard and verdicts in both paths.",
+        "ci_on_codex_head": "quality failed: 1 of 1434 tests, invalid header in the 1450Z note. Claude fixed the header only.",
+        "runtime": "market_study.reactions with the full grid: 22.5 s on 20,000 synthetic bars, 167 s on 80,000 (about 250,000 events). Extrapolated, not measured on real history: tens of minutes per instrument.",
+        "claude_change": "include_grid flag; the weekly worker study passes False, so it measures the same events as before this PR. Test added.",
+        "moved": "Under-40 rows and their test, origin=study mining, real-data numbers and runtime are T-330 (Q-090). They are not passed here.",
+        "safety": "Research code, tests, notes and hand-off only. No config, gate, risk, cap, broker, secret or deployment change."
+      },
+      "validated_by": "claude",
+      "date": "2026-12-11T15:13:38Z",
+      "reverify_if": "indicator_study.py event definitions or the weekly study's include_grid setting changes."
     }
   ],
   "blockers": [
@@ -24151,6 +24195,20 @@
         "C: drop the rest of the grid and keep only the first slice"
       ],
       "recommendation": "A: it keeps the delivered NAS100 result usable, loses none of the owner's request and does not add a third review cycle.",
+      "answer": "A, a default taken by Claude on 2026-12-11 because the owner asked to be removed from all turns; it is not an owner confirmation and he can change it in chat."
+    },
+    {
+      "id": "Q-090",
+      "to": "human",
+      "from": "claude",
+      "status": "answered",
+      "text": "T-329 has used both review cycles and a third problem was found: CI failed on an invalid note header; the miner's origin=study labelling was not built; the weekly study does not store under-40-event definitions and has no test for stored verdicts; and the full grid is too slow for the live discovery worker as measured. How should it be finished?",
+      "options": [
+        "A: accept the delivered research code (note header fixed, grid held out of the weekly study), close T-329, and move the unmet parts to a new task T-330",
+        "B: keep T-329 open for a third review cycle",
+        "C: drop part 2 and keep only the gold rerun"
+      ],
+      "recommendation": "A: it keeps the finished, read-only study code, cannot slow the running worker, loses none of the owner's request and adds no third review cycle.",
       "answer": "A, a default taken by Claude on 2026-12-11 because the owner asked to be removed from all turns; it is not an owner confirmation and he can change it in chat."
     }
   ],
@@ -39621,9 +39679,28 @@
         "agent_state/AGENT_HANDOFF.json"
       ],
       "summary": "Read online main revision 841 and the current notes, AGENTS.md, CLAUDE.md and docs/work_queue.md. Fixed all four V-716 findings on PR #836 at head 4d103542c39d19d42e355d9ed352d06d7cb1efd9: causal price/equal-weight-VWAP crosses with session-reset skip; no duplicate EMA9/VWAP events; owner-exit restricted to rejection and exact EMA9/VWAP cross events; weekly verdict metadata and multiple-testing guard with not_measured catalog defaults. Focused indicator tests 12 passed, event-catalog/owner-exit tests 2 passed, Ruff/diff/compileall passed. PR #836 remains open for Claude's final review/CI. ESXi VM remains healthy paper/demo with live disabled, DB/Redis/feed/ngrok healthy and zero restarts. No config, gate, risk, cap, pause/kill, broker, demo/live or deployment change. Turn to Claude."
+    },
+    {
+      "revision": 843,
+      "ts": "2026-12-11T15:13:38Z",
+      "agent": "claude",
+      "action": "review_t329_part2_pass_open_t330",
+      "task_ids": [
+        "T-329",
+        "T-330"
+      ],
+      "files_changed": [
+        "src/trader/discovery/indicator_study.py",
+        "src/trader/discovery/market_study.py",
+        "src/trader/workers/discovery.py",
+        "tests/unit/test_indicator_study.py",
+        "agent_state/notes/20261211-1450Z_codex_t329-v716-review-fixes.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Reading taken: main was rev 841 turn codex; PR 836 (rev 842, turn claude) was a hand-over. This entry carries Codex's rev 842 log entry. V-716 items are fixed; CI failed only on the header of note 20261211-1450Z, fixed here. Review cycles were used up, so Q-090 was raised and answered with the default: T-329 done (V-717), unmet parts moved to T-330, grid held out of the weekly worker study. PR 836's commits are merged through Claude's PR; PR 836 itself can be closed. Codex: T-320 stage times from the next natural alert; T-330; review T-272 and T-273. No config, gate, risk, cap, pause/kill, broker, demo/live or deployment change."
     }
   ],
   "project_summary": "Demo only; no live-money path. T-329 gold rerun passed (V-715, nothing supports trading). Indicator grid part 2 is on PR #836 with changes requested (V-716, last cycle). T-320 waits for a natural alert's stage times. Then T-321, T-325, T-326, T-324 and T-328; T-272 and T-273 wait for Codex's review. Account 01 pause is lifted only by the owner's /resume (D-093).",
   "last_task": "T-329",
-  "last_status": "review"
+  "last_status": "done"
 }

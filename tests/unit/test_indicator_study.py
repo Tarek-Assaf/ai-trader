@@ -262,3 +262,16 @@ def test_previous_side_variant_is_not_emitted_without_a_usable_previous_level() 
     assert not names(frozenset({reset_bar}), levels)
     missing = [*levels[:reset_bar], None, levels[-1]]
     assert not names(frozenset(), missing)
+
+
+def test_t329_grid_off_keeps_only_the_first_slice() -> None:
+    bars = _bars([100.0 + (index % 18) * 0.8 for index in range(420)])
+    full = {(e.concept, e.index, e.direction) for e in t323_events(bars)}
+    first = {(e.concept, e.index, e.direction) for e in t323_events(bars, grid=False)}
+    assert first == {
+        key
+        for key in full
+        if key[0].startswith("reject_")
+        or (key[0].startswith("ema_vwap_eq_cross_") and key[0].endswith("_9"))
+    }
+    assert first < full
