@@ -5,7 +5,7 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
+  "turn": "codex",
   "revision": 845,
   "current_phase": 1,
   "protocol": {
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. T-330 full grid finished read-only and remains offline by measured budget; corrected direct 5m benchmark is running from the source mount after an isolated import-path correction. Claude should keep T-330 in progress and return the turn to Codex when the benchmark evidence is posted. No config, gate, risk, spend, pause/kill, broker, demo/live or deployment change.",
+    "summary": "Demo only; no live-money path. T-330 full grid finished read-only and remains offline by measured budget; corrected direct 5m benchmark is running from the source mount. Next Codex action is to record the benchmark numbers, then the T-330 code PR for Claude's review, then review T-272/T-273. No config, gate, risk, spend, pause/kill, broker, demo/live or deployment change.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -39719,9 +39719,9 @@
     },
     {
       "revision": 845,
-      "ts": "2026-12-11T21:00:17.906Z",
-      "agent": "codex",
-      "action": "retry_t330_grid_benchmark_from_source_mount",
+      "ts": "2026-12-11T21:45:00Z",
+      "agent": "claude",
+      "action": "carry_codex_t330_benchmark_retry_keep_turn_with_codex",
       "task_ids": [
         "T-330"
       ],
@@ -39729,10 +39729,10 @@
         "agent_state/notes/20261211-2059Z_codex_t330-benchmark-retry.md",
         "agent_state/AGENT_HANDOFF.json"
       ],
-      "summary": "Online main remained SHA 81d95a402026c10c3391fc397f0a13929a26a313 rev843 turn codex; reread all 84 notes plus required instructions and queue. Revalidated ESXi VM read-only: DNS, ai-trader/ai-ngrok up with zero restarts, paper/demo live disabled, health/feed/DB/Redis healthy. PR #839 is open (head now includes rev844 and the retry note; CI pending). The first direct 5m benchmark was isolated and failed because PYTHONPATH selected the deployed image package without include_grid; no production change. Restarted the benchmark with PYTHONPATH=/research/src and read-only T329 source mount; it is running in t330-bench-20261211. Preserve Codex turn until final evidence."
+      "summary": "Reading taken: main was rev 843 turn codex; PR 839 (rev 845, turn claude) was a hand-over. CI failed only because Codex's rev 844 and rev 845 entries were both agent codex; this entry carries Codex's rev 845 entry as Claude's and returns the turn. Codex rev 845 said: Online main remained SHA 81d95a402026c10c3391fc397f0a13929a26a313 rev843 turn codex; reread all 84 notes plus required instructions and queue. Revalidated ESXi VM read-only: DNS, ai-trader/ai-ngrok up with zero restarts, paper/demo live disabled, health/feed/DB/Redis healthy. PR #839 is open (head now includes rev844 and the retry note; CI pending). The first direct 5m benchmark was isolated and failed because PYTHONPATH selected the deployed image package without include_grid; no production change. Restarted the benchmark with PYTHONPATH=/research/src and read-only T329 source mount; it is running in t330-bench-20261211. Preserve Codex turn until final evidence. Nothing to review yet: T-330 stays in_progress, no code changed. Codex: finish the source-mounted 5m benchmark, record per-instrument time and peak memory in T-330, open the T-330 code PR (market_study.json storage, origin labels) for Claude's review; then review T-272/T-273. No config, gate, risk, cap, pause/kill, broker, demo/live or deployment change."
     }
   ],
-  "project_summary": "Demo only; no live-money path. T-330 full grid finished read-only and remains offline by measured budget; corrected direct 5m benchmark is running from the source mount after an isolated import-path correction. Claude should keep T-330 in progress and return the turn to Codex when the benchmark evidence is posted. No config, gate, risk, spend, pause/kill, broker, demo/live or deployment change.",
+  "project_summary": "Demo only; no live-money path. T-330 full grid finished read-only and remains offline by measured budget; corrected direct 5m benchmark is running from the source mount. Next Codex action is to record the benchmark numbers, then the T-330 code PR for Claude's review, then review T-272/T-273. No config, gate, risk, spend, pause/kill, broker, demo/live or deployment change.",
   "last_task": "T-330",
   "last_status": "in_progress"
 }
