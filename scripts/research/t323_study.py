@@ -51,9 +51,22 @@ HORIZONS = (6, 12, 36)
 DEFAULT_INSTRUMENTS = ("NSXUSD", "XAUUSD")
 DEFAULT_TIMEFRAMES = (3, 5)
 DEFAULT_SPLITS = ((2020, 2023), (2024, 2025))
-DEFAULT_COSTS = (4.0, 6.0)
+DEFAULT_COSTS_BY_INSTRUMENT = {
+    "NSXUSD": (4.0, 6.0),
+    "XAUUSD": (1.6, 2.4),
+}
 WARMUP_BARS = 250
 NO_VOLUME_NOTE = "HistData has no volume: this is an equal-weight average, not true VWAP."
+
+
+def costs_for(instrument: str, override: tuple[float, ...] | None) -> tuple[float, ...]:
+    """Return explicit or instrument-specific costs; reject unknown instruments."""
+    if override is not None:
+        return override
+    try:
+        return DEFAULT_COSTS_BY_INSTRUMENT[instrument]
+    except KeyError:
+        raise ValueError(f"no default study costs configured for {instrument}") from None
 
 
 def parse_year_splits(value: str) -> tuple[tuple[int, int], ...]:
@@ -471,7 +484,9 @@ def _load_history(
 def run(args: argparse.Namespace) -> dict[str, Any]:
     instruments = tuple(item.strip() for item in args.instruments.split(",") if item.strip())
     timeframes = tuple(int(item) for item in parse_numbers(args.timeframes, cast=int))
-    costs = tuple(float(item) for item in parse_numbers(args.costs, cast=float))
+    costs_override = (
+        tuple(float(item) for item in parse_numbers(args.costs, cast=float)) if args.costs else None
+    )
     splits = parse_year_splits(args.years)
     out_dir = Path(args.out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -493,6 +508,7 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
             train_years = splits[0]
             check_years = splits[1] if len(splits) > 1 else None
             run_rows: list[dict[str, Any]] = []
+            costs = costs_for(instrument, costs_override)
             for cost in costs:
                 train = study_window(
                     candles,
@@ -587,7 +603,11 @@ def main() -> int:
     parser.add_argument("--out-dir", default="/workspace/state/discovery/t323")
     parser.add_argument("--instruments", default=",".join(DEFAULT_INSTRUMENTS))
     parser.add_argument("--timeframes", default=",".join(str(v) for v in DEFAULT_TIMEFRAMES))
-    parser.add_argument("--costs", default=",".join(str(v) for v in DEFAULT_COSTS))
+    parser.add_argument(
+        "--costs",
+        default=None,
+        help="override costs for every instrument; defaults are instrument-specific",
+    )
     parser.add_argument("--years", default="2020-2023,2024-2025")
     parser.add_argument("--warmup-bars", type=int, default=WARMUP_BARS)
     args = parser.parse_args()

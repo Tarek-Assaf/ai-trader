@@ -51,6 +51,17 @@ def test_year_split_parser_and_window_are_bounded() -> None:
     assert module.parse_numbers("4,6", cast=float) == (4.0, 6.0)
 
 
+def test_default_costs_are_instrument_specific() -> None:
+    module = _module()
+    assert module.DEFAULT_COSTS_BY_INSTRUMENT["NSXUSD"] == (4.0, 6.0)
+    assert module.DEFAULT_COSTS_BY_INSTRUMENT["XAUUSD"] == (1.6, 2.4)
+    assert module.costs_for("NSXUSD", None) == (4.0, 6.0)
+    assert module.costs_for("XAUUSD", None) == (1.6, 2.4)
+    assert module.costs_for("UNKNOWN", (1.0, 2.0)) == (1.0, 2.0)
+    with pytest.raises(ValueError, match="no default study costs"):
+        module.costs_for("UNKNOWN", None)
+
+
 def test_multiple_testing_verdict_requires_adjusted_z() -> None:
     module = _module()
     row = {
