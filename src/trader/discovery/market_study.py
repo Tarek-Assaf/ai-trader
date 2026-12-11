@@ -45,9 +45,15 @@ class Reaction:
     years_measured: int
     years_positive: int
     session: str = "all"
+    verdict: str | None = None
+    tested_at: str | None = None
+    data_window: dict[str, Any] | None = None
+    definition_count: int = 0
 
     @property
     def survives(self) -> bool:
+        if self.verdict is not None:
+            return self.verdict == "survives"
         return (
             self.events >= MIN_EVENTS
             and self.mean_atr > 0
@@ -90,7 +96,16 @@ def _session_bucket(stamp: datetime) -> str:
 
 def _event_session(event: concepts.Event, candles: Sequence[Candle]) -> str:
     """Assign T-323 events to four UTC session buckets; legacy concepts stay in all."""
-    if not (event.concept.startswith("reject_") or event.concept.startswith("ema_vwap_eq_cross_")):
+    if not (
+        event.concept.startswith("reject_")
+        or event.concept.startswith("ema_vwap_eq_cross_")
+        or event.concept.startswith("price_")
+        or event.concept.startswith("ema_cross_")
+        or event.concept.startswith("rsi_")
+        or event.concept.startswith("bollinger_")
+        or event.concept.startswith("adx_")
+        or event.concept.startswith("di_cross_")
+    ):
         return "all"
     return _session_bucket(candles[event.index].ts_utc)
 
@@ -120,6 +135,7 @@ def reactions(
     draws: int = CONTROL_DRAWS,
     seed: int = 1,
     include_t323: bool = True,
+    include_grid: bool = True,
 ) -> list[Reaction]:
     """Measure every concept and the T-323 indicator slice for one instrument's candles."""
     atrs = indicators.atr(candles, 14)
@@ -128,11 +144,18 @@ def reactions(
     groups: dict[tuple[str, int, str], list[int]] = {}
     events = concepts.all_events(candles)
     if include_t323:
-        events.extend(t323_events(candles))
+        events.extend(t323_events(candles, grid=include_grid))
     for event in events:
         session = _event_session(event, candles)
         groups.setdefault((event.concept, event.direction, session), []).append(event.index)
     found: list[Reaction] = []
+    definition_count = len(groups) * len(horizons)
+    tested_at = datetime.now(UTC).isoformat()
+    data_window = {
+        "candles": len(candles),
+        "first_bar": candles[0].ts_utc.isoformat() if candles else None,
+        "last_bar": candles[-1].ts_utc.isoformat() if candles else None,
+    }
     for (concept, direction, session), indexes in sorted(groups.items()):
         for h in horizons:
             values = [
@@ -161,6 +184,21 @@ def reactions(
                 by_year.setdefault(candles[i].ts_utc.year, []).append(v)
             measured = [y for y, vs in by_year.items() if len(vs) >= MIN_YEAR_EVENTS]
             positive = [y for y in measured if sum(by_year[y]) > 0]
+            base = (
+                len(moves) >= MIN_EVENTS
+                and mean > 0
+                and (mean - control) / spread >= MIN_Z
+                and len(measured) >= MIN_YEARS_POSITIVE + 1
+                and len(positive) >= MIN_YEARS_POSITIVE
+            )
+            adjusted = MIN_Z + math.sqrt(2 * math.log(max(1, definition_count)))
+            verdict = (
+                "survives"
+                if base and (mean - control) / spread >= adjusted
+                else "tentative"
+                if base
+                else "noise"
+            )
             found.append(
                 Reaction(
                     instrument=instrument,
@@ -175,6 +213,10 @@ def reactions(
                     years_measured=len(measured),
                     years_positive=len(positive),
                     session=session,
+                    verdict=verdict,
+                    tested_at=tested_at,
+                    data_window=data_window,
+                    definition_count=definition_count,
                 )
             )
     return found

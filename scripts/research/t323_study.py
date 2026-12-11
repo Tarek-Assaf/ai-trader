@@ -406,6 +406,8 @@ def study_window(
             "years": list(years),
             "candles": 0,
             "reactions": [],
+            "event_catalog": [],
+            "tested_definitions": 0,
             "owner_exit": [],
             "plain_trade": [],
             "s1_gap_skipped": 0,
@@ -416,6 +418,11 @@ def study_window(
     measured_events = [
         event for event in all_events if _in_years(window[event.index].ts_utc, years)
     ]
+    catalog_counts: dict[tuple[str, int, str], int] = {}
+    for event in measured_events:
+        key = (event.concept, event.direction, _event_session(event, window))
+        catalog_counts[key] = catalog_counts.get(key, 0) + 1
+    tested_definitions = len(catalog_counts) * len(HORIZONS)
     reaction_rows = _study_reactions(
         window,
         instrument,
@@ -425,14 +432,37 @@ def study_window(
     )
     if not check_window:
         for row in reaction_rows:
-            row["verdict"] = reaction_verdict(row, len(reaction_rows))
+            row["verdict"] = reaction_verdict(row, tested_definitions)
     for row in reaction_rows:
         row["tested_at"] = datetime.now(UTC).isoformat()
         row["data_window"] = {"years": list(years), "warmup_bars": warmup_bars}
         row["minutes_after"] = row["horizon_bars"] * timeframe
+    tested_at = datetime.now(UTC).isoformat()
+    by_key: dict[tuple[str, int, str], list[str]] = {}
+    for row in reaction_rows:
+        by_key.setdefault((row["concept"], int(row["direction"]), row["session"]), []).append(
+            str(row.get("verdict", "not_measured"))
+        )
+    event_catalog = [
+        {
+            "concept": concept,
+            "direction": direction,
+            "session": session,
+            "events": count,
+            "verdicts": sorted(set(by_key.get((concept, direction, session), ["not_measured"]))),
+            "tested_at": tested_at,
+            "data_window": {"years": list(years), "warmup_bars": warmup_bars},
+        }
+        for (concept, direction, session), count in sorted(catalog_counts.items())
+    ]
     owner = _owner_exit_rows(
         window,
-        measured_events,
+        [
+            event
+            for event in measured_events
+            if event.concept.startswith("reject_")
+            or event.concept in {"ema_vwap_eq_cross_up_9", "ema_vwap_eq_cross_down_9"}
+        ],
         instrument=instrument,
         cost_points=cost_points,
         years=years,
@@ -453,6 +483,8 @@ def study_window(
         "years": list(years),
         "candles": len(window),
         "events": len(measured_events),
+        "event_catalog": event_catalog,
+        "tested_definitions": tested_definitions,
         "reactions": reaction_rows,
         "owner_exit": owner["rows"],
         "s1_gap_skipped": owner["s1_gap_skipped"],
