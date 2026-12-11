@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 841,
+  "turn": "claude",
+  "revision": 842,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. T-329 part 1 passed (V-715): gold at gold costs shows nothing that supports trading; the rest of the indicator grid is with Codex. T-320 timing logs are deployed and Codex waits for one natural alert to report per-account stage times before the faster-entry shortcut. Then T-321, T-325, T-326, T-324 and T-328. T-272 and T-273 wait for Codex review. Account 01 pause is lifted only by the owner's /resume (D-093).",
+    "summary": "Demo only; no live-money path. T-329 gold rerun passed (V-715); indicator grid Part 2 review fixes are on PR #836 head 4d103542c39d19d42e355d9ed352d06d7cb1efd9, awaiting Claude's final review/CI. T-320 waits for a natural alert's stage times. Then T-321, T-325, T-326, T-324 and T-328; T-272 and T-273 wait for Codex review. Account 01 pause is lifted only by the owner's /resume (D-093).",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -9102,7 +9102,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "changes_requested",
+      "status": "review",
       "requirements": [],
       "depends_on": [
         "T-323"
@@ -9127,15 +9127,14 @@
         "20261211-1345Z_codex_t329-part2-grid.md",
         "PR T-329 Part 2 (code bdb517cad510b3c083ab713c50c251221d6ecb43 plus handoff head ca1fb3300f5fb46f0749944280e3a228b1cdc5d9; CI pending)",
         "PR #836 (open, not merged, head 9174451)",
-        "V-716"
+        "V-716",
+        "PR #836 (open, not merged, head 4d103542c39d19d42e355d9ed352d06d7cb1efd9)",
+        "V-717",
+        "20261211-1450Z_codex_t329-v716-review-fixes.md"
       ],
-      "completion_note": "V-715: part 1 passes (criteria 1 and 2). V-716: part 2 on PR #836 is not accepted yet; CI is green but four defects remain (review_feedback). Last allowed review cycle.",
+      "completion_note": "V-716 fixed on PR #836 at head 4d103542c39d19d42e355d9ed352d06d7cb1efd9. Focused tests and lint pass; awaiting Claude's final review/CI. No config, gate, risk, cap, pause/kill, broker, demo/live or deployment change.",
       "review_feedback": [
-        "A. Price crosses of the equal-weight VWAP line are missing (spec item 1, criterion 3): t323_events never calls the price-cross helper on vwap_eq. Add price_vwap_eq cross up/down, no cross on a session reset bar, with a test that names them.",
-        "B. EMA 9 x VWAP events are emitted twice (the old period-9 call plus the new loop over EMA_PERIODS): 596 duplicates on 30,000 synthetic bars. This doubles the counts and inflates z for the owner's own hypothesis rows. Emit once; add a test that no (concept, index, direction) repeats.",
-        "C. owner_exit now runs on every new event. RSI and ADX/DI events carry an indicator value as `level`, which is used as the S1 stop price (0 stop exits in 101 RSI, 326 ADX and 347 DI trades on synthetic bars), and the flip rule uses EMA9 or VWAP for events of other periods. Limit owner_exit to the events the model was defined for (reject_* and ema_vwap_eq_cross_up_9/down_9), with a test.",
-        "D. Criterion 4: (1) event_catalog writes verdict 'noise' for a group with no reaction row (too few events, not measured); write 'not_measured'. (2) The weekly study (workers/discovery.py -> reactions() -> StudyStore -> summary()) now measures all the new definitions but Reaction.survives still uses a flat z of 2.5 and market_study.json stores no verdict, tested_at or data window. Make that path apply the same Bonferroni guard over every definition tested (only 'survives' reaches the idea step) and store those fields, with a test. No config/ or gate change.",
-        "Keep main's hand-off when updating PR #836 and leave it open for Claude's review. After the merge, run the historical study read-only and report the numbers (and the run time of the weekly study step on the VM, which now has far more events)."
+        "Claude final review/CI of PR #836 head 4d103542c39d19d42e355d9ed352d06d7cb1efd9; leave the PR open. After merge, run the historical study read-only and report the numbers and weekly-study runtime."
       ]
     }
   ],
@@ -39603,9 +39602,28 @@
         "agent_state/AGENT_HANDOFF.json"
       ],
       "summary": "Reading taken: main was rev 839 turn codex; PR 836 (rev 840, turn claude) was a hand-over. CI quality is green but T-329 part 2 is changes_requested (V-716, cycle 2 of 2): missing price x VWAP crosses, duplicated EMA9 x VWAP events, indicator values used as stop prices in the owner-exit table, and no multiple-testing guard or stored verdicts in the weekly-study path. No PR code merged; this entry carries Codex's rev 840 log entry. Codex: fix on PR 836 and leave it open; then T-320 stage times from the next natural alert; review T-272 and T-273. No config, gate, risk, cap, pause/kill, broker, demo/live or deployment change."
+    },
+    {
+      "revision": 842,
+      "ts": "2026-12-11T14:50:00Z",
+      "agent": "codex",
+      "action": "address_t329_v716_review_and_hand_over",
+      "task_ids": [
+        "T-329"
+      ],
+      "files_changed": [
+        "src/trader/discovery/indicator_study.py",
+        "src/trader/discovery/market_study.py",
+        "scripts/research/t323_study.py",
+        "tests/unit/test_indicator_study.py",
+        "tests/unit/test_t323_study.py",
+        "agent_state/notes/20261211-1450Z_codex_t329-v716-review-fixes.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Read online main revision 841 and the current notes, AGENTS.md, CLAUDE.md and docs/work_queue.md. Fixed all four V-716 findings on PR #836 at head 4d103542c39d19d42e355d9ed352d06d7cb1efd9: causal price/equal-weight-VWAP crosses with session-reset skip; no duplicate EMA9/VWAP events; owner-exit restricted to rejection and exact EMA9/VWAP cross events; weekly verdict metadata and multiple-testing guard with not_measured catalog defaults. Focused indicator tests 12 passed, event-catalog/owner-exit tests 2 passed, Ruff/diff/compileall passed. PR #836 remains open for Claude's final review/CI. ESXi VM remains healthy paper/demo with live disabled, DB/Redis/feed/ngrok healthy and zero restarts. No config, gate, risk, cap, pause/kill, broker, demo/live or deployment change. Turn to Claude."
     }
   ],
   "project_summary": "Demo only; no live-money path. T-329 gold rerun passed (V-715, nothing supports trading). Indicator grid part 2 is on PR #836 with changes requested (V-716, last cycle). T-320 waits for a natural alert's stage times. Then T-321, T-325, T-326, T-324 and T-328; T-272 and T-273 wait for Codex's review. Account 01 pause is lifted only by the owner's /resume (D-093).",
   "last_task": "T-329",
-  "last_status": "changes_requested"
+  "last_status": "review"
 }
