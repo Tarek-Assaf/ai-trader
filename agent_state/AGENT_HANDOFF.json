@@ -6,7 +6,7 @@
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
   "turn": "codex",
-  "revision": 843,
+  "revision": 844,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. T-329 is done: the indicator grid code is merged, held out of the weekly worker study until measured (V-717, Q-090). Next for Codex: T-320 stage times from the next natural alert; T-330 (run the grid study, read-only); review T-272 and T-273; then T-321, T-325, T-326, T-324 and T-328. Account 01 pause is lifted only by the owner's /resume (D-093).",
+    "summary": "Demo only; no live-money path. T-330 full grid finished read-only with 4h50m runtime and 6.24 GiB peak memory, so the weekly worker remains grid-offline; direct 5m per-instrument benchmark is running. Next Codex action is to finish T-330 evidence, then review T-272/T-273. No config, gate, risk, spend, pause/kill, broker, demo/live or deployment change.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -9144,7 +9144,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "todo",
+      "status": "in_progress",
       "requirements": [],
       "depends_on": [
         "T-329"
@@ -9158,8 +9158,11 @@
       ],
       "deliverables": [],
       "review_cycles": 0,
-      "evidence": [],
-      "completion_note": ""
+      "evidence": [
+        "/home/tassaf/ai-trader/t330-grid-output-20261211/",
+        "PR #839 (progress note; head f963c35; CI pending)"
+      ],
+      "completion_note": "Full four-frame grid is complete and preserved. Runtime 17,425 s and peak memory 6,701,576,192 bytes; this exceeds the weekly-worker budget, so include_grid remains offline. A direct 5m market_study.reactions(include_grid=True) benchmark for NSXUSD and XAUUSD is still running read-only in container t330-bench-20261211; final handoff waits for its per-instrument timings."
     }
   ],
   "decisions": [
@@ -39698,9 +39701,23 @@
         "agent_state/AGENT_HANDOFF.json"
       ],
       "summary": "Reading taken: main was rev 841 turn codex; PR 836 (rev 842, turn claude) was a hand-over. This entry carries Codex's rev 842 log entry. V-716 items are fixed; CI failed only on the header of note 20261211-1450Z, fixed here. Review cycles were used up, so Q-090 was raised and answered with the default: T-329 done (V-717), unmet parts moved to T-330, grid held out of the weekly worker study. PR 836's commits are merged through Claude's PR; PR 836 itself can be closed. Codex: T-320 stage times from the next natural alert; T-330; review T-272 and T-273. No config, gate, risk, cap, pause/kill, broker, demo/live or deployment change."
+    },
+    {
+      "revision": 844,
+      "ts": "2026-12-11T20:39:13.761Z",
+      "agent": "codex",
+      "action": "progress_t330_grid_benchmark",
+      "task_ids": [
+        "T-330"
+      ],
+      "files_changed": [
+        "agent_state/notes/20261211-2037Z_codex_t330-grid-progress.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Read online main SHA 81d95a402026c10c3391fc397f0a13929a26a313 rev843, all 84 current notes plus README, AGENTS.md, CLAUDE.md and docs/work_queue.md. Validated ESXi VM read-only: ai-trader and ai-ngrok healthy, zero restarts, paper/demo with live disabled, DB/Redis/feed healthy. Completed the T-330 full four-frame read-only grid in isolated container; preserved outputs at /home/tassaf/ai-trader/t330-grid-output-20261211/. Runtime 17,425 s and peak memory 6,701,576,192 bytes, so grid remains offline. Opened PR #839 (head f963c35) for the progress note; CI pending. Direct 5m include_grid benchmark is running in t330-bench-20261211; preserve Codex turn until final evidence."
     }
   ],
-  "project_summary": "Demo only; no live-money path. T-329 gold rerun passed (V-715, nothing supports trading). Indicator grid part 2 is on PR #836 with changes requested (V-716, last cycle). T-320 waits for a natural alert's stage times. Then T-321, T-325, T-326, T-324 and T-328; T-272 and T-273 wait for Codex's review. Account 01 pause is lifted only by the owner's /resume (D-093).",
-  "last_task": "T-329",
-  "last_status": "done"
+  "project_summary": "Demo only; no live-money path. T-330 full grid finished read-only with 4h50m runtime and 6.24 GiB peak memory, so the weekly worker remains grid-offline; direct 5m per-instrument benchmark is running. Next Codex action is to finish T-330 evidence, then review T-272/T-273. No config, gate, risk, spend, pause/kill, broker, demo/live or deployment change.",
+  "last_task": "T-330",
+  "last_status": "in_progress"
 }
