@@ -45,9 +45,15 @@ class Reaction:
     years_measured: int
     years_positive: int
     session: str = "all"
+    verdict: str | None = None
+    tested_at: str | None = None
+    data_window: dict[str, Any] | None = None
+    definition_count: int = 0
 
     @property
     def survives(self) -> bool:
+        if self.verdict is not None:
+            return self.verdict == "survives"
         return (
             self.events >= MIN_EVENTS
             and self.mean_atr > 0
@@ -142,6 +148,13 @@ def reactions(
         session = _event_session(event, candles)
         groups.setdefault((event.concept, event.direction, session), []).append(event.index)
     found: list[Reaction] = []
+    definition_count = len(groups) * len(horizons)
+    tested_at = datetime.now(UTC).isoformat()
+    data_window = {
+        "candles": len(candles),
+        "first_bar": candles[0].ts_utc.isoformat() if candles else None,
+        "last_bar": candles[-1].ts_utc.isoformat() if candles else None,
+    }
     for (concept, direction, session), indexes in sorted(groups.items()):
         for h in horizons:
             values = [
@@ -170,6 +183,21 @@ def reactions(
                 by_year.setdefault(candles[i].ts_utc.year, []).append(v)
             measured = [y for y, vs in by_year.items() if len(vs) >= MIN_YEAR_EVENTS]
             positive = [y for y in measured if sum(by_year[y]) > 0]
+            base = (
+                len(moves) >= MIN_EVENTS
+                and mean > 0
+                and (mean - control) / spread >= MIN_Z
+                and len(measured) >= MIN_YEARS_POSITIVE + 1
+                and len(positive) >= MIN_YEARS_POSITIVE
+            )
+            adjusted = MIN_Z + math.sqrt(2 * math.log(max(1, definition_count)))
+            verdict = (
+                "survives"
+                if base and (mean - control) / spread >= adjusted
+                else "tentative"
+                if base
+                else "noise"
+            )
             found.append(
                 Reaction(
                     instrument=instrument,
@@ -184,6 +212,10 @@ def reactions(
                     years_measured=len(measured),
                     years_positive=len(positive),
                     session=session,
+                    verdict=verdict,
+                    tested_at=tested_at,
+                    data_window=data_window,
+                    definition_count=definition_count,
                 )
             )
     return found

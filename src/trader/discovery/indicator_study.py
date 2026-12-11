@@ -511,15 +511,6 @@ def t323_events(candles: Sequence[Candle]) -> list[Event]:
                         reset_indices=reset_indices,
                     )
                 )
-    events.extend(
-        ema_vwap_cross_events(
-            candles,
-            period=9,
-            vwap=vwap_eq,
-            level_name="vwap_eq",
-            reset_indices=vwap_resets,
-        )
-    )
     # Remaining grid events from T-329 Part 2.  Every series is computed from
     # values available at or before the event bar; no future confirmation is used.
     for period in EMA_PERIODS:
@@ -534,6 +525,7 @@ def t323_events(candles: Sequence[Candle]) -> list[Event]:
                 reset_indices=vwap_resets,
             )
         )
+    events.extend(_cross_events(candles, vwap_eq, name="vwap_eq", reset_indices=vwap_resets))
     for index, fast_period in enumerate(EMA_PERIODS):
         for slow_period in EMA_PERIODS[index + 1 :]:
             events.extend(

@@ -196,6 +196,15 @@ def test_t329_grid_events_cover_indicators_and_are_causal() -> None:
     )
 
 
+def test_t329_emits_price_vwap_cross_once() -> None:
+    bars = _bars([10.0] * 12 + [12.0] * 12 + [9.0] * 12)
+    events = t323_events(bars)
+    keys = [(event.concept, event.index, event.direction) for event in events]
+    assert any(concept == "price_vwap_eq_cross_up" for concept, _, _ in keys)
+    assert any(concept == "price_vwap_eq_cross_down" for concept, _, _ in keys)
+    assert len(keys) == len(set(keys))
+
+
 def test_t329_indicator_helpers_reject_invalid_ema_order() -> None:
     bars = _bars([100.0 + index for index in range(30)])
     with pytest.raises(ValueError, match="fast_period"):

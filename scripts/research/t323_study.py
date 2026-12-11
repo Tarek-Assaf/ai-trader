@@ -449,7 +449,7 @@ def study_window(
             "direction": direction,
             "session": session,
             "events": count,
-            "verdicts": sorted(set(by_key.get((concept, direction, session), ["noise"]))),
+            "verdicts": sorted(set(by_key.get((concept, direction, session), ["not_measured"]))),
             "tested_at": tested_at,
             "data_window": {"years": list(years), "warmup_bars": warmup_bars},
         }
@@ -457,7 +457,12 @@ def study_window(
     ]
     owner = _owner_exit_rows(
         window,
-        measured_events,
+        [
+            event
+            for event in measured_events
+            if event.concept.startswith("reject_")
+            or event.concept in {"ema_vwap_eq_cross_up_9", "ema_vwap_eq_cross_down_9"}
+        ],
         instrument=instrument,
         cost_points=cost_points,
         years=years,
