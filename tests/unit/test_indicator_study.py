@@ -1,12 +1,19 @@
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 
+import pytest
+
 from trader.data.resample import Candle
 from trader.discovery.indicator_study import (
+    EMA_PERIODS,
+    adx_events,
     anchored_vwap,
     anchored_vwap_equal,
+    bollinger_events,
+    ema_pair_cross_events,
     ema_vwap_cross_events,
     rejection_events,
+    rsi_zone_events,
     session_vwap_equal,
     t323_events,
 )
@@ -75,7 +82,21 @@ def test_t323_events_have_only_known_bar_indexes() -> None:
     events = t323_events(bars)
     assert events
     assert all(0 <= event.index < len(bars) for event in events)
-    assert all(event.concept.startswith(("reject_", "ema_vwap_eq_cross_")) for event in events)
+    assert all(
+        event.concept.startswith(
+            (
+                "reject_",
+                "ema_vwap_eq_cross_",
+                "price_",
+                "ema_cross_",
+                "rsi_",
+                "bollinger_",
+                "adx_",
+                "di_cross_",
+            )
+        )
+        for event in events
+    )
 
 
 def test_equal_weight_levels_work_without_volume() -> None:
@@ -149,6 +170,48 @@ def test_t323_rejection_events_are_causal_on_prefix() -> None:
     ]
     short_prefix = [(event.concept, event.index, event.direction) for event in prefix]
     assert short_prefix == full_prefix
+
+
+def test_t329_grid_events_cover_indicators_and_are_causal() -> None:
+    values = [
+        100.0 + (index % 18) * 0.8 + (2.0 if (index // 18) % 2 else 0.0) for index in range(420)
+    ]
+    bars = _bars(values)
+    full = t323_events(bars)
+    prefix = t323_events(bars[:240])
+    assert {(event.concept, event.index, event.direction) for event in prefix} == {
+        (event.concept, event.index, event.direction) for event in full if event.index < 240
+    }
+    names = {event.concept for event in full}
+    assert any(name.startswith("price_ema_") for name in names)
+    assert any(name.startswith("ema_cross_") for name in names)
+    assert any(name.startswith("ema_vwap_eq_cross_") for name in names)
+    assert any(name.startswith("rsi_leave_") for name in names)
+    assert any(name.startswith("bollinger_") for name in names)
+    assert any(name.startswith("adx_") or name.startswith("di_cross_") for name in names)
+    assert all(
+        any(str(period) in name for period in EMA_PERIODS)
+        for name in names
+        if name.startswith("price_ema_")
+    )
+
+
+def test_t329_emits_price_vwap_cross_once() -> None:
+    bars = _bars([10.0] * 12 + [12.0] * 12 + [9.0] * 12)
+    events = t323_events(bars)
+    keys = [(event.concept, event.index, event.direction) for event in events]
+    assert any(concept == "price_vwap_eq_cross_up" for concept, _, _ in keys)
+    assert any(concept == "price_vwap_eq_cross_down" for concept, _, _ in keys)
+    assert len(keys) == len(set(keys))
+
+
+def test_t329_indicator_helpers_reject_invalid_ema_order() -> None:
+    bars = _bars([100.0 + index for index in range(30)])
+    with pytest.raises(ValueError, match="fast_period"):
+        ema_pair_cross_events(bars, fast_period=9, slow_period=5)
+    assert isinstance(rsi_zone_events(bars), list)
+    assert isinstance(bollinger_events(bars), list)
+    assert isinstance(adx_events(bars), list)
 
 
 def test_t323_skips_session_reset_cross_and_rejection() -> None:

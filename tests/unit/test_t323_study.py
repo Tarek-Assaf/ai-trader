@@ -268,3 +268,59 @@ def test_run_writes_used_bar_range(tmp_path: Path, monkeypatch) -> None:
     assert payload["first_bar"].startswith("2020-03-01")
     assert payload["last_bar"].startswith("2024-03-01")
     assert payload["history_candles"] == 80
+
+
+def test_study_window_records_every_tested_definition(monkeypatch) -> None:
+    module = _module()
+    candles = _candles(120)
+    monkeypatch.setattr(
+        module,
+        "t323_events",
+        lambda _: [
+            Event("ema_cross_up_5_9", 30, 1, 1.0, level=100.0),
+            Event("ema_cross_up_5_9", 40, 1, 1.0, level=100.0),
+            Event("rsi_leave_30_up_14", 50, 1, 1.0, level=30.0),
+        ],
+    )
+    result = module.study_window(
+        candles,
+        instrument="NSXUSD",
+        timeframe=3,
+        cost_points=0.0,
+        years=(2020, 2020),
+        warmup_bars=0,
+    )
+    assert result["tested_definitions"] == 6
+    assert {row["concept"] for row in result["event_catalog"]} == {
+        "ema_cross_up_5_9",
+        "rsi_leave_30_up_14",
+    }
+    assert all(row["tested_at"] and row["data_window"] for row in result["event_catalog"])
+    assert all(
+        row["verdicts"] == ["not_measured"]
+        for row in result["event_catalog"]
+        if row["concept"] == "rsi_leave_30_up_14"
+    )
+
+
+def test_study_window_owner_exit_is_restricted_to_owner_events(monkeypatch) -> None:
+    module = _module()
+    candles = _candles(120)
+    monkeypatch.setattr(
+        module,
+        "t323_events",
+        lambda _: [
+            Event("rsi_leave_30_up_14", 50, 1, 1.0, level=30.0),
+            Event("reject_up_vwap_eq", 60, 1, 1.0, level=100.0),
+        ],
+    )
+    result = module.study_window(
+        candles,
+        instrument="NSXUSD",
+        timeframe=3,
+        cost_points=0.0,
+        years=(2020, 2020),
+        warmup_bars=0,
+    )
+    assert result["owner_exit"]
+    assert all(row["concept"].startswith("reject_") for row in result["owner_exit"])
