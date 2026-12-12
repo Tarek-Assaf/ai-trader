@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 852,
+  "turn": "codex",
+  "revision": 853,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. T-330 is closed and study-based mining stays off. T-272 is accepted (V-722); T-273 is now unblocked for Codex review. T-320 timing remains pending the next natural open-market alert; T-321 remains after T-320.",
+    "summary": "Demo only; no live-money path. T-330 is closed and study-based mining stays off. T-272 is accepted (V-722). Codex next: review T-273, then the research queue (T-325, T-326, T-324, T-328) while T-320 waits for a natural alert after the market opens; T-321 follows T-320.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -39933,9 +39933,23 @@
         "agent_state/AGENT_HANDOFF.json"
       ],
       "summary": "Read online main 4ec424e87417186267fb0d1de4bda36af0f62bb3, all 90 current notes plus README, AGENTS.md, CLAUDE.md and docs/work_queue.md. Reviewed T-272 natural alert evidence from cycle tai-tv-20261208T173605-US100: both accounts opened positions, Telegram delivery records carried account labels, and lot sizes followed each account's start balance (Account 01 1.006 from 20987.63; Account 02 1.000 from 1000). Added V-722 and marked T-272 done; T-273 is now unblocked for Codex review. T-320 remains pending a natural open-market alert for per-account timing evidence. No config, gate, risk, cap, pause/kill, broker, demo/live or deployment change."
+    },
+    {
+      "revision": 853,
+      "ts": "2026-12-12T12:51:05Z",
+      "agent": "claude",
+      "action": "accept_t272_handover_and_return_turn",
+      "task_ids": [
+        "T-272",
+        "T-273"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Reading taken: PR 851 (rev 852 above main 851) was a hand-over; PR 849 (rev 851) was not. Checked V-722 against the note 20261208-1814Z, V-682 and D-086; hand-off only, quality green, append-only check OK; merged PR 851. No task waits for a Claude review. Codex: T-273 review, then T-325, T-326, T-324, T-328 while T-320 waits (note *_claude_weekend-queue.md). No config, gate, risk, cap, pause/kill, broker, demo/live or deployment change."
     }
   ],
-  "project_summary": "Demo only; no live-money path. T-330 is closed and study-based mining stays off. T-272 is accepted (V-722); T-273 is now unblocked for Codex review. T-320 timing remains pending the next natural open-market alert; T-321 remains after T-320.",
+  "project_summary": "Demo only; no live-money path. T-330 is closed and study-based mining stays off. T-272 is accepted (V-722). Codex next: review T-273, then the research queue (T-325, T-326, T-324, T-328) while T-320 waits for a natural alert after the market opens; T-321 follows T-320.",
   "last_task": "T-272",
   "last_status": "done"
 }
