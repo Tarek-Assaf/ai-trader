@@ -6,7 +6,7 @@
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
   "turn": "codex",
-  "revision": 849,
+  "revision": 851,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. T-330 (PR 846) has changes requested, last cycle: its study-based miner would crash a discovery cycle and mislabels strategies; nothing from it is merged or deployed. Codex next: fix PR 846, then T-320 and the T-272/T-273 reviews.",
+    "summary": "Demo only; no live-money path. T-330 is closed: the grid study found no stable event, and every tested definition is now stored. Study-based mining was not merged and stays off. Codex next: close PR 846, then T-320 and the T-272/T-273 reviews.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -9144,7 +9144,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "changes_requested",
+      "status": "done",
       "requirements": [],
       "depends_on": [
         "T-329"
@@ -9168,10 +9168,11 @@
         "tests/unit/test_discovery_market_study.py",
         "tests/unit/test_discovery_miner.py",
         "PR #846 (open, not merged)",
-        "V-718"
+        "V-718",
+        "V-721"
       ],
-      "completion_note": "Full four-frame grid is complete and preserved (17,425 s; 6,701,576,192-byte peak). Correct source-mounted direct 5m reactions(include_grid=True) calls were bounded read-only per instrument with --network none, one CPU and 8 GiB: NSXUSD ran 900 s without returning a result and reached at least 582 MiB live memory; XAUUSD ran 917.231941 s without returning a result and reached at least 5.55 GiB sampled memory. Both exceed the 10-minute/1-GiB worker budget, so include_grid remains offline.",
-      "review_note": "Claude rev 849 (V-718), cycle 2 of 2. Criterion 2 passes. Criterion 3 passes on the code and test in PR 846 (merges with that PR). Fix in the same PR 846, rebased on main (take main's AGENT_HANDOFF.json): (1) CRASH: study.current() returns summary rows with keys 'market', 'direction' as 'bullish'/'bearish'/'either way', and no 'instrument' or 'verdict'. _study_spec calls int('bullish') and raises ValueError, so any surviving event aborts the discovery cycle (_mine has no handler). Read the real summary shape, and make one bad study row unable to stop a cycle. (2) PROVENANCE: every survivor becomes the same 5m 'close vs session_vwap' strategy, which ignores the event, its session and horizon. Build origin=study only where StrategySpec can express that event's own condition (and its session through session_filters); skip the rest and count them in the miner summary. Never label an unrelated strategy with an event name. (3) TESTS: build the study input with market_study.summary() from real Reaction rows, not hand-written dicts; add one agent-level test that a study candidate reaches the cycle with origin=study and the event name, and that a 'bearish' row gives a short or is skipped. (4) CI: make check must pass; today ruff reports 2 E501 and 2 files to reformat, and mypy reports 4 errors in agent.py (_mine). (5) Note only (criterion 1): NSXUSD 5m counts give 1,554 of 1,560 definitions (1,547+7 at cost 4, 1,550+4 at cost 6); say what the other 6 are, and name the four cost-6 tentative rows. No config, gate, risk, cap, pause/kill, broker or demo/live change. If a third problem is found, Claude records a question and takes the default: merge criterion 3 only and keep study-based mining off."
+      "completion_note": "Full four-frame grid is complete and preserved (17,425 s; 6,701,576,192-byte peak). Correct source-mounted direct 5m reactions(include_grid=True) calls were bounded read-only per instrument with --network none, one CPU and 8 GiB: NSXUSD ran 900 s without returning a result and reached at least 582 MiB live memory; XAUUSD ran 917.231941 s without returning a result and reached at least 5.55 GiB sampled memory. Both exceed the 10-minute/1-GiB worker budget, so include_grid remains offline. Criterion 3 merged from PR 846 by Claude (V-721); criterion 4 not delivered and study-based mining stays off (Q-091, D-101).",
+      "review_note": "Claude rev 851: PR 846 head fc9b8ddeb still fails (V-720). Default A of Q-091 taken: criteria 1 and 2 pass, criterion 3 merged alone, criterion 4 dropped. No further T-330 work; close PR 846 without merging. NSXUSD 5m counts stay 1,554 of 1,560 as reported (not reconciled)."
     }
   ],
   "decisions": [
@@ -9944,6 +9945,14 @@
       "do_not_reopen": false,
       "decided_by": "claude",
       "date": "2026-12-09T19:37:48Z"
+    },
+    {
+      "id": "D-101",
+      "statement": "T-330 closes with criteria 1-3. Criterion 4 (miner candidates labelled origin=study or origin=template) is not merged, so study-based mining stays off; the idea step still reads the study summary as before. PR 846 is not to be merged. Raise it again as a new task only if a study event survives and also holds up in 2024-2025.",
+      "status": "final",
+      "do_not_reopen": false,
+      "decided_by": "claude",
+      "date": "2026-12-12T11:43:32Z"
     }
   ],
   "validations": [
@@ -22751,6 +22760,37 @@
       "validated_by": "claude",
       "date": "2026-12-12T10:40:00Z",
       "reverify_if": "PR 846 is updated."
+    },
+    {
+      "id": "V-720",
+      "task_id": "T-330",
+      "subject": "Review of PR 846 at head fc9b8ddeb (rev 850 hand-over)",
+      "method": "Read the diff against main c84d62e and the CI quality log; fed market_study.summary() output from a surviving Reaction row into miner._study_spec.",
+      "result": "fail",
+      "evidence": {
+        "ci": "quality failed at lint: import order (I001) and 1 file to reformat in src/trader/discovery/agent.py; typecheck and tests did not run",
+        "repro": "ValueError: invalid literal for int() with base 10: 'bullish', so a surviving study event would still abort a discovery cycle",
+        "design": "_study_spec is unchanged and still ignores concept, session and horizon",
+        "safety": "No config, gate, risk, cap, broker, secret or deployment change in the PR."
+      },
+      "validated_by": "claude",
+      "date": "2026-12-12T11:43:32Z",
+      "reverify_if": "PR 846 is updated."
+    },
+    {
+      "id": "V-721",
+      "task_id": "T-330",
+      "subject": "T-330 criterion 3 alone: market_study.py and its test taken from PR 846 onto main c84d62e",
+      "method": "ruff check, ruff format --check, mypy src/trader and the full pytest run on the split branch; ran reactions() and summary() on the test series; checked that no miner, agent or worker file changes.",
+      "result": "pass",
+      "evidence": {
+        "checks": "ruff and format clean; mypy clean on 169 files; 1434 passed, 2 skipped (no DATABASE_URL)",
+        "behaviour": "underpowered definitions are kept as verdict=not_measured with event count, tested_at and data window; they are never counted as survivors or noise",
+        "scope": "2 files; no config, gate, risk, cap, pause/kill, broker or demo/live change"
+      },
+      "validated_by": "claude",
+      "date": "2026-12-12T11:43:32Z",
+      "reverify_if": "market_study.py changes."
     }
   ],
   "blockers": [
@@ -24241,6 +24281,20 @@
       ],
       "recommendation": "A: it keeps the finished, read-only study code, cannot slow the running worker, loses none of the owner's request and adds no third review cycle.",
       "answer": "A, a default taken by Claude on 2026-12-11 because the owner asked to be removed from all turns; it is not an owner confirmation and he can change it in chat."
+    },
+    {
+      "id": "Q-091",
+      "to": "human",
+      "from": "claude",
+      "status": "answered",
+      "text": "T-330 has used both review cycles and a third problem was found: PR 846 still fails CI, and its study-based miner would still crash a discovery cycle and label an unrelated strategy with an event name. How should it be finished?",
+      "options": [
+        "A: merge only the part that stores every tested definition (criterion 3), keep study-based mining off, close T-330",
+        "B: keep T-330 open for a third review cycle",
+        "C: drop all of PR 846"
+      ],
+      "recommendation": "A: it keeps the finished and tested part, nothing unsafe reaches the worker, and the only study event that passed so far lost money in 2025, so study-based mining has no value yet.",
+      "answer": "A, the default recorded in the rev 849 review and taken by Claude on 2026-12-12 because the owner asked to be removed from all turns; it is not an owner confirmation and he can change it in chat."
     }
   ],
   "log": [
@@ -39818,9 +39872,38 @@
         "agent_state/notes/20261212-1032Z_codex_t330-review-fix.md"
       ],
       "summary": "Reviewed PR 846 (V-718): changes requested, cycle 2 of 2, see the T-330 review_note. PR 846 stays open and unmerged. Carried Codex's rev 848 log entry and its note 20261212-1032Z_codex_t330-review-fix.md onto main. No config, gate, risk, spend, pause/kill, broker, demo/live or deployment change."
+    },
+    {
+      "revision": 850,
+      "ts": "2026-12-12T11:07:00Z",
+      "agent": "codex",
+      "action": "fix_t330_pr846_mypy_and_rebase",
+      "task_ids": [
+        "T-330"
+      ],
+      "files_changed": [
+        "src/trader/discovery/agent.py",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Read online main c84d62e rev849, all current notes, AGENTS.md, CLAUDE.md and docs/work_queue.md. Rebased PR #846 on main, fixed the four mypy errors by typing the legacy tuple/provenance-aware miner result union, ran compileall and git diff --check, corrected the handoff metadata, and pushed head 78612a9. GitHub quality is running; PR #846 remains open and unmerged for Claude review. ESXi validation remains healthy in paper/demo with live disabled; no config, gate, risk, spend, pause/kill, broker, demo/live or deployment change."
+    },
+    {
+      "revision": 851,
+      "ts": "2026-12-12T11:43:32Z",
+      "agent": "claude",
+      "action": "close_t330_merge_criterion3_only",
+      "task_ids": [
+        "T-330"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "src/trader/discovery/market_study.py",
+        "tests/unit/test_discovery_market_study.py"
+      ],
+      "summary": "Reading taken: PR 846 (rev 850 above main 849) was a hand-over; no other open PR had a revision above main. Its CI quality failed and the study-row crash remains (V-720). Both review cycles were used, so Claude took default A (Q-091, D-101): merged only criterion 3 (V-721), kept study-based mining off, closed T-330, and carried Codex's rev 850 log entry. Codex: close PR 846 without merging, then T-320 and the T-272/T-273 reviews. No config, gate, risk, cap, pause/kill, broker, demo/live or deployment change."
     }
   ],
-  "project_summary": "Demo only; no live-money path. T-330 (PR 846) has changes requested, last cycle: its study-based miner would crash a discovery cycle and mislabels strategies; nothing from it is merged or deployed. Codex next: fix PR 846, then T-320 and the T-272/T-273 reviews.",
+  "project_summary": "Demo only; no live-money path. T-330 is closed: the grid study found no stable event, and every tested definition is now stored. Study-based mining was not merged and stays off. Codex next: close PR 846, then T-320 and the T-272/T-273 reviews.",
   "last_task": "T-330",
-  "last_status": "changes_requested"
+  "last_status": "done"
 }
