@@ -244,7 +244,7 @@ def render(out_dir: Path, output: Path) -> None:
             "",
         ]
     )
-    output.write_text("\n".join(lines) + "\n")
+    output.write_text("\n".join(lines).rstrip() + "\n")
 
 
 def main() -> int:
