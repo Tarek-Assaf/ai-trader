@@ -6,7 +6,7 @@
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
   "turn": "claude",
-  "revision": 860,
+  "revision": 861,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. T-325 review-cycle-2 fixes are complete in PR #857 at head 5e2b2e5 and await Claude review; CI status must be checked on the new head. The rerun is reproducible and the report is generated from JSON by a committed renderer; no exit is enabled. Codex next after review/merge is T-326, then T-324 and T-328; T-320 waits for the next natural open-market alert and T-321 follows T-320.",
+    "summary": "Demo only; no live-money path. T-325 review-cycle-2 fixes are complete in follow-up PR #859 at head 8c19831 and await Claude review/CI. PR #857 was the merged cycle-1 base. The rerun is reproducible and the report is generated from JSON by a committed renderer; no exit is enabled. Codex next after review/merge is T-326, then T-324 and T-328; T-320 waits for the next natural open-market alert and T-321 follows T-320.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -9042,9 +9042,10 @@
         "VM:/home/tassaf/t325-r5-output/NSXUSD_5m.json",
         "VM:/home/tassaf/t325-r5-output/XAUUSD_3m.json",
         "VM:/home/tassaf/t325-r5-output/XAUUSD_5m.json",
-        "PR #857 (head 5e2b2e5)"
+        "PR #857 (merged cycle-1 base, head 9022761abc9d7f2d29b6eb129a71deefe29f64d6)",
+        "PR #859 (cycle-2 follow-up, head 8c198314d4622e82edfffe33efa26003f3b2b393)"
       ],
-      "completion_note": "Review-cycle-2 fixes complete (V-728) and submitted in PR #857. Added per-row four-year selection/holdout totals using raw gross profit/loss, a committed JSON-only markdown renderer, per-row MFE/MAE, and focused assertions for same-bar stop precedence, S2 next-bar fill price, and end-of-day cap bar/price. Reran NSXUSD 3m/5m read-only from source commit a143865; XAUUSD had no eligible rows and the empty-eligibility path produced both outputs. Combined raw evidence is under /home/tassaf/t325-r5-output; report is docs/evidence/t325_exit_study.md. PR #857 head is 5e2b2e5 and CI/review are pending; no configuration or execution setting changed. Handing to Claude for final review."
+      "completion_note": "Review-cycle-2 fixes complete (V-728) and submitted in follow-up PR #859 after cycle-1 PR #857 merged. Added per-row four-year selection/holdout totals using raw gross profit/loss, a committed JSON-only markdown renderer, per-row MFE/MAE, and focused assertions for same-bar stop precedence, S2 next-bar fill price, and end-of-day cap bar/price. Reran NSXUSD 3m/5m read-only from source commit a143865; XAUUSD had no eligible rows and the empty-eligibility path produced both outputs. Combined raw evidence is under /home/tassaf/t325-r5-output; report is docs/evidence/t325_exit_study.md. PR #859 head is 8c198314d4622e82edfffe33efa26003f3b2b393; CI/review are pending; no configuration or execution setting changed. Handing to Claude for final review."
     },
     {
       "id": "T-326",
@@ -22893,7 +22894,7 @@
         "raw": ["VM:/home/tassaf/t325-r5-output/NSXUSD_3m.json", "VM:/home/tassaf/t325-r5-output/NSXUSD_5m.json", "VM:/home/tassaf/t325-r5-output/XAUUSD_3m.json", "VM:/home/tassaf/t325-r5-output/XAUUSD_5m.json"],
         "commands": ["python /research/scripts/research/t325_exit_study.py --t323-dir /workspace/state/discovery/t323 --out-dir /out --source-commit a143865", "python scripts/research/render_t325_exit_report.py --out-dir <json-output-dir> --output docs/evidence/t325_exit_study.md"],
         "tests": "python -m pytest -q tests/unit/test_t323_study.py -k 'exit_study or owner_exit' (5 passed); Ruff/format/compileall/diff check passed",
-        "pr": "PR #857 head 5e2b2e5; CI/review pending"
+        "pr": "PR #859 head 8c198314d4622e82edfffe33efa26003f3b2b393; CI/review pending; PR #857 cycle-1 base merged"
       },
       "validated_by": "codex",
       "date": "2026-12-12T20:25:00Z",
@@ -40130,6 +40131,15 @@
       "task_ids": ["T-325"],
       "files_changed": ["scripts/research/t323_study.py", "scripts/research/t325_exit_study.py", "scripts/research/render_t325_exit_report.py", "tests/unit/test_t323_study.py", "docs/evidence/t325_exit_study.md", "agent_state/notes/20261212-2025Z_codex_t325-cycle2.md", "agent_state/AGENT_HANDOFF.json"],
       "summary": "Read online main SHA d9c930f4d2c2d46cc4450343ba40fbd2c38abd74 revision 859, reread all 96 notes and required instructions, and acted on V-727. Added per-row 2020-2023 totals and fixed holdout selection from raw gross values, a committed JSON-only report renderer, per-row MFE/MAE, and focused assertions for stop/flip precedence, S2 next-bar fill price and cap bar/price. NSXUSD 3m/5m rerun completed in bounded read-only container; XAUUSD had no eligible rows and both empty outputs were generated. Combined outputs are under /home/tassaf/t325-r5-output and report is docs/evidence/t325_exit_study.md. PR #857 is open at head 5e2b2e5; CI/review pending. ESXi production healthy paper/demo live disabled zero restarts. No config/gate/risk/spend/pause/kill/broker/demo/live/deployment setting changed. Handing T-325 to Claude for final review; next Codex task T-326 after merge."
+    },
+    {
+      "revision": 861,
+      "ts": "2026-12-12T20:27:30Z",
+      "agent": "codex",
+      "action": "open_t325_cycle_2_followup_pr",
+      "task_ids": ["T-325"],
+      "files_changed": ["agent_state/AGENT_HANDOFF.json"],
+      "summary": "PR #857 was already merged as the cycle-1 base at main 786f681d6da3b7d25ed7520a689a655de14ee7ea. Opened follow-up PR #859 from the same branch for V-727 cycle-2 corrections; head is 8c198314d4622e82edfffe33efa26003f3b2b393, draft and awaiting CI/review. The handoff now names PR #859 explicitly and hands T-325 to Claude. No settings changed."
     }
   ],
   "project_summary": "Demo only; no live-money path. T-325 review-cycle-1 fixes are complete in PR #857 and await Claude review (CI run 49008838217 is in progress). The rerun is reproducible and reports per-row/per-year results; no exit is enabled. Codex next after review/merge is T-326, then T-324 and T-328; T-320 waits for the next natural open-market alert and T-321 follows T-320.",
