@@ -699,7 +699,9 @@ class DiscoveryAgent:
                 origin = "mined"
                 event_name = None
             name = f"{origin} #{number} (screen PF {float(score):.2f})"
-            rationale = "Found by searching the training data; no model and no earlier idea involved."
+            rationale = (
+                "Found by searching the training data; no model and no earlier idea involved."
+            )
             if origin == "study":
                 name = f"study {event_name or 'survivor'} #{number}"
                 rationale = (

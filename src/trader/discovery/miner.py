@@ -323,7 +323,9 @@ class Miner:
         uses this provenance-aware form so reports cannot label study ideas as
         generic mined/template candidates.
         """
-        template_rows = [MinedCandidate(spec, score, "template") for spec, score in self.run(rng, skip)]
+        template_rows = [
+            MinedCandidate(spec, score, "template") for spec, score in self.run(rng, skip)
+        ]
         result: list[MinedCandidate] = []
         for row in (market_study or {}).get("survivors", []):
             spec = _study_spec(row)
