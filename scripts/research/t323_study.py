@@ -521,7 +521,8 @@ def _exit_study(
         ):
             day_end += 1
         for horizon in (36, 108):
-            end = min(day_end, entry_index + max(1, math.ceil(horizon / timeframe)))
+            horizon_bars = max(1, math.ceil(horizon / timeframe))
+            end = min(day_end, entry_index + horizon_bars - 1)
             highs = [bar.high for bar in candles[entry_index : end + 1]]
             lows = [bar.low for bar in candles[entry_index : end + 1]]
             if event.direction > 0:
@@ -566,7 +567,10 @@ def _exit_study(
                     ):
                         exit_index, exit_price, exit_reason = index, target, "target"
                         break
-                if rule == "flip":
+                # S1 and S2 are the owner's flip-or-stop rules.  The stop is
+                # checked above (S2 is armed from the bar after entry), then a
+                # same-bar flip may close the remaining position.
+                if rule in {"flip", "S1", "S2"}:
                     line = _exit_line(event, index, ema9, vwap, avwap)
                     if line is not None:
                         if event.concept.startswith("ema_vwap_eq_cross_"):
@@ -580,7 +584,7 @@ def _exit_study(
                         if flip:
                             exit_index, exit_price, exit_reason = index, bar.close, "flip"
                             break
-                if horizon_bars is not None and index >= entry_index + horizon_bars:
+                if horizon_bars is not None and index >= entry_index + horizon_bars - 1:
                     exit_index, exit_price, exit_reason = index, bar.close, "time"
                     break
                 if index == day_end:

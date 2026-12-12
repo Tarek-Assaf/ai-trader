@@ -121,8 +121,9 @@ def test_owner_counts_s1_gap_skip() -> None:
     assert result["s1_gap_skipped_by_year"] == {"2020": 1}
 
 
-def test_exit_study_covers_rules_gap_precedence_and_day_cap() -> None:
+def test_exit_study_covers_rules_gap_precedence_and_day_cap(monkeypatch) -> None:
     module = _module()
+    monkeypatch.setattr(module, "_exit_line", lambda *_: 99.5)
     start = datetime(2021, 1, 1, 12, 0, tzinfo=UTC)
     candles = []
     for index in range(30):
@@ -151,9 +152,40 @@ def test_exit_study_covers_rules_gap_precedence_and_day_cap() -> None:
     # S1 sees the entry-bar gap and fills at the 97 open; S2 arms one bar later.
     s1 = next(row for row in result["rows"] if row["exit_rule"] == "S1")
     assert s1["net"] == -3.0
-    assert any(row["exit_time"] == 1 for row in result["rows"] if row["exit_rule"] == "time_18")
+    time_18 = next(row for row in result["rows"] if row["exit_rule"] == "time_18")
+    assert time_18["exit_time"] == 1
+    assert time_18["avg_bars_held"] == 6
     assert any(row["exit_cap"] == 1 for row in result["rows"] if row["exit_rule"] == "time_108")
     assert result["excursions"]
+
+
+def test_exit_study_s1_and_s2_flip_after_stop_check(monkeypatch) -> None:
+    module = _module()
+    monkeypatch.setattr(module, "_exit_line", lambda *_: 99.5)
+    candles = tuple(
+        Candle(
+            ts_utc=datetime(2021, 1, 1, tzinfo=UTC) + timedelta(minutes=3 * index),
+            open=100.0,
+            high=100.5,
+            low=99.5,
+            close=99.0 if index == 21 else 100.0,
+            volume=0.0,
+        )
+        for index in range(30)
+    )
+    event = Event("reject_up_ema9", 20, 1, 1.0, level=95.0)
+    result = module._exit_study(
+        candles,
+        [event],
+        instrument="NSXUSD",
+        timeframe=3,
+        cost_points=0.0,
+        years=(2021, 2021),
+        eligible_keys={("reject_up_ema9", 1, module._session(candles[20].ts_utc))},
+    )
+    by_rule = {row["exit_rule"]: row for row in result["rows"]}
+    assert by_rule["S1"]["exit_flip"] == 1
+    assert by_rule["S2"]["exit_flip"] == 1
 
 
 def test_exit_study_rejects_invalid_stop_side_and_records_skip() -> None:
