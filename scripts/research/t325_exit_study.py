@@ -15,6 +15,7 @@ from t323_study import (
     DEFAULT_COSTS_BY_INSTRUMENT,
     _exit_study,
     _load_history,
+    _session,
     split_window,
 )
 
@@ -27,9 +28,14 @@ def main() -> int:
     parser.add_argument("--lake", default="/workspace/data/lake")
     parser.add_argument("--holdout", default="/workspace/data/holdout")
     parser.add_argument("--out-dir", type=Path, required=True)
+    parser.add_argument("--source-commit", required=True)
     args = parser.parse_args()
     args.out_dir.mkdir(parents=True, exist_ok=True)
-    summary: dict[str, object] = {"runs": [], "source": str(args.t323_dir)}
+    summary: dict[str, object] = {
+        "runs": [],
+        "source": str(args.t323_dir),
+        "source_commit": args.source_commit,
+    }
     for instrument in ("NSXUSD", "XAUUSD"):
         for timeframe in (3, 5):
             source = json.loads((args.t323_dir / f"{instrument}_{timeframe}m.json").read_text())
@@ -45,28 +51,33 @@ def main() -> int:
             )
             # T-325 only evaluates the T-323 first slice (rejections plus the
             # EMA-9/VWAP cross family); do not generate the full T-329 grid.
-            # Older research images predate the keyword; keep the helper
-            # runnable there and filter the returned catalog to the first
-            # slice when necessary.
             try:
                 events = t323_events(candles, grid=False)
             except TypeError as exc:
-                if "grid" not in str(exc):
-                    raise
-                events = [
-                    event
-                    for event in t323_events(candles)
-                    if event.concept.startswith(("ema9", "vwap_eq", "avwap_eq"))
-                    or event.concept.startswith("ema_9")
-                ]
+                raise RuntimeError(
+                    "T-325 requires a source tree whose t323_events accepts grid=False"
+                ) from exc
             cost_runs = []
-            for index, cost in enumerate(DEFAULT_COSTS_BY_INSTRUMENT[instrument]):
-                source_run = source["runs"][index]
-                eligible = {
-                    (row["concept"], int(row["direction"]), row["session"])
-                    for row in source_run["reactions"]
-                    if row.get("verdict") in {"survives", "tentative"}
-                }
+            # Eligibility is selected at the first (lower) cost and then
+            # held fixed so the cost-6/2.4 comparison uses the same rows.
+            source_run = source["runs"][0]
+            eligible = {
+                (row["concept"], int(row["direction"]), row["session"])
+                for row in source_run["reactions"]
+                if row.get("verdict") in {"survives", "tentative"}
+            }
+            available = {
+                (event.concept, event.direction, _session(candles[event.index].ts_utc))
+                for event in events
+                if 0 <= event.index < len(candles)
+            }
+            missing = sorted(eligible - available)
+            if missing:
+                raise RuntimeError(
+                    f"T-325 eligible keys have no first-slice events for {instrument} "
+                    f"{timeframe}m: {missing}"
+                )
+            for cost in DEFAULT_COSTS_BY_INSTRUMENT[instrument]:
                 train = _exit_study(
                     candles,
                     events,
