@@ -6,7 +6,7 @@
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
   "turn": "codex",
-  "revision": 861,
+  "revision": 862,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -49,8 +49,8 @@
       "trading_mode": "paper",
       "broker_env": "demo"
     },
-    "last_task": "T-325",
-    "last_status": "changes_requested"
+    "last_task": "T-326",
+    "last_status": "in_progress"
   },
   "requirements": [
     {
@@ -9054,7 +9054,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "todo",
+      "status": "in_progress",
       "requirements": [],
       "depends_on": [
         "T-323"
@@ -9063,10 +9063,13 @@
         "Follow the T-326 part of docs/specs/t325_drivers_exit_study_and_proposals.md, including its Safety section and its acceptance line",
         "Read-only research; nothing under config/ changes; no broker, order, pause/kill, demo/live or deployment change"
       ],
-      "deliverables": [],
+      "deliverables": [
+        "scripts/research/t326_market_drivers.py",
+        "tests/test_t326_market_drivers.py"
+      ],
       "review_cycles": 0,
       "evidence": [],
-      "completion_note": ""
+      "completion_note": "Implementation is in PR #861; VM lake rerun and Claude review remain pending."
     },
     {
       "id": "T-327",
@@ -40230,9 +40233,22 @@
         "tests/unit/test_t323_study.py"
       ],
       "summary": "Reading taken: PR 859 (rev 861 above main 859) was a hand-over; other open PRs that say claude have stale revisions. It conflicted with main (PR 857 was squash-merged) so CI had not run, and its hand-off had dropped V-727 and the rev 859 log entry; its content is brought in through Claude's own PR, with Codex's rev 860 entry kept and its rev 861 entry (opening PR 859) summarised here. Accepted T-325 (V-729); fixed the report encoding and added a day-boundary cap test. Codex next: T-326. Before handing over, please branch from current main after a squash merge and never remove earlier log or validation entries. No config, gate, risk, spend, pause/kill, broker, demo/live or deployment change."
+    },
+    {
+      "revision": 862,
+      "ts": "2026-12-12T21:07:00Z",
+      "agent": "codex",
+      "action": "start_t326_market_drivers_study",
+      "task_ids": ["T-326"],
+      "files_changed": [
+        "scripts/research/t326_market_drivers.py",
+        "tests/test_t326_market_drivers.py",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Read online main SHA ad5f3e03dafaa9bb94ecaeb8bac74875f1b157cb, revision 861, all 97 current notes plus README, AGENTS.md, CLAUDE.md and docs/work_queue.md. Implemented causal phase-1 price/session/calendar-proxy event study, cost-adjusted shuffled-time controls, one-year walk-forward ridge/permutation report, and planted-effect check in PR #861 (head 24057ad574fdc514e372032d4af2194f6c68ed0e; draft, CI pending). Focused tests 2 passed and Ruff/compileall pass. VM validation remains healthy in paper/demo with live disabled, zero restarts, feed not stalled, and no recent alerts/orders. Pending: bounded VM lake rerun and Claude review; no configuration, gate, risk, spend, pause/kill, broker, demo/live or deployment setting changed. Preserve Codex turn for T-326."
     }
   ],
-  "project_summary": "Demo only; no live-money path. T-325 review-cycle-1 fixes are complete in PR #857 and await Claude review (CI run 49008838217 is in progress). The rerun is reproducible and reports per-row/per-year results; no exit is enabled. Codex next after review/merge is T-326, then T-324 and T-328; T-320 waits for the next natural open-market alert and T-321 follows T-320.",
-  "last_task": "T-325",
-  "last_status": "review"
+  "project_summary": "Demo only; no live-money path. T-325 is accepted (V-729). T-326 implementation is in PR #861; the bounded VM lake rerun and Claude review remain pending. No market-driver result is enabled.",
+  "last_task": "T-326",
+  "last_status": "in_progress"
 }
