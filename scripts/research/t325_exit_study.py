@@ -43,6 +43,7 @@ def main() -> int:
                 ),
                 (2020, 2025),
             )
+            events = t323_events(candles)
             cost_runs = []
             for index, cost in enumerate(DEFAULT_COSTS_BY_INSTRUMENT[instrument]):
                 source_run = source["runs"][index]
@@ -53,7 +54,7 @@ def main() -> int:
                 }
                 train = _exit_study(
                     candles,
-                    t323_events(candles),
+                    events,
                     instrument=instrument,
                     timeframe=timeframe,
                     cost_points=cost,
@@ -62,7 +63,7 @@ def main() -> int:
                 )
                 holdout = _exit_study(
                     candles,
-                    t323_events(candles),
+                    events,
                     instrument=instrument,
                     timeframe=timeframe,
                     cost_points=cost,
