@@ -66,22 +66,30 @@ def _session(hour: int) -> str:
     return "New York afternoon"
 
 
-def _last_day(candles: Sequence[Candle], index: int) -> tuple[float, float, float] | None:
-    day = candles[index].ts_utc.date()
-    prior = [c for c in candles[:index] if c.ts_utc.date() < day]
-    if not prior:
-        return None
-    date = prior[-1].ts_utc.date()
-    rows = [c for c in prior if c.ts_utc.date() == date]
-    return rows[0].open, max(c.high for c in rows), min(c.low for c in rows)
-
-
 def _features(candles: Sequence[Candle]) -> list[dict[str, float | str | None]]:
     """Return causal feature rows; no value reads a future candle."""
     closes = [c.close for c in candles]
     atr = indicators.atr(candles, 14)
     ema9 = indicators.ema(closes, 9)
     ema20 = indicators.ema(closes, 20)
+    prior_days: list[tuple[float, float, float] | None] = [None] * len(candles)
+    day_starts: list[int] = [0] * len(candles)
+    current_day = None
+    day_open = day_high = day_low = 0.0
+    previous_day: tuple[float, float, float] | None = None
+    start = 0
+    for i, candle in enumerate(candles):
+        if candle.ts_utc.date() != current_day:
+            if current_day is not None:
+                previous_day = (day_open, day_high, day_low)
+            current_day = candle.ts_utc.date()
+            day_open, day_high, day_low = candle.open, candle.high, candle.low
+            start = i
+        else:
+            day_high = max(day_high, candle.high)
+            day_low = min(day_low, candle.low)
+        prior_days[i] = previous_day
+        day_starts[i] = start
     rows: list[dict[str, float | str | None]] = []
     for i, candle in enumerate(candles):
         unit = atr[i]
@@ -90,16 +98,10 @@ def _features(candles: Sequence[Candle]) -> list[dict[str, float | str | None]]:
             continue
         window = candles[max(0, i - 20) : i + 1]
         vwap = _mean([(x.high + x.low + x.close) / 3 for x in window])
-        day = _last_day(candles, i)
+        day = prior_days[i]
         prior_range = (day[1] - day[2]) / unit if day else None
         overnight = (candle.open - day[0]) / unit if day else None
-        day_start = (
-            next(
-                (j for j in range(i, -1, -1) if candles[j].ts_utc.date() != candle.ts_utc.date()),
-                -1,
-            )
-            + 1
-        )
+        day_start = day_starts[i]
         opening = candles[day_start : min(i + 1, day_start + 10)]
         opening_high = max(x.high for x in opening) if opening else candle.high
         opening_low = min(x.low for x in opening) if opening else candle.low
@@ -350,8 +352,10 @@ def planted_effect_test(seed: int = 7) -> dict[str, Any]:
         }
         for i in range(100)
     ]
+
     def corr(key: str) -> float:
         return abs(sum(x[key] * x["target"] for x in sample))
+
     passed = corr("planted") > corr("random") * 2
     return {
         "passed": passed,
