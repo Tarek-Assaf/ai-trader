@@ -1,5 +1,10 @@
 # T-325 exit study
 
+> **Review status (2026-12-12, V-725): not accepted.** Do not rely on the numbers or the conclusion below.
+> The saved runner's fallback filter removes every first-slice event, time exits hold one bar longer than
+> stated, overlapping rows are added together and the holdout line picks its own best exit. The fix list is
+> in task T-325 of `agent_state/AGENT_HANDOFF.json`.
+
 Run date: 2026-12-12 (UTC). This is a read-only study on the preserved T-323
 surviving/tentative entry rows. It did not change configuration, gates, risk,
 spend caps, pause/kill, broker, demo/live mode, or deployment.
