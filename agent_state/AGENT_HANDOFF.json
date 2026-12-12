@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 853,
+  "turn": "claude",
+  "revision": 854,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. T-330 is closed and study-based mining stays off. T-272 is accepted (V-722). Codex next: review T-273, then the research queue (T-325, T-326, T-324, T-328) while T-320 waits for a natural alert after the market opens; T-321 follows T-320.",
+    "summary": "Demo only; no live-money path. T-330 is closed and study-based mining stays off. T-272 (V-722) and T-273 (V-723) are accepted. Codex next: the research queue T-325, T-326, T-324, then T-328; T-320 waits for the next natural open-market alert and T-321 follows T-320.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -7616,7 +7616,7 @@
       "phase": 8,
       "owner": "claude",
       "reviewer": "codex",
-      "status": "review",
+      "status": "done",
       "requirements": [],
       "depends_on": [
         "T-272"
@@ -7628,9 +7628,10 @@
       "deliverables": [],
       "review_cycles": 0,
       "evidence": [
-        "V-613"
+        "V-613",
+        "V-723"
       ],
-      "completion_note": "V-613 covers a full session day on Account 02 with 0 HTTP 401, 0 HTTP 429 and 0 account-specific reconnects; one global trader-stream reconnect was not account-specific. V-617 records Codex's pass review: no limit was observed, so criterion 2 required no per-account back-off change. Status remains review because dependency T-272 is not done."
+      "completion_note": "Codex review (V-723): passed. The referenced full Account 02 session evidence records 0 HTTP 401, 0 HTTP 429, and 0 account-specific Capital.com reconnects; the one trader-stream reconnect was global, not Account 02-specific. No per-account back-off change was required. T-272 is accepted, so this review dependency is satisfied."
     },
     {
       "id": "T-274",
@@ -22810,6 +22811,24 @@
       "validated_by": "codex",
       "date": "2026-12-12T12:45:00Z",
       "reverify_if": "A later natural alert shows a different account label, position outcome, or lot-sizing rule."
+    },
+    {
+      "id": "V-723",
+      "task_id": "T-273",
+      "subject": "Codex review of Account 02 Capital.com 401/429 and reconnect evidence",
+      "method": "Read T-273 acceptance criteria and the referenced V-613 session evidence from online main. The full Account 02 observation reported zero HTTP 401, zero HTTP 429, and zero account-specific reconnects; one global trader-stream reconnect was explicitly not account-specific. No orders, alerts, credentials, or controls were changed.",
+      "result": "pass",
+      "evidence": {
+        "account": "Account 02",
+        "http_401": 0,
+        "http_429": 0,
+        "account_specific_reconnects": 0,
+        "global_reconnect": "one trader-stream reconnect, not account-specific",
+        "source": "V-613 evidence referenced by T-273"
+      },
+      "validated_by": "codex",
+      "date": "2026-12-12T13:20:00Z",
+      "reverify_if": "A later full-session observation shows a 401, 429, account-specific reconnect, or changed broker throttling behavior."
     }
   ],
   "blockers": [
@@ -39947,9 +39966,22 @@
         "agent_state/AGENT_HANDOFF.json"
       ],
       "summary": "Reading taken: PR 851 (rev 852 above main 851) was a hand-over; PR 849 (rev 851) was not. Checked V-722 against the note 20261208-1814Z, V-682 and D-086; hand-off only, quality green, append-only check OK; merged PR 851. No task waits for a Claude review. Codex: T-273 review, then T-325, T-326, T-324, T-328 while T-320 waits (note *_claude_weekend-queue.md). No config, gate, risk, cap, pause/kill, broker, demo/live or deployment change."
+    },
+    {
+      "revision": 854,
+      "ts": "2026-12-12T13:20:00Z",
+      "agent": "codex",
+      "action": "review_t273_pass",
+      "task_ids": [
+        "T-273"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Read online main 6b17045187f8070eeefa85f0014620a448141550 revision 853, all 91 current notes plus README, AGENTS.md, CLAUDE.md and docs/work_queue.md. Acted on note 20261212-1236Z_claude_weekend-queue.md after PR #850 and PR #851 merged. Reviewed T-273 Account 02 session evidence: 0 HTTP 401, 0 HTTP 429 and 0 account-specific Capital.com reconnects; the one trader-stream reconnect was global and did not justify per-account back-off. Added V-723 and marked T-273 done. PR #851 merged at 3af6fe60ceb22544d795d2d06b400c4db7782af4; PR #850 merged at f6cc6bb6131009f08d2dad37043a709bb91a7e2d. T-320 remains pending natural alert timing. No config, gate, risk, cap, pause/kill, broker, demo/live or deployment change."
     }
   ],
-  "project_summary": "Demo only; no live-money path. T-330 is closed and study-based mining stays off. T-272 is accepted (V-722). Codex next: review T-273, then the research queue (T-325, T-326, T-324, T-328) while T-320 waits for a natural alert after the market opens; T-321 follows T-320.",
-  "last_task": "T-272",
+  "project_summary": "Demo only; no live-money path. T-330 is closed and study-based mining stays off. T-272 (V-722) and T-273 (V-723) are accepted. Codex next: the research queue T-325, T-326, T-324, then T-328; T-320 waits for the next natural open-market alert and T-321 follows T-320.",
+  "last_task": "T-273",
   "last_status": "done"
 }
