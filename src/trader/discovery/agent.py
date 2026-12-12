@@ -40,6 +40,7 @@ from trader.discovery.models import (
     VariantResult,
 )
 from trader.discovery.mutations import merge_specs, mutations
+from trader.discovery.miner import MinedCandidate
 from trader.discovery.report import DiscoveryReport, docs_for_report, rank
 from trader.discovery.sources import ArxivSource, OpenAlexSource, PageSource, clean_query
 from trader.discovery.study import ANALYSES, Bench, evidence_plan, filter_variants
@@ -47,6 +48,7 @@ from trader.lab.spec import IndicatorName, StrategySpec, StrategySpecError, pars
 
 LOGGER = logging.getLogger(__name__)
 T = TypeVar("T", bound=BaseModel)
+MinerResult = tuple[StrategySpec, float] | MinedCandidate
 
 # Topics only, used when the planner is unavailable.  They are search subjects, not strategies.
 FALLBACK_TOPICS = (
@@ -176,7 +178,7 @@ class DiscoveryAgent:
         notify: Callable[[str], None] | None = None,
         bench: Bench | None = None,
         miner: Callable[
-            [random.Random, Callable[[StrategySpec], bool]], list[tuple[StrategySpec, float]]
+            [random.Random, Callable[[StrategySpec], bool]], list[MinerResult]
         ]
         | None = None,
         missions: MissionBoard | None = None,
@@ -687,7 +689,7 @@ class DiscoveryAgent:
         for number, item in enumerate(found, start=1):
             # Older/custom miners return (spec, score); the built-in miner can
             # also return provenance-aware MinedCandidate instances.
-            if hasattr(item, "spec") and hasattr(item, "score"):
+            if isinstance(item, MinedCandidate):
                 spec = item.spec
                 score = float(item.score)
                 origin = str(getattr(item, "origin", "template"))
