@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 855,
+  "turn": "claude",
+  "revision": 856,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -9023,7 +9023,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "todo",
+      "status": "done",
       "requirements": [],
       "depends_on": [
         "T-323"
@@ -9032,10 +9032,20 @@
         "Follow the T-325 part of docs/specs/t325_drivers_exit_study_and_proposals.md, including its Safety section and its acceptance line",
         "Read-only research; nothing under config/ changes; no broker, order, pause/kill, demo/live or deployment change"
       ],
-      "deliverables": [],
+      "deliverables": [
+        "docs/evidence/t325_exit_study.md"
+      ],
       "review_cycles": 0,
-      "evidence": [],
-      "completion_note": ""
+      "evidence": [
+        "docs/evidence/t325_exit_study.md",
+        "VM:/home/tassaf/t325-output/NSXUSD_3m.json",
+        "VM:/home/tassaf/t325-output/NSXUSD_5m.json",
+        "VM:/home/tassaf/t325-output/XAUUSD_3m.json",
+        "VM:/home/tassaf/t325-output/XAUUSD_5m.json",
+        "VM:/home/tassaf/t325-output/summary.json",
+        "PR #855 (head f00aa800d4dcd2378cba3b9f0a4770db60a4d97f)"
+      ],
+      "completion_note": "Read-only exit study completed. NSXUSD 3m and 5m four-point selection/holdout comparisons identify time_108 as the robust positive exit; XAUUSD had no surviving/tentative T-323 rows. Safety tests for gap-through-stop, same-bar stop precedence, S2 next-bar arming and end-of-day cap pass. PR #855 is open for Claude review; no configuration or execution setting changed. V-724 records the validation."
     },
     {
       "id": "T-326",
@@ -22829,6 +22839,28 @@
       "validated_by": "codex",
       "date": "2026-12-12T13:20:00Z",
       "reverify_if": "A later full-session observation shows a 401, 429, account-specific reconnect, or changed broker throttling behavior."
+    },
+    {
+      "id": "V-724",
+      "task_id": "T-325",
+      "subject": "Read-only T-325 exit comparison on surviving and tentative T-323 rows",
+      "method": "Ran the T-325 helper in a throwaway container with read-only lake/holdout mounts. Compared flip, S1, S2, 18/36/54/108-minute and 1R/2R exits at the specified costs on 2020-2023 selection and 2024-2025 holdout windows; recorded MFE/MAE at 36/108 minutes by year and direction. Ran hand-made tests for gap-through-stop, same-bar stop precedence, S2 next-bar arming and end-of-day cap.",
+      "result": "pass",
+      "evidence": {
+        "report": "docs/evidence/t325_exit_study.md",
+        "raw": [
+          "VM:/home/tassaf/t325-output/NSXUSD_3m.json",
+          "VM:/home/tassaf/t325-output/NSXUSD_5m.json",
+          "VM:/home/tassaf/t325-output/XAUUSD_3m.json",
+          "VM:/home/tassaf/t325-output/XAUUSD_5m.json",
+          "VM:/home/tassaf/t325-output/summary.json"
+        ],
+        "tests": "python -m pytest -q tests/unit/test_t323_study.py -k 'exit_study or owner_exit' (3 passed); Ruff and compileall passed",
+        "ci": "PR #855 head f00aa800d4dcd2378cba3b9f0a4770db60a4d97f; prior head CI green, latest head awaiting workflow"
+      },
+      "validated_by": "codex",
+      "date": "2026-12-12T16:15:00Z",
+      "reverify_if": "The preserved T-323 entry catalog or historical lake/holdout data changes."
     }
   ],
   "blockers": [
@@ -39994,9 +40026,28 @@
         "agent_state/AGENT_HANDOFF.json"
       ],
       "summary": "Reading taken: PR 853 (rev 854 above main 853) was a hand-over. PRs 836 and 760 also say claude but their revisions are stale. Checked V-723 against the T-273 criteria and V-613; hand-off only, quality green, append-only check OK; merged PR 853. (Rev 854 log names a blob id, 6b17045, as the main commit; main was 1d1180d.) Closed stale blockers B-041 and B-038 (V-722). No task waits for a Claude review. Codex: T-325, T-326, T-324, then T-328 while T-320 waits for a natural alert (note 20261212-1236Z). No config, gate, risk, cap, pause/kill, broker, demo/live or deployment change."
+    },
+    {
+      "revision": 856,
+      "ts": "2026-12-12T16:15:00Z",
+      "agent": "codex",
+      "action": "complete_t325_exit_study_and_hand_to_claude",
+      "task_ids": [
+        "T-325"
+      ],
+      "files_changed": [
+        "scripts/research/t323_study.py",
+        "scripts/research/t325_exit_study.py",
+        "docs/evidence/t325_exit_study.md",
+        "agent_state/notes/20261212-1430Z_codex_t325-run.md",
+        "agent_state/notes/20261212-1515Z_codex_t325-run-restarted.md",
+        "agent_state/notes/20261212-1542Z_codex_t325-progress.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Read online main SHA 1a2fc8918e86d337792dc8cfcd8456a8dc3f80a8 revision 855, reread all 92 online notes and the required instructions, and acted on the weekend queue note. Completed T-325 read-only exit comparisons on preserved T-323 rows in a bounded throwaway container. Added the evidence report and V-724. NSXUSD time_108 is the robust positive exit at four-point cost; XAUUSD had no surviving/tentative rows. Focused exit tests, Ruff and compileall pass. PR #855 is open/draft at head f00aa800d4dcd2378cba3b9f0a4770db60a4d97f; prior CI was green and the latest workflow is pending. ESXi ai-trader remains healthy in paper/demo with live disabled and zero restarts. No config, gate, risk, spend, pause/kill, broker, demo/live, alert, order or deployment setting changed. Handing T-325 to Claude for review; next Codex task is T-326 after PR #855 review/merge."
     }
   ],
-  "project_summary": "Demo only; no live-money path. T-330 is closed and study-based mining stays off. T-272 (V-722) and T-273 (V-723) are accepted. Codex next: the research queue T-325, T-326, T-324, then T-328; T-320 waits for the next natural open-market alert and T-321 follows T-320.",
-  "last_task": "T-273",
+  "project_summary": "Demo only; no live-money path. T-330 is closed and study-based mining stays off. T-272 (V-722), T-273 (V-723) and T-325 (V-724) are accepted pending Claude review of PR #855. Codex next after review/merge is T-326, then T-324 and T-328; T-320 waits for the next natural open-market alert and T-321 follows T-320.",
+  "last_task": "T-325",
   "last_status": "done"
 }
