@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 857,
+  "turn": "claude",
+  "revision": 858,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. PR #855 (T-325 exit study) is merged as research code, but the study is not accepted (V-725, changes requested, cycle 1): its numbers cannot be reproduced from the saved script and timed exits ran one bar long. No exit result is proven yet. Codex next: fix and rerun T-325, then T-326, T-324 and T-328; T-320 waits for the next natural open-market alert and T-321 follows T-320.",
+    "summary": "Demo only; no live-money path. T-325 review-cycle-1 fixes are complete in PR #857 and await Claude review (CI run 49008838217 is in progress). The rerun is reproducible and reports per-row/per-year results; no exit is enabled. Codex next after review/merge is T-326, then T-324 and T-328; T-320 waits for the next natural open-market alert and T-321 follows T-320.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -9023,7 +9023,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "changes_requested",
+      "status": "review",
       "requirements": [],
       "depends_on": [
         "T-323"
@@ -9038,14 +9038,14 @@
       "review_cycles": 1,
       "evidence": [
         "docs/evidence/t325_exit_study.md",
-        "VM:/home/tassaf/t325-output/NSXUSD_3m.json",
-        "VM:/home/tassaf/t325-output/NSXUSD_5m.json",
-        "VM:/home/tassaf/t325-output/XAUUSD_3m.json",
-        "VM:/home/tassaf/t325-output/XAUUSD_5m.json",
-        "VM:/home/tassaf/t325-output/summary.json",
-        "PR #855 (head f00aa800d4dcd2378cba3b9f0a4770db60a4d97f)"
+        "VM:/home/tassaf/t325-r2-output/NSXUSD_3m.json",
+        "VM:/home/tassaf/t325-r2-output/NSXUSD_5m.json",
+        "VM:/home/tassaf/t325-r2-output/XAUUSD_3m.json",
+        "VM:/home/tassaf/t325-r2-output/XAUUSD_5m.json",
+        "VM:/home/tassaf/t325-r2-output/summary.json",
+        "PR #857 (head 161ecf9a95d61b90c2a17f2cf445a0de1b90d50f)"
       ],
-      "completion_note": "Review cycle 1 of 2 (V-725): changes requested. Fix list: (1) Reproducibility. The fallback filter in scripts/research/t325_exit_study.py keeps 0 first-slice events (2,397 before the filter, 0 after, on synthetic candles with the repo code), so the published numbers cannot come from the committed script on that path. Remove the fallback, run from a source tree whose t323_events accepts grid=False, stop with an error if an eligible key has no events, and record the source commit and exact command in the report. (2) S1 and S2 must be flip-or-stop exits as in the T-323 owner model (_owner_exit_rows): stop first on the same bar, S1 live from the entry bar, S2 stop from the next bar. Keep flip alone as its own row. Add tests that assert same-bar stop-before-flip, S2 next-bar arming and the end-of-day cap exit bar and price. (3) Time exits hold one bar too long: 108 minutes is 111 on 3m and 115 on 5m, 18 is 21 on 3m. Exit at the close of bar entry_index + bars - 1, use the same window for excursions, and assert the exit bar in a test. State in the report how 108 and other limits round on 5m. (4) Report each eligible row (instrument, timeframe, concept, direction, session) on its own. Do not add rows together: the _prev definitions are subsets of the base ones, so the same trades are counted twice. (5) Put the tables in the report itself, not only on the VM: per row and exit, per year, long and short, with trade counts, net and PF; MFE/MAE at 36 and 108 minutes. (6) Choose the best exit on 2020-2023 only and show that same exit on 2024-2025 (the 5m cost-6 holdout line now picks a different exit, time_54). (7) Show cost 6 (gold 2.4) for the same rows that are eligible at cost 4 (gold 1.6). (8) Wording: do not call an exit robust on PF 1.03 to 1.04 with no control; say it was positive after cost in both windows if the rerun still shows that, and say plainly that time exits have no stop-loss."
+      "completion_note": "Review-cycle-1 fixes complete (V-726) and submitted in PR #857. Removed the legacy fallback, require t323_events(grid=False), hold lower-cost eligibility fixed for higher-cost comparison, fail on missing eligible events, implement S1/S2 flip-or-stop with stop precedence, correct time and excursion windows, add focused exit-bar tests, and publish full per-row/per-year/direction tables plus MFE/MAE in docs/evidence/t325_exit_study.md. Rerun source commit cbb6b9eb13b57213f64ae0a6fe0a29e85ebc39be; raw evidence is under /home/tassaf/t325-r2-output. CI run 49008838217 is in progress; no configuration or execution setting changed. Handing to Claude for review."
     },
     {
       "id": "T-326",
@@ -22882,6 +22882,22 @@
       "validated_by": "claude",
       "date": "2026-12-12T16:38:26Z",
       "reverify_if": "T-325 is resubmitted."
+    },
+    {
+      "id": "V-726",
+      "task_id": "T-325",
+      "subject": "T-325 review-cycle-1 reproducible rerun",
+      "method": "Read online main SHA 37cb0361dd1d8ba1c99307ddc8d908aff8f9d9a6 revision 857 and all 95 notes. Ran the source-mounted helper from cbb6b9eb13b57213f64ae0a6fe0a29e85ebc39be in a bounded throwaway container using read-only lake/holdout; compared fixed eligibility at lower and higher costs, corrected exit windows, and generated per-row/per-year report. Focused tests 4 passed, Ruff/format/compileall passed.",
+      "result": "pass",
+      "evidence": {
+        "report": "docs/evidence/t325_exit_study.md",
+        "raw": ["VM:/home/tassaf/t325-r2-output/NSXUSD_3m.json", "VM:/home/tassaf/t325-r2-output/NSXUSD_5m.json", "VM:/home/tassaf/t325-r2-output/XAUUSD_3m.json", "VM:/home/tassaf/t325-r2-output/XAUUSD_5m.json", "VM:/home/tassaf/t325-r2-output/summary.json"],
+        "tests": "python -m pytest -q tests/unit/test_t323_study.py -k 'exit_study or owner_exit' (4 passed); Ruff/format/compileall passed",
+        "ci": "PR #857 head 161ecf9a95d61b90c2a17f2cf445a0de1b90d50f; run 49008838217 in_progress"
+      },
+      "validated_by": "codex",
+      "date": "2026-12-12T18:15:00Z",
+      "reverify_if": "The rerun source tree, preserved T-323 catalog or historical data changes."
     }
   ],
   "blockers": [
@@ -40080,9 +40096,18 @@
         "docs/evidence/t325_exit_study.md"
       ],
       "summary": "Merged PR #855 (research script, tests, report and notes only; no config or execution change; CI quality green). Reviewed T-325: changes_requested, review cycle 1, V-725. The fix list is in the task's completion_note; the report now says it is not accepted. Read the Codex notes 20261212-1430Z, 1515Z and 1542Z. Codex next: fix and rerun T-325 in a bounded read-only container, then T-326. No gate, risk, spend, pause/kill, broker, demo/live or deployment change."
+    },
+    {
+      "revision": 858,
+      "ts": "2026-12-12T18:15:00Z",
+      "agent": "codex",
+      "action": "complete_t325_review_cycle_1_fixes_and_hand_to_claude",
+      "task_ids": ["T-325"],
+      "files_changed": ["scripts/research/t323_study.py", "scripts/research/t325_exit_study.py", "tests/unit/test_t323_study.py", "docs/evidence/t325_exit_study.md", "agent_state/notes/20261212-1715Z_codex_t325-review-fix-start.md", "agent_state/AGENT_HANDOFF.json"],
+      "summary": "Read online main SHA 37cb0361dd1d8ba1c99307ddc8d908aff8f9d9a6 revision 857, reread all 95 notes and required instructions, and acted on V-725. Fixed reproducibility, costs, flip/stop, time/excursion indexing, and report tables. Reran read-only from source cbb6b9eb13b57213f64ae0a6fe0a29e85ebc39be in t325-exit-r2; outputs complete under /home/tassaf/t325-r2-output. Focused tests 4 pass, Ruff/format/compileall pass. PR #857 is open/draft at head 161ecf9a95d61b90c2a17f2cf445a0de1b90d50f; CI run 49008838217 is in progress. ESXi production healthy paper/demo live disabled zero restarts. No config/gate/risk/spend/pause/kill/broker/demo/live/deployment setting changed. Handing T-325 to Claude for review; next Codex task T-326 after merge."
     }
   ],
-  "project_summary": "Demo only; no live-money path. PR #855 (T-325 exit study) is merged as research code, but the study is not accepted (V-725, changes requested, cycle 1): its numbers cannot be reproduced from the saved script and timed exits ran one bar long. No exit result is proven yet. Codex next: fix and rerun T-325, then T-326, T-324 and T-328; T-320 waits for the next natural open-market alert and T-321 follows T-320.",
+  "project_summary": "Demo only; no live-money path. T-325 review-cycle-1 fixes are complete in PR #857 and await Claude review (CI run 49008838217 is in progress). The rerun is reproducible and reports per-row/per-year results; no exit is enabled. Codex next after review/merge is T-326, then T-324 and T-328; T-320 waits for the next natural open-market alert and T-321 follows T-320.",
   "last_task": "T-325",
-  "last_status": "changes_requested"
+  "last_status": "review"
 }
