@@ -1168,31 +1168,32 @@ Eligibility is selected once from the lower-cost run and held fixed for the high
 | split | dir | year | horizon min | trades | MFE mean/median/p90 | MAE mean/median/p90 |
 |---|---:|---:|---:|---:|---|---|
 
-## Selection result and interpretation
+## Review status: not accepted (Claude, V-727)
 
-The winner is selected separately for each eligible concept/direction/session. The same selected exit is then evaluated on holdout; holdout is never re-selected.
+The summary table that stood here reported the best single year as the 2020-2023 selection result, so it overstated
+the results. The table below was recomputed by Claude from the per-year rows above (profit factor is rebuilt from the
+rounded per-year figures, so it is approximate). Do not use it for T-328 until T-325 passes. The MFE/MAE tables above
+pool overlapping definitions, and the safety-test claim in the previous version was not correct.
 
-| instrument/tf | cost | concept | dir | session | selection winner | selection net/PF | same exit holdout net/PF |
-|---|---:|---|---:|---|---|---|---|
-| NSXUSD/3m | 4 | reject_up_ema9_trend2 | 1 | New York afternoon | time_108 | 4262.089/1.0848 | -949.587/0.9907 |
-| NSXUSD/3m | 4 | reject_up_ema9_trend2_prev | 1 | New York afternoon | time_108 | 3239.58/1.1469 | 1437.705/1.0281 |
-| NSXUSD/3m | 4 | reject_up_vwap_eq_trend2 | 1 | New York afternoon | time_108 | 1295.506/2.1179 | 1547.091/2.4177 |
-| NSXUSD/3m | 4 | reject_up_vwap_eq_trend2_prev | 1 | New York afternoon | time_108 | 1349.976/2.2224 | 1545.348/2.5006 |
-| NSXUSD/3m | 6 | reject_up_ema9_trend2 | 1 | New York afternoon | time_108 | 122.089/1.0023 | -10013.587/0.9062 |
-| NSXUSD/3m | 6 | reject_up_ema9_trend2_prev | 1 | New York afternoon | time_108 | 561.58/1.024 | -3116.295/0.9418 |
-| NSXUSD/3m | 6 | reject_up_vwap_eq_trend2 | 1 | New York afternoon | time_108 | 1203.506/2.0005 | 1337.091/2.1264 |
-| NSXUSD/3m | 6 | reject_up_vwap_eq_trend2_prev | 1 | New York afternoon | time_108 | 1263.976/2.1064 | 1357.348/2.2186 |
-| NSXUSD/5m | 4 | reject_down_avwap_eq_prev | -1 | Asia | time_108 | 466.682/1.2679 | -90.129/0.9628 |
-| NSXUSD/5m | 4 | reject_down_avwap_eq_trend2_prev | -1 | New York open | S1 | 1423.4958/1.8466 | -2418.8982/0.556 |
-| NSXUSD/5m | 4 | reject_up_avwap_eq_trend2 | 1 | New York afternoon | time_108 | 4035.38/1.8006 | 447.31/1.0387 |
-| NSXUSD/5m | 4 | reject_up_ema9_trend2 | 1 | New York afternoon | time_108 | 4304.784/1.1498 | 450.527/1.0078 |
-| NSXUSD/5m | 4 | reject_up_ema9_trend2_prev | 1 | New York afternoon | time_108 | 1785.395/1.1129 | 1874.218/1.0628 |
-| NSXUSD/5m | 6 | reject_down_avwap_eq_prev | -1 | Asia | time_108 | 264.682/1.142 | -418.129/0.8393 |
-| NSXUSD/5m | 6 | reject_down_avwap_eq_trend2_prev | -1 | New York open | S1 | 1189.4958/1.6349 | -3002.8982/0.4965 |
-| NSXUSD/5m | 6 | reject_up_avwap_eq_trend2 | 1 | New York afternoon | time_108 | 3465.38/1.6527 | -388.69/0.9676 |
-| NSXUSD/5m | 6 | reject_up_ema9_trend2 | 1 | New York afternoon | time_108 | 1854.784/1.0621 | -4673.473/0.923 |
-| NSXUSD/5m | 6 | reject_up_ema9_trend2_prev | 1 | New York afternoon | time_108 | 397.395/1.0242 | -835.782/0.9733 |
+Columns: net points after cost / profit factor / trades.
 
-At NSXUSD cost 4, most selection winners are time_108, with S1 winning only the 5m New York-open short row; several selected exits turn negative on holdout. At cost 6, time_108 remains the selection winner for most rows but is negative on holdout for several rows. XAUUSD has no surviving/tentative T-323 keys at either cost, so no XAUUSD exit is supported. These results are exploratory and must not be called robust or enabled for trading.
-
-Safety tests passed: gap-through-stop, same-bar stop-before-flip, S2 next-bar arming, end-of-day cap bar/price, and time exit bar. Focused tests: python -m pytest -q tests/unit/test_t323_study.py -k exit_study (4 passed); Ruff, format and compileall passed.
+| instrument tf | cost | concept | session | best exit on 2020-2023 | 2020-2023 total | same exit 2024-2025 |
+|---|---:|---|---|---|---|---|
+| NSXUSD 3m | 4 | reject_up_ema9_trend2 | New York afternoon | time_108 | 479 / 1.00 / 8975 | -950 / 0.99 / 4532 |
+| NSXUSD 3m | 4 | reject_up_ema9_trend2_prev | New York afternoon | time_108 | 1190 / 1.01 / 4595 | 1438 / 1.03 / 2277 |
+| NSXUSD 3m | 4 | reject_up_vwap_eq_trend2 | New York afternoon | time_108 | 2165 / 1.69 / 185 | 1547 / 2.42 / 105 |
+| NSXUSD 3m | 4 | reject_up_vwap_eq_trend2_prev | New York afternoon | time_108 | 2142 / 1.72 / 168 | 1545 / 2.50 / 94 |
+| NSXUSD 3m | 6 | reject_up_ema9_trend2 | New York afternoon | time_108 | -17471 / 0.90 / 8975 | -10014 / 0.91 / 4532 |
+| NSXUSD 3m | 6 | reject_up_ema9_trend2_prev | New York afternoon | time_108 | -8000 / 0.91 / 4595 | -3116 / 0.94 / 2277 |
+| NSXUSD 3m | 6 | reject_up_vwap_eq_trend2 | New York afternoon | time_108 | 1795 / 1.54 / 185 | 1337 / 2.13 / 105 |
+| NSXUSD 3m | 6 | reject_up_vwap_eq_trend2_prev | New York afternoon | time_108 | 1806 / 1.57 / 168 | 1357 / 2.22 / 94 |
+| NSXUSD 5m | 4 | reject_down_avwap_eq_prev | Asia | time_108 | -421 / 0.92 / 409 | -90 / 0.96 / 164 |
+| NSXUSD 5m | 4 | reject_down_avwap_eq_trend2_prev | New York open | S1 | 1301 / 1.16 / 544 | -2419 / 0.56 / 292 |
+| NSXUSD 5m | 4 | reject_up_avwap_eq_trend2 | New York afternoon | time_108 | 4959 / 1.30 / 853 | 447 / 1.04 / 418 |
+| NSXUSD 5m | 4 | reject_up_ema9_trend2 | New York afternoon | time_108 | 2217 / 1.02 / 5187 | 451 / 1.01 / 2562 |
+| NSXUSD 5m | 4 | reject_up_ema9_trend2_prev | New York afternoon | time_108 | 652 / 1.01 / 2808 | 1874 / 1.06 / 1355 |
+| NSXUSD 5m | 6 | reject_down_avwap_eq_prev | Asia | time_108 | -1239 / 0.80 / 409 | -418 / 0.84 / 164 |
+| NSXUSD 5m | 6 | reject_down_avwap_eq_trend2_prev | New York open | S1 | 213 / 1.02 / 544 | -3003 / 0.50 / 292 |
+| NSXUSD 5m | 6 | reject_up_avwap_eq_trend2 | New York afternoon | time_108 | 3253 / 1.19 / 853 | -389 / 0.97 / 418 |
+| NSXUSD 5m | 6 | reject_up_ema9_trend2 | New York afternoon | time_108 | -8157 / 0.92 / 5187 | -4673 / 0.92 / 2562 |
+| NSXUSD 5m | 6 | reject_up_ema9_trend2_prev | New York afternoon | time_108 | -4964 / 0.91 / 2808 | -836 / 0.97 / 1355 |
