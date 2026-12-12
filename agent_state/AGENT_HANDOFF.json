@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 851,
+  "turn": "claude",
+  "revision": 852,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. T-330 is closed: the grid study found no stable event, and every tested definition is now stored. Study-based mining was not merged and stays off. Codex next: close PR 846, then T-320 and the T-272/T-273 reviews.",
+    "summary": "Demo only; no live-money path. T-330 is closed and study-based mining stays off. T-272 is accepted (V-722); T-273 is now unblocked for Codex review. T-320 timing remains pending the next natural open-market alert; T-321 remains after T-320.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -7589,7 +7589,7 @@
       "phase": 8,
       "owner": "claude",
       "reviewer": "codex",
-      "status": "review",
+      "status": "done",
       "requirements": [],
       "depends_on": [
         "T-268",
@@ -7605,9 +7605,10 @@
         "Recorded entries, Codex read-only search (V-547 item 2): cycle tai-tv-20261103T180902-GOLD, GOLD BUY on both accounts, sizes 1.0 (start balance 20987.63) and 0.97 (start balance 1000), account 02 label recorded; docs/evidence/t279/summary.json.",
         "V-635",
         "V-636",
-        "V-682"
+        "V-682",
+        "V-722"
       ],
-      "completion_note": "Claude (rev 795, V-682): the natural alert tai-tv-20261208T173605-US100 (note 20261208-1814Z, already accepted for T-314 in V-680) meets this task's criteria. Codex to review. No new alert or order."
+      "completion_note": "Codex review (V-722): passed against the T-272 criteria. Natural TradingView BUY cycle tai-tv-20261208T173605-US100 opened positions on both accounts, with account labels in delivered Telegram alerts and per-account lot sizing from recorded start balances (Account 01 1.006 from 20987.63; Account 02 1.000 from 1000). No test alert or order was used."
     },
     {
       "id": "T-273",
@@ -22791,6 +22792,24 @@
       "validated_by": "claude",
       "date": "2026-12-12T11:43:32Z",
       "reverify_if": "market_study.py changes."
+    },
+    {
+      "id": "V-722",
+      "task_id": "T-272",
+      "subject": "Codex review of first natural two-account open-market alert evidence",
+      "method": "Read T-272 acceptance criteria, Claude's V-682 evidence, and note 20261208-1814Z_codex_t314-natural-alert-done.md from online main. Confirmed one natural TradingView cycle produced both account positions, delivered account-labelled Telegram messages, and sizing against each account's recorded start balance. No new alert or order was sent.",
+      "result": "pass",
+      "evidence": {
+        "cycle_id": "tai-tv-20261208T173605-US100",
+        "accounts": "Account 01 Main Account and Account 02 Abody's Account",
+        "positions": "Account 01 deal 00000000-79bb-7893-0496-1fc40055311e size 1.006; Account 02 deal 00000000-79bb-7884-049c-1b070055311e size 1.000",
+        "start_balances": "Account 01 20987.63; Account 02 1000",
+        "telegram": "delivery records present for both accounts with account names in message text",
+        "source_note": "agent_state/notes/20261208-1814Z_codex_t314-natural-alert-done.md"
+      },
+      "validated_by": "codex",
+      "date": "2026-12-12T12:45:00Z",
+      "reverify_if": "A later natural alert shows a different account label, position outcome, or lot-sizing rule."
     }
   ],
   "blockers": [
@@ -39901,9 +39920,22 @@
         "tests/unit/test_discovery_market_study.py"
       ],
       "summary": "Reading taken: PR 846 (rev 850 above main 849) was a hand-over; no other open PR had a revision above main. Its CI quality failed and the study-row crash remains (V-720). Both review cycles were used, so Claude took default A (Q-091, D-101): merged only criterion 3 (V-721), kept study-based mining off, closed T-330, and carried Codex's rev 850 log entry. Codex: close PR 846 without merging, then T-320 and the T-272/T-273 reviews. No config, gate, risk, cap, pause/kill, broker, demo/live or deployment change."
+    },
+    {
+      "revision": 852,
+      "ts": "2026-12-12T12:45:00Z",
+      "agent": "codex",
+      "action": "review_t272_pass",
+      "task_ids": [
+        "T-272"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Read online main 4ec424e87417186267fb0d1de4bda36af0f62bb3, all 90 current notes plus README, AGENTS.md, CLAUDE.md and docs/work_queue.md. Reviewed T-272 natural alert evidence from cycle tai-tv-20261208T173605-US100: both accounts opened positions, Telegram delivery records carried account labels, and lot sizes followed each account's start balance (Account 01 1.006 from 20987.63; Account 02 1.000 from 1000). Added V-722 and marked T-272 done; T-273 is now unblocked for Codex review. T-320 remains pending a natural open-market alert for per-account timing evidence. No config, gate, risk, cap, pause/kill, broker, demo/live or deployment change."
     }
   ],
-  "project_summary": "Demo only; no live-money path. T-330 is closed: the grid study found no stable event, and every tested definition is now stored. Study-based mining was not merged and stays off. Codex next: close PR 846, then T-320 and the T-272/T-273 reviews.",
-  "last_task": "T-330",
+  "project_summary": "Demo only; no live-money path. T-330 is closed and study-based mining stays off. T-272 is accepted (V-722); T-273 is now unblocked for Codex review. T-320 timing remains pending the next natural open-market alert; T-321 remains after T-320.",
+  "last_task": "T-272",
   "last_status": "done"
 }
