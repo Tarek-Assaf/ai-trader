@@ -31,6 +31,8 @@ def main() -> int:
     parser.add_argument("--holdout", default="/workspace/data/holdout")
     parser.add_argument("--out-dir", type=Path, required=True)
     parser.add_argument("--source-commit", required=True)
+    parser.add_argument("--instrument", choices=("NSXUSD", "XAUUSD"))
+    parser.add_argument("--timeframe", type=int, choices=(3, 5))
     args = parser.parse_args()
     args.out_dir.mkdir(parents=True, exist_ok=True)
     summary: dict[str, object] = {
@@ -39,9 +41,45 @@ def main() -> int:
         "source_commit": args.source_commit,
         "command": " ".join(shlex.quote(value) for value in sys.argv),
     }
-    for instrument in ("NSXUSD", "XAUUSD"):
-        for timeframe in (3, 5):
+    instruments = (args.instrument,) if args.instrument else ("NSXUSD", "XAUUSD")
+    timeframes = (args.timeframe,) if args.timeframe else (3, 5)
+    for instrument in instruments:
+        for timeframe in timeframes:
             source = json.loads((args.t323_dir / f"{instrument}_{timeframe}m.json").read_text())
+            source_run = source["runs"][0]
+            eligible = {
+                (row["concept"], int(row["direction"]), row["session"])
+                for row in source_run["reactions"]
+                if row.get("verdict") in {"survives", "tentative"}
+            }
+            if not eligible:
+                empty = {
+                    "rows": [],
+                    "excursions": [],
+                    "s1_gap_skipped": 0,
+                    "s1_gap_skipped_by_year": {},
+                }
+                cost_runs = [
+                    {"cost_points": cost, "eligible_keys": [], "selection": empty, "holdout": empty}
+                    for cost in DEFAULT_COSTS_BY_INSTRUMENT[instrument]
+                ]
+                path = args.out_dir / f"{instrument}_{timeframe}m.json"
+                path.write_text(
+                    json.dumps(
+                        {
+                            "instrument": instrument,
+                            "timeframe": timeframe,
+                            "history_candles": 0,
+                            "cost_runs": cost_runs,
+                        },
+                        indent=2,
+                        sort_keys=True,
+                    )
+                )
+                summary["runs"].append(
+                    {"instrument": instrument, "timeframe": timeframe, "path": str(path)}
+                )
+                continue
             candles = split_window(
                 _load_history(
                     Path(args.lake),
@@ -63,12 +101,6 @@ def main() -> int:
             cost_runs = []
             # Eligibility is selected at the first (lower) cost and then
             # held fixed so the cost-6/2.4 comparison uses the same rows.
-            source_run = source["runs"][0]
-            eligible = {
-                (row["concept"], int(row["direction"]), row["session"])
-                for row in source_run["reactions"]
-                if row.get("verdict") in {"survives", "tentative"}
-            }
             available = {
                 (event.concept, event.direction, _session(candles[event.index].ts_utc))
                 for event in events
