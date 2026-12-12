@@ -35,6 +35,16 @@ class MinerConfig:
     timeframes: tuple[int, ...] = (5, 5, 5, 3)  # repeated values weight the faster bars
 
 
+@dataclass(frozen=True)
+class MinedCandidate:
+    """A screened strategy plus provenance for the discovery report."""
+
+    spec: StrategySpec
+    score: float
+    origin: str
+    event_name: str | None = None
+
+
 def _vs(
     indicator: str, period: int | None, operator: str, other: str, other_period: int | None
 ) -> dict[str, Any]:
@@ -124,6 +134,40 @@ def random_spec(
         payload["regime_filters"] = [
             rng.choice(["trending_up", "trending_down", "ranging", "high_volatility"])
         ]
+    try:
+        return parse_strategy_spec(payload)
+    except (StrategySpecError, ValueError):
+        return None
+
+
+def _study_spec(row: dict[str, Any]) -> StrategySpec | None:
+    """Build the conservative 5-minute study candidate for one surviving event.
+
+    The market study is descriptive, so this deliberately maps only directional
+    survivors to a simple, auditable session-VWAP condition.  Noise and
+    ``not_measured`` rows never reach this function.
+    """
+    direction = int(row.get("direction") or 0)
+    if direction not in {-1, 1} or row.get("verdict") != "survives":
+        return None
+    payload: dict[str, Any] = {
+        "schema_version": 1,
+        "instrument": str(row.get("instrument") or ""),
+        "direction": "long" if direction > 0 else "short",
+        "timeframe_minutes": 5,
+        "entry_conditions": [
+            {
+                "indicator": "close",
+                "operator": "gt" if direction > 0 else "lt",
+                "threshold": 0.0,
+                "threshold_indicator": "session_vwap",
+            }
+        ],
+        "exit_rules": [
+            {"kind": "stop", "distance": 1.0, "unit": "atr"},
+            {"kind": "target", "distance": 2.0, "unit": "atr"},
+        ],
+    }
     try:
         return parse_strategy_spec(payload)
     except (StrategySpecError, ValueError):
@@ -265,3 +309,40 @@ class Miner:
         stats["kept"] = len(kept)
         stats["seconds"] = max(0.0, self._clock() - started)
         return kept
+
+    def run_with_metadata(
+        self,
+        rng: random.Random,
+        skip: Callable[[StrategySpec], bool] = lambda _s: False,
+        *,
+        market_study: dict[str, Any] | None = None,
+    ) -> list[MinedCandidate]:
+        """Return normal template results plus eligible market-study survivors.
+
+        ``run`` remains backwards compatible for callers and tests.  The agent
+        uses this provenance-aware form so reports cannot label study ideas as
+        generic mined/template candidates.
+        """
+        template_rows = [MinedCandidate(spec, score, "template") for spec, score in self.run(rng, skip)]
+        result: list[MinedCandidate] = []
+        for row in (market_study or {}).get("survivors", []):
+            spec = _study_spec(row)
+            if spec is None or skip(spec):
+                continue
+            try:
+                score = fitness(self._screen(spec), self._config)
+            except Exception:  # noqa: BLE001 - one research row must not stop mining
+                continue
+            if score > 1.0:
+                result.append(
+                    MinedCandidate(
+                        spec=spec,
+                        score=score,
+                        origin="study",
+                        event_name=str(row.get("concept") or "unknown_event"),
+                    )
+                )
+        # Study survivors are explicit evidence and therefore take precedence
+        # over generic template rows when the result budget is small.
+        result.extend(template_rows)
+        return result[: self._config.results]

@@ -173,7 +173,14 @@ def build_agent(settings: EnvironmentSettings) -> Any:
     digger = Miner(bench.screen, instruments=DiscoveryConfig().instruments)
 
     def mine(rng: Any, skip: Any) -> Any:
-        return digger.run(rng, skip)
+        # Preserve provenance: eligible market-study survivors are labelled
+        # ``study`` while the miner's existing template search stays ``template``.
+        # A failed/stale study simply leaves the normal template search intact.
+        try:
+            market_study = study.current()
+        except Exception:  # noqa: BLE001 - research metadata must not stop a cycle
+            market_study = None
+        return digger.run_with_metadata(rng, skip, market_study=market_study)
 
     return DiscoveryAgent(
         miner=mine,

@@ -684,13 +684,34 @@ class DiscoveryAgent:
         if self._miner_report is not None:
             cycle.notes.append(self._miner_report())
         fresh: list[Candidate] = []
-        for number, (spec, score) in enumerate(found, start=1):
+        for number, item in enumerate(found, start=1):
+            # Older/custom miners return (spec, score); the built-in miner can
+            # also return provenance-aware MinedCandidate instances.
+            if hasattr(item, "spec") and hasattr(item, "score"):
+                spec = item.spec
+                score = float(item.score)
+                origin = str(getattr(item, "origin", "template"))
+                event_name = getattr(item, "event_name", None)
+            else:
+                spec, score = item
+                # Preserve the legacy custom-miner contract; the built-in
+                # provenance-aware miner emits explicit ``template`` rows.
+                origin = "mined"
+                event_name = None
+            name = f"{origin} #{number} (screen PF {float(score):.2f})"
+            rationale = "Found by searching the training data; no model and no earlier idea involved."
+            if origin == "study":
+                name = f"study {event_name or 'survivor'} #{number}"
+                rationale = (
+                    f"Built from surviving market-study event {event_name or 'unknown_event'}; "
+                    "the study row passed its measured robustness criteria."
+                )
             item = self._admit(
                 cycle,
                 spec,
-                "mined",
-                f"mined #{number} (screen PF {score:.2f})",
-                "Found by searching the training data; no model and no earlier idea involved.",
+                origin,
+                name,
+                rationale,
                 (),
                 None,
             )

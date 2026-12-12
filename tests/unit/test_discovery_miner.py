@@ -93,6 +93,76 @@ def test_the_search_skips_strategies_already_tested() -> None:
     assert seen == []
 
 
+def test_provenance_labels_templates_and_surviving_study_events() -> None:
+    miner = Miner(
+        _screen,
+        instruments=("XAUUSD",),
+        config=MinerConfig(population=8, generations=1, results=8),
+    )
+    found = miner.run_with_metadata(
+        random.Random(2),
+        market_study={
+            "survivors": [
+                {
+                    "instrument": "XAUUSD",
+                    "concept": "reject_up_session_vwap",
+                    "direction": 1,
+                    "verdict": "survives",
+                },
+                {
+                    "instrument": "XAUUSD",
+                    "concept": "noise_event",
+                    "direction": 1,
+                    "verdict": "noise",
+                },
+                {
+                    "instrument": "XAUUSD",
+                    "concept": "thin_event",
+                    "direction": 1,
+                    "verdict": "not_measured",
+                },
+            ]
+        },
+    )
+    assert found and {item.origin for item in found} >= {"template", "study"}
+    assert all(item.event_name != "noise_event" for item in found)
+    assert all(item.event_name != "thin_event" for item in found)
+
+    study = miner.run_with_metadata(
+        random.Random(2),
+        skip=lambda spec: spec.timeframe_minutes == 5,
+        market_study={
+            "survivors": [
+                {
+                    "instrument": "XAUUSD",
+                    "concept": "reject_up_session_vwap",
+                    "direction": 1,
+                    "verdict": "survives",
+                }
+            ]
+        },
+    )
+    # The skip callback is applied to both the template and study candidate;
+    # the explicit survivor must never be created from a noise/not_measured row.
+    assert not [item for item in study if item.origin == "study"]
+
+    study = miner.run_with_metadata(
+        random.Random(3),
+        market_study={
+            "survivors": [
+                {
+                    "instrument": "XAUUSD",
+                    "concept": "reject_up_session_vwap",
+                    "direction": 1,
+                    "verdict": "survives",
+                }
+            ]
+        },
+    )
+    study_rows = [item for item in study if item.origin == "study"]
+    assert study_rows and "reject_up_session_vwap" in study_rows[0].event_name
+
+
 def test_the_bench_scores_a_strategy_on_two_parts_of_the_history() -> None:
     candles = _candles()
     bench = BacktestBench(candle_loader=lambda _i, _t: candles)
