@@ -39,8 +39,8 @@ from trader.discovery.models import (
     StudyRecord,
     VariantResult,
 )
-from trader.discovery.mutations import merge_specs, mutations
 from trader.discovery.miner import MinedCandidate
+from trader.discovery.mutations import merge_specs, mutations
 from trader.discovery.report import DiscoveryReport, docs_for_report, rank
 from trader.discovery.sources import ArxivSource, OpenAlexSource, PageSource, clean_query
 from trader.discovery.study import ANALYSES, Bench, evidence_plan, filter_variants
@@ -177,9 +177,7 @@ class DiscoveryAgent:
         pages: PageSource | None = None,
         notify: Callable[[str], None] | None = None,
         bench: Bench | None = None,
-        miner: Callable[
-            [random.Random, Callable[[StrategySpec], bool]], list[MinerResult]
-        ]
+        miner: Callable[[random.Random, Callable[[StrategySpec], bool]], list[MinerResult]]
         | None = None,
         missions: MissionBoard | None = None,
         miner_report: Callable[[], str] | None = None,
