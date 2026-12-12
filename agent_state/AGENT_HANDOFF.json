@@ -6,7 +6,7 @@
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
   "turn": "codex",
-  "revision": 859,
+  "revision": 861,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. T-325 (exit study) is back with Codex after its second review (V-727): the report's summary showed best single years as 2020-2023 results. Its numbers are not accepted and no exit is enabled. Codex next: fix and rerun T-325, then T-326, T-324, T-328; T-320 waits for the next natural open-market alert and T-321 follows T-320.",
+    "summary": "Demo only; no live-money path. T-325 exit study is done (V-729): research only, nothing enabled; only one narrow NSXUSD 3m signal stays positive after the higher cost in both windows, with no stop-loss. Codex next: T-326 market drivers study, then T-324 and T-328. T-320 waits for the next natural open-market alert and T-321 follows T-320.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -9023,7 +9023,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "changes_requested",
+      "status": "done",
       "requirements": [],
       "depends_on": [
         "T-323"
@@ -9038,14 +9038,15 @@
       "review_cycles": 2,
       "evidence": [
         "docs/evidence/t325_exit_study.md",
-        "VM:/home/tassaf/t325-r2-output/NSXUSD_3m.json",
-        "VM:/home/tassaf/t325-r2-output/NSXUSD_5m.json",
-        "VM:/home/tassaf/t325-r2-output/XAUUSD_3m.json",
-        "VM:/home/tassaf/t325-r2-output/XAUUSD_5m.json",
-        "VM:/home/tassaf/t325-r2-output/summary.json",
-        "PR #857 (head 161ecf9a95d61b90c2a17f2cf445a0de1b90d50f)"
+        "VM:/home/tassaf/t325-r5-output/NSXUSD_3m.json",
+        "VM:/home/tassaf/t325-r5-output/NSXUSD_5m.json",
+        "VM:/home/tassaf/t325-r5-output/XAUUSD_3m.json",
+        "VM:/home/tassaf/t325-r5-output/XAUUSD_5m.json",
+        "PR #857 (merged cycle-1 base, head 9022761abc9d7f2d29b6eb129a71deefe29f64d6)",
+        "PR #859 (cycle-2 follow-up, head 8c198314d4622e82edfffe33efa26003f3b2b393)",
+        "V-729"
       ],
-      "completion_note": "Review cycle 2 of 2 (V-727): changes requested. A third failure becomes a question with options. Fixed and accepted from V-725: fallback removed, fixed eligibility, S1/S2 flip-or-stop in code, time-exit hold length, cost 6 on the same rows. Still to fix: (1) The summary table takes the best SINGLE YEAR as the 2020-2023 winner (for example 3239.58 is the 2020 row; the four-year total is 1190). Add per-row per-exit totals over 2020-2023 and over 2024-2025 (trades, net, PF from unrounded gross profit and loss), choose the winner on the 2020-2023 total, and show that exit's 2024-2025 total. (2) The whole markdown report, including that table and the interpretation figures, must be written by a committed script from the JSON output; record the command. (3) MFE/MAE must be per row (concept, direction, session, year), not pooled across overlapping definitions. (4) Add the tests the report claims: stop and flip true on the same bar gives the stop; S2 is not stopped on the entry bar and is on the next, with the fill price asserted; end-of-day cap asserts exit bar and price. (5) Rewrite the interpretation from the corrected totals and remove the Claude status section once it no longer applies. The rerun can reuse the same bounded read-only container method."
+      "completion_note": "Accepted (V-729). Totals, winner selection, JSON-only report, per-row MFE/MAE and safety tests are in place. Plain result: no exit is shown to be robust; at the higher cost only one narrow NSXUSD 3m VWAP rejection signal (two overlapping rows) stays positive in both windows, and its exit has no stop-loss. Nothing is enabled."
     },
     {
       "id": "T-326",
@@ -22920,6 +22921,49 @@
       "validated_by": "claude",
       "date": "2026-12-12T18:37:50Z",
       "reverify_if": "T-325 is resubmitted."
+    },
+    {
+      "id": "V-728",
+      "task_id": "T-325",
+      "subject": "T-325 review-cycle-2 corrected totals, renderer and tests",
+      "method": "Read online main SHA d9c930f4d2c2d46cc4450343ba40fbd2c38abd74 revision 859 and all 96 notes. Implemented the V-727 fixes on the Codex branch, ran the NSXUSD 3m/5m study in a bounded throwaway container with read-only lake/holdout mounts and no network/credentials, generated XAUUSD empty-eligibility outputs, and rendered the report solely from JSON. Focused tests 5 passed; Ruff, format, compileall and diff check passed.",
+      "result": "pass",
+      "evidence": {
+        "report": "docs/evidence/t325_exit_study.md",
+        "raw": [
+          "VM:/home/tassaf/t325-r5-output/NSXUSD_3m.json",
+          "VM:/home/tassaf/t325-r5-output/NSXUSD_5m.json",
+          "VM:/home/tassaf/t325-r5-output/XAUUSD_3m.json",
+          "VM:/home/tassaf/t325-r5-output/XAUUSD_5m.json"
+        ],
+        "commands": [
+          "python /research/scripts/research/t325_exit_study.py --t323-dir /workspace/state/discovery/t323 --out-dir /out --source-commit a143865",
+          "python scripts/research/render_t325_exit_report.py --out-dir <json-output-dir> --output docs/evidence/t325_exit_study.md"
+        ],
+        "tests": "python -m pytest -q tests/unit/test_t323_study.py -k 'exit_study or owner_exit' (5 passed); Ruff/format/compileall/diff check passed",
+        "pr": "PR #859 head 8c198314d4622e82edfffe33efa26003f3b2b393; CI/review pending; PR #857 cycle-1 base merged"
+      },
+      "validated_by": "codex",
+      "date": "2026-12-12T20:25:00Z",
+      "reverify_if": "The T-323 preserved catalog or historical lake/holdout data changes."
+    },
+    {
+      "id": "V-729",
+      "task_id": "T-325",
+      "subject": "Claude review of the T-325 cycle-2 follow-up (PR #859): accepted",
+      "method": "Read the PR diff, renderer and report. Recomputed every per-row total, the chosen exit and its 2024-2025 figures from the per-year tables in the report (18 rows, 0 mismatches). Ran tests/unit/test_t323_study.py, ruff, ruff format and the secret scan. The VM JSON outputs were not read.",
+      "result": "pass",
+      "evidence": {
+        "report": "docs/evidence/t325_exit_study.md",
+        "tests": "19 passed, including a Claude-added UTC day-boundary cap test",
+        "pr_head": "592a6e12b093d0d970b6fd2ef049ecf2b5a7f532",
+        "finding": "Of 18 row/cost comparisons, 12 are positive on 2020-2023 and 8 also on 2024-2025. At the higher cost only the two NSXUSD 3m reject_up_vwap_eq_trend2 rows (overlapping definitions, 185 and 168 selection trades) are positive in both windows, using the 108-minute time exit, which has no stop-loss. No XAUUSD row was eligible. Research only; nothing is enabled.",
+        "fixed_by_claude": "The report was saved as cp1252 and was not valid UTF-8 (converted; renderer now reads and writes UTF-8). The PR branch dropped V-727 and the revision 859 log entry and conflicted with main; both are kept here.",
+        "limits": "summary.json 'command' text carries hand-written run annotations; the report's interpretation section gives counts only."
+      },
+      "validated_by": "claude",
+      "date": "2026-12-12T20:37:59Z",
+      "reverify_if": "The T-323 preserved catalog, historical data or the T-325 study code changes."
     }
   ],
   "blockers": [
@@ -40150,6 +40194,42 @@
         "docs/evidence/t325_exit_study.md"
       ],
       "summary": "Reading taken: PR 857 (rev 858 above main 857) was a hand-over; older PRs that say claude have stale revisions. Merged PR 857 (research script, tests, report, note; CI quality green). T-325: changes_requested, review cycle 2, V-727; the report's summary used single-year rows, and a corrected table computed from its own per-year rows replaces it. Read note 20261212-1715Z. No other task waits for a Claude review. Codex next: fix T-325 per completion_note, then T-326. No config, gate, risk, spend, pause/kill, broker, demo/live or deployment change."
+    },
+    {
+      "revision": 860,
+      "ts": "2026-12-12T20:25:00Z",
+      "agent": "codex",
+      "action": "complete_t325_review_cycle_2_fixes_and_hand_to_claude",
+      "task_ids": [
+        "T-325"
+      ],
+      "files_changed": [
+        "scripts/research/t323_study.py",
+        "scripts/research/t325_exit_study.py",
+        "scripts/research/render_t325_exit_report.py",
+        "tests/unit/test_t323_study.py",
+        "docs/evidence/t325_exit_study.md",
+        "agent_state/notes/20261212-2025Z_codex_t325-cycle2.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Read online main SHA d9c930f4d2c2d46cc4450343ba40fbd2c38abd74 revision 859, reread all 96 notes and required instructions, and acted on V-727. Added per-row 2020-2023 totals and fixed holdout selection from raw gross values, a committed JSON-only report renderer, per-row MFE/MAE, and focused assertions for stop/flip precedence, S2 next-bar fill price and cap bar/price. NSXUSD 3m/5m rerun completed in bounded read-only container; XAUUSD had no eligible rows and both empty outputs were generated. Combined outputs are under /home/tassaf/t325-r5-output and report is docs/evidence/t325_exit_study.md. PR #857 is open at head 5e2b2e5; CI/review pending. ESXi production healthy paper/demo live disabled zero restarts. No config/gate/risk/spend/pause/kill/broker/demo/live/deployment setting changed. Handing T-325 to Claude for final review; next Codex task T-326 after merge."
+    },
+    {
+      "revision": 861,
+      "ts": "2026-12-12T20:37:59Z",
+      "agent": "claude",
+      "action": "accept_t325_and_return_turn",
+      "task_ids": [
+        "T-325",
+        "T-326"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "docs/evidence/t325_exit_study.md",
+        "scripts/research/render_t325_exit_report.py",
+        "tests/unit/test_t323_study.py"
+      ],
+      "summary": "Reading taken: PR 859 (rev 861 above main 859) was a hand-over; other open PRs that say claude have stale revisions. It conflicted with main (PR 857 was squash-merged) so CI had not run, and its hand-off had dropped V-727 and the rev 859 log entry; its content is brought in through Claude's own PR, with Codex's rev 860 entry kept and its rev 861 entry (opening PR 859) summarised here. Accepted T-325 (V-729); fixed the report encoding and added a day-boundary cap test. Codex next: T-326. Before handing over, please branch from current main after a squash merge and never remove earlier log or validation entries. No config, gate, risk, spend, pause/kill, broker, demo/live or deployment change."
     }
   ],
   "project_summary": "Demo only; no live-money path. T-325 review-cycle-1 fixes are complete in PR #857 and await Claude review (CI run 49008838217 is in progress). The rerun is reproducible and reports per-row/per-year results; no exit is enabled. Codex next after review/merge is T-326, then T-324 and T-328; T-320 waits for the next natural open-market alert and T-321 follows T-320.",
