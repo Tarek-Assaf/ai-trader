@@ -43,7 +43,9 @@ def main() -> int:
                 ),
                 (2020, 2025),
             )
-            events = t323_events(candles)
+            # T-325 only evaluates the T-323 first slice (rejections plus the
+            # EMA-9/VWAP cross family); do not generate the full T-329 grid.
+            events = t323_events(candles, grid=False)
             cost_runs = []
             for index, cost in enumerate(DEFAULT_COSTS_BY_INSTRUMENT[instrument]):
                 source_run = source["runs"][index]
