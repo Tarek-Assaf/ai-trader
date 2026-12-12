@@ -38,10 +38,10 @@ class Reaction:
     direction: int
     horizon_bars: int
     events: int
-    mean_atr: float  # mean signed move after costs, in ATRs (for direction 0: the size of the move)
-    hit_rate: float  # share of events whose move after costs was positive
-    control_mean: float
-    z: float  # how many control standard deviations above the control the mean is
+    mean_atr: float | None  # mean signed move after costs, when enough events were measured
+    hit_rate: float | None  # share of events whose move after costs was positive
+    control_mean: float | None
+    z: float | None  # how many control standard deviations above the control the mean is
     years_measured: int
     years_positive: int
     session: str = "all"
@@ -55,7 +55,10 @@ class Reaction:
         if self.verdict is not None:
             return self.verdict == "survives"
         return (
-            self.events >= MIN_EVENTS
+            self.verdict != "not_measured"
+            and self.mean_atr is not None
+            and self.z is not None
+            and self.events >= MIN_EVENTS
             and self.mean_atr > 0
             and self.z >= MIN_Z
             and self.years_measured >= MIN_YEARS_POSITIVE + 1
@@ -164,6 +167,32 @@ def reactions(
                 if (v := _moves(candles, atrs, i, direction, h, cost_points)) is not None
             ]
             if len(values) < MIN_EVENTS:
+                # Keep the definition in the persisted table.  A missing row used to
+                # make the study look as if it had never tested this concept/horizon,
+                # and allowed downstream code to accidentally treat it as untested
+                # rather than explicitly underpowered.
+                found.append(
+                    Reaction(
+                        instrument=instrument,
+                        concept=concept,
+                        direction=direction,
+                        horizon_bars=h,
+                        events=len(values),
+                        mean_atr=None,
+                        hit_rate=None,
+                        control_mean=None,
+                        # A zero z-score keeps the legacy numeric report shape;
+                        # ``verdict=not_measured`` is the authoritative marker.
+                        z=0.0,
+                        years_measured=0,
+                        years_positive=0,
+                        session=session,
+                        verdict="not_measured",
+                        tested_at=tested_at,
+                        data_window=data_window,
+                        definition_count=definition_count,
+                    )
+                )
                 continue
             moves = [v for _, v in values]
             mean = sum(moves) / len(moves)
@@ -317,10 +346,16 @@ def plain_trade_table(
 
 def summary(table: Sequence[Reaction], top: int = 8) -> dict[str, Any]:
     """What the idea step receives: the surviving reactions, best first, and how much was noise."""
-    survivors = sorted((r for r in table if r.survives), key=lambda r: -r.z)
+    survivors = sorted((r for r in table if r.survives), key=lambda r: -(r.z or 0.0))
+    measured = [r for r in table if r.verdict != "not_measured"]
+    noise = [r for r in measured if r.verdict == "noise"]
     return {
+        # Keep the historical field name as the total table size for report
+        # compatibility; the explicit count below distinguishes underpowered rows.
         "measured": len(table),
-        "noise": len(table) - len(survivors),
+        "measured_definitions": len(measured),
+        "noise": len(noise),
+        "not_measured": len(table) - len(measured),
         "survivors": [
             {
                 "market": r.instrument,

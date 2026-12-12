@@ -95,6 +95,35 @@ def test_store_survives_unwritable_path(tmp_path: Path) -> None:
     assert result is not None and len(result["survivors"]) == 1
 
 
+def test_underpowered_definitions_are_persisted_as_not_measured(tmp_path: Path) -> None:
+    row = study.Reaction(
+        "XAUUSD",
+        "rare_event",
+        1,
+        6,
+        3,
+        None,
+        None,
+        None,
+        None,
+        0,
+        0,
+        verdict="not_measured",
+        tested_at="2026-12-12T00:00:00+00:00",
+        data_window={"candles": 20, "first_bar": "a", "last_bar": "b"},
+        definition_count=12,
+    )
+
+    store = study.StudyStore(tmp_path / "market_study.json", compute=lambda: [row])
+    result = store.current()
+    saved = json.loads((tmp_path / "market_study.json").read_text())
+
+    assert result is not None and result["not_measured"] == 1
+    assert saved["table"][0]["verdict"] == "not_measured"
+    assert saved["table"][0]["tested_at"] == row.tested_at
+    assert saved["table"][0]["data_window"] == row.data_window
+
+
 def test_t323_indicator_reactions_are_measured_by_session() -> None:
     table = study.reactions(series(12000), "NSXUSD", draws=5)
     indicator_rows = [
