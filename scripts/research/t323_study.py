@@ -48,6 +48,18 @@ from trader.discovery.market_study import (
 )
 
 HORIZONS = (6, 12, 36)
+EXIT_MINUTES = (18, 36, 54, 108)
+EXIT_RULES = (
+    "flip",
+    "S1",
+    "S2",
+    "time_18",
+    "time_36",
+    "time_54",
+    "time_108",
+    "target_1R",
+    "target_2R",
+)
 DEFAULT_INSTRUMENTS = ("NSXUSD", "XAUUSD")
 DEFAULT_TIMEFRAMES = (3, 5)
 DEFAULT_SPLITS = ((2020, 2023), (2024, 2025))
@@ -386,6 +398,239 @@ def _owner_exit_rows(
     }
 
 
+def _exit_line(
+    event: Event,
+    index: int,
+    ema9: Sequence[float | None],
+    vwap: Sequence[float | None],
+    avwap: Sequence[float | None],
+) -> float | None:
+    """Return the causal flip line used by the owner's entry concept."""
+    if "ema9" in event.concept:
+        return ema9[index]
+    if "avwap_eq" in event.concept:
+        return avwap[index]
+    return vwap[index]
+
+
+def _exit_study(
+    candles: Sequence[Candle],
+    events: Iterable[Event],
+    *,
+    instrument: str,
+    timeframe: int,
+    cost_points: float,
+    years: tuple[int, int],
+    eligible_keys: set[tuple[str, int, str]] | None = None,
+) -> dict[str, Any]:
+    """Compare the registered exit rules on the same eligible T-323 entries.
+
+    S1 is the rejected-level stop and S2 is entry/break-even. Target exits use
+    S1 as their protective stop. Stops have strict same-bar precedence over a
+    target or flip; a gap through a stop is filled at the bar open. S2 arms on
+    the bar after entry, avoiding an artificial entry-bar stop. The end of the
+    UTC trading day is an explicit cap.
+    """
+    closes = [candle.close for candle in candles]
+    ema9 = indicators.ema(closes, 9)
+    vwap = session_vwap_equal(candles)
+    avwap = anchored_vwap_equal(candles)
+    atrs = indicators.atr(candles, 14)
+    rows: dict[tuple[str, int, str, str, int], dict[str, Any]] = {}
+    excursions: dict[tuple[int, int, int], list[tuple[float, float]]] = {}
+    skipped = 0
+    skipped_by_year: dict[str, int] = {}
+
+    def add_row(
+        event: Event,
+        session: str,
+        rule: str,
+        exit_index: int,
+        entry: float,
+        exit_price: float,
+        exit_reason: str,
+    ) -> None:
+        year = candles[event.index].ts_utc.year
+        pnl = (exit_price - entry) * event.direction - cost_points
+        key = (event.concept, event.direction, session, rule, year)
+        row = rows.setdefault(
+            key,
+            {
+                "instrument": instrument,
+                "timeframe": timeframe,
+                "concept": event.concept,
+                "direction": event.direction,
+                "session": session,
+                "exit_rule": rule,
+                "year": year,
+                "trades": 0,
+                "wins": 0,
+                "gross_profit": 0.0,
+                "gross_loss": 0.0,
+                "net": 0.0,
+                "bars_held": 0,
+                "exit_stop": 0,
+                "exit_flip": 0,
+                "exit_target": 0,
+                "exit_time": 0,
+                "exit_cap": 0,
+            },
+        )
+        row["trades"] += 1
+        row["wins"] += int(pnl > 0)
+        row["gross_profit"] += max(0.0, pnl)
+        row["gross_loss"] += min(0.0, pnl)
+        row["net"] += pnl
+        row["bars_held"] += exit_index - (event.index + 1) + 1
+        row[f"exit_{exit_reason}"] += 1
+
+    for event in events:
+        if event.index + 1 >= len(candles) or not _in_years(candles[event.index].ts_utc, years):
+            continue
+        session = _session(candles[event.index].ts_utc)
+        if (
+            eligible_keys is not None
+            and (
+                event.concept,
+                event.direction,
+                session,
+            )
+            not in eligible_keys
+        ):
+            continue
+        if not event.concept.startswith("reject_") and not event.concept.startswith(
+            "ema_vwap_eq_cross_"
+        ):
+            continue
+        entry_index = event.index + 1
+        entry = candles[entry_index].open
+        level = event.level
+        atr = atrs[event.index] if event.index < len(atrs) else None
+        if level is None or atr in (None, 0):
+            continue
+        s1 = float(level)
+        if (event.direction > 0 and s1 > entry) or (event.direction < 0 and s1 < entry):
+            skipped += 1
+            year = str(candles[event.index].ts_utc.year)
+            skipped_by_year[year] = skipped_by_year.get(year, 0) + 1
+            continue
+        day_end = entry_index
+        while (
+            day_end + 1 < len(candles)
+            and candles[day_end + 1].ts_utc.date() == candles[day_end].ts_utc.date()
+        ):
+            day_end += 1
+        for horizon in (36, 108):
+            end = min(day_end, entry_index + max(1, math.ceil(horizon / timeframe)))
+            highs = [bar.high for bar in candles[entry_index : end + 1]]
+            lows = [bar.low for bar in candles[entry_index : end + 1]]
+            if event.direction > 0:
+                mfe = (max(highs) - entry) / float(atr)
+                mae = (entry - min(lows)) / float(atr)
+            else:
+                mfe = (entry - min(lows)) / float(atr)
+                mae = (max(highs) - entry) / float(atr)
+            excursions.setdefault(
+                (event.direction, horizon, candles[event.index].ts_utc.year), []
+            ).append((mfe, mae))
+        for rule in EXIT_RULES:
+            stop = s1 if rule in {"S1", "target_1R", "target_2R"} else entry
+            risk = abs(entry - s1)
+            target = (
+                entry + event.direction * risk * (1 if rule == "target_1R" else 2)
+                if rule.startswith("target_")
+                else None
+            )
+            if rule in {"S1", "S2"} and risk == 0 and rule == "S1":
+                continue
+            horizon_bars = None
+            if rule.startswith("time_"):
+                horizon_bars = max(1, math.ceil(int(rule.split("_")[1]) / timeframe))
+            exit_index, exit_price, exit_reason = day_end, candles[day_end].close, "cap"
+            for index in range(entry_index, day_end + 1):
+                bar = candles[index]
+                if rule in {"S1", "S2", "target_1R", "target_2R"} and (
+                    rule != "S2" or index > entry_index
+                ):
+                    if event.direction > 0 and bar.low <= stop:
+                        exit_index, exit_reason = index, "stop"
+                        exit_price = bar.open if bar.open < stop else stop
+                        break
+                    if event.direction < 0 and bar.high >= stop:
+                        exit_index, exit_reason = index, "stop"
+                        exit_price = bar.open if bar.open > stop else stop
+                        break
+                if target is not None:
+                    if (event.direction > 0 and bar.high >= target) or (
+                        event.direction < 0 and bar.low <= target
+                    ):
+                        exit_index, exit_price, exit_reason = index, target, "target"
+                        break
+                if rule == "flip":
+                    line = _exit_line(event, index, ema9, vwap, avwap)
+                    if line is not None:
+                        if event.concept.startswith("ema_vwap_eq_cross_"):
+                            flip = ema9[index] is not None and (
+                                (ema9[index] - line <= 0)
+                                if event.direction > 0
+                                else (ema9[index] - line >= 0)
+                            )
+                        else:
+                            flip = bar.close <= line if event.direction > 0 else bar.close >= line
+                        if flip:
+                            exit_index, exit_price, exit_reason = index, bar.close, "flip"
+                            break
+                if horizon_bars is not None and index >= entry_index + horizon_bars:
+                    exit_index, exit_price, exit_reason = index, bar.close, "time"
+                    break
+                if index == day_end:
+                    exit_index, exit_price, exit_reason = index, bar.close, "cap"
+                    break
+            add_row(event, session, rule, exit_index, entry, exit_price, exit_reason)
+    for row in rows.values():
+        loss = abs(float(row["gross_loss"]))
+        row["profit_factor"] = round(float(row["gross_profit"]) / loss, 4) if loss else None
+        row["win_rate"] = round(int(row["wins"]) / int(row["trades"]), 4)
+        row["avg_bars_held"] = round(int(row["bars_held"]) / int(row["trades"]), 3)
+        for field in ("gross_profit", "gross_loss", "net"):
+            row[field] = round(float(row[field]), 4)
+        del row["bars_held"]
+    excursion_rows = []
+    for (direction, horizon, year), values in sorted(excursions.items()):
+        mfes = sorted(v[0] for v in values)
+        maes = sorted(v[1] for v in values)
+        mid = len(values) // 2
+        excursion_rows.append(
+            {
+                "direction": direction,
+                "horizon_minutes": horizon,
+                "year": year,
+                "trades": len(values),
+                "mfe_mean_atr": round(sum(mfes) / len(mfes), 4),
+                "mfe_median_atr": round(mfes[mid], 4),
+                "mfe_p90_atr": round(mfes[min(len(mfes) - 1, math.ceil(len(mfes) * 0.9) - 1)], 4),
+                "mae_mean_atr": round(sum(maes) / len(maes), 4),
+                "mae_median_atr": round(maes[mid], 4),
+                "mae_p90_atr": round(maes[min(len(maes) - 1, math.ceil(len(maes) * 0.9) - 1)], 4),
+            }
+        )
+    return {
+        "rows": sorted(
+            rows.values(),
+            key=lambda r: (
+                r["concept"],
+                r["direction"],
+                r["session"],
+                r["exit_rule"],
+                r["year"],
+            ),
+        ),
+        "excursions": excursion_rows,
+        "s1_gap_skipped": skipped,
+        "s1_gap_skipped_by_year": skipped_by_year,
+    }
+
+
 def study_window(
     candles: Sequence[Candle],
     *,
@@ -395,6 +640,7 @@ def study_window(
     years: tuple[int, int],
     warmup_bars: int = WARMUP_BARS,
     check_window: bool = False,
+    eligible_keys: set[tuple[str, int, str]] | None = None,
 ) -> dict[str, Any]:
     """Produce one deterministic JSON-ready study window."""
     window = split_window(candles, years, warmup_bars=warmup_bars)
@@ -409,6 +655,12 @@ def study_window(
             "event_catalog": [],
             "tested_definitions": 0,
             "owner_exit": [],
+            "exit_study": {
+                "rows": [],
+                "excursions": [],
+                "s1_gap_skipped": 0,
+                "s1_gap_skipped_by_year": {},
+            },
             "plain_trade": [],
             "s1_gap_skipped": 0,
             "s1_gap_skipped_by_year": {},
@@ -467,6 +719,21 @@ def study_window(
         cost_points=cost_points,
         years=years,
     )
+    if eligible_keys is None:
+        eligible_keys = {
+            (row["concept"], int(row["direction"]), row["session"])
+            for row in reaction_rows
+            if row.get("verdict") in {"survives", "tentative"}
+        }
+    exit_study = _exit_study(
+        window,
+        measured_events,
+        instrument=instrument,
+        timeframe=timeframe,
+        cost_points=cost_points,
+        years=years,
+        eligible_keys=eligible_keys,
+    )
     plain = plain_trade_table(
         window,
         instrument,
@@ -487,6 +754,7 @@ def study_window(
         "tested_definitions": tested_definitions,
         "reactions": reaction_rows,
         "owner_exit": owner["rows"],
+        "exit_study": exit_study,
         "s1_gap_skipped": owner["s1_gap_skipped"],
         "s1_gap_skipped_by_year": owner["s1_gap_skipped_by_year"],
         "plain_trade": plain,
@@ -550,6 +818,11 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
                     years=train_years,
                     warmup_bars=args.warmup_bars,
                 )
+                eligible_keys = {
+                    (row["concept"], int(row["direction"]), row["session"])
+                    for row in train["reactions"]
+                    if row.get("verdict") in {"survives", "tentative"}
+                }
                 check = (
                     study_window(
                         candles,
@@ -559,6 +832,7 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
                         years=check_years,
                         warmup_bars=args.warmup_bars,
                         check_window=True,
+                        eligible_keys=eligible_keys,
                     )
                     if check_years
                     else None

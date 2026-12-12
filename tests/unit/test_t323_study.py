@@ -121,6 +121,57 @@ def test_owner_counts_s1_gap_skip() -> None:
     assert result["s1_gap_skipped_by_year"] == {"2020": 1}
 
 
+def test_exit_study_covers_rules_gap_precedence_and_day_cap() -> None:
+    module = _module()
+    start = datetime(2021, 1, 1, 12, 0, tzinfo=UTC)
+    candles = []
+    for index in range(30):
+        candles.append(
+            Candle(
+                ts_utc=start + timedelta(minutes=3 * index),
+                open=97.0 if index == 17 else 100.0,
+                high=101.0,
+                low=98.0 if index == 17 else 99.5,
+                close=100.0,
+                volume=0.0,
+            )
+        )
+    event = Event("reject_up_ema9", 15, 1, 1.0, level=99.0)
+    result = module._exit_study(
+        tuple(candles),
+        [event],
+        instrument="NSXUSD",
+        timeframe=3,
+        cost_points=0.0,
+        years=(2021, 2021),
+        eligible_keys={("reject_up_ema9", 1, "London")},
+    )
+    rules = {row["exit_rule"] for row in result["rows"]}
+    assert rules == set(module.EXIT_RULES)
+    # S1 sees the entry-bar gap and fills at the 97 open; S2 arms one bar later.
+    s1 = next(row for row in result["rows"] if row["exit_rule"] == "S1")
+    assert s1["net"] == -3.0
+    assert any(row["exit_time"] == 1 for row in result["rows"] if row["exit_rule"] == "time_18")
+    assert any(row["exit_cap"] == 1 for row in result["rows"] if row["exit_rule"] == "time_108")
+    assert result["excursions"]
+
+
+def test_exit_study_rejects_invalid_stop_side_and_records_skip() -> None:
+    module = _module()
+    event = Event("reject_up_ema9", 15, 1, 1.0, level=101.0)
+    result = module._exit_study(
+        _candles(40),
+        [event],
+        instrument="NSXUSD",
+        timeframe=3,
+        cost_points=0.0,
+        years=(2020, 2020),
+        eligible_keys={("reject_up_ema9", 1, "Asia")},
+    )
+    assert result["rows"] == []
+    assert result["s1_gap_skipped"] == 1
+
+
 def test_warmup_events_are_not_measured(monkeypatch) -> None:
     module = _module()
     candles = []
