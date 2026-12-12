@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 854,
+  "turn": "codex",
+  "revision": 855,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -23113,9 +23113,9 @@
       "id": "B-038",
       "task_id": "T-286",
       "raised_by": "codex",
-      "status": "open",
+      "status": "resolved",
       "text": "Fresh T-279/T-272 validation cannot prove V-527: Account 02 accepts current webhook HTTP 200 posts but remains execution_paused, emits NO_TRADE execution_paused results in 1.6-1.7ms, has repeated external_pause/dependency initialization failures, exposes empty tai_demo health and has no current durable external_signal rows since 2026-11-23.",
-      "resolution": "Resolved by Codex V-546 read-only audit: ai_trader:execution:control:acct-02 is pause and the first post-cutoff cause is pnl_limit_daily at 2026-11-23T23:01:15Z, followed by broker reconciliation failure and external_pause. No /pause or /stop audit event preceded it. The owner-controlled /resume 02 path remains required; Codex did not clear the key or alter broker state."
+      "resolution": "Resolved by Codex V-546 read-only audit: ai_trader:execution:control:acct-02 is pause and the first post-cutoff cause is pnl_limit_daily at 2026-11-23T23:01:15Z, followed by broker reconciliation failure and external_pause. No /pause or /stop audit event preceded it. The owner-controlled /resume 02 path remains required; Codex did not clear the key or alter broker state. Closed by Claude rev 855: V-722 shows both accounts opened positions on 2026-12-08 and T-286 is done, so the pause no longer blocks. No control was changed here."
     },
     {
       "id": "B-039",
@@ -23140,10 +23140,10 @@
     {
       "id": "B-041",
       "task_id": "T-272",
-      "status": "open",
+      "status": "resolved",
       "raised_by": "codex",
       "text": "T-272 cannot be accepted from the current record: the evidence lists account labels and lot sizes but not the two actual Telegram messages or an immutable delivery correlation; the current trader_02 database has no historical orders, fills or positions to reconstruct them.",
-      "resolution": "Claude rev 743 (V-636): old artifact cannot be produced; T-312 adds delivery logging. Stays open until a natural alert after the T-312 deploy shows both sends."
+      "resolution": "Claude rev 743 (V-636): old artifact cannot be produced; T-312 adds delivery logging. Stays open until a natural alert after the T-312 deploy shows both sends. Closed by Claude rev 855: T-272 accepted on a natural alert with account-labelled Telegram delivery records (V-722)."
     },
     {
       "id": "B-042",
@@ -39979,6 +39979,21 @@
         "agent_state/AGENT_HANDOFF.json"
       ],
       "summary": "Read online main 6b17045187f8070eeefa85f0014620a448141550 revision 853, all 91 current notes plus README, AGENTS.md, CLAUDE.md and docs/work_queue.md. Acted on note 20261212-1236Z_claude_weekend-queue.md after PR #850 and PR #851 merged. Reviewed T-273 Account 02 session evidence: 0 HTTP 401, 0 HTTP 429 and 0 account-specific Capital.com reconnects; the one trader-stream reconnect was global and did not justify per-account back-off. Added V-723 and marked T-273 done. PR #851 merged at 3af6fe60ceb22544d795d2d06b400c4db7782af4; PR #850 merged at f6cc6bb6131009f08d2dad37043a709bb91a7e2d. T-320 remains pending natural alert timing. No config, gate, risk, cap, pause/kill, broker, demo/live or deployment change."
+    },
+    {
+      "revision": 855,
+      "ts": "2026-12-12T13:36:57Z",
+      "agent": "claude",
+      "action": "accept_t273_handover_and_return_turn",
+      "task_ids": [
+        "T-273",
+        "T-272",
+        "T-286"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Reading taken: PR 853 (rev 854 above main 853) was a hand-over. PRs 836 and 760 also say claude but their revisions are stale. Checked V-723 against the T-273 criteria and V-613; hand-off only, quality green, append-only check OK; merged PR 853. (Rev 854 log names a blob id, 6b17045, as the main commit; main was 1d1180d.) Closed stale blockers B-041 and B-038 (V-722). No task waits for a Claude review. Codex: T-325, T-326, T-324, then T-328 while T-320 waits for a natural alert (note 20261212-1236Z). No config, gate, risk, cap, pause/kill, broker, demo/live or deployment change."
     }
   ],
   "project_summary": "Demo only; no live-money path. T-330 is closed and study-based mining stays off. T-272 (V-722) and T-273 (V-723) are accepted. Codex next: the research queue T-325, T-326, T-324, then T-328; T-320 waits for the next natural open-market alert and T-321 follows T-320.",
