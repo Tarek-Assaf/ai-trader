@@ -45,7 +45,20 @@ def main() -> int:
             )
             # T-325 only evaluates the T-323 first slice (rejections plus the
             # EMA-9/VWAP cross family); do not generate the full T-329 grid.
-            events = t323_events(candles, grid=False)
+            # Older research images predate the keyword; keep the helper
+            # runnable there and filter the returned catalog to the first
+            # slice when necessary.
+            try:
+                events = t323_events(candles, grid=False)
+            except TypeError as exc:
+                if "grid" not in str(exc):
+                    raise
+                events = [
+                    event
+                    for event in t323_events(candles)
+                    if event.concept.startswith(("ema9", "vwap_eq", "avwap_eq"))
+                    or event.concept.startswith("ema_9")
+                ]
             cost_runs = []
             for index, cost in enumerate(DEFAULT_COSTS_BY_INSTRUMENT[instrument]):
                 source_run = source["runs"][index]
