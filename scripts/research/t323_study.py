@@ -422,6 +422,7 @@ def _exit_study(
     cost_points: float,
     years: tuple[int, int],
     eligible_keys: set[tuple[str, int, str]] | None = None,
+    include_trade_records: bool = False,
 ) -> dict[str, Any]:
     """Compare the registered exit rules on the same eligible T-323 entries.
 
@@ -437,7 +438,8 @@ def _exit_study(
     avwap = anchored_vwap_equal(candles)
     atrs = indicators.atr(candles, 14)
     rows: dict[tuple[str, int, str, str, int], dict[str, Any]] = {}
-    excursions: dict[tuple[int, int, int], list[tuple[float, float]]] = {}
+    excursions: dict[tuple[str, int, str, int, int], list[tuple[float, float]]] = {}
+    trade_records: list[dict[str, Any]] = []
     skipped = 0
     skipped_by_year: dict[str, int] = {}
 
@@ -483,6 +485,19 @@ def _exit_study(
         row["net"] += pnl
         row["bars_held"] += exit_index - (event.index + 1) + 1
         row[f"exit_{exit_reason}"] += 1
+        if include_trade_records:
+            trade_records.append(
+                {
+                    "concept": event.concept,
+                    "direction": event.direction,
+                    "session": session,
+                    "exit_rule": rule,
+                    "entry_index": event.index + 1,
+                    "exit_index": exit_index,
+                    "exit_price": exit_price,
+                    "exit_reason": exit_reason,
+                }
+            )
 
     for event in events:
         if event.index + 1 >= len(candles) or not _in_years(candles[event.index].ts_utc, years):
@@ -532,7 +547,14 @@ def _exit_study(
                 mfe = (entry - min(lows)) / float(atr)
                 mae = (max(highs) - entry) / float(atr)
             excursions.setdefault(
-                (event.direction, horizon, candles[event.index].ts_utc.year), []
+                (
+                    event.concept,
+                    event.direction,
+                    session,
+                    horizon,
+                    candles[event.index].ts_utc.year,
+                ),
+                [],
             ).append((mfe, mae))
         for rule in EXIT_RULES:
             stop = s1 if rule in {"S1", "target_1R", "target_2R"} else entry
@@ -597,16 +619,19 @@ def _exit_study(
         row["win_rate"] = round(int(row["wins"]) / int(row["trades"]), 4)
         row["avg_bars_held"] = round(int(row["bars_held"]) / int(row["trades"]), 3)
         for field in ("gross_profit", "gross_loss", "net"):
+            row[f"{field}_raw"] = float(row[field])
             row[field] = round(float(row[field]), 4)
         del row["bars_held"]
     excursion_rows = []
-    for (direction, horizon, year), values in sorted(excursions.items()):
+    for (concept, direction, session, horizon, year), values in sorted(excursions.items()):
         mfes = sorted(v[0] for v in values)
         maes = sorted(v[1] for v in values)
         mid = len(values) // 2
         excursion_rows.append(
             {
                 "direction": direction,
+                "concept": concept,
+                "session": session,
                 "horizon_minutes": horizon,
                 "year": year,
                 "trades": len(values),
@@ -618,7 +643,7 @@ def _exit_study(
                 "mae_p90_atr": round(maes[min(len(maes) - 1, math.ceil(len(maes) * 0.9) - 1)], 4),
             }
         )
-    return {
+    result = {
         "rows": sorted(
             rows.values(),
             key=lambda r: (
@@ -633,6 +658,9 @@ def _exit_study(
         "s1_gap_skipped": skipped,
         "s1_gap_skipped_by_year": skipped_by_year,
     }
+    if include_trade_records:
+        result["trade_records"] = trade_records
+    return result
 
 
 def study_window(

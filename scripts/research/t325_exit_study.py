@@ -9,6 +9,8 @@ from __future__ import annotations
 
 import argparse
 import json
+import shlex
+import sys
 from pathlib import Path
 
 from t323_study import (
@@ -35,6 +37,7 @@ def main() -> int:
         "runs": [],
         "source": str(args.t323_dir),
         "source_commit": args.source_commit,
+        "command": " ".join(shlex.quote(value) for value in sys.argv),
     }
     for instrument in ("NSXUSD", "XAUUSD"):
         for timeframe in (3, 5):
