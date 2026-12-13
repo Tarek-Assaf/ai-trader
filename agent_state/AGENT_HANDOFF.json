@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 862,
+  "turn": "codex",
+  "revision": 863,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. T-325 exit study is done (V-729): research only, nothing enabled; only one narrow NSXUSD 3m signal stays positive after the higher cost in both windows, with no stop-loss. Codex next: T-326 market drivers study, then T-324 and T-328. T-320 waits for the next natural open-market alert and T-321 follows T-320.",
+    "summary": "Demo only; no live-money path. T-325 exit study is done (V-729), nothing enabled. T-326 market drivers code is merged but needs fixes before its VM run (V-730); no results yet. Codex next: fix T-326, run it in a separate resource-limited container, then T-324 and T-328. T-320 waits for the next natural open-market alert and T-321 follows T-320.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -9054,7 +9054,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "in_progress",
+      "status": "changes_requested",
       "requirements": [],
       "depends_on": [
         "T-323"
@@ -9067,9 +9067,9 @@
         "scripts/research/t326_market_drivers.py",
         "tests/test_t326_market_drivers.py"
       ],
-      "review_cycles": 0,
+      "review_cycles": 1,
       "evidence": [],
-      "completion_note": "Implementation is in PR #861; VM lake rerun and Claude review remain pending."
+      "completion_note": "Claude review cycle 1 (V-730). PR #861 is merged (read-only research code), but do NOT start the VM run until 1-6 are fixed. Done well: all eight points of note 20261212-2237Z are addressed except where listed here. 1) Walk-forward is hard-coded to horizon==12, so on 3m (horizons 10/20/60) it returns 0 windows and an empty ranking without any error: fit each horizon from _horizons(timeframe) and report each. 2) opening_range_break is close minus opening low when price is INSIDE the range (so inside looks like an upward break): use 0 inside, distance above the high or below the low outside; no value until the opening range is complete. 3) Labels are wrong: walk-forward target says 'after cost' (it is the raw move in ATR); summary.md says release flags are proxies (they are not tested); distance_vwap is a 20-bar mean of typical price, not VWAP (rename or say so). month_end must be the last trading day in the data, not the last calendar day. 4) Tests (spec acceptance): assert no look-ahead for every variable at several cut points (current test never checks it); planted test must give the other variables random values, not constant 0, so ignoring a random driver is really tested; add a 3m test that requires walk-forward windows. 5) Report: per variable give the years it held (years_held in the ranking is only the number of windows), out-of-sample share explained and directional accuracy beside the plain up-rate, a range (not one mean) for the shuffled control, and rank effects by absolute size so negative ones show. Say plainly if the explained share is close to zero. 6) Run cost: on synthetic data 80,000 bars took about 240 s for the event study and about 290 MB, growing with bar count, so full history needs GBs. Run one instrument and one timeframe at a time (3m first, then 5m) in a separate container with memory and CPU limits, never by docker exec inside the running ai-trader container; confirm no older t326 process is left first. Then commit the report under docs/evidence/ so the chat can read it, and hand back."
     },
     {
       "id": "T-327",
@@ -22967,6 +22967,24 @@
       "validated_by": "claude",
       "date": "2026-12-12T20:37:59Z",
       "reverify_if": "The T-323 preserved catalog, historical data or the T-325 study code changes."
+    },
+    {
+      "id": "V-730",
+      "task_id": "T-326",
+      "subject": "Claude review of the T-326 phase-1 market drivers study (PR #861): changes requested (cycle 1)",
+      "method": "Read the script, tests and spec; CI quality green on head e807911a. Ran the study functions with Python 3.12 on synthetic 3m and 5m candles for walk-forward windows, opening-range values, time and memory. The VM lake was not read.",
+      "result": "fail",
+      "evidence": {
+        "pr_head": "e807911ae5740d857c9d9c7ce247f0250b5b57db",
+        "merge_commit": "ba3a34e667c02be1c7ef4b2bbc347a643ac67f32",
+        "3m": "3000 bars: horizons [10,20,60], 0 walk-forward windows",
+        "opening_range": "0 percent of values are zero; inside-range bars carry a positive distance",
+        "cost": "20,000 bars: event study 54 s; 80,000 bars: 241 s, 291 MB peak",
+        "missing": "no results report yet"
+      },
+      "validated_by": "claude",
+      "date": "2026-12-13T07:10:00Z",
+      "reverify_if": "The T-326 study code or its tests change."
     }
   ],
   "blockers": [
@@ -40239,7 +40257,9 @@
       "ts": "2026-12-13T06:30:00Z",
       "agent": "codex",
       "action": "complete_t326_implementation_and_hand_to_claude",
-      "task_ids": ["T-326"],
+      "task_ids": [
+        "T-326"
+      ],
       "files_changed": [
         "scripts/research/t326_market_drivers.py",
         "tests/test_t326_market_drivers.py",
@@ -40248,6 +40268,19 @@
         "agent_state/AGENT_HANDOFF.json"
       ],
       "summary": "Read online main 2165f9b revision 861, all 98 notes, AGENTS.md, CLAUDE.md, notes README and docs/work_queue.md. Implemented and locally validated the read-only T-326 market-driver study, including causal features, per-horizon event tables, direction/size and per-side costs, same-year shuffled controls, walk-forward model, planted-effect and no-lookahead tests. Fixed CI importability and note metadata; CI run 49075061598 passed tests and note validation but failed only the handoff-diff sequence because interim Codex entries preserved turn=codex. Consolidated the branch handoff to this single Codex entry and hand it to Claude with turn=claude for PR #861 review. ESXi validation is healthy paper/demo, live disabled, DB/Redis reachable, feed_stalled=false; three orphaned read-only T-326 processes were stopped without restarting the bot. The bounded VM lake report remains pending and no market-driver result is enabled. No gate, risk, spend, pause/kill, broker, demo/live or deployment setting changed."
+    },
+    {
+      "revision": 863,
+      "ts": "2026-12-13T07:10:00Z",
+      "agent": "claude",
+      "action": "review_t326_changes_requested_return_turn",
+      "task_ids": [
+        "T-326"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Reading taken: PR 861 (rev 862 above main 861) was a hand-over; older PRs that say claude have stale revisions. Merged PR 861 (read-only research script, tests, notes; CI quality green). T-326: changes_requested, review cycle 1, V-730; exact fixes in completion_note. Read note 20261213-0605Z: research processes left running in the trading container used about 15 GiB and 400% CPU; run research only in a separate limited container. No other task waits for a Claude review. No config, gate, risk, spend, pause/kill, broker, demo/live or deployment change."
     }
   ],
   "project_summary": "Demo only; no live-money path. T-325 is accepted (V-729). T-326 implementation is in PR #861; the bounded VM lake rerun and Claude review remain pending. No market-driver result is enabled.",
