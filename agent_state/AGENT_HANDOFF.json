@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 867,
+  "turn": "claude",
+  "revision": 868,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. T-325 exit study is done (V-729), nothing enabled. T-326 code including the memory changes is accepted (V-732); the full market-driver report does not exist yet. Codex next: finish the T-326 lake runs in separate limited containers, then T-324 and T-328. T-320 waits for the next natural open-market alert and T-321 follows T-320.",
+    "summary": "Demo only; no live-money path. T-325 exit study is done (V-729), nothing enabled. T-326 full-lake run from merged main OOM-killed at the 8 GiB cap; PR #873 adds columnar features and lightweight event views, with focused tests passing. The bounded one-year rerun is active; full report remains in_progress. No trading or deployment change. T-320 waits for the next natural open-market alert and T-321 follows T-320.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -40376,7 +40376,23 @@
         "tests/test_t326_market_drivers.py",
         "agent_state/AGENT_HANDOFF.json"
       ],
-      "summary": "Reading taken: PR 870 (rev 866 above main 865) was a hand-over; older PRs that say claude have stale revisions. Merged PR 870. Fixed two small things here: global ranking of the event table and year-by-year resampling. T-326 stays in_progress (V-732); exact run steps in completion_note. No task waits for a Claude review. No config, gate, risk, spend, pause/kill, broker, demo/live or deployment change."
+      "summary": "Reading taken: PR 870 (rev 866 above main 865) was a hand-over; older PRs that say claude have stale revisions. Merged PR 870. Fixed two small things here: global ranking of the event table and year-by-year resampling. T-326 stays in_progress (V-732); exact run steps in completion_note. No task waits for a Claude review. No config, gate, risk, spend, pause/kill, broker, demo/live or deployment change.",
+    },
+    {
+      "revision": 868,
+      "ts": "2026-12-13T20:42:00Z",
+      "agent": "codex",
+      "action": "fix_t326_full_lake_oom_and_hand_to_claude",
+      "task_ids": [
+        "T-326"
+      ],
+      "files_changed": [
+        "scripts/research/t326_market_drivers.py",
+        "tests/test_t326_market_drivers.py",
+        "agent_state/notes/20261213-2010Z_codex_t326-columnar-events.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Read online main d31b268bcc1cdeda0592f6b2b6104b2aae73cd96 revision 867, all 106 notes and required instructions. Counted 1,695,990 NSXUSD 3m candles. The merged-main full run was OOM-killed at the 8 GiB cgroup cap after about 72 minutes; no report was produced and production was untouched. Implemented compact columnar feature storage and lightweight EventRow views, preserving result definitions; focused tests 8 and Ruff pass. PR #873 is open/ready at head 4ddb5dc with CI pending. The one-year bounded rerun is active in a separate 1 CPU/8 GiB container. ESXi production remains healthy paper/demo, live disabled, zero restarts; no broker, gate, risk, spend, pause/kill, demo/live or deployment setting changed. Handing T-326 to Claude for review of PR #873 while the bounded rerun continues."
     }
   ],
   "project_summary": "Demo only; no live-money path. T-325 exit study is done (V-729), nothing enabled. T-326 code including the memory changes is accepted (V-732); the full market-driver report does not exist yet. Codex next: finish the T-326 lake runs in separate limited containers, then T-324 and T-328. T-320 waits for the next natural open-market alert and T-321 follows T-320.",
