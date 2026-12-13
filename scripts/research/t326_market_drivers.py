@@ -23,6 +23,9 @@ from trader.data.resample import Candle
 
 HORIZONS = (6, 12, 36)
 DEFAULT_COSTS = {"NSXUSD": 4.0, "XAUUSD": 1.6}
+CONTROL_REPEATS = 10
+# Out-of-sample share explained below this is reported as "close to zero".
+NEAR_ZERO_SHARE = 0.01
 FEATURES = (
     "session",
     "hour",
@@ -212,6 +215,11 @@ def _event_study(
 ) -> list[dict[str, Any]]:
     rng = random.Random(seed)
     results: list[dict[str, Any]] = []
+    by_key: dict[tuple[int, int], list[float]] = defaultdict(list)
+    for candidate in events:
+        by_key[(int(candidate["year"]), int(candidate["horizon"]))].append(
+            float(candidate["target"])
+        )
     for feature in FEATURES:
         training_values = [
             float(x[feature])
@@ -248,22 +256,23 @@ def _event_study(
                 selected = [x for x in grouped if int(x["horizon"]) == horizon]
                 if len(selected) < 10:
                     continue
-                by_key: dict[tuple[int, int], list[dict[str, Any]]] = defaultdict(list)
-                for candidate in events:
-                    by_key[(int(candidate["year"]), int(candidate["horizon"]))].append(candidate)
-                controls: list[float] = []
-                for key, members in by_key.items():
-                    chosen = [x for x in selected if (int(x["year"]), int(x["horizon"])) == key]
-                    if chosen and members:
-                        for _ in range(10):
-                            controls.extend(
-                                float(x["target"])
-                                for x in rng.sample(members, min(len(chosen), len(members)))
-                            )
+                wanted: dict[tuple[int, int], int] = defaultdict(int)
+                for x in selected:
+                    wanted[(int(x["year"]), int(x["horizon"]))] += 1
+                # Each repeat draws a same-year, same-horizon sample of the same size;
+                # the range is over the repeat means, not over single moves.
+                controls = [
+                    _mean(
+                        [
+                            move
+                            for key, count in wanted.items()
+                            for move in rng.sample(by_key[key], count)
+                        ]
+                    )
+                    for _ in range(CONTROL_REPEATS)
+                ]
                 values = [float(x["target"]) for x in selected]
-                control_range = (
-                    [round(min(controls), 6), round(max(controls), 6)] if controls else None
-                )
+                control_range = [round(min(controls), 6), round(max(controls), 6)]
                 years = {int(x["year"]) for x in selected}
                 results.append(
                     {
@@ -280,7 +289,7 @@ def _event_study(
                         "long_net_atr": round(_mean([float(x["long_net"]) for x in selected]), 6),
                         "short_net_atr": round(_mean([float(x["short_net"]) for x in selected]), 6),
                         "hit_rate": round(sum(v > 0 for v in values) / len(values), 6),
-                        "control_mean_move_atr": round(_mean(controls), 6) if controls else None,
+                        "control_mean_move_atr": round(_mean(controls), 6),
                         "control_move_range_atr": control_range,
                         "effect_vs_control": round(_mean(values) - _mean(controls), 6),
                         "years_held": sorted(years),
@@ -391,7 +400,8 @@ def _walk_forward(
                 ) / len(actual)
                 drops[name] = drop
                 importance[name].append(drop)
-                held_years[name].add(test_year)
+                if drop > 0:
+                    held_years[name].add(test_year)
             windows.append(
                 {
                     "test_year": test_year,
@@ -400,6 +410,7 @@ def _walk_forward(
                     "test_rows": len(test),
                     "r2": round(1 - sse_model / sse_base, 6),
                     "directional_accuracy": round(direction, 6),
+                    "up_rate": round(sum(a > 0 for a in actual) / len(actual), 6),
                     "explained_share": round(max(0.0, 1 - sse_model / sse_base), 6),
                     "permutation_importance": {k: round(v, 6) for k, v in sorted(drops.items())},
                 }
@@ -429,6 +440,7 @@ def _walk_forward(
             "directional_accuracy": round(
                 _mean([float(window["directional_accuracy"]) for window in windows]), 6
             ),
+            "up_rate": round(_mean([float(window["up_rate"]) for window in windows]), 6),
         }
     return {"horizons": by_horizon, "no_lookahead": True}
 
@@ -527,6 +539,28 @@ def study(
     }
 
 
+def _walk_forward_lines(walk_forward: dict[str, Any]) -> list[str]:
+    lines: list[str] = []
+    for horizon, result in walk_forward["horizons"].items():
+        if not result["windows"]:
+            lines.append(f"- {horizon} bars: not enough years for a walk-forward test")
+            continue
+        share = result["out_of_sample_share_explained"]
+        verdict = " (close to zero)" if share < NEAR_ZERO_SHARE else ""
+        lines.append(
+            f"- {horizon} bars: out-of-sample share explained {share:.4f}{verdict}; "
+            f"directional accuracy {result['directional_accuracy']:.3f} "
+            f"beside up-rate {result['up_rate']:.3f}"
+        )
+        for row in result["ranking"][:5]:
+            held = ", ".join(str(year) for year in row["years_held"]) or "none"
+            lines.append(
+                f"  - {row['feature']}: importance "
+                f"{row['mean_permutation_importance']:.4f}; years held: {held}"
+            )
+    return lines
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--lake", default="/workspace/data/lake")
@@ -558,6 +592,7 @@ def main() -> int:
                     key=lambda x: abs(x["effect_vs_control"]),
                     reverse=True,
                 )[:5],
+                "walk_forward_lines": _walk_forward_lines(result["walk_forward"]),
             }
         )
     summary_path = out / "summary.json"
@@ -573,6 +608,8 @@ def main() -> int:
         "The distance_vwap feature is an equal-weight typical-price mean, not a volume-weighted "
         "VWAP, because the input data has no volume.",
         "",
+        "The opening range is the first 10 bars of the UTC day, not the exchange open.",
+        "",
     ]
     for item in summary["runs"]:
         lines.append(f"## {item['instrument']}")
@@ -580,8 +617,14 @@ def main() -> int:
         for best in item["best_effects"]:
             lines.append(
                 f"- {best['feature']}={best['bucket']}: effect vs control "
-                f"{best['effect_vs_control']:.4f} ATR ({best['events']} events)"
+                f"{best['effect_vs_control']:.4f} ATR ({best['events']} events; "
+                f"up-rate {best['up_rate']:.3f}; control range "
+                f"{best['control_move_range_atr']}; years with events {best['years_held']}, "
+                f"mean move positive in {best['years_positive']})"
             )
+        lines.append("")
+        lines.append("Walk-forward (associated with, not causes):")
+        lines.extend(item["walk_forward_lines"])
     (out / "summary.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
     print(json.dumps(summary, indent=2, sort_keys=True))
     return 0
