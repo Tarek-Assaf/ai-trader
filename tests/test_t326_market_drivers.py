@@ -1,6 +1,7 @@
 import sys
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from types import SimpleNamespace
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
@@ -13,7 +14,7 @@ from scripts.research.t326_market_drivers import (
     study,
 )
 
-from trader.data.resample import Candle
+from trader.data.resample import Candle, resample_ohlc
 
 
 def _candles(count: int = 180) -> tuple[Candle, ...]:
@@ -82,6 +83,33 @@ def test_control_range_is_over_repeat_means(monkeypatch: pytest.MonkeyPatch) -> 
     for row in result["event_study"]:
         low, high = row["control_move_range_atr"]
         assert low == high == row["control_mean_move_atr"]
+
+
+def test_event_study_is_ranked_across_horizons() -> None:
+    result = study(_multi_year_candles(), "NSXUSD", 4.0, 3)
+    effects = [abs(row["effect_vs_control"]) for row in result["event_study"]]
+    assert effects == sorted(effects, reverse=True)
+
+
+def test_year_by_year_resampling_matches_the_whole_series() -> None:
+    stamps = [
+        start + timedelta(minutes=i)
+        for start in (datetime(2020, 12, 31, 23, 0, tzinfo=UTC), datetime(2022, 1, 1, tzinfo=UTC))
+        for i in range(120)
+    ]
+    prices = [100.0 + i % 7 for i in range(len(stamps))]
+    series = SimpleNamespace(
+        ts_utc=stamps,
+        open=prices,
+        high=[p + 1 for p in prices],
+        low=[p - 1 for p in prices],
+        close=prices,
+    )
+    whole = resample_ohlc(
+        [Candle(t, p, p + 1, p - 1, p) for t, p in zip(stamps, prices, strict=True)], 3
+    )
+    assert module._select_years(series, 3, None) == tuple(x for x in whole if x.complete)
+    assert {x.ts_utc.year for x in module._select_years(series, 3, 1)} == {2020}
 
 
 def test_no_lookahead_check_catches_a_leak(monkeypatch: pytest.MonkeyPatch) -> None:
