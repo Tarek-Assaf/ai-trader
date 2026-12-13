@@ -19,7 +19,7 @@ from pathlib import Path
 from typing import Any
 
 from trader.analysis import indicators
-from trader.data.resample import Candle
+from trader.data.resample import Candle, resample_ohlc
 
 HORIZONS = (6, 12, 36)
 DEFAULT_COSTS = {"NSXUSD": 4.0, "XAUUSD": 1.6}
@@ -261,18 +261,24 @@ def _event_study(
                     wanted[(int(x["year"]), int(x["horizon"]))] += 1
                 # Each repeat draws a same-year, same-horizon sample of the same size;
                 # the range is over the repeat means, not over single moves.
-                controls = [
-                    _mean(
-                        [
-                            move
-                            for key, count in wanted.items()
-                            for move in rng.sample(by_key[key], count)
-                        ]
-                    )
-                    for _ in range(CONTROL_REPEATS)
-                ]
+                control_count = 0
+                control_sum = 0.0
+                control_min: float | None = None
+                control_max: float | None = None
+                for key, count in wanted.items():
+                    members = by_key[key]
+                    for _ in range(CONTROL_REPEATS):
+                        for move in rng.sample(members, count):
+                            control_count += 1
+                            control_sum += move
+                            control_min = move if control_min is None else min(control_min, move)
+                            control_max = move if control_max is None else max(control_max, move)
                 values = [float(x["target"]) for x in selected]
-                control_range = [round(min(controls), 6), round(max(controls), 6)]
+                control_range = (
+                    [round(control_min, 6), round(control_max, 6)]
+                    if control_count and control_min is not None and control_max is not None
+                    else None
+                )
                 years = {int(x["year"]) for x in selected}
                 results.append(
                     {
@@ -289,9 +295,11 @@ def _event_study(
                         "long_net_atr": round(_mean([float(x["long_net"]) for x in selected]), 6),
                         "short_net_atr": round(_mean([float(x["short_net"]) for x in selected]), 6),
                         "hit_rate": round(sum(v > 0 for v in values) / len(values), 6),
-                        "control_mean_move_atr": round(_mean(controls), 6),
+                        "control_mean_move_atr": round(control_sum / control_count, 6),
                         "control_move_range_atr": control_range,
-                        "effect_vs_control": round(_mean(values) - _mean(controls), 6),
+                        "effect_vs_control": round(
+                            _mean(values) - (control_sum / control_count), 6
+                        ),
                         "years_held": sorted(years),
                         "years_positive": sum(
                             _mean([float(x["target"]) for x in selected if x["year"] == y]) > 0
@@ -451,6 +459,27 @@ def _horizons(timeframe: int) -> tuple[int, ...]:
     return tuple(minutes // timeframe for minutes in (30, 60, 180))
 
 
+def _select_years(series: Any, timeframe: int, max_years: int | None) -> tuple[Candle, ...]:
+    """Materialize only the selected years, then resample them if requested."""
+    timestamps = series.ts_utc
+    years = sorted({stamp.year for stamp in timestamps})
+    selected = set(years[:max_years]) if max_years is not None else set(years)
+    candles = tuple(
+        Candle(
+            timestamps[index],
+            float(series.open[index]),
+            float(series.high[index]),
+            float(series.low[index]),
+            float(series.close[index]),
+        )
+        for index in range(len(timestamps))
+        if timestamps[index].year in selected
+    )
+    if timeframe == 1:
+        return candles
+    return tuple(item for item in resample_ohlc(candles, timeframe) if item.complete)
+
+
 def no_lookahead_test(candles: Sequence[Candle]) -> dict[str, Any]:
     if len(candles) < 40:
         return {"passed": True, "checked_features": list(FEATURES), "rows": 0}
@@ -510,17 +539,28 @@ def study(
 ) -> dict[str, Any]:
     rows = _features(candles)
     horizons = _horizons(timeframe)
-    events = _event_rows(candles, rows, cost, horizons)
-    years = sorted({int(x["year"]) for x in events})
-    table = _event_study(events, set(years[:-1]))
+    years = sorted({candle.ts_utc.year for candle in candles})
+    training_years = set(years[:-1])
+    table: list[dict[str, Any]] = []
+    walk_forward: dict[str, dict[str, Any]] = {}
+    events_tested = 0
+    for horizon in horizons:
+        # Keep one horizon's event rows at a time to stay within the research cap.
+        events = _event_rows(candles, rows, cost, (horizon,))
+        events_tested += len(events)
+        table.extend(_event_study(events, training_years))
+        horizon_result = _walk_forward(events, (horizon,))["horizons"].get(str(horizon))
+        if horizon_result is not None:
+            walk_forward[str(horizon)] = horizon_result
+        del events
     return {
         "instrument": instrument,
         "cost_points": cost,
         "candles": len(candles),
-        "events_tested": len(events),
+        "events_tested": events_tested,
         "years": years,
         "event_study": table,
-        "walk_forward": _walk_forward(events, horizons),
+        "walk_forward": {"horizons": walk_forward, "no_lookahead": True},
         "planted_effect_test": planted_effect_test(),
         "no_lookahead_test": no_lookahead_test(candles),
         "calendar_note": (
@@ -568,17 +608,24 @@ def main() -> int:
     parser.add_argument("--out-dir", default="/workspace/state/discovery/t326")
     parser.add_argument("--instruments", default="NSXUSD,XAUUSD")
     parser.add_argument("--timeframe", type=int, default=5)
+    parser.add_argument(
+        "--max-years",
+        type=int,
+        default=None,
+        help="Limit the read-only study to the earliest N years (for bounded benchmarks).",
+    )
     args = parser.parse_args()
-    from trader.lab.runner import holdout_months, load_histdata_candles
+    from trader.lab.runner import holdout_months, load_histdata_columns
 
     out = Path(args.out_dir)
     out.mkdir(parents=True, exist_ok=True)
     summary: dict[str, Any] = {"generated_at": datetime.now(UTC).isoformat(), "runs": []}
     for instrument in (x.strip() for x in args.instruments.split(",") if x.strip()):
         excluded = holdout_months(args.holdout, (instrument,))
-        candles = load_histdata_candles(
-            args.lake, instrument, args.timeframe, exclude_months=excluded
-        )
+        if args.max_years is not None and args.max_years <= 0:
+            raise ValueError("--max-years must be positive")
+        series = load_histdata_columns(args.lake, instrument, 1, exclude_months=excluded)
+        candles = _select_years(series, args.timeframe, args.max_years)
         result = study(candles, instrument, DEFAULT_COSTS.get(instrument, 0.0), args.timeframe)
         path = out / f"{instrument}_{args.timeframe}m.json"
         path.write_text(json.dumps(result, indent=2, sort_keys=True), encoding="utf-8")
