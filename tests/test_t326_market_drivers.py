@@ -1,4 +1,8 @@
+import sys
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from scripts.research.t326_market_drivers import planted_effect_test, study
 

@@ -6,7 +6,7 @@
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
   "turn": "codex",
-  "revision": 867,
+  "revision": 868,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -40292,6 +40292,15 @@
       "task_ids": ["T-326"],
       "files_changed": ["scripts/__init__.py", "scripts/research/__init__.py", "agent_state/AGENT_HANDOFF.json"],
       "summary": "Read online main 2165f9b revision 861 and all 98 notes. CI run 49070785374 failed during test collection because scripts.research was not importable (ModuleNotFoundError: No module named scripts); added package markers for the repository research scripts. Local focused tests pass with PYTHONPATH=src (2 passed), Ruff check/format pass. Push is pending; after CI reruns, bounded VM lake rerun remains the exact blocker. Production remains healthy paper/demo with live disabled; no gate, risk, spend, pause/kill, broker, demo/live or deployment setting changed. Preserve Codex turn."
+    },
+    {
+      "revision": 868,
+      "ts": "2026-12-13T05:50:00Z",
+      "agent": "codex",
+      "action": "correct_t326_ci_import_fix",
+      "task_ids": ["T-326"],
+      "files_changed": ["tests/test_t326_market_drivers.py", "agent_state/AGENT_HANDOFF.json"],
+      "summary": "CI run 49072510645 showed the package-marker workaround triggered pre-existing Ruff import-order failures in scripts. Removed the markers and instead add the repository root to the focused test's import path, matching existing test conventions. Focused tests pass (2), Ruff check/format pass locally. Push/CI rerun pending; bounded VM lake rerun remains the exact blocker. Production remains healthy paper/demo with live disabled; no gate, risk, spend, pause/kill, broker, demo/live or deployment setting changed. Preserve Codex turn."
     }
   ],
   "project_summary": "Demo only; no live-money path. T-325 is accepted (V-729). T-326 implementation is in PR #861; the bounded VM lake rerun and Claude review remain pending. No market-driver result is enabled.",
