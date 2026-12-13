@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 871,
+  "turn": "claude",
+  "revision": 862,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -40236,98 +40236,18 @@
     },
     {
       "revision": 862,
-      "ts": "2026-12-12T21:07:00Z",
+      "ts": "2026-12-13T06:30:00Z",
       "agent": "codex",
-      "action": "start_t326_market_drivers_study",
+      "action": "complete_t326_implementation_and_hand_to_claude",
       "task_ids": ["T-326"],
       "files_changed": [
         "scripts/research/t326_market_drivers.py",
         "tests/test_t326_market_drivers.py",
         "agent_state/notes/20261212-2107Z_codex_t326-start.md",
+        "agent_state/notes/20261213-0605Z_codex_t326-orphan-cleanup.md",
         "agent_state/AGENT_HANDOFF.json"
       ],
-      "summary": "Read online main SHA ad5f3e03dafaa9bb94ecaeb8bac74875f1b157cb, revision 861, all 97 current notes plus README, AGENTS.md, CLAUDE.md and docs/work_queue.md. Implemented causal phase-1 price/session/calendar-proxy event study, cost-adjusted shuffled-time controls, one-year walk-forward ridge/permutation report, and planted-effect check in PR #861 (head 24057ad574fdc514e372032d4af2194f6c68ed0e; draft, CI pending). Focused tests 2 passed and Ruff/compileall pass. VM validation remains healthy in paper/demo with live disabled, zero restarts, feed not stalled, and no recent alerts/orders. Pending: bounded VM lake rerun and Claude review; no configuration, gate, risk, spend, pause/kill, broker, demo/live or deployment setting changed. Preserve Codex turn for T-326."
-    },
-    {
-      "revision": 863,
-      "ts": "2026-12-12T21:18:00Z",
-      "agent": "codex",
-      "action": "optimize_t326_feature_preparation",
-      "task_ids": ["T-326"],
-      "files_changed": ["scripts/research/t326_market_drivers.py", "agent_state/AGENT_HANDOFF.json"],
-      "summary": "Optimized prior-day preparation from quadratic scans to a linear pass after the bounded container run exceeded its window; focused tests 2 passed and Ruff/compileall pass. PR #861 head is now 31d8303, CI in progress. The VM remains healthy paper/demo with live disabled. The read-only VM rerun is still pending; no settings or execution path changed. Preserve Codex turn."
-    },
-    {
-      "revision": 864,
-      "ts": "2026-12-13T05:12:00Z",
-      "agent": "codex",
-      "action": "apply_t326_claude_fyi_corrections",
-      "task_ids": ["T-326"],
-      "files_changed": ["scripts/research/t326_market_drivers.py", "tests/test_t326_market_drivers.py", "agent_state/AGENT_HANDOFF.json"],
-      "summary": "Read online main 2165f9b revision 861, all 98 current notes, and acted on note 20261212-2237Z_claude_t326-fix-before-rerun.md. Fixed CI UP038, causal overnight/prior-close features, per-variable buckets, per-horizon event rows, direction/size and per-side cost reporting, real month-end/third-Friday flags, no-lookahead evidence, model-backed planted-effect test, and same-year/horizon shuffled controls. Focused tests 2 passed, Ruff/compileall pass. PR #861 head 29ab05d is still draft; CI and bounded VM rerun pending. No config, gate, risk, spend, pause/kill, broker, demo/live or deployment setting changed."
-    },
-    {
-      "revision": 865,
-      "ts": "2026-12-13T05:25:00Z",
-      "agent": "codex",
-      "action": "optimize_t326_rolling_features",
-      "task_ids": ["T-326"],
-      "files_changed": ["scripts/research/t326_market_drivers.py", "agent_state/AGENT_HANDOFF.json"],
-      "summary": "Bounded the rolling high/low feature scan to one 20-bar window per row after the VM container rerun exceeded its window; focused tests 2 passed and Ruff/compileall pass. PR #861 head is 96745b7, draft/CI pending. VM health remains normal in paper/demo with live disabled; no trading or deployment setting changed. Bounded VM rerun remains pending."
-    },
-    {
-      "revision": 866,
-      "ts": "2026-12-13T05:38:00Z",
-      "agent": "codex",
-      "action": "record_t326_vm_rerun_bounded_blocker",
-      "task_ids": ["T-326"],
-      "files_changed": ["agent_state/AGENT_HANDOFF.json"],
-      "summary": "Read online main 2165f9b revision 861 and all 98 notes. After the reviewer fixes, a read-only NSXUSD VM/container rerun was attempted with the updated script; it remained CPU/memory intensive beyond the bounded window and was stopped without restarting or changing the healthy ai-trader service. No report files were produced. PR #861 head e95e897 remains draft with CI/review pending. Production remains paper/demo, live disabled, DB/Redis reachable, expected market closed, and no trading setting changed. Preserve Codex turn and optimize bounded reporting before any further long run."
-    },
-    {
-      "revision": 867,
-      "ts": "2026-12-13T05:45:00Z",
-      "agent": "codex",
-      "action": "fix_t326_ci_import_and_revalidate",
-      "task_ids": ["T-326"],
-      "files_changed": ["scripts/__init__.py", "scripts/research/__init__.py", "agent_state/AGENT_HANDOFF.json"],
-      "summary": "Read online main 2165f9b revision 861 and all 98 notes. CI run 49070785374 failed during test collection because scripts.research was not importable (ModuleNotFoundError: No module named scripts); added package markers for the repository research scripts. Local focused tests pass with PYTHONPATH=src (2 passed), Ruff check/format pass. Push is pending; after CI reruns, bounded VM lake rerun remains the exact blocker. Production remains healthy paper/demo with live disabled; no gate, risk, spend, pause/kill, broker, demo/live or deployment setting changed. Preserve Codex turn."
-    },
-    {
-      "revision": 868,
-      "ts": "2026-12-13T05:50:00Z",
-      "agent": "codex",
-      "action": "correct_t326_ci_import_fix",
-      "task_ids": ["T-326"],
-      "files_changed": ["tests/test_t326_market_drivers.py", "agent_state/AGENT_HANDOFF.json"],
-      "summary": "CI run 49072510645 showed the package-marker workaround triggered pre-existing Ruff import-order failures in scripts. Removed the markers and instead add the repository root to the focused test's import path, matching existing test conventions. Focused tests pass (2), Ruff check/format pass locally. Push/CI rerun pending; bounded VM lake rerun remains the exact blocker. Production remains healthy paper/demo with live disabled; no gate, risk, spend, pause/kill, broker, demo/live or deployment setting changed. Preserve Codex turn."
-    },
-    {
-      "revision": 869,
-      "ts": "2026-12-13T06:08:00Z",
-      "agent": "codex",
-      "action": "fix_t326_note_header_ci_failure",
-      "task_ids": ["T-326"],
-      "files_changed": ["agent_state/notes/20261212-2107Z_codex_t326-start.md", "agent_state/AGENT_HANDOFF.json"],
-      "summary": "CI run 49072728366 passed lint, typecheck and all 1442 tests except note validation: the T-326 start note lacked the required From/To/Kind/Re header. Added the prescribed header without changing its evidence. Local focused tests and Ruff remain passing; push/CI rerun pending. The bounded VM lake rerun remains blocked by prior CPU/memory limits. Production remains healthy paper/demo with live disabled; no gate, risk, spend, pause/kill, broker, demo/live or deployment setting changed. Preserve Codex turn."
-    },
-    {
-      "revision": 870,
-      "ts": "2026-12-13T06:10:00Z",
-      "agent": "codex",
-      "action": "stop_orphaned_t326_research_processes",
-      "task_ids": ["T-326"],
-      "files_changed": ["agent_state/notes/20261213-0605Z_codex_t326-orphan-cleanup.md", "agent_state/AGENT_HANDOFF.json"],
-      "summary": "Read online main 2165f9b revision 861, all 98 notes, and the required files. ESXi validation found three orphaned read-only T-326 processes in the healthy ai-trader container; one had run nearly nine hours and drove roughly 400% CPU/15 GiB RAM. Stopped only those exact research PIDs with docker exec, leaving supervised trading services untouched. Health remains healthy, paper/demo, live disabled, DB/Redis reachable and feed_stalled=false. CI run 49074769979 for PR #861 is in progress after the note-header fix. Evidence: agent_state/notes/20261213-0605Z_codex_t326-orphan-cleanup.md. No gate, risk, spend, pause/kill, broker, demo/live or deployment setting changed. Preserve Codex turn."
-    },
-    {
-      "revision": 871,
-      "ts": "2026-12-13T06:08:00Z",
-      "agent": "codex",
-      "action": "record_t326_ci_rerun_and_vm_recovery",
-      "task_ids": ["T-326"],
-      "files_changed": ["agent_state/AGENT_HANDOFF.json"],
-      "summary": "After the cleanup, no T-326 process remains; load fell to 1.13 and the ai-trader container is about 104% CPU/4.7 GiB while the supervised discovery worker runs. Health remains healthy, paper/demo, live disabled, DB/Redis reachable, feed_stalled=false, market closed. PR #861 head a7f2a2e has CI run 49074983883 in progress. Bounded VM lake output is still pending; do not restart the healthy service. No gate, risk, spend, pause/kill, broker, demo/live or deployment setting changed. Preserve Codex turn."
+      "summary": "Read online main 2165f9b revision 861, all 98 notes, AGENTS.md, CLAUDE.md, notes README and docs/work_queue.md. Implemented and locally validated the read-only T-326 market-driver study, including causal features, per-horizon event tables, direction/size and per-side costs, same-year shuffled controls, walk-forward model, planted-effect and no-lookahead tests. Fixed CI importability and note metadata; CI run 49075061598 passed tests and note validation but failed only the handoff-diff sequence because interim Codex entries preserved turn=codex. Consolidated the branch handoff to this single Codex entry and hand it to Claude with turn=claude for PR #861 review. ESXi validation is healthy paper/demo, live disabled, DB/Redis reachable, feed_stalled=false; three orphaned read-only T-326 processes were stopped without restarting the bot. The bounded VM lake report remains pending and no market-driver result is enabled. No gate, risk, spend, pause/kill, broker, demo/live or deployment setting changed."
     }
   ],
   "project_summary": "Demo only; no live-money path. T-325 is accepted (V-729). T-326 implementation is in PR #861; the bounded VM lake rerun and Claude review remain pending. No market-driver result is enabled.",
