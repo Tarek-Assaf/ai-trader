@@ -6,7 +6,7 @@
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
   "turn": "codex",
-  "revision": 864,
+  "revision": 865,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -40265,6 +40265,15 @@
       "task_ids": ["T-326"],
       "files_changed": ["scripts/research/t326_market_drivers.py", "tests/test_t326_market_drivers.py", "agent_state/AGENT_HANDOFF.json"],
       "summary": "Read online main 2165f9b revision 861, all 98 current notes, and acted on note 20261212-2237Z_claude_t326-fix-before-rerun.md. Fixed CI UP038, causal overnight/prior-close features, per-variable buckets, per-horizon event rows, direction/size and per-side cost reporting, real month-end/third-Friday flags, no-lookahead evidence, model-backed planted-effect test, and same-year/horizon shuffled controls. Focused tests 2 passed, Ruff/compileall pass. PR #861 head 29ab05d is still draft; CI and bounded VM rerun pending. No config, gate, risk, spend, pause/kill, broker, demo/live or deployment setting changed."
+    },
+    {
+      "revision": 865,
+      "ts": "2026-12-13T05:25:00Z",
+      "agent": "codex",
+      "action": "optimize_t326_rolling_features",
+      "task_ids": ["T-326"],
+      "files_changed": ["scripts/research/t326_market_drivers.py", "agent_state/AGENT_HANDOFF.json"],
+      "summary": "Bounded the rolling high/low feature scan to one 20-bar window per row after the VM container rerun exceeded its window; focused tests 2 passed and Ruff/compileall pass. PR #861 head is 96745b7, draft/CI pending. VM health remains normal in paper/demo with live disabled; no trading or deployment setting changed. Bounded VM rerun remains pending."
     }
   ],
   "project_summary": "Demo only; no live-money path. T-325 is accepted (V-729). T-326 implementation is in PR #861; the bounded VM lake rerun and Claude review remain pending. No market-driver result is enabled.",
