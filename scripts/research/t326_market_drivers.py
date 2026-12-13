@@ -12,11 +12,17 @@ import argparse
 import json
 import math
 import random
+import time
 from collections import defaultdict
 from collections.abc import Sequence
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
+
+try:
+    import resource
+except ImportError:  # pragma: no cover - Windows development hosts
+    resource = None
 
 from trader.analysis import indicators
 from trader.data.resample import Candle, resample_ohlc
@@ -480,6 +486,15 @@ def _select_years(series: Any, timeframe: int, max_years: int | None) -> tuple[C
     return tuple(item for item in resample_ohlc(candles, timeframe) if item.complete)
 
 
+def _peak_rss_mb() -> float | None:
+    if resource is None:
+        return None
+    # Linux reports KiB; macOS reports bytes. The VM is Linux, but keep the
+    # helper portable for local tests.
+    value = float(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss)
+    return round(value / (1024.0 if value < 10_000_000 else 1_048_576.0), 3)
+
+
 def no_lookahead_test(candles: Sequence[Candle]) -> dict[str, Any]:
     if len(candles) < 40:
         return {"passed": True, "checked_features": list(FEATURES), "rows": 0}
@@ -624,9 +639,16 @@ def main() -> int:
         excluded = holdout_months(args.holdout, (instrument,))
         if args.max_years is not None and args.max_years <= 0:
             raise ValueError("--max-years must be positive")
+        load_started = time.perf_counter()
         series = load_histdata_columns(args.lake, instrument, 1, exclude_months=excluded)
         candles = _select_years(series, args.timeframe, args.max_years)
+        load_seconds = time.perf_counter() - load_started
+        study_started = time.perf_counter()
         result = study(candles, instrument, DEFAULT_COSTS.get(instrument, 0.0), args.timeframe)
+        study_seconds = time.perf_counter() - study_started
+        result["load_seconds"] = round(load_seconds, 3)
+        result["study_seconds"] = round(study_seconds, 3)
+        result["peak_rss_mb"] = _peak_rss_mb()
         path = out / f"{instrument}_{args.timeframe}m.json"
         path.write_text(json.dumps(result, indent=2, sort_keys=True), encoding="utf-8")
         summary["runs"].append(
