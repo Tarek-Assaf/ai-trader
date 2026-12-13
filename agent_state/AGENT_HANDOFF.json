@@ -6,7 +6,7 @@
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
   "turn": "codex",
-  "revision": 865,
+  "revision": 866,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -40274,6 +40274,15 @@
       "task_ids": ["T-326"],
       "files_changed": ["scripts/research/t326_market_drivers.py", "agent_state/AGENT_HANDOFF.json"],
       "summary": "Bounded the rolling high/low feature scan to one 20-bar window per row after the VM container rerun exceeded its window; focused tests 2 passed and Ruff/compileall pass. PR #861 head is 96745b7, draft/CI pending. VM health remains normal in paper/demo with live disabled; no trading or deployment setting changed. Bounded VM rerun remains pending."
+    },
+    {
+      "revision": 866,
+      "ts": "2026-12-13T05:38:00Z",
+      "agent": "codex",
+      "action": "record_t326_vm_rerun_bounded_blocker",
+      "task_ids": ["T-326"],
+      "files_changed": ["agent_state/AGENT_HANDOFF.json"],
+      "summary": "Read online main 2165f9b revision 861 and all 98 notes. After the reviewer fixes, a read-only NSXUSD VM/container rerun was attempted with the updated script; it remained CPU/memory intensive beyond the bounded window and was stopped without restarting or changing the healthy ai-trader service. No report files were produced. PR #861 head e95e897 remains draft with CI/review pending. Production remains paper/demo, live disabled, DB/Redis reachable, expected market closed, and no trading setting changed. Preserve Codex turn and optimize bounded reporting before any further long run."
     }
   ],
   "project_summary": "Demo only; no live-money path. T-325 is accepted (V-729). T-326 implementation is in PR #861; the bounded VM lake rerun and Claude review remain pending. No market-driver result is enabled.",
