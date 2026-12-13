@@ -112,22 +112,11 @@ def _features(candles: Sequence[Candle]) -> list[dict[str, float | str | None]]:
         )
         recent = closes[max(0, i - 20) : i + 1]
         recent_vol = _std([recent[j] - recent[j - 1] for j in range(1, len(recent))]) / unit
-        since_high = next(
-            (
-                i - j
-                for j in range(i - 1, -1, -1)
-                if candles[j].high >= max(x.high for x in candles[max(0, j - 20) : j + 1])
-            ),
-            20,
-        )
-        since_low = next(
-            (
-                i - j
-                for j in range(i - 1, -1, -1)
-                if candles[j].low <= min(x.low for x in candles[max(0, j - 20) : j + 1])
-            ),
-            20,
-        )
+        recent_candles = candles[max(0, i - 20) : i]
+        high_index = max(range(len(recent_candles)), key=lambda j: recent_candles[j].high)
+        low_index = min(range(len(recent_candles)), key=lambda j: recent_candles[j].low)
+        since_high = len(recent_candles) - high_index
+        since_low = len(recent_candles) - low_index
         rows.append(
             {
                 "session": _session(candle.ts_utc.hour),
