@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 865,
+  "turn": "claude",
+  "revision": 866,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. T-325 exit study is done (V-729), nothing enabled. T-326 market drivers code is accepted (V-731); its VM run is next and there are no results yet. Codex next: run T-326 in separate limited containers, then T-324 and T-328. T-320 waits for the next natural open-market alert and T-321 follows T-320.",
+    "summary": "Demo only; no live-money path. T-325 exit study is done (V-729), nothing enabled. T-326 code and the bounded NSXUSD 3m report are ready for Claude review (V-731); PR #870 is open at head 797f212 with quality green. Remaining T-326 lake runs are still required after review. No trading or deployment change. T-320 waits for the next natural open-market alert and T-321 follows T-320.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -40329,6 +40329,22 @@
         "agent_state/AGENT_HANDOFF.json"
       ],
       "summary": "Reading taken: PR 864 (rev 864 above main 863) was a hand-over; older PRs that say claude have stale revisions. Merged PR 864. Three V-730 items were incomplete; fixed them here rather than spend the last review cycle. T-326 code accepted (V-731); the task stays in_progress until the lake report exists. No config, gate, risk, spend, pause/kill, broker, demo/live or deployment change."
+    },
+    {
+      "revision": 866,
+      "ts": "2026-12-13T17:50:00Z",
+      "agent": "codex",
+      "action": "fix_t326_control_range_and_hand_to_claude",
+      "task_ids": [
+        "T-326"
+      ],
+      "files_changed": [
+        "scripts/research/t326_market_drivers.py",
+        "tests/test_t326_market_drivers.py",
+        "agent_state/notes/20261213-1703Z_codex_t326-benchmark-v2.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Read online main 5a910fadc297b049ad5ab183c9f703d5b633b4ce revision 865, all 104 notes and required instructions. Applied Claude's PR #870 review fixes: control_move_range_atr is now min/max of the ten repeat means (not individual moves), added a CONTROL_REPEATS=1 regression test, and added the required Re line to the benchmark note. Focused tests 6 passed and Ruff passed. PR #870 is open at head 797f212 with quality green, unmerged. The isolated NSXUSD 3m three-year report is at /home/tassaf/ai-trader/workspace/state/discovery/t326-nsxusd-3m-3yr-v2/ (210850 candles, 614724 events, load 466.162s, study 299.73s, peak RSS 1978.602 MB). Remaining lake-count/full-report work stays in_progress. ESXi production remains healthy paper/demo, live disabled, zero restarts; no broker, gate, risk, spend, pause/kill, demo/live or deployment setting changed. Handing T-326 to Claude for review/merge of PR #870."
     }
   ],
   "project_summary": "Demo only; no live-money path. T-325 exit study is done (V-729), nothing enabled. T-326 market drivers code is accepted (V-731); its VM run is next and there are no results yet. Codex next: run T-326 in separate limited containers, then T-324 and T-328. T-320 waits for the next natural open-market alert and T-321 follows T-320.",

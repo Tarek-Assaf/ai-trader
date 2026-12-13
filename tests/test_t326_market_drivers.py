@@ -76,6 +76,14 @@ def test_three_minute_study_has_walk_forward_windows_for_each_horizon() -> None:
     assert any("out-of-sample share explained" in line for line in lines)
 
 
+def test_control_range_is_over_repeat_means(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(module, "CONTROL_REPEATS", 1)
+    result = study(_multi_year_candles(), "NSXUSD", 4.0, 3)
+    for row in result["event_study"]:
+        low, high = row["control_move_range_atr"]
+        assert low == high == row["control_mean_move_atr"]
+
+
 def test_no_lookahead_check_catches_a_leak(monkeypatch: pytest.MonkeyPatch) -> None:
     def leaking(candles: tuple[Candle, ...]) -> list[dict[str, float]]:
         return [{name: candles[-1].close for name in FEATURES} for _ in candles]
