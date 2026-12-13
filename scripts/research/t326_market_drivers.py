@@ -14,7 +14,7 @@ import math
 import random
 import time
 from collections import defaultdict
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from datetime import UTC, datetime
 from itertools import groupby
 from pathlib import Path
@@ -55,6 +55,101 @@ FEATURES = (
 )
 
 
+class FeatureColumns:
+    """Compact columnar feature storage with a row-compatible view."""
+
+    __slots__ = ("columns",)
+
+    def __init__(self, columns: dict[str, list[float | str | None]]) -> None:
+        self.columns = columns
+
+    def __len__(self) -> int:
+        return len(self.columns[FEATURES[0]])
+
+    def __getitem__(self, index: int) -> FeatureRow:
+        return FeatureRow(self, index)
+
+
+class FeatureRow(Mapping[str, float | str | None]):
+    __slots__ = ("columns", "index")
+
+    def __init__(self, columns: FeatureColumns, index: int) -> None:
+        self.columns = columns
+        self.index = index
+
+    def __getitem__(self, key: str) -> float | str | None:
+        return self.columns.columns[key][self.index]
+
+    def __iter__(self):
+        return iter(FEATURES)
+
+    def __len__(self) -> int:
+        return len(FEATURES)
+
+
+class EventRow(Mapping[str, Any]):
+    """Small event view over shared feature columns; no per-horizon dict copy."""
+
+    __slots__ = (
+        "features",
+        "index",
+        "year",
+        "horizon",
+        "target",
+        "long_net",
+        "short_net",
+        "direction",
+        "size_atr",
+    )
+
+    def __init__(
+        self,
+        features: FeatureColumns,
+        index: int,
+        year: int,
+        horizon: int,
+        target: float,
+        long_net: float,
+        short_net: float,
+        direction: float,
+        size_atr: float,
+    ) -> None:
+        self.features = features
+        self.index = index
+        self.year = year
+        self.horizon = horizon
+        self.target = target
+        self.long_net = long_net
+        self.short_net = short_net
+        self.direction = direction
+        self.size_atr = size_atr
+
+    def __getitem__(self, key: str) -> Any:
+        if key in FEATURES:
+            return self.features.columns[key][self.index]
+        if key == "index":
+            return self.index
+        return getattr(self, key)
+
+    def __iter__(self):
+        return iter(
+            (
+                *FEATURES,
+                "index",
+                "year",
+                "horizon",
+                "target",
+                "long_net",
+                "short_net",
+                "direction",
+                "size_atr",
+            )
+        )
+
+    def __len__(self) -> int:
+        return len(FEATURES) + 8
+
+
 def _mean(values: Sequence[float]) -> float:
     return math.fsum(values) / len(values) if values else 0.0
 
@@ -76,7 +171,7 @@ def _session(hour: int) -> str:
     return "New York afternoon"
 
 
-def _features(candles: Sequence[Candle]) -> list[dict[str, float | str | None]]:
+def _features(candles: Sequence[Candle]) -> FeatureColumns:
     """Return causal feature rows; no value reads a future candle."""
     closes = [c.close for c in candles]
     atr = indicators.atr(candles, 14)
@@ -107,11 +202,12 @@ def _features(candles: Sequence[Candle]) -> list[dict[str, float | str | None]]:
         prior_days[i] = previous_day
         day_starts[i] = start
         day_opens[i] = day_open
-    rows: list[dict[str, float | str | None]] = []
+    columns: dict[str, list[float | str | None]] = {name: [] for name in FEATURES}
     for i, candle in enumerate(candles):
         unit = atr[i]
         if unit is None or i < 20:
-            rows.append({name: None for name in FEATURES})
+            for name in FEATURES:
+                columns[name].append(None)
             continue
         window = candles[max(0, i - 20) : i + 1]
         vwap = _mean([(x.high + x.low + x.close) / 3 for x in window])
@@ -133,43 +229,41 @@ def _features(candles: Sequence[Candle]) -> list[dict[str, float | str | None]]:
         low_index = min(range(len(recent_candles)), key=lambda j: recent_candles[j].low)
         since_high = len(recent_candles) - high_index
         since_low = len(recent_candles) - low_index
-        rows.append(
-            {
-                "session": _session(candle.ts_utc.hour),
-                "hour": float(candle.ts_utc.hour),
-                "weekday": float(candle.ts_utc.weekday()),
-                "overnight_gap": overnight,
-                "prior_day_range": prior_range,
-                "prior_close_position": prior_close_pos,
-                "realized_volatility": recent_vol,
-                "distance_vwap": (candle.close - vwap) / unit,
-                "distance_ema9": (candle.close - (ema9[i] or candle.close)) / unit,
-                "distance_ema20": (candle.close - (ema20[i] or candle.close)) / unit,
-                "trend_strength": ((ema9[i] or candle.close) - (ema20[i] or candle.close)) / unit,
-                "time_since_high": float(since_high),
-                "time_since_low": float(since_low),
-                "opening_range_break": (
-                    None
-                    if not opening_complete
-                    else (candle.close - opening_high) / unit
-                    if candle.close > opening_high
-                    else (candle.close - opening_low) / unit
-                    if candle.close < opening_low
-                    else 0.0
-                ),
-                "previous_move_size": (candle.close - candles[i - 1].close) / unit,
-                # A release calendar is intentionally not guessed in phase 1.
-                "scheduled_release_proxy": None,
-                "option_expiry": float(
-                    candle.ts_utc.weekday() == 4 and 15 <= candle.ts_utc.day <= 21
-                ),
-                "month_end": float(
-                    next_trading_date.get(candle.ts_utc.date()) is not None
-                    and next_trading_date[candle.ts_utc.date()].month != candle.ts_utc.month
-                ),
-            }
-        )
-    return rows
+        feature_row = {
+            "session": _session(candle.ts_utc.hour),
+            "hour": float(candle.ts_utc.hour),
+            "weekday": float(candle.ts_utc.weekday()),
+            "overnight_gap": overnight,
+            "prior_day_range": prior_range,
+            "prior_close_position": prior_close_pos,
+            "realized_volatility": recent_vol,
+            "distance_vwap": (candle.close - vwap) / unit,
+            "distance_ema9": (candle.close - (ema9[i] or candle.close)) / unit,
+            "distance_ema20": (candle.close - (ema20[i] or candle.close)) / unit,
+            "trend_strength": ((ema9[i] or candle.close) - (ema20[i] or candle.close)) / unit,
+            "time_since_high": float(since_high),
+            "time_since_low": float(since_low),
+            "opening_range_break": (
+                None
+                if not opening_complete
+                else (candle.close - opening_high) / unit
+                if candle.close > opening_high
+                else (candle.close - opening_low) / unit
+                if candle.close < opening_low
+                else 0.0
+            ),
+            "previous_move_size": (candle.close - candles[i - 1].close) / unit,
+            # A release calendar is intentionally not guessed in phase 1.
+            "scheduled_release_proxy": None,
+            "option_expiry": float(candle.ts_utc.weekday() == 4 and 15 <= candle.ts_utc.day <= 21),
+            "month_end": float(
+                next_trading_date.get(candle.ts_utc.date()) is not None
+                and next_trading_date[candle.ts_utc.date()].month != candle.ts_utc.month
+            ),
+        }
+        for name, value in feature_row.items():
+            columns[name].append(value)
+    return FeatureColumns(columns)
 
 
 def _numeric(value: float | str | None) -> float | None:
@@ -177,31 +271,33 @@ def _numeric(value: float | str | None) -> float | None:
 
 
 def _event_rows(
-    candles: Sequence[Candle], rows: Sequence[dict[str, Any]], cost: float, horizons: Sequence[int]
-) -> list[dict[str, Any]]:
+    candles: Sequence[Candle], rows: FeatureColumns, cost: float, horizons: Sequence[int]
+) -> list[EventRow]:
     atr = indicators.atr(candles, 14)
-    output: list[dict[str, Any]] = []
-    for i, row in enumerate(rows):
+    output: list[EventRow] = []
+    required = [name for name in FEATURES if name != "scheduled_release_proxy"]
+    for i in range(len(rows)):
         if atr[i] is None:
             continue
         for h in horizons:
             if i + h >= len(candles):
                 continue
             raw = candles[i + h].close - candles[i].close
-            item = dict(row)
-            item.update(
-                index=i,
-                year=candles[i].ts_utc.year,
-                horizon=h,
-                target=raw / atr[i],
-                long_net=(raw - cost) / atr[i],
-                short_net=(-raw - cost) / atr[i],
-                direction=1.0 if raw > 0 else -1.0 if raw < 0 else 0.0,
-                size_atr=abs(raw) / atr[i],
-            )
-            required = [name for name in FEATURES if name != "scheduled_release_proxy"]
-            if all(_numeric(item.get(name)) is not None or name == "session" for name in required):
-                output.append(item)
+            if all(_numeric(rows[i][name]) is not None or name == "session" for name in required):
+                unit = atr[i]
+                output.append(
+                    EventRow(
+                        rows,
+                        i,
+                        candles[i].ts_utc.year,
+                        h,
+                        raw / unit,
+                        (raw - cost) / unit,
+                        (-raw - cost) / unit,
+                        1.0 if raw > 0 else -1.0 if raw < 0 else 0.0,
+                        abs(raw) / unit,
+                    )
+                )
     return output
 
 
