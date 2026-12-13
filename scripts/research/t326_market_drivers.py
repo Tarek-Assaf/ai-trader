@@ -267,22 +267,21 @@ def _event_study(
                     wanted[(int(x["year"]), int(x["horizon"]))] += 1
                 # Each repeat draws a same-year, same-horizon sample of the same size;
                 # the range is over the repeat means, not over single moves.
-                control_count = 0
-                control_sum = 0.0
-                control_min: float | None = None
-                control_max: float | None = None
-                for key, count in wanted.items():
-                    members = by_key[key]
-                    for _ in range(CONTROL_REPEATS):
+                control_means: list[float] = []
+                for _ in range(CONTROL_REPEATS):
+                    repeat_count = 0
+                    repeat_sum = 0.0
+                    for key, count in wanted.items():
+                        members = by_key[key]
                         for move in rng.sample(members, count):
-                            control_count += 1
-                            control_sum += move
-                            control_min = move if control_min is None else min(control_min, move)
-                            control_max = move if control_max is None else max(control_max, move)
+                            repeat_count += 1
+                            repeat_sum += move
+                    if repeat_count:
+                        control_means.append(repeat_sum / repeat_count)
                 values = [float(x["target"]) for x in selected]
                 control_range = (
-                    [round(control_min, 6), round(control_max, 6)]
-                    if control_count and control_min is not None and control_max is not None
+                    [round(min(control_means), 6), round(max(control_means), 6)]
+                    if control_means
                     else None
                 )
                 years = {int(x["year"]) for x in selected}
@@ -301,11 +300,9 @@ def _event_study(
                         "long_net_atr": round(_mean([float(x["long_net"]) for x in selected]), 6),
                         "short_net_atr": round(_mean([float(x["short_net"]) for x in selected]), 6),
                         "hit_rate": round(sum(v > 0 for v in values) / len(values), 6),
-                        "control_mean_move_atr": round(control_sum / control_count, 6),
+                        "control_mean_move_atr": round(_mean(control_means), 6),
                         "control_move_range_atr": control_range,
-                        "effect_vs_control": round(
-                            _mean(values) - (control_sum / control_count), 6
-                        ),
+                        "effect_vs_control": round(_mean(values) - _mean(control_means), 6),
                         "years_held": sorted(years),
                         "years_positive": sum(
                             _mean([float(x["target"]) for x in selected if x["year"] == y]) > 0
