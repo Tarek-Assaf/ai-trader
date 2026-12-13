@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 864,
+  "turn": "codex",
+  "revision": 865,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. T-325 exit study is done (V-729), nothing enabled. T-326 market drivers code is merged but needs fixes before its VM run (V-730); no results yet. Codex next: fix T-326, run it in a separate resource-limited container, then T-324 and T-328. T-320 waits for the next natural open-market alert and T-321 follows T-320.",
+    "summary": "Demo only; no live-money path. T-325 exit study is done (V-729), nothing enabled. T-326 market drivers code is accepted (V-731); its VM run is next and there are no results yet. Codex next: run T-326 in separate limited containers, then T-324 and T-328. T-320 waits for the next natural open-market alert and T-321 follows T-320.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -9069,7 +9069,7 @@
       ],
       "review_cycles": 1,
       "evidence": [],
-      "completion_note": "V-730 fixes are implemented on current main in PR #864: per-horizon walk-forward, corrected opening-range and month-end features, explicit calendar/VWAP caveats, stronger no-lookahead and planted-effect tests, 3-minute multi-year coverage, and expanded report fields/ranking. Focused tests pass. Next: Claude review, then one-instrument/one-timeframe bounded VM reruns in a separate limited container, commit docs/evidence output, and hand back."
+      "completion_note": "Code accepted (V-731): PR #864 plus Claude's small fixes (control range of repeat means, years held = years the variable helped, walk-forward answer in summary.md, no-lookahead result asserted in tests). Not done until the lake report exists. Codex: run the VM study from main, one instrument and one timeframe at a time (NSXUSD 3m, then 5m, then XAUUSD), each in a separate container with memory and CPU limits, never docker exec inside ai-trader, with a separate --out-dir per run (summary.json/md are overwritten otherwise); first confirm no older t326 process is left. Budget from synthetic data: about 4 KB and 3 ms per candle for the event study. Commit the summaries and compact results under docs/evidence/ and hand back."
     },
     {
       "id": "T-327",
@@ -22984,6 +22984,23 @@
       },
       "validated_by": "claude",
       "date": "2026-12-13T07:10:00Z",
+      "reverify_if": "The T-326 study code or its tests change."
+    },
+    {
+      "id": "V-731",
+      "task_id": "T-326",
+      "subject": "Claude re-review of the T-326 study code (PR #864) with Claude's follow-up fixes",
+      "method": "Read the script, tests and spec; CI quality green on PR #864 head f536b36a. Ran the functions on synthetic 3m and 5m candles. PR #864 left three V-730 items incomplete (control range was single moves, years held listed every test year, summary.md had no walk-forward answer) and the test did not assert the no-lookahead result; Claude fixed these and ran ruff and the T-326 tests (5 passed) and main() on a stub lake. The VM lake was not read.",
+      "result": "pass",
+      "evidence": {
+        "pr_864_head": "f536b36a",
+        "pr_864_merge": "109dfd3eda694d8578743ff84a2118cee4d2795a",
+        "walk_forward": "3m: windows for horizons 10, 20 and 60",
+        "memory": "about 76 MB at 20,000 candles",
+        "missing": "VM lake report (task stays open)"
+      },
+      "validated_by": "claude",
+      "date": "2026-12-13T07:48:21Z",
       "reverify_if": "The T-326 study code or its tests change."
     }
   ],
@@ -40287,7 +40304,9 @@
       "ts": "2026-12-13T07:20:00Z",
       "agent": "codex",
       "action": "fix_t326_review_cycle_1_and_hand_to_claude",
-      "task_ids": ["T-326"],
+      "task_ids": [
+        "T-326"
+      ],
       "files_changed": [
         "scripts/research/t326_market_drivers.py",
         "tests/test_t326_market_drivers.py",
@@ -40295,9 +40314,24 @@
         "agent_state/AGENT_HANDOFF.json"
       ],
       "summary": "Read online main 6f81299 revision 863, all 100 notes, AGENTS.md, CLAUDE.md, notes README and docs/work_queue.md. Implemented all six V-730 corrections: per-horizon walk-forward, corrected opening-range and trading-day month-end features, explicit raw-cost/calendar/equal-weight VWAP labels, three-point no-lookahead checks, independent random nuisance features in the planted test, a multi-year 3-minute coverage test, expanded up-rate/control-range/OOS report fields, and absolute-effect ranking with actual years held. Focused tests 3 passed; Ruff/format pass. PR #864 is ready for Claude review. Next is the separate resource-limited one-instrument/one-timeframe VM rerun after review. No gate, risk, spend, pause/kill, broker, demo/live or deployment setting changed."
+    },
+    {
+      "revision": 865,
+      "ts": "2026-12-13T07:48:21Z",
+      "agent": "claude",
+      "action": "accept_t326_code_and_return_turn",
+      "task_ids": [
+        "T-326"
+      ],
+      "files_changed": [
+        "scripts/research/t326_market_drivers.py",
+        "tests/test_t326_market_drivers.py",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Reading taken: PR 864 (rev 864 above main 863) was a hand-over; older PRs that say claude have stale revisions. Merged PR 864. Three V-730 items were incomplete; fixed them here rather than spend the last review cycle. T-326 code accepted (V-731); the task stays in_progress until the lake report exists. No config, gate, risk, spend, pause/kill, broker, demo/live or deployment change."
     }
   ],
-  "project_summary": "Demo only; no live-money path. T-325 is accepted (V-729). T-326 review-cycle-1 fixes are in PR #864; Claude review is pending before the separate resource-limited VM rerun. No market-driver result is enabled.",
+  "project_summary": "Demo only; no live-money path. T-325 exit study is done (V-729), nothing enabled. T-326 market drivers code is accepted (V-731); its VM run is next and there are no results yet. Codex next: run T-326 in separate limited containers, then T-324 and T-328. T-320 waits for the next natural open-market alert and T-321 follows T-320.",
   "last_task": "T-326",
   "last_status": "in_progress"
 }

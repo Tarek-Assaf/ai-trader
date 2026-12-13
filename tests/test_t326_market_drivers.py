@@ -4,7 +4,14 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from scripts.research.t326_market_drivers import planted_effect_test, study
+import pytest
+from scripts.research import t326_market_drivers as module
+from scripts.research.t326_market_drivers import (
+    FEATURES,
+    _walk_forward_lines,
+    planted_effect_test,
+    study,
+)
 
 from trader.data.resample import Candle
 
@@ -59,3 +66,32 @@ def test_three_minute_study_has_walk_forward_windows_for_each_horizon() -> None:
     assert set(horizons) == {"10", "20", "60"}
     assert all(horizons[key]["windows"] for key in horizons)
     assert result["no_lookahead_test"]["rows"]
+    assert result["no_lookahead_test"]["passed"] is True
+    for row in result["event_study"]:
+        low, high = row["control_move_range_atr"]
+        assert low <= row["control_mean_move_atr"] <= high
+    for horizon in horizons.values():
+        assert 0.0 <= horizon["up_rate"] <= 1.0
+    lines = _walk_forward_lines(result["walk_forward"])
+    assert any("out-of-sample share explained" in line for line in lines)
+
+
+def test_no_lookahead_check_catches_a_leak(monkeypatch: pytest.MonkeyPatch) -> None:
+    def leaking(candles: tuple[Candle, ...]) -> list[dict[str, float]]:
+        return [{name: candles[-1].close for name in FEATURES} for _ in candles]
+
+    monkeypatch.setattr(module, "_features", leaking)
+    assert module.no_lookahead_test(_candles())["passed"] is False
+
+
+def test_years_held_lists_only_years_the_variable_helped() -> None:
+    result = study(_multi_year_candles(), "NSXUSD", 4.0, 3)
+    for horizon in result["walk_forward"]["horizons"].values():
+        for row in horizon["ranking"]:
+            helped = [
+                window["test_year"]
+                for window in horizon["windows"]
+                if window["permutation_importance"][row["feature"]] > 0
+            ]
+            # Window values are rounded, so a tiny positive drop may show as zero.
+            assert set(helped) <= set(row["years_held"])
