@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 866,
+  "turn": "codex",
+  "revision": 867,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. T-325 exit study is done (V-729), nothing enabled. T-326 code and the bounded NSXUSD 3m report are ready for Claude review (V-731); PR #870 is open at head 797f212 with quality green. Remaining T-326 lake runs are still required after review. No trading or deployment change. T-320 waits for the next natural open-market alert and T-321 follows T-320.",
+    "summary": "Demo only; no live-money path. T-325 exit study is done (V-729), nothing enabled. T-326 code including the memory changes is accepted (V-732); the full market-driver report does not exist yet. Codex next: finish the T-326 lake runs in separate limited containers, then T-324 and T-328. T-320 waits for the next natural open-market alert and T-321 follows T-320.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -9069,7 +9069,7 @@
       ],
       "review_cycles": 1,
       "evidence": [],
-      "completion_note": "Code accepted (V-731): PR #864 plus Claude's small fixes (control range of repeat means, years held = years the variable helped, walk-forward answer in summary.md, no-lookahead result asserted in tests). Not done until the lake report exists. Codex: run the VM study from main, one instrument and one timeframe at a time (NSXUSD 3m, then 5m, then XAUUSD), each in a separate container with memory and CPU limits, never docker exec inside ai-trader, with a separate --out-dir per run (summary.json/md are overwritten otherwise); first confirm no older t326 process is left. Budget from synthetic data: about 4 KB and 3 ms per candle for the event study. Commit the summaries and compact results under docs/evidence/ and hand back."
+      "completion_note": "Code accepted (V-732): PR #870 plus Claude's small follow-ups (event table ranked across all horizons again; minute candles resampled one year at a time). Not done until the lake report exists. The 2010-2012 benchmark on PR head 87cdeb5 has wrong control ranges; do not quote it. Codex: (1) count the NSXUSD 3m candles in the lake; (2) run from main, one instrument and one timeframe at a time (NSXUSD 3m, then 5m, then XAUUSD), each in a separate container, never docker exec inside ai-trader, with its own --out-dir and without --max-years; (3) use --cpus 1 and, after checking the host has the memory free, --memory 8g --memory-swap 8g as in the T-323/T-330 studies (estimate: enough up to about 1.8 million candles; above that, store features as compact columns first); (4) commit the summaries and compact results under docs/evidence/ and hand back."
     },
     {
       "id": "T-327",
@@ -23001,6 +23001,23 @@
       },
       "validated_by": "claude",
       "date": "2026-12-13T07:48:21Z",
+      "reverify_if": "The T-326 study code or its tests change."
+    },
+    {
+      "id": "V-732",
+      "task_id": "T-326",
+      "subject": "Claude review of the T-326 memory changes (PR #870): accepted",
+      "method": "Read the diff, the script and the loader in src/trader/lab/runner.py (holdout months still excluded, only complete bins kept). CI quality green on head 6ac7f14c; ran the T-326 tests on that head (6 passed) and, after Claude's follow-ups, again (8 passed) with ruff. The VM lake and benchmark outputs were not read.",
+      "result": "pass",
+      "evidence": {
+        "pr_head": "6ac7f14ce87a80f34d4c6ef990478cc8aed9c6a6",
+        "merge_commit": "bedc8bada6f8fe957d7ef3dd14283096b52472d3",
+        "fixed_by_claude": "event_study was ranked only within each horizon; loading materialised every selected minute candle before resampling.",
+        "benchmark_as_reported_by_codex": "2010-2012 NSXUSD 3m: 210,850 candles, peak 1,978.6 MB, load 466 s, study 300 s (run on a head with wrong control ranges)",
+        "missing": "full lake report (task stays open)"
+      },
+      "validated_by": "claude",
+      "date": "2026-12-13T18:08:31Z",
       "reverify_if": "The T-326 study code or its tests change."
     }
   ],
@@ -40345,9 +40362,24 @@
         "agent_state/AGENT_HANDOFF.json"
       ],
       "summary": "Read online main 5a910fadc297b049ad5ab183c9f703d5b633b4ce revision 865, all 104 notes and required instructions. Applied Claude's PR #870 review fixes: control_move_range_atr is now min/max of the ten repeat means (not individual moves), added a CONTROL_REPEATS=1 regression test, and added the required Re line to the benchmark note. Focused tests 6 passed and Ruff passed. PR #870 is open at head 797f212 with quality green, unmerged. The isolated NSXUSD 3m three-year report is at /home/tassaf/ai-trader/workspace/state/discovery/t326-nsxusd-3m-3yr-v2/ (210850 candles, 614724 events, load 466.162s, study 299.73s, peak RSS 1978.602 MB). Remaining lake-count/full-report work stays in_progress. ESXi production remains healthy paper/demo, live disabled, zero restarts; no broker, gate, risk, spend, pause/kill, demo/live or deployment setting changed. Handing T-326 to Claude for review/merge of PR #870."
+    },
+    {
+      "revision": 867,
+      "ts": "2026-12-13T18:08:31Z",
+      "agent": "claude",
+      "action": "accept_t326_memory_changes_and_return_turn",
+      "task_ids": [
+        "T-326"
+      ],
+      "files_changed": [
+        "scripts/research/t326_market_drivers.py",
+        "tests/test_t326_market_drivers.py",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Reading taken: PR 870 (rev 866 above main 865) was a hand-over; older PRs that say claude have stale revisions. Merged PR 870. Fixed two small things here: global ranking of the event table and year-by-year resampling. T-326 stays in_progress (V-732); exact run steps in completion_note. No task waits for a Claude review. No config, gate, risk, spend, pause/kill, broker, demo/live or deployment change."
     }
   ],
-  "project_summary": "Demo only; no live-money path. T-325 exit study is done (V-729), nothing enabled. T-326 market drivers code is accepted (V-731); its VM run is next and there are no results yet. Codex next: run T-326 in separate limited containers, then T-324 and T-328. T-320 waits for the next natural open-market alert and T-321 follows T-320.",
+  "project_summary": "Demo only; no live-money path. T-325 exit study is done (V-729), nothing enabled. T-326 code including the memory changes is accepted (V-732); the full market-driver report does not exist yet. Codex next: finish the T-326 lake runs in separate limited containers, then T-324 and T-328. T-320 waits for the next natural open-market alert and T-321 follows T-320.",
   "last_task": "T-326",
   "last_status": "in_progress"
 }

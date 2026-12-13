@@ -16,6 +16,7 @@ import time
 from collections import defaultdict
 from collections.abc import Sequence
 from datetime import UTC, datetime
+from itertools import groupby
 from pathlib import Path
 from typing import Any
 
@@ -467,20 +468,26 @@ def _select_years(series: Any, timeframe: int, max_years: int | None) -> tuple[C
     timestamps = series.ts_utc
     years = sorted({stamp.year for stamp in timestamps})
     selected = set(years[:max_years]) if max_years is not None else set(years)
-    candles = tuple(
-        Candle(
-            timestamps[index],
-            float(series.open[index]),
-            float(series.high[index]),
-            float(series.low[index]),
-            float(series.close[index]),
-        )
-        for index in range(len(timestamps))
-        if timestamps[index].year in selected
-    )
-    if timeframe == 1:
-        return candles
-    return tuple(item for item in resample_ohlc(candles, timeframe) if item.complete)
+    output: list[Candle] = []
+    # One year of minute candles at a time: UTC bins never cross a year boundary.
+    for year, indexes in groupby(range(len(timestamps)), key=lambda i: timestamps[i].year):
+        if year not in selected:
+            continue
+        minutes = [
+            Candle(
+                timestamps[i],
+                float(series.open[i]),
+                float(series.high[i]),
+                float(series.low[i]),
+                float(series.close[i]),
+            )
+            for i in indexes
+        ]
+        if timeframe == 1:
+            output.extend(minutes)
+        else:
+            output.extend(item for item in resample_ohlc(minutes, timeframe) if item.complete)
+    return tuple(output)
 
 
 def _peak_rss_mb() -> float | None:
@@ -565,6 +572,7 @@ def study(
         if horizon_result is not None:
             walk_forward[str(horizon)] = horizon_result
         del events
+    table.sort(key=lambda row: abs(float(row["effect_vs_control"])), reverse=True)
     return {
         "instrument": instrument,
         "cost_points": cost,
@@ -639,6 +647,7 @@ def main() -> int:
         load_started = time.perf_counter()
         series = load_histdata_columns(args.lake, instrument, 1, exclude_months=excluded)
         candles = _select_years(series, args.timeframe, args.max_years)
+        del series
         load_seconds = time.perf_counter() - load_started
         study_started = time.perf_counter()
         result = study(candles, instrument, DEFAULT_COSTS.get(instrument, 0.0), args.timeframe)
