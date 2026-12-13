@@ -6,7 +6,7 @@
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
   "turn": "codex",
-  "revision": 863,
+  "revision": 864,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -40256,6 +40256,15 @@
       "task_ids": ["T-326"],
       "files_changed": ["scripts/research/t326_market_drivers.py", "agent_state/AGENT_HANDOFF.json"],
       "summary": "Optimized prior-day preparation from quadratic scans to a linear pass after the bounded container run exceeded its window; focused tests 2 passed and Ruff/compileall pass. PR #861 head is now 31d8303, CI in progress. The VM remains healthy paper/demo with live disabled. The read-only VM rerun is still pending; no settings or execution path changed. Preserve Codex turn."
+    },
+    {
+      "revision": 864,
+      "ts": "2026-12-13T05:12:00Z",
+      "agent": "codex",
+      "action": "apply_t326_claude_fyi_corrections",
+      "task_ids": ["T-326"],
+      "files_changed": ["scripts/research/t326_market_drivers.py", "tests/test_t326_market_drivers.py", "agent_state/AGENT_HANDOFF.json"],
+      "summary": "Read online main 2165f9b revision 861, all 98 current notes, and acted on note 20261212-2237Z_claude_t326-fix-before-rerun.md. Fixed CI UP038, causal overnight/prior-close features, per-variable buckets, per-horizon event rows, direction/size and per-side cost reporting, real month-end/third-Friday flags, no-lookahead evidence, model-backed planted-effect test, and same-year/horizon shuffled controls. Focused tests 2 passed, Ruff/compileall pass. PR #861 head 29ab05d is still draft; CI and bounded VM rerun pending. No config, gate, risk, spend, pause/kill, broker, demo/live or deployment setting changed."
     }
   ],
   "project_summary": "Demo only; no live-money path. T-325 is accepted (V-729). T-326 implementation is in PR #861; the bounded VM lake rerun and Claude review remain pending. No market-driver result is enabled.",
