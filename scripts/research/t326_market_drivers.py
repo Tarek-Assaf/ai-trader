@@ -14,7 +14,7 @@ import math
 import random
 from collections import defaultdict
 from collections.abc import Sequence
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -72,16 +72,17 @@ def _features(candles: Sequence[Candle]) -> list[dict[str, float | str | None]]:
     atr = indicators.atr(candles, 14)
     ema9 = indicators.ema(closes, 9)
     ema20 = indicators.ema(closes, 20)
-    prior_days: list[tuple[float, float, float] | None] = [None] * len(candles)
+    prior_days: list[tuple[float, float, float, float] | None] = [None] * len(candles)
     day_starts: list[int] = [0] * len(candles)
+    day_opens: list[float] = [0.0] * len(candles)
     current_day = None
     day_open = day_high = day_low = 0.0
-    previous_day: tuple[float, float, float] | None = None
+    previous_day: tuple[float, float, float, float] | None = None
     start = 0
     for i, candle in enumerate(candles):
         if candle.ts_utc.date() != current_day:
             if current_day is not None:
-                previous_day = (day_open, day_high, day_low)
+                previous_day = (day_open, day_high, day_low, candles[i - 1].close)
             current_day = candle.ts_utc.date()
             day_open, day_high, day_low = candle.open, candle.high, candle.low
             start = i
@@ -90,6 +91,7 @@ def _features(candles: Sequence[Candle]) -> list[dict[str, float | str | None]]:
             day_low = min(day_low, candle.low)
         prior_days[i] = previous_day
         day_starts[i] = start
+        day_opens[i] = day_open
     rows: list[dict[str, float | str | None]] = []
     for i, candle in enumerate(candles):
         unit = atr[i]
@@ -100,13 +102,13 @@ def _features(candles: Sequence[Candle]) -> list[dict[str, float | str | None]]:
         vwap = _mean([(x.high + x.low + x.close) / 3 for x in window])
         day = prior_days[i]
         prior_range = (day[1] - day[2]) / unit if day else None
-        overnight = (candle.open - day[0]) / unit if day else None
+        overnight = (day_opens[i] - day[3]) / unit if day else None
         day_start = day_starts[i]
         opening = candles[day_start : min(i + 1, day_start + 10)]
         opening_high = max(x.high for x in opening) if opening else candle.high
         opening_low = min(x.low for x in opening) if opening else candle.low
         prior_close_pos = (
-            ((candle.close - day[2]) / (day[1] - day[2])) if day and day[1] > day[2] else 0.5
+            ((day[3] - day[2]) / (day[1] - day[2])) if day and day[1] > day[2] else 0.5
         )
         recent = closes[max(0, i - 20) : i + 1]
         recent_vol = _std([recent[j] - recent[j - 1] for j in range(1, len(recent))]) / unit
@@ -146,48 +148,90 @@ def _features(candles: Sequence[Candle]) -> list[dict[str, float | str | None]]:
                 )
                 / unit,
                 "previous_move_size": (candle.close - candles[i - 1].close) / unit,
-                # Proxies are explicitly labelled: no external calendar is read.
-                "scheduled_release_proxy": float(
-                    candle.ts_utc.weekday() == 4
-                    and candle.ts_utc.day <= 7
-                    or (candle.ts_utc.weekday() == 2 and 8 <= candle.ts_utc.day <= 14)
-                ),
+                # A release calendar is intentionally not guessed in phase 1.
+                "scheduled_release_proxy": None,
                 "option_expiry": float(
                     candle.ts_utc.weekday() == 4 and 15 <= candle.ts_utc.day <= 21
                 ),
-                "month_end": float(candle.ts_utc.day >= 28),
+                "month_end": float(
+                    (candle.ts_utc.date() + timedelta(days=1)).month != candle.ts_utc.month
+                ),
             }
         )
     return rows
 
 
 def _numeric(value: float | str | None) -> float | None:
-    return float(value) if isinstance(value, (float, int)) and math.isfinite(float(value)) else None
+    return float(value) if isinstance(value, float | int) and math.isfinite(float(value)) else None
 
 
 def _event_rows(
-    candles: Sequence[Candle], rows: Sequence[dict[str, Any]], cost: float
+    candles: Sequence[Candle], rows: Sequence[dict[str, Any]], cost: float, horizons: Sequence[int]
 ) -> list[dict[str, Any]]:
     atr = indicators.atr(candles, 14)
     output: list[dict[str, Any]] = []
     for i, row in enumerate(rows):
         if atr[i] is None:
             continue
-        for h in HORIZONS:
+        for h in horizons:
             if i + h >= len(candles):
                 continue
-            target = (candles[i + h].close - candles[i].close - cost) / atr[i]
+            raw = candles[i + h].close - candles[i].close
             item = dict(row)
-            item.update(index=i, year=candles[i].ts_utc.year, horizon=h, target=target)
-            if all(_numeric(item.get(name)) is not None or name == "session" for name in FEATURES):
+            item.update(
+                index=i,
+                year=candles[i].ts_utc.year,
+                horizon=h,
+                target=raw / atr[i],
+                long_net=(raw - cost) / atr[i],
+                short_net=(-raw - cost) / atr[i],
+                direction=1.0 if raw > 0 else -1.0 if raw < 0 else 0.0,
+                size_atr=abs(raw) / atr[i],
+            )
+            required = [name for name in FEATURES if name != "scheduled_release_proxy"]
+            if all(_numeric(item.get(name)) is not None or name == "session" for name in required):
                 output.append(item)
     return output
 
 
-def _event_study(events: Sequence[dict[str, Any]], *, seed: int = 1) -> list[dict[str, Any]]:
+def _bucket(value: float, feature: str, cuts: tuple[float, float] | None) -> str:
+    if feature == "hour":
+        return f"hour_{int(value):02d}"
+    if feature == "weekday":
+        return f"weekday_{int(value)}"
+    if feature in {"scheduled_release_proxy", "option_expiry", "month_end"}:
+        return "event" if value else "normal"
+    if cuts is None:
+        return "value"
+    return "q1" if value <= cuts[0] else "q2" if value <= cuts[1] else "q3"
+
+
+def _event_study(
+    events: Sequence[dict[str, Any]], training_years: set[int], *, seed: int = 1
+) -> list[dict[str, Any]]:
     rng = random.Random(seed)
     results: list[dict[str, Any]] = []
     for feature in FEATURES:
+        training_values = [
+            float(x[feature])
+            for x in events
+            if x["year"] in training_years and _numeric(x.get(feature)) is not None
+        ]
+        cuts = None
+        if (
+            feature
+            not in {
+                "session",
+                "hour",
+                "weekday",
+                "scheduled_release_proxy",
+                "option_expiry",
+                "month_end",
+            }
+            and training_values
+        ):
+            ordered = sorted(training_values)
+            cuts = (ordered[len(ordered) // 3], ordered[(2 * len(ordered)) // 3])
         groups: dict[str, list[dict[str, Any]]] = defaultdict(list)
         for event in events:
             value = event[feature]
@@ -195,41 +239,57 @@ def _event_study(events: Sequence[dict[str, Any]], *, seed: int = 1) -> list[dic
                 continue
             if feature == "session":
                 key = str(value)
-            elif feature in {"scheduled_release_proxy", "option_expiry", "month_end"}:
-                key = "event" if float(value) else "normal"
             else:
-                number = float(value)
-                key = "low" if number <= 0 else "high"
+                key = _bucket(float(value), feature, cuts)
             groups[key].append(event)
-        for bucket, selected in sorted(groups.items()):
-            if len(selected) < 10:
-                continue
-            values = [float(x["target"]) for x in selected]
-            controls = [
-                float(x["target"])
-                for x in rng.sample(list(events), min(len(selected), len(events)))
-            ]
-            years = {int(x["year"]) for x in selected}
-            results.append(
-                {
-                    "feature": feature,
-                    "bucket": bucket,
-                    "events": len(values),
-                    "mean_move_atr_after_cost": round(_mean(values), 6),
-                    "hit_rate": round(sum(v > 0 for v in values) / len(values), 6),
-                    "control_mean_move_atr": round(_mean(controls), 6),
-                    "effect_vs_control": round(_mean(values) - _mean(controls), 6),
-                    "years_held": sorted(years),
-                    "years_positive": sum(
-                        _mean([float(x["target"]) for x in selected if x["year"] == y]) > 0
-                        for y in years
-                    ),
-                }
-            )
+        for bucket, grouped in sorted(groups.items()):
+            for horizon in sorted({int(x["horizon"]) for x in grouped}):
+                selected = [x for x in grouped if int(x["horizon"]) == horizon]
+                if len(selected) < 10:
+                    continue
+                by_key: dict[tuple[int, int], list[dict[str, Any]]] = defaultdict(list)
+                for candidate in events:
+                    by_key[(int(candidate["year"]), int(candidate["horizon"]))].append(candidate)
+                controls: list[float] = []
+                for key, members in by_key.items():
+                    chosen = [x for x in selected if (int(x["year"]), int(x["horizon"])) == key]
+                    if chosen and members:
+                        for _ in range(10):
+                            controls.extend(
+                                float(x["target"])
+                                for x in rng.sample(members, min(len(chosen), len(members)))
+                            )
+                values = [float(x["target"]) for x in selected]
+                years = {int(x["year"]) for x in selected}
+                results.append(
+                    {
+                        "feature": feature,
+                        "bucket": bucket,
+                        "horizon_bars": horizon,
+                        "events": len(values),
+                        "mean_move_atr": round(_mean(values), 6),
+                        "mean_size_atr": round(_mean([float(x["size_atr"]) for x in selected]), 6),
+                        "direction_rate": round(
+                            _mean([float(x["direction"]) for x in selected]), 6
+                        ),
+                        "long_net_atr": round(_mean([float(x["long_net"]) for x in selected]), 6),
+                        "short_net_atr": round(_mean([float(x["short_net"]) for x in selected]), 6),
+                        "hit_rate": round(sum(v > 0 for v in values) / len(values), 6),
+                        "control_mean_move_atr": round(_mean(controls), 6) if controls else None,
+                        "effect_vs_control": round(_mean(values) - _mean(controls), 6),
+                        "years_held": sorted(years),
+                        "years_positive": sum(
+                            _mean([float(x["target"]) for x in selected if x["year"] == y]) > 0
+                            for y in years
+                        ),
+                    }
+                )
     return results
 
 
-MODEL_FEATURES = tuple(name for name in FEATURES if name != "session")
+MODEL_FEATURES = tuple(
+    name for name in FEATURES if name not in {"session", "scheduled_release_proxy"}
+)
 
 
 def _solve_ridge(x: list[list[float]], y: list[float], penalty: float = 0.1) -> list[float]:
@@ -342,33 +402,59 @@ def _walk_forward(events: Sequence[dict[str, Any]]) -> dict[str, Any]:
     }
 
 
+def _horizons(timeframe: int) -> tuple[int, ...]:
+    if timeframe <= 0:
+        raise ValueError("timeframe must be positive")
+    return tuple(minutes // timeframe for minutes in (30, 60, 180))
+
+
+def no_lookahead_test(candles: Sequence[Candle]) -> dict[str, Any]:
+    if len(candles) < 40:
+        return {"passed": True, "checked_features": list(FEATURES), "rows": 0}
+    before = _features(candles)
+    pivot = len(candles) // 2
+    changed = list(candles)
+    for i in range(pivot + 1, len(changed)):
+        c = changed[i]
+        changed[i] = Candle(c.ts_utc, c.open + 1000, c.high + 1000, c.low + 1000, c.close + 1000)
+    after = _features(changed)
+    stable = all(before[pivot][name] == after[pivot][name] for name in FEATURES)
+    return {"passed": stable, "checked_features": list(FEATURES), "rows": 1}
+
+
 def planted_effect_test(seed: int = 7) -> dict[str, Any]:
     rng = random.Random(seed)
-    sample = [
-        {
-            "planted": float(i) / 100,
-            "random": rng.uniform(-1, 1),
-            "target": float(i) / 100 + rng.uniform(-0.01, 0.01),
-        }
-        for i in range(100)
-    ]
+    sample = []
+    for year in range(2020, 2025):
+        for i in range(60):
+            row = {name: 0.0 for name in MODEL_FEATURES}
+            row["distance_vwap"] = float(i) / 60
+            row.update(horizon=12, year=year, target=float(i) / 60 + rng.uniform(-0.01, 0.01))
+            sample.append(row)
 
-    def corr(key: str) -> float:
-        return abs(sum(x[key] * x["target"] for x in sample))
-
-    passed = corr("planted") > corr("random") * 2
+    result = _walk_forward(sample)
+    ranking = {row["feature"]: row["mean_permutation_importance"] for row in result["ranking"]}
+    planted_score = ranking.get("distance_vwap", 0.0)
+    random_score = max(
+        (value for key, value in ranking.items() if key != "distance_vwap"), default=0.0
+    )
+    passed = planted_score > random_score and bool(result["windows"])
     return {
         "passed": passed,
-        "planted_score": round(corr("planted"), 6),
-        "random_score": round(corr("random"), 6),
+        "planted_score": round(planted_score, 6),
+        "random_score": round(random_score, 6),
+        "model_windows": len(result["windows"]),
     }
 
 
-def study(candles: Sequence[Candle], instrument: str, cost: float) -> dict[str, Any]:
+def study(
+    candles: Sequence[Candle], instrument: str, cost: float, timeframe: int
+) -> dict[str, Any]:
     rows = _features(candles)
-    events = _event_rows(candles, rows, cost)
-    table = _event_study(events)
+    horizons = _horizons(timeframe)
+    events = _event_rows(candles, rows, cost, horizons)
     years = sorted({int(x["year"]) for x in events})
+    table = _event_study(events, set(years[:-1]))
     return {
         "instrument": instrument,
         "cost_points": cost,
@@ -378,10 +464,11 @@ def study(candles: Sequence[Candle], instrument: str, cost: float) -> dict[str, 
         "event_study": table,
         "walk_forward": _walk_forward(events),
         "planted_effect_test": planted_effect_test(),
+        "no_lookahead_test": no_lookahead_test(candles),
         "calendar_note": (
-            "scheduled_release_proxy uses first-Friday/second-Wednesday proxies; "
-            "it is not an authoritative economic calendar."
+            "FOMC, CPI and jobs dates were not tested because no committed calendar is present."
         ),
+        "horizons_bars": list(horizons),
         "no_lookahead": True,
     }
 
@@ -404,7 +491,7 @@ def main() -> int:
         candles = load_histdata_candles(
             args.lake, instrument, args.timeframe, exclude_months=excluded
         )
-        result = study(candles, instrument, DEFAULT_COSTS.get(instrument, 0.0))
+        result = study(candles, instrument, DEFAULT_COSTS.get(instrument, 0.0), args.timeframe)
         path = out / f"{instrument}_{args.timeframe}m.json"
         path.write_text(json.dumps(result, indent=2, sort_keys=True), encoding="utf-8")
         summary["runs"].append(

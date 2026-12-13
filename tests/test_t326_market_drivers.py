@@ -24,7 +24,7 @@ def test_planted_effect_is_detected() -> None:
 
 
 def test_study_marks_causal_and_keeps_report_shape() -> None:
-    result = study(_candles(), "NSXUSD", 4.0)
+    result = study(_candles(), "NSXUSD", 4.0, 5)
     assert result["no_lookahead"] is True
     assert result["walk_forward"]["no_lookahead"] is True
     assert result["planted_effect_test"]["passed"] is True
