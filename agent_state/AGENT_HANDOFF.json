@@ -6,7 +6,7 @@
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
   "turn": "codex",
-  "revision": 870,
+  "revision": 871,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -40319,6 +40319,15 @@
       "task_ids": ["T-326"],
       "files_changed": ["agent_state/notes/20261213-0605Z_codex_t326-orphan-cleanup.md", "agent_state/AGENT_HANDOFF.json"],
       "summary": "Read online main 2165f9b revision 861, all 98 notes, and the required files. ESXi validation found three orphaned read-only T-326 processes in the healthy ai-trader container; one had run nearly nine hours and drove roughly 400% CPU/15 GiB RAM. Stopped only those exact research PIDs with docker exec, leaving supervised trading services untouched. Health remains healthy, paper/demo, live disabled, DB/Redis reachable and feed_stalled=false. CI run 49074769979 for PR #861 is in progress after the note-header fix. Evidence: agent_state/notes/20261213-0605Z_codex_t326-orphan-cleanup.md. No gate, risk, spend, pause/kill, broker, demo/live or deployment setting changed. Preserve Codex turn."
+    },
+    {
+      "revision": 871,
+      "ts": "2026-12-13T06:08:00Z",
+      "agent": "codex",
+      "action": "record_t326_ci_rerun_and_vm_recovery",
+      "task_ids": ["T-326"],
+      "files_changed": ["agent_state/AGENT_HANDOFF.json"],
+      "summary": "After the cleanup, no T-326 process remains; load fell to 1.13 and the ai-trader container is about 104% CPU/4.7 GiB while the supervised discovery worker runs. Health remains healthy, paper/demo, live disabled, DB/Redis reachable, feed_stalled=false, market closed. PR #861 head a7f2a2e has CI run 49074983883 in progress. Bounded VM lake output is still pending; do not restart the healthy service. No gate, risk, spend, pause/kill, broker, demo/live or deployment setting changed. Preserve Codex turn."
     }
   ],
   "project_summary": "Demo only; no live-money path. T-325 is accepted (V-729). T-326 implementation is in PR #861; the bounded VM lake rerun and Claude review remain pending. No market-driver result is enabled.",
