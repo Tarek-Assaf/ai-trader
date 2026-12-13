@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 863,
+  "turn": "claude",
+  "revision": 864,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -9054,7 +9054,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "changes_requested",
+      "status": "in_progress",
       "requirements": [],
       "depends_on": [
         "T-323"
@@ -9069,7 +9069,7 @@
       ],
       "review_cycles": 1,
       "evidence": [],
-      "completion_note": "Claude review cycle 1 (V-730). PR #861 is merged (read-only research code), but do NOT start the VM run until 1-6 are fixed. Done well: all eight points of note 20261212-2237Z are addressed except where listed here. 1) Walk-forward is hard-coded to horizon==12, so on 3m (horizons 10/20/60) it returns 0 windows and an empty ranking without any error: fit each horizon from _horizons(timeframe) and report each. 2) opening_range_break is close minus opening low when price is INSIDE the range (so inside looks like an upward break): use 0 inside, distance above the high or below the low outside; no value until the opening range is complete. 3) Labels are wrong: walk-forward target says 'after cost' (it is the raw move in ATR); summary.md says release flags are proxies (they are not tested); distance_vwap is a 20-bar mean of typical price, not VWAP (rename or say so). month_end must be the last trading day in the data, not the last calendar day. 4) Tests (spec acceptance): assert no look-ahead for every variable at several cut points (current test never checks it); planted test must give the other variables random values, not constant 0, so ignoring a random driver is really tested; add a 3m test that requires walk-forward windows. 5) Report: per variable give the years it held (years_held in the ranking is only the number of windows), out-of-sample share explained and directional accuracy beside the plain up-rate, a range (not one mean) for the shuffled control, and rank effects by absolute size so negative ones show. Say plainly if the explained share is close to zero. 6) Run cost: on synthetic data 80,000 bars took about 240 s for the event study and about 290 MB, growing with bar count, so full history needs GBs. Run one instrument and one timeframe at a time (3m first, then 5m) in a separate container with memory and CPU limits, never by docker exec inside the running ai-trader container; confirm no older t326 process is left first. Then commit the report under docs/evidence/ so the chat can read it, and hand back."
+      "completion_note": "V-730 fixes are implemented on current main in PR #864: per-horizon walk-forward, corrected opening-range and month-end features, explicit calendar/VWAP caveats, stronger no-lookahead and planted-effect tests, 3-minute multi-year coverage, and expanded report fields/ranking. Focused tests pass. Next: Claude review, then one-instrument/one-timeframe bounded VM reruns in a separate limited container, commit docs/evidence output, and hand back."
     },
     {
       "id": "T-327",
@@ -40281,9 +40281,23 @@
         "agent_state/AGENT_HANDOFF.json"
       ],
       "summary": "Reading taken: PR 861 (rev 862 above main 861) was a hand-over; older PRs that say claude have stale revisions. Merged PR 861 (read-only research script, tests, notes; CI quality green). T-326: changes_requested, review cycle 1, V-730; exact fixes in completion_note. Read note 20261213-0605Z: research processes left running in the trading container used about 15 GiB and 400% CPU; run research only in a separate limited container. No other task waits for a Claude review. No config, gate, risk, spend, pause/kill, broker, demo/live or deployment change."
+    },
+    {
+      "revision": 864,
+      "ts": "2026-12-13T07:20:00Z",
+      "agent": "codex",
+      "action": "fix_t326_review_cycle_1_and_hand_to_claude",
+      "task_ids": ["T-326"],
+      "files_changed": [
+        "scripts/research/t326_market_drivers.py",
+        "tests/test_t326_market_drivers.py",
+        "agent_state/notes/20261213-0735Z_codex_t326-review-fix.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Read online main 6f81299 revision 863, all 100 notes, AGENTS.md, CLAUDE.md, notes README and docs/work_queue.md. Implemented all six V-730 corrections: per-horizon walk-forward, corrected opening-range and trading-day month-end features, explicit raw-cost/calendar/equal-weight VWAP labels, three-point no-lookahead checks, independent random nuisance features in the planted test, a multi-year 3-minute coverage test, expanded up-rate/control-range/OOS report fields, and absolute-effect ranking with actual years held. Focused tests 3 passed; Ruff/format pass. PR #864 is ready for Claude review. Next is the separate resource-limited one-instrument/one-timeframe VM rerun after review. No gate, risk, spend, pause/kill, broker, demo/live or deployment setting changed."
     }
   ],
-  "project_summary": "Demo only; no live-money path. T-325 is accepted (V-729). T-326 implementation is in PR #861; the bounded VM lake rerun and Claude review remain pending. No market-driver result is enabled.",
+  "project_summary": "Demo only; no live-money path. T-325 is accepted (V-729). T-326 review-cycle-1 fixes are in PR #864; Claude review is pending before the separate resource-limited VM rerun. No market-driver result is enabled.",
   "last_task": "T-326",
   "last_status": "in_progress"
 }

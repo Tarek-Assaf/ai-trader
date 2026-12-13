@@ -14,7 +14,7 @@ import math
 import random
 from collections import defaultdict
 from collections.abc import Sequence
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -75,6 +75,11 @@ def _features(candles: Sequence[Candle]) -> list[dict[str, float | str | None]]:
     prior_days: list[tuple[float, float, float, float] | None] = [None] * len(candles)
     day_starts: list[int] = [0] * len(candles)
     day_opens: list[float] = [0.0] * len(candles)
+    trading_dates = sorted({candle.ts_utc.date() for candle in candles})
+    next_trading_date = {
+        current: following
+        for current, following in zip(trading_dates, trading_dates[1:], strict=False)
+    }
     current_day = None
     day_open = day_high = day_low = 0.0
     previous_day: tuple[float, float, float, float] | None = None
@@ -104,6 +109,7 @@ def _features(candles: Sequence[Candle]) -> list[dict[str, float | str | None]]:
         prior_range = (day[1] - day[2]) / unit if day else None
         overnight = (day_opens[i] - day[3]) / unit if day else None
         day_start = day_starts[i]
+        opening_complete = i >= day_start + 9
         opening = candles[day_start : min(i + 1, day_start + 10)]
         opening_high = max(x.high for x in opening) if opening else candle.high
         opening_low = min(x.low for x in opening) if opening else candle.low
@@ -133,9 +139,14 @@ def _features(candles: Sequence[Candle]) -> list[dict[str, float | str | None]]:
                 "time_since_high": float(since_high),
                 "time_since_low": float(since_low),
                 "opening_range_break": (
-                    candle.close - (opening_high if candle.close >= opening_high else opening_low)
-                )
-                / unit,
+                    None
+                    if not opening_complete
+                    else (candle.close - opening_high) / unit
+                    if candle.close > opening_high
+                    else (candle.close - opening_low) / unit
+                    if candle.close < opening_low
+                    else 0.0
+                ),
                 "previous_move_size": (candle.close - candles[i - 1].close) / unit,
                 # A release calendar is intentionally not guessed in phase 1.
                 "scheduled_release_proxy": None,
@@ -143,7 +154,8 @@ def _features(candles: Sequence[Candle]) -> list[dict[str, float | str | None]]:
                     candle.ts_utc.weekday() == 4 and 15 <= candle.ts_utc.day <= 21
                 ),
                 "month_end": float(
-                    (candle.ts_utc.date() + timedelta(days=1)).month != candle.ts_utc.month
+                    next_trading_date.get(candle.ts_utc.date()) is not None
+                    and next_trading_date[candle.ts_utc.date()].month != candle.ts_utc.month
                 ),
             }
         )
@@ -249,6 +261,9 @@ def _event_study(
                                 for x in rng.sample(members, min(len(chosen), len(members)))
                             )
                 values = [float(x["target"]) for x in selected]
+                control_range = (
+                    [round(min(controls), 6), round(max(controls), 6)] if controls else None
+                )
                 years = {int(x["year"]) for x in selected}
                 results.append(
                     {
@@ -258,6 +273,7 @@ def _event_study(
                         "events": len(values),
                         "mean_move_atr": round(_mean(values), 6),
                         "mean_size_atr": round(_mean([float(x["size_atr"]) for x in selected]), 6),
+                        "up_rate": round(sum(v > 0 for v in values) / len(values), 6),
                         "direction_rate": round(
                             _mean([float(x["direction"]) for x in selected]), 6
                         ),
@@ -265,6 +281,7 @@ def _event_study(
                         "short_net_atr": round(_mean([float(x["short_net"]) for x in selected]), 6),
                         "hit_rate": round(sum(v > 0 for v in values) / len(values), 6),
                         "control_mean_move_atr": round(_mean(controls), 6) if controls else None,
+                        "control_move_range_atr": control_range,
                         "effect_vs_control": round(_mean(values) - _mean(controls), 6),
                         "years_held": sorted(years),
                         "years_positive": sum(
@@ -273,7 +290,7 @@ def _event_study(
                         ),
                     }
                 )
-    return results
+    return sorted(results, key=lambda row: abs(float(row["effect_vs_control"])), reverse=True)
 
 
 MODEL_FEATURES = tuple(
@@ -313,82 +330,107 @@ def _model_vector(
     return [1.0] + [((float(row[name]) - means[name]) / scales[name]) for name in MODEL_FEATURES]
 
 
-def _walk_forward(events: Sequence[dict[str, Any]]) -> dict[str, Any]:
-    """One-year-ahead ridge fits with permutation importance and no future rows in train."""
-    rows = [
-        x
-        for x in events
-        if x["horizon"] == 12 and all(_numeric(x.get(n)) is not None for n in MODEL_FEATURES)
-    ]
-    years = sorted({int(x["year"]) for x in rows})
-    windows: list[dict[str, Any]] = []
-    importance: dict[str, list[float]] = defaultdict(list)
-    for test_year in years[1:]:
-        train = [x for x in rows if int(x["year"]) < test_year]
-        test = [x for x in rows if int(x["year"]) == test_year]
-        if len(train) < 30 or len(test) < 10:
-            continue
-        means = {n: _mean([float(x[n]) for x in train]) for n in MODEL_FEATURES}
-        scales = {n: _std([float(x[n]) for x in train], means[n]) for n in MODEL_FEATURES}
-        coef = _solve_ridge(
-            [_model_vector(x, means, scales) for x in train], [float(x["target"]) for x in train]
-        )
-        actual = [float(x["target"]) for x in test]
-        predicted = [
-            math.fsum(a * b for a, b in zip(coef, _model_vector(x, means, scales), strict=True))
-            for x in test
+def _walk_forward(
+    events: Sequence[dict[str, Any]], horizons: Sequence[int] | None = None
+) -> dict[str, Any]:
+    """One-year-ahead ridge fits with permutation importance for every horizon."""
+    horizon_values = tuple(horizons or sorted({int(x["horizon"]) for x in events}))
+    by_horizon: dict[str, dict[str, Any]] = {}
+    for horizon in horizon_values:
+        rows = [
+            x
+            for x in events
+            if int(x["horizon"]) == horizon
+            and all(_numeric(x.get(n)) is not None for n in MODEL_FEATURES)
         ]
-        base = _mean(actual)
-        sse_model = math.fsum((a - p) ** 2 for a, p in zip(actual, predicted, strict=True))
-        sse_base = math.fsum((a - base) ** 2 for a in actual) or 1e-12
-        direction = sum((a >= 0) == (p >= 0) for a, p in zip(actual, predicted, strict=True)) / len(
-            actual
-        )
-        rng = random.Random(test_year)
-        drops: dict[str, float] = {}
-        for _offset, name in enumerate(MODEL_FEATURES, start=1):
-            perm = list(test)
-            rng.shuffle(perm)
-            shuffled = []
-            for original, replacement in zip(test, perm, strict=True):
-                copy = dict(original)
-                copy[name] = replacement[name]
-                shuffled.append(copy)
-            perm_pred = [
+        years = sorted({int(x["year"]) for x in rows})
+        windows: list[dict[str, Any]] = []
+        importance: dict[str, list[float]] = defaultdict(list)
+        held_years: dict[str, set[int]] = defaultdict(set)
+        for test_year in years[1:]:
+            train = [x for x in rows if int(x["year"]) < test_year]
+            test = [x for x in rows if int(x["year"]) == test_year]
+            if len(train) < 30 or len(test) < 10:
+                continue
+            means = {n: _mean([float(x[n]) for x in train]) for n in MODEL_FEATURES}
+            scales = {n: _std([float(x[n]) for x in train], means[n]) for n in MODEL_FEATURES}
+            coef = _solve_ridge(
+                [_model_vector(x, means, scales) for x in train],
+                [float(x["target"]) for x in train],
+            )
+            actual = [float(x["target"]) for x in test]
+            predicted = [
                 math.fsum(a * b for a, b in zip(coef, _model_vector(x, means, scales), strict=True))
-                for x in shuffled
+                for x in test
             ]
-            drop = (
-                math.fsum((a - p) ** 2 for a, p in zip(actual, perm_pred, strict=True)) - sse_model
+            base = _mean(actual)
+            sse_model = math.fsum((a - p) ** 2 for a, p in zip(actual, predicted, strict=True))
+            sse_base = math.fsum((a - base) ** 2 for a in actual) or 1e-12
+            direction = sum(
+                (a >= 0) == (p >= 0) for a, p in zip(actual, predicted, strict=True)
             ) / len(actual)
-            drops[name] = drop
-            importance[name].append(drop)
-        windows.append(
+            rng = random.Random(test_year)
+            drops: dict[str, float] = {}
+            for name in MODEL_FEATURES:
+                perm = list(test)
+                rng.shuffle(perm)
+                shuffled = []
+                for original, replacement in zip(test, perm, strict=True):
+                    copy = dict(original)
+                    copy[name] = replacement[name]
+                    shuffled.append(copy)
+                perm_pred = [
+                    math.fsum(
+                        a * b for a, b in zip(coef, _model_vector(x, means, scales), strict=True)
+                    )
+                    for x in shuffled
+                ]
+                drop = (
+                    math.fsum((a - p) ** 2 for a, p in zip(actual, perm_pred, strict=True))
+                    - sse_model
+                ) / len(actual)
+                drops[name] = drop
+                importance[name].append(drop)
+                held_years[name].add(test_year)
+            windows.append(
+                {
+                    "test_year": test_year,
+                    "train_years": sorted({int(x["year"]) for x in train}),
+                    "train_rows": len(train),
+                    "test_rows": len(test),
+                    "r2": round(1 - sse_model / sse_base, 6),
+                    "directional_accuracy": round(direction, 6),
+                    "explained_share": round(max(0.0, 1 - sse_model / sse_base), 6),
+                    "permutation_importance": {k: round(v, 6) for k, v in sorted(drops.items())},
+                }
+            )
+        ranking = [
             {
-                "test_year": test_year,
-                "train_years": sorted({int(x["year"]) for x in train}),
-                "train_rows": len(train),
-                "test_rows": len(test),
-                "r2": round(1 - sse_model / sse_base, 6),
-                "directional_accuracy": round(direction, 6),
-                "explained_share": round(max(0.0, 1 - sse_model / sse_base), 6),
-                "permutation_importance": {k: round(v, 6) for k, v in sorted(drops.items())},
+                "feature": name,
+                "mean_permutation_importance": round(_mean(values), 6),
+                "mean_absolute_permutation_importance": round(
+                    _mean([abs(value) for value in values]), 6
+                ),
+                "years_held": sorted(held_years[name]),
             }
-        )
-    ranking = [
-        {
-            "feature": name,
-            "mean_permutation_importance": round(_mean(values), 6),
-            "years_held": len(values),
+            for name, values in sorted(
+                importance.items(),
+                key=lambda kv: _mean([abs(value) for value in kv[1]]),
+                reverse=True,
+            )
+        ]
+        by_horizon[str(horizon)] = {
+            "windows": windows,
+            "ranking": ranking,
+            "target": f"{horizon}-bar signed move in ATR before costs",
+            "out_of_sample_share_explained": round(
+                _mean([float(window["explained_share"]) for window in windows]), 6
+            ),
+            "directional_accuracy": round(
+                _mean([float(window["directional_accuracy"]) for window in windows]), 6
+            ),
         }
-        for name, values in sorted(importance.items(), key=lambda kv: _mean(kv[1]), reverse=True)
-    ]
-    return {
-        "windows": windows,
-        "ranking": ranking,
-        "target": "12-bar signed move after cost in ATR",
-        "no_lookahead": True,
-    }
+    return {"horizons": by_horizon, "no_lookahead": True}
 
 
 def _horizons(timeframe: int) -> tuple[int, ...]:
@@ -401,14 +443,27 @@ def no_lookahead_test(candles: Sequence[Candle]) -> dict[str, Any]:
     if len(candles) < 40:
         return {"passed": True, "checked_features": list(FEATURES), "rows": 0}
     before = _features(candles)
-    pivot = len(candles) // 2
-    changed = list(candles)
-    for i in range(pivot + 1, len(changed)):
-        c = changed[i]
-        changed[i] = Candle(c.ts_utc, c.open + 1000, c.high + 1000, c.low + 1000, c.close + 1000)
-    after = _features(changed)
-    stable = all(before[pivot][name] == after[pivot][name] for name in FEATURES)
-    return {"passed": stable, "checked_features": list(FEATURES), "rows": 1}
+    pivots = sorted({len(candles) // 3, len(candles) // 2, (2 * len(candles)) // 3})
+    stable_rows = []
+    for pivot in pivots:
+        changed = list(candles)
+        for i in range(pivot + 1, len(changed)):
+            c = changed[i]
+            changed[i] = Candle(
+                c.ts_utc, c.open + 1000, c.high + 1000, c.low + 1000, c.close + 1000
+            )
+        after = _features(changed)
+        stable_rows.append(
+            {
+                "pivot": pivot,
+                "passed": all(before[pivot][name] == after[pivot][name] for name in FEATURES),
+            }
+        )
+    return {
+        "passed": all(row["passed"] for row in stable_rows),
+        "checked_features": list(FEATURES),
+        "rows": stable_rows,
+    }
 
 
 def planted_effect_test(seed: int = 7) -> dict[str, Any]:
@@ -416,13 +471,15 @@ def planted_effect_test(seed: int = 7) -> dict[str, Any]:
     sample = []
     for year in range(2020, 2025):
         for i in range(60):
-            row = {name: 0.0 for name in MODEL_FEATURES}
+            row = {name: rng.uniform(-1.0, 1.0) for name in MODEL_FEATURES}
             row["distance_vwap"] = float(i) / 60
             row.update(horizon=12, year=year, target=float(i) / 60 + rng.uniform(-0.01, 0.01))
             sample.append(row)
 
-    result = _walk_forward(sample)
-    ranking = {row["feature"]: row["mean_permutation_importance"] for row in result["ranking"]}
+    result = _walk_forward(sample, (12,))["horizons"]["12"]
+    ranking = {
+        row["feature"]: row["mean_absolute_permutation_importance"] for row in result["ranking"]
+    }
     planted_score = ranking.get("distance_vwap", 0.0)
     random_score = max(
         (value for key, value in ranking.items() if key != "distance_vwap"), default=0.0
@@ -451,12 +508,20 @@ def study(
         "events_tested": len(events),
         "years": years,
         "event_study": table,
-        "walk_forward": _walk_forward(events),
+        "walk_forward": _walk_forward(events, horizons),
         "planted_effect_test": planted_effect_test(),
         "no_lookahead_test": no_lookahead_test(candles),
         "calendar_note": (
-            "FOMC, CPI and jobs dates were not tested because no committed calendar is present."
+            "Scheduled FOMC, CPI and jobs release flags were not tested because no committed "
+            "calendar is present; option-expiry and last-trading-day month-end rules were tested."
         ),
+        "feature_notes": {
+            "distance_vwap": (
+                "This is distance from a 20-bar equal-weight mean of typical prices; "
+                "HistData has no volume, so it is not a true volume-weighted VWAP."
+            ),
+            "scheduled_release_proxy": "Not tested; no committed release calendar is present.",
+        },
         "horizons_bars": list(horizons),
         "no_lookahead": True,
     }
@@ -489,7 +554,9 @@ def main() -> int:
                 "path": str(path),
                 "events_tested": result["events_tested"],
                 "best_effects": sorted(
-                    result["event_study"], key=lambda x: x["effect_vs_control"], reverse=True
+                    result["event_study"],
+                    key=lambda x: abs(x["effect_vs_control"]),
+                    reverse=True,
                 )[:5],
             }
         )
@@ -500,8 +567,11 @@ def main() -> int:
         "",
         "No broker, execution, gate, risk, spend, pause/kill, or demo/live setting was changed.",
         "",
-        "All features are causal and no-lookahead; calendar release flags are clearly marked "
-        "proxies.",
+        "All features are causal and no-lookahead. Scheduled-release flags were not tested; "
+        "option-expiry and last-trading-day month-end rules were tested.",
+        "",
+        "The distance_vwap feature is an equal-weight typical-price mean, not a volume-weighted "
+        "VWAP, because the input data has no volume.",
         "",
     ]
     for item in summary["runs"]:
