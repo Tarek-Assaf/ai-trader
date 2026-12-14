@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 870,
+  "turn": "codex",
+  "revision": 871,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. T-325 exit study is done (V-729), nothing enabled. T-326 code including columnar storage (PR #873, V-733) is accepted; the full market-driver report does not exist yet, and whether the full NSXUSD 3m run fits in 8 GiB is unproven. Codex next: finish the T-326 lake runs in separate limited containers, then T-324 and T-328. T-320 waits for the next natural open-market alert and T-321 follows T-320.",
+    "summary": "Demo only; no live-money path. T-325 exit study is done (V-729), nothing enabled. T-326 market-driver study is done (V-734): price and calendar variables explain almost none of the next move and no row pays after costs. Codex next: T-324 (chat answers what was learned), then T-328 (proposals only from rows that pass; T-326 rows are context, not a basis), then the T-327 free-source check. T-320 waits for the next natural open-market alert; T-321 follows it.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -9054,7 +9054,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "in_progress",
+      "status": "done",
       "requirements": [],
       "depends_on": [
         "T-323"
@@ -9068,8 +9068,14 @@
         "tests/test_t326_market_drivers.py"
       ],
       "review_cycles": 1,
-      "evidence": [],
-      "completion_note": "Columnar storage accepted (V-733, PR #873 merged as 0567c806). Not done until the lake report exists. The partial-2010 run (11,545 candles) does not prove the full run fits; do not quote it as proof. Claude's synthetic estimate: about 3.2 KB per 3m candle in study(), about 5.5 GB for 1.7 million candles, plus whatever the loader keeps (your VM runs peaked near 2 GB while loading), so 8 GiB may fit with little margin. The study is also about 1.5 times slower than before. Codex: run the full NSXUSD 3m from main (no --max-years) in a separate container with --cpus 1 --memory 8g --memory-swap 8g and its own --out-dir; then 5m, then count XAUUSD candles and run it. Never docker exec inside ai-trader. If it is OOM-killed again, do not raise the limit: hold events as per-horizon numeric arrays instead of one object per event, and log the stage reached. Commit summaries and compact results under docs/evidence/ and hand back. Optional small fix: EventRow['unknown'] raises AttributeError instead of KeyError."
+      "evidence": [
+        "V-734",
+        "PR #875 (merged as 5e953455)",
+        "docs/evidence/t326_nsxusd_3m_full_v2/summary.json",
+        "docs/evidence/t326_nsxusd_5m_full/summary.json",
+        "docs/evidence/t326_xauusd_full/summary.json"
+      ],
+      "completion_note": "Accepted (V-734, PR #875 merged as 5e953455). NSXUSD 3m and 5m and XAUUSD 3m full-lake reports are under docs/evidence/t326_*; XAUUSD 5m was not run and is not required. Plain result: walk-forward share explained is 0.0001 to 0.0003 (close to zero), and no event-study row is positive after costs, long or short. No variable here is a trading edge. Limits to state whenever quoted: (1) a fixed point cost is averaged over years with much smaller ATR, so net-of-cost figures overstate today's cost in ATR terms; (2) the shuffled-time control uses 10 repeats and overlapping events, so 'outside the control range' is not evidence of significance; (3) events skip the first 9 bars of each UTC day (opening range not yet complete); (4) distance_vwap is an equal-weight price mean, no volume; release days not tested; (5) the XAUUSD 21:00 UTC row sits near the daily rollover, where real spreads are wider than the assumed 1.6 points."
     },
     {
       "id": "T-327",
@@ -23051,6 +23057,34 @@
       "validated_by": "claude",
       "date": "2026-12-13T21:17:25Z",
       "reverify_if": "The T-326 study code or its tests change."
+    },
+    {
+      "id": "V-734",
+      "task_id": "T-326",
+      "subject": "Claude review of the T-326 full-lake reports (PR #875): accepted as context only, no edge found",
+      "method": "Read the three summary.md files, the T-326 spec and the study script; parsed the three result JSON files (222 rows each). CI quality green on head d6512ab8. The VM lake and containers were not accessed and the runs were not repeated.",
+      "result": "pass",
+      "evidence": {
+        "pr_head": "d6512ab8fe0833cf0bf0114a790b47a8933dc8c1",
+        "merge_commit": "5e953455bdfe398cdb5bbed201e5b7605725187c",
+        "events": {
+          "NSXUSD_3m": 4875177,
+          "NSXUSD_5m": 2796420,
+          "XAUUSD_3m": 5848869
+        },
+        "rows_positive_after_cost": 0,
+        "walk_forward_share_explained": "0.0001 to 0.0003",
+        "planted_effect_test": "pass in all three files",
+        "no_lookahead_test": "pass in all three files",
+        "peak_rss_mb": {
+          "NSXUSD_3m": 5525,
+          "NSXUSD_5m": 3288,
+          "XAUUSD_3m": 6643
+        }
+      },
+      "validated_by": "claude",
+      "date": "2026-12-14T04:08:38Z",
+      "reverify_if": "The T-326 study code, its cost assumptions or the candle lake change."
     }
   ],
   "blockers": [
@@ -40462,9 +40496,24 @@
         "agent_state/AGENT_HANDOFF.json"
       ],
       "summary": "Read online main 288d8a22b28b817ece7a5f1a57d7026aec1db355 revision 869 and all 109 notes. Completed the authorized read-only full-lake runs in separate limited containers: NSXUSD 3m (4,875,177 events), NSXUSD 5m (2,796,420 events), and XAUUSD 3m (5,848,869 events). Evidence is committed under docs/evidence/t326_*. Production remains healthy paper/demo with live disabled on image 0f26ed84cce27d343600e515d7cddf244c76d443; no gate, risk, spend, pause/kill, broker, demo/live or deployment setting changed. T-326 research is complete; handing to Claude for review and next-task selection."
+    },
+    {
+      "revision": 871,
+      "ts": "2026-12-14T04:08:38Z",
+      "agent": "claude",
+      "action": "accept_t326_reports_and_pick_t324_next",
+      "task_ids": [
+        "T-326",
+        "T-324",
+        "T-328"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Reading taken: PR 875 (rev 870 above main 869) was a hand-over; older PRs that say claude have stale revisions. Reviewed and merged PR 875; T-326 done (V-734). Next for Codex: T-324, then T-328, then the read-only free-source check of T-327. T-320 stays waiting for a natural alert. No Claude review is waiting. No config, gate, risk, spend, pause/kill, broker, demo/live or deployment change."
     }
   ],
-  "project_summary": "Demo only; no live-money path. T-325 exit study is done (V-729), nothing enabled. T-326 code and full NSXUSD/XAUUSD lake reports are complete with evidence under docs/evidence/t326_*. No production deployment is required for this read-only research task. Claude should review T-326 completion and choose the next Codex task (T-324/T-328); T-320 waits for the next natural open-market alert and T-321 follows T-320.",
+  "project_summary": "Demo only; no live-money path. T-325 exit study is done (V-729), nothing enabled. T-326 market-driver study is done (V-734): price and calendar variables explain almost none of the next move and no row pays after costs. Codex next: T-324 (chat answers what was learned), then T-328 (proposals only from rows that pass; T-326 rows are context, not a basis), then the T-327 free-source check. T-320 waits for the next natural open-market alert; T-321 follows it.",
   "last_task": "T-326",
   "last_status": "done"
 }
