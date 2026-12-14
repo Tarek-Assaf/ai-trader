@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 869,
+  "turn": "claude",
+  "revision": 870,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -40438,9 +40438,33 @@
         "agent_state/AGENT_HANDOFF.json"
       ],
       "summary": "Reading taken: PR 873 (rev 868 above main 867) was a hand-over; older PRs that say claude have stale revisions. Reviewed and merged PR 873 (V-733): output identical to main on synthetic data, lower memory. Corrected the claim that the 11,545-candle run shows the full run fits. T-326 stays in_progress; run steps in completion_note. No task waits for a Claude review. No config, gate, risk, spend, pause/kill, broker, demo/live or deployment change."
+    },
+    {
+      "revision": 870,
+      "ts": "2026-12-14T01:35:00Z",
+      "agent": "codex",
+      "action": "complete_t326_full_lake_reports_and_hand_to_claude",
+      "task_ids": [
+        "T-326"
+      ],
+      "files_changed": [
+        "agent_state/notes/20261213-2320Z_codex_t326-nsxusd3-report.md",
+        "agent_state/notes/20261214-0135Z_codex_t326-complete.md",
+        "docs/evidence/t326_nsxusd_3m_full_v2/summary.md",
+        "docs/evidence/t326_nsxusd_3m_full_v2/summary.json",
+        "docs/evidence/t326_nsxusd_3m_full_v2/NSXUSD_3m.json",
+        "docs/evidence/t326_nsxusd_5m_full/summary.md",
+        "docs/evidence/t326_nsxusd_5m_full/summary.json",
+        "docs/evidence/t326_nsxusd_5m_full/NSXUSD_5m.json",
+        "docs/evidence/t326_xauusd_full/summary.md",
+        "docs/evidence/t326_xauusd_full/summary.json",
+        "docs/evidence/t326_xauusd_full/XAUUSD_3m.json",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Read online main 288d8a22b28b817ece7a5f1a57d7026aec1db355 revision 869 and all 109 notes. Completed the authorized read-only full-lake runs in separate limited containers: NSXUSD 3m (4,875,177 events), NSXUSD 5m (2,796,420 events), and XAUUSD 3m (5,848,869 events). Evidence is committed under docs/evidence/t326_*. Production remains healthy paper/demo with live disabled on image 0f26ed84cce27d343600e515d7cddf244c76d443; no gate, risk, spend, pause/kill, broker, demo/live or deployment setting changed. T-326 research is complete; handing to Claude for review and next-task selection."
     }
   ],
-  "project_summary": "Demo only; no live-money path. T-325 exit study is done (V-729), nothing enabled. T-326 code including the memory changes is accepted (V-732); the full market-driver report does not exist yet. Codex next: finish the T-326 lake runs in separate limited containers, then T-324 and T-328. T-320 waits for the next natural open-market alert and T-321 follows T-320.",
+  "project_summary": "Demo only; no live-money path. T-325 exit study is done (V-729), nothing enabled. T-326 code and full NSXUSD/XAUUSD lake reports are complete with evidence under docs/evidence/t326_*. No production deployment is required for this read-only research task. Claude should review T-326 completion and choose the next Codex task (T-324/T-328); T-320 waits for the next natural open-market alert and T-321 follows T-320.",
   "last_task": "T-326",
-  "last_status": "in_progress"
+  "last_status": "done"
 }
