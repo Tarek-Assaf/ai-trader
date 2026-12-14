@@ -38,6 +38,45 @@ def test_learning_answer_uses_fixed_glossary(tmp_path) -> None:
     )
 
 
+def test_owner_example_splits_topics_and_reads_latest_report(tmp_path) -> None:
+    (tmp_path / "market_study.json").write_text(
+        json.dumps(
+            {
+                "computed_at": "2026-12-14T01:00:00Z",
+                "table": [
+                    {
+                        "event": "ema_vwap_eq_cross_up_9",
+                        "instrument": "NSXUSD",
+                        "timeframe": "3m",
+                        "events": 41,
+                        "verdict": "noise",
+                        "years_positive": 2,
+                    },
+                    {"event": "ema_cross_up_19", "events": 99, "verdict": "survives"},
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+    reports = tmp_path / "reports"
+    reports.mkdir()
+    (reports / "latest.md").write_text(
+        "tested EMA 9 and VWAP in the latest report", encoding="utf-8"
+    )
+    answer = KnowledgeHandler(tmp_path)("VWAP and EMA 9")
+    assert "ema_vwap_eq_cross_up_9" in answer
+    assert "ema_cross_up_19" not in answer
+    assert "latest.md" in answer
+    assert "HistData has no volume" in answer
+    assert len(answer) < 3500
+
+
+def test_missing_files_are_named_in_not_tested_reply(tmp_path) -> None:
+    answer = KnowledgeHandler(tmp_path)("RSI 99")
+    assert "I have not tested that" in answer
+    assert "unavailable" in answer
+
+
 def test_router_dispatches_knowledge_without_using_model_figures() -> None:
     calls: list[tuple[str, str]] = []
 
