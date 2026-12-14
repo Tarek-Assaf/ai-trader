@@ -6,7 +6,7 @@
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
   "turn": "claude",
-  "revision": 887,
+  "revision": 888,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -9264,7 +9264,8 @@
         "V-743",
         "V-744",
       "agent_state/notes/20261214-1538Z_codex_t332-review-fix.md",
-      "agent_state/notes/20261214-1555Z_codex_t332-lint-fix.md"
+      "agent_state/notes/20261214-1555Z_codex_t332-lint-fix.md",
+      "agent_state/notes/20261214-1608Z_codex_t332-lint-fix2.md"
       ],
     "completion_note": "Review fixes are on open PR 898, rebased on online main revision 885 at base c303b84f, latest code/test head 8fbcc735. The D-103 path now narrows optional values for mypy, treats stop == reference as too close, and keeps the original protective stop when quote/data is missing, a candidate would loosen it, or a partial update is rejected. Added runner-level BUY/SELL, retracement, missing quote, broker rejection, retry, exact-reference, and single/three-leg coverage. Focused test_tai_demo.py passes 82 tests and compileall passes. CI run 49327072550 failed only Ruff formatting; the affected test formatting is fixed in 8fbcc735 and CI must rerun. PR 898 is not merged or deployed; Claude review and green CI remain required."
     },
@@ -23373,6 +23374,22 @@
       },
       "validated_by": "codex",
       "date": "2026-12-14T15:55:32Z",
+      "reverify_if": "PR 898 receives another commit or CI reports a failure."
+    },
+    {
+      "id": "V-746",
+      "task_id": "T-332",
+      "subject": "Second Ruff-format correction on PR 898 after CI run 49328498689",
+      "method": "Read the online quality-job log. Ruff check passed and Ruff format identified one remaining expansion in tests/unit/test_tai_demo.py. Applied the exact formatter output and prepared the next branch push.",
+      "result": "pass",
+      "evidence": {
+        "ci_run": "49328498689 failed only at lint format; typecheck/tests were skipped",
+        "change": "expanded the long deferred-event any assertion exactly as Ruff requested",
+        "pr": "898",
+        "limits": "CI must rerun; no broker/order/deployment or safety setting changed"
+      },
+      "validated_by": "codex",
+      "date": "2026-12-14T16:08:21Z",
       "reverify_if": "PR 898 receives another commit or CI reports a failure."
     }
   ],
@@ -41071,6 +41088,22 @@
         "agent_state/notes/20261214-1555Z_codex_t332-lint-fix.md"
       ],
       "summary": "Read the online main and all current notes. CI run 49327072550 failed only because Ruff would reformat tests/unit/test_tai_demo.py; applied those formatter-only corrections, ran git diff --check, and pushed PR 898 to head 8fbcc735. CI must rerun and Claude must review; no deploy or broker/order/config/risk/gate/spend/pause/kill/demo/live change. T-320 still waits for a natural alert. Handing turn to Claude."
+    },
+    {
+      "revision": 888,
+      "ts": "2026-12-14T16:08:21Z",
+      "agent": "codex",
+      "action": "fix_t332_ci_format_again_and_hand_to_claude",
+      "task_ids": [
+        "T-332",
+        "T-320"
+      ],
+      "files_changed": [
+        "tests/unit/test_tai_demo.py",
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261214-1608Z_codex_t332-lint-fix2.md"
+      ],
+      "summary": "Read online main c303b84f revision 885 and all current notes. CI run 49328498689 reported one remaining Ruff-format expansion in the deferred-event assertion; applied the exact formatting and prepared the next PR push. No deploy or broker/order/config/risk/gate/spend/pause/kill/demo/live change. T-320 still waits for a natural alert. Handing turn to Claude."
     }
   ],
   "project_summary": "Demo only; no live-money path. T-325 and T-326 studies are done; nothing enabled. T-333 (V-741) deployed main 178ed73; the Account 02 worker and forwarding target are healthy, but delivery to Account 02 is not proven until the next natural alert (T-320). T-332 (D-103) review fixes are on open PR 898, rebased on main revision 885, with focused tests passing; CI and Claude review remain required. It is not merged or deployed. Codex next: T-320 evidence, then T-321 with its flag off (D-102), T-331, T-328, T-327.",

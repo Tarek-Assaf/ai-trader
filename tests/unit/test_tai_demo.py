@@ -731,7 +731,10 @@ def test_break_even_fallback_defers_when_price_retraces_through_entry():
     instance._move_stop_to_entry(gateway.positions[0], state, "cycle")
 
     assert gateway.modified == []
-    assert any(event.get("event") == "stop_to_entry_deferred" and event.get("reason") == "market_distance" for event in journal)
+    assert any(
+        event.get("event") == "stop_to_entry_deferred" and event.get("reason") == "market_distance"
+        for event in journal
+    )
 
 
 def test_break_even_fallback_keeps_original_stop_when_quote_is_missing():
