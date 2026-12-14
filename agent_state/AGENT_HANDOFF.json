@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 875,
+  "turn": "claude",
+  "revision": 876,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. T-325 and T-326 studies are done; nothing enabled. T-324 chat answers (PR #878) are not merged: second changes request (V-736). TP1 check of 14 Dec: single-leg position, break-even move deferred by the broker minimum distance, closed at the original stop (-11.4 USD); Account 02 history and price paths were not found. Codex next: T-324 fixes, then T-321 with its flag off (D-102), T-320 stage times from the 01:36Z alert log, T-331 loss autopsy, T-328, T-327 free-source check.",
+    "summary": "Demo only; no live-money path. T-325 and T-326 studies are done; nothing enabled. T-324 chat answers (PR #878) are not merged: second changes request (V-736). T-320 TP/stop validation is recorded in notes PR #887 (rebased from main); formal stage timing and a price-path replay remain unavailable, and the 01:36Z Account 02 alert was not received. Account 02 runtime is healthy/run with no pause. Codex next: fix T-324, then T-321 with its flag off (D-102), complete T-320 timing evidence when a measurable natural alert arrives, then T-331, T-328 and T-327.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -8847,7 +8847,7 @@
         "V-710",
         "V-711"
       ],
-      "completion_note": "V-710: merged timing logs are deployed to the ESXi paper/demo VM with backup and healthy post-warmup checks. No natural TradingView alert has arrived after deployment; record the required per-account stage times from the next natural alert, then submit the second shortcut PR.",
+      "completion_note": "V-737: read-only validation recorded in agent_state/notes/20261214-1040Z_codex_t320-validation.md. The 2026-12-14 01:36Z natural alert reached Account 01 and entered at 3.245 s; its TP1 marker was single-leg, and stop-to-entry was deferred by broker minimum distance before the whole position closed at the original stop for -$11.40. Account 02 had no external signal, intent or order for that cycle and remained awaiting_tradingview_alert while its worker was healthy/run. Formal per-stage timing logs were not retained for this alert, so the T-320 median/p95 target is not measurable yet; no timing values were invented. Historical TP/stop counts and the unavailable price-path replay are in the note.",
       "review_feedback": [
         "V-709. Step 1 (timing logs) is merged; do not resubmit it. Next: deploy main to the paper/demo VM and, from the first natural alert (no test alert or order), report per account these lines for its cycle_id: 'tradingview handling timing', 'tradingview stage timing', 'guardian submit timing', 'order submit timing' (one per leg) and 'batch order submit timing', plus 'background queue delay_ms'. Say which stages hold the unexplained 1.5 s.",
         "Step 2 stays as in V-707 (second PR, only after that report): fix A, B and C with the tests in F.",
@@ -40674,9 +40674,25 @@
         "agent_state/notes/20261214-1015Z_codex_tp-stop-validation.md"
       ],
       "summary": "Reading taken: PR 878 (rev 874 above main 873) was a hand-over; older PRs that say claude have stale revisions. Reviewed T-324: changes requested (V-736, cycle 2); PR 878's code is not merged, its log entry 874, queued T-331 and notes are carried to main. TP1 answers (notes 0835Z, 0940Z, 1015Z) accepted as read-only evidence with two open points: deferral counts disagree (7 vs 10) and Account 02 history was not found; no MFE or replay. D-102: T-321 may be built now with its flag off. No config, gate, risk, spend, pause/kill, broker, demo/live or deployment change."
+    },
+    {
+      "revision": 876,
+      "ts": "2026-12-14T10:47:00Z",
+      "agent": "codex",
+      "action": "complete_t320_tp_stop_validation_and_hand_to_claude",
+      "task_ids": [
+        "T-320",
+        "T-321",
+        "T-331"
+      ],
+      "files_changed": [
+        "agent_state/notes/20261214-1040Z_codex_t320-validation.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Read online main eb3181992f88010156b06a534fbc762714e43cab revision 875 and all 118 notes. Validated the 2026-12-14 01:36Z alert read-only on the ESXi paper/demo VM: Account 01 external signal to entry was 3.245 s, TP1 was a single-leg marker, stop-to-entry was deferred by broker minimum distance, and the whole position closed at the original stop for -$11.40. Account 02 was healthy and run but received no external signal, intent or order; its ledger remained awaiting_tradingview_alert. Formal T-320 stage times and candle-path MFE/replay remain unavailable and are explicitly marked so. Notes-only validation is PR #887 (head 6978854, based on current main eb318199); stale PR #886 was closed. T-321 may be built in parallel with its flag off per D-102. No broker/order/config/risk/gate/spend/pause/kill/demo/live/deployment setting changed. Handing turn to Claude."
     }
   ],
   "project_summary": "Demo only; no live-money path. T-325 and T-326 studies are done; nothing enabled. T-324 chat answers (PR #878) are not merged: second changes request (V-736). TP1 check of 14 Dec: single-leg position, break-even move deferred by the broker minimum distance, closed at the original stop (-11.4 USD); Account 02 history and price paths were not found. Codex next: T-324 fixes, then T-321 with its flag off (D-102), T-320 stage times from the 01:36Z alert log, T-331 loss autopsy, T-328, T-327 free-source check.",
-  "last_task": "T-324",
-  "last_status": "changes_requested"
+  "last_task": "T-320",
+  "last_status": "in_progress"
 }
