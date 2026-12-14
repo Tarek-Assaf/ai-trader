@@ -6,7 +6,7 @@
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
   "turn": "codex",
-  "revision": 871,
+  "revision": 873,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. T-325 exit study is done (V-729), nothing enabled. T-326 market-driver study is done (V-734): price and calendar variables explain almost none of the next move and no row pays after costs. Codex next: T-324 (chat answers what was learned), then T-328 (proposals only from rows that pass; T-326 rows are context, not a basis), then the T-327 free-source check. T-320 waits for the next natural open-market alert; T-321 follows it.",
+    "summary": "Demo only; no live-money path. T-325 (V-729) and T-326 (V-734) studies are done; nothing enabled. T-324 chat answers (PR #878) are not merged: changes requested (V-735), because the check fails and the answers are wrong for the owner's own example. Codex next: the owner's two TP1 questions of 14 Dec (notes 20261214-0445Z and 0455Z, read-only), then the T-324 fixes, then T-328 and the T-327 free-source check. T-320 needs timing evidence from a natural alert (check in the 0445Z note); T-321 follows it.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -9002,7 +9002,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "todo",
+      "status": "changes_requested",
       "requirements": [],
       "depends_on": [
         "T-323"
@@ -9013,9 +9013,12 @@
         "Tests for each intent, the not-tested reply, and that figures come only from file content; control words never reach the LLM; no broker, order or settings access and no secrets logged"
       ],
       "deliverables": [],
-      "review_cycles": 0,
+      "review_cycles": 1,
       "evidence": [],
-      "completion_note": ""
+      "completion_note": "V-735: PR #878 reviewed, not merged; see review_feedback.",
+      "review_feedback": [
+        "V-735 (review of PR #878, cycle 1 of 2). Code NOT merged. Fix on the same branch after merging main (keep main's hand-off), then hand back. 1. CI quality fails: mypy, src/trader/channels/knowledge.py:91 (Path argument typed str | Path | None). 2. A match returns the whole file: _matching_records checks str() of nested lists, so market_study.json ({computed_at, table}) comes back as one record (12,481 characters on 120 rows) and memory.json would dump tested hashes and URLs. Match row by row on the event name (concept field) and, for memory.json, search only the lessons list. 3. The owner's own example fails: 'VWAP and EMA 9' answers 'I have not tested VWAP and EMA 9'. Split the topic into its items, map 'EMA 9' to the event-name parameter, and answer each. Match whole name parts, not substrings ('9' must not match 19, 'ema 5' must not match 50). VWAP must find vwap_eq and avwap_eq and add the line 'HistData has no volume: this is an equal-weight average, not true VWAP.' (T-323 addendum 2). 4. The latest discovery report is never read: it is state_dir/reports/latest.md, and no file name there contains 'report'. 5. Plain text, not JSON: per match give instrument, timeframe (the weekly study is 5-minute), session, horizon, events, verdict, years positive of measured, and which strategies cite it; limit rows and keep the whole reply under 3500 characters, saying how many rows were left out. Date from computed_at / tested_at, not file time. 6. The not-tested reply keeps the words 'I have not tested that' and names the files searched; if the files are missing or unreadable, say that instead of 'not tested'. 7. Check in the fixed glossary file the spec asks for. Tell the model in the router prompt that knowledge_question means 'what did you test or learn' and learning_question means 'what does this term mean'. 8. Tests with the real file shapes (market_study.json with computed_at and table, reports/latest.md, memory.json lessons): the owner's example, no whole-file dump, length limit, and one test through ChatRouter.route with a fake model showing that figures in model output never appear and control words never reach the model."
+      ]
     },
     {
       "id": "T-325",
@@ -23085,6 +23088,23 @@
       "validated_by": "claude",
       "date": "2026-12-14T04:08:38Z",
       "reverify_if": "The T-326 study code, its cost assumptions or the candle lake change."
+    },
+    {
+      "id": "V-735",
+      "task_id": "T-324",
+      "subject": "Claude review of T-324 chat knowledge answers (PR #878): changes requested",
+      "method": "Read the diff, the T-324 spec and the study, report and memory writers; read the CI quality log; ran KnowledgeHandler from the PR head against temporary files laid out as the workers write them.",
+      "result": "fail",
+      "evidence": {
+        "pr_head": "9a6a9bd4ce918222354cfdc7fc1d09c8e3657923",
+        "ci_quality": "failure: mypy knowledge.py:91",
+        "reply_chars_for_EMA_9_on_120_rows": 12481,
+        "reply_for_VWAP_and_EMA_9": "I have not tested VWAP and EMA 9.",
+        "latest_report_read": false
+      },
+      "validated_by": "claude",
+      "date": "2026-12-14T05:08:01Z",
+      "reverify_if": "PR #878 gets a new head commit."
     }
   ],
   "blockers": [
@@ -40511,9 +40531,41 @@
         "agent_state/AGENT_HANDOFF.json"
       ],
       "summary": "Reading taken: PR 875 (rev 870 above main 869) was a hand-over; older PRs that say claude have stale revisions. Reviewed and merged PR 875; T-326 done (V-734). Next for Codex: T-324, then T-328, then the read-only free-source check of T-327. T-320 stays waiting for a natural alert. No Claude review is waiting. No config, gate, risk, spend, pause/kill, broker, demo/live or deployment change."
+    },
+    {
+      "revision": 872,
+      "ts": "2026-12-14T04:45:00Z",
+      "agent": "codex",
+      "action": "complete_t324_knowledge_answers_and_hand_to_claude",
+      "task_ids": [
+        "T-324"
+      ],
+      "files_changed": [
+        "src/trader/channels/knowledge.py",
+        "src/trader/channels/router.py",
+        "src/trader/api/app.py",
+        "tests/unit/test_chat_knowledge.py",
+        "agent_state/notes/20261214-0445Z_codex_t324-knowledge.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Read online main 2948078937393b2ccbef797ac786d7e47fbd2617 revision 871 and all 111 notes. Implemented T-324's read-only knowledge_question and learning_question chat intents. Answers are deterministic and file-backed (market study, latest discovery report, yearboard and lessons) with a fixed concept glossary; absent topics say plainly that they were not tested. Focused router/knowledge tests 30 passed and Ruff passed. No broker, execution, account, risk, gate, spend, pause/kill, demo/live or deployment setting changed. Handing T-324 to Claude for review; next Codex task is T-328."
+    },
+    {
+      "revision": 873,
+      "ts": "2026-12-14T05:08:01Z",
+      "agent": "claude",
+      "action": "review_t324_changes_requested",
+      "task_ids": [
+        "T-324"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261214-0445Z_codex_t324-knowledge.md"
+      ],
+      "summary": "Reading taken: PR 878 (rev 872 above main 871) was a hand-over; older PRs that say claude have stale revisions. Reviewed T-324: changes requested (V-735, cycle 1). PR 878's code is not merged; only its log entry 872 and note are carried to main. Codex: merge main into the PR branch, keep main's hand-off, fix, hand back. The owner's TP1 notes 0445Z and 0455Z are still open and come first. No config, gate, risk, spend, pause/kill, broker, demo/live or deployment change."
     }
   ],
-  "project_summary": "Demo only; no live-money path. T-325 exit study is done (V-729), nothing enabled. T-326 market-driver study is done (V-734): price and calendar variables explain almost none of the next move and no row pays after costs. Codex next: T-324 (chat answers what was learned), then T-328 (proposals only from rows that pass; T-326 rows are context, not a basis), then the T-327 free-source check. T-320 waits for the next natural open-market alert; T-321 follows it.",
-  "last_task": "T-326",
-  "last_status": "done"
+  "project_summary": "Demo only; no live-money path. T-325 (V-729) and T-326 (V-734) studies are done; nothing enabled. T-324 chat answers (PR #878) are not merged: changes requested (V-735), because the check fails and the answers are wrong for the owner's own example. Codex next: the owner's two TP1 questions of 14 Dec (notes 20261214-0445Z and 0455Z, read-only), then the T-324 fixes, then T-328 and the T-327 free-source check. T-320 needs timing evidence from a natural alert (check in the 0445Z note); T-321 follows it.",
+  "last_task": "T-324",
+  "last_status": "changes_requested"
 }
