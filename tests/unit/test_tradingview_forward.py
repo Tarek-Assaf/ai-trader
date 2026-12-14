@@ -31,6 +31,19 @@ def test_no_targets_by_default() -> None:
     assert tv._forward_targets() == []
 
 
+def test_active_worker_is_discovered_when_forward_file_only_has_header(
+    monkeypatch, tmp_path
+) -> None:
+    monkeypatch.setenv("CAPITAL_IDENTIFIER_02", "demo-account-02")
+    monkeypatch.setenv("CAPITAL_API_KEY_02", "key-02")
+    monkeypatch.setenv("CAPITAL_API_PASSWORD_02", "password-02")
+    write_file(
+        tmp_path,
+        "# Written at container start. Each line is one worker account's alert address.\n",
+    )
+    assert tv._forward_targets() == [A]
+
+
 def test_targets_come_from_the_environment_and_the_file_without_duplicates(
     monkeypatch, tmp_path
 ) -> None:

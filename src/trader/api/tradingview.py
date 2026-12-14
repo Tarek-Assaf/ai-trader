@@ -64,6 +64,29 @@ def _forward_file() -> Path:
     return Path(os.getenv("WORKSPACE_DIR", "/workspace")) / "state" / FORWARD_FILE_NAME
 
 
+def _configured_worker_targets() -> list[str]:
+    """Derive local worker webhook addresses when the persisted fan-out file is stale.
+
+    ``forward_urls`` is generated at container start, but a failed/partial startup used to
+    leave only its comment header behind.  In that state Account 01 accepted an alert while
+    Account 02 silently waited forever.  Reading the numbered account configuration here is a
+    safe, credential-free fallback: it only returns loopback webhook URLs for enabled workers.
+    """
+    try:
+        from trader.core.accounts import DEFAULT_ACCOUNT_ID, load_accounts
+        from trader.runtime.account_workers import worker_port
+
+        accounts = load_accounts(os.environ).active
+        return [
+            f"http://127.0.0.1:{worker_port(account.number)}/webhooks/tradingview"
+            for account in accounts
+            if account.account_id != DEFAULT_ACCOUNT_ID
+        ]
+    except Exception:  # noqa: BLE001 - forwarding must never break the primary webhook
+        LOGGER.warning("could not derive worker webhook addresses from account configuration")
+        return []
+
+
 def _forward_targets() -> list[str]:
     """Webhook addresses to copy each alert to, from the environment and the forward file.
 
@@ -88,6 +111,11 @@ def _forward_targets() -> list[str]:
             LOGGER.warning("a forward address is not an http(s) address; skipped")
             continue
         targets.append(url)
+    # Self-heal after a partial worker bootstrap.  Keep explicitly configured targets and add
+    # any active local workers that are not already present.
+    for url in _configured_worker_targets():
+        if url not in targets:
+            targets.append(url)
     return targets
 
 
