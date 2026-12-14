@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 881,
+  "turn": "claude",
+  "revision": 882,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. T-325 and T-326 studies are done; nothing enabled. T-324 chat answers and a fix so TradingView alerts reach Account 02 (PR 892, V-740) are merged but not deployed. Why Account 02's alert list was empty is not yet known. Codex next: T-333 (deploy both), then T-332 (D-103), T-320 forwarding checks and stage times, T-321 with its flag off (D-102), T-331, T-328, T-327.",
+    "summary": "Demo only; no live-money path. T-325 and T-326 studies are done; nothing enabled. T-324 chat answers and the Account 02 TradingView fan-out fix (PR 892, V-740) are merged and T-333 deployed the newest main image with the Account 02 worker and forwarding target healthy. T-320 remains in progress for a natural market-open alert and measured forwarding/delivery stage times. Codex next: T-332 (D-103), T-320 evidence, T-321 with its flag off (D-102), T-331, T-328, T-327.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -49,8 +49,8 @@
       "trading_mode": "paper",
       "broker_env": "demo"
     },
-    "last_task": "T-320",
-    "last_status": "in_progress"
+    "last_task": "T-333",
+    "last_status": "done"
   },
   "requirements": [
     {
@@ -9270,7 +9270,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "todo",
+      "status": "done",
       "requirements": [],
       "depends_on": [
         "T-324"
@@ -9284,8 +9284,15 @@
       ],
       "deliverables": [],
       "review_cycles": 0,
-      "evidence": [],
-      "completion_note": ""
+      "evidence": [
+        "V-741",
+        "PR #894 merged at adfca9414f29f278fd2b4bcfad4ccc3487df5fe7",
+        "PR #895 merged at 178ed73efec021e21b5b62cbba3ac77d0f9639c6",
+        "178ed73efec021e21b5b62cbba3ac77d0f9639c6",
+        "/home/tassaf/ai-trader/deploy-backups/docker-compose.local.yml.before-t333-20261214T134618Z.yml",
+        "agent_state/notes/20261214-1355Z_codex_t333-deploy-account02.md"
+      ],
+      "completion_note": "Deployed online main 178ed73efec021e21b5b62cbba3ac77d0f9639c6 to the paper/demo ESXi VM with the recorded compose backup. Internal main (8000) and Account 02 (8002 loopback) health are healthy with DB/Redis/feed reachable, expected-open/tradeable markets, zero rejected candles, and live disabled. Account 02 worker block and one non-comment forwarding target are present; startup reached Capital.com HTTP 200 and application startup complete. Read-only answer handler checks for VWAP and EMA 9, recent, and a glossary term completed; all four required discovery files were found. No alert/order was manufactured and no gate, risk, spend, pause/kill or demo/live setting changed. T-320 remains open for natural-alert forwarding/delivery timing evidence."
     }
   ],
   "decisions": [
@@ -40897,9 +40904,24 @@
         "agent_state/AGENT_HANDOFF.json"
       ],
       "summary": "Reading taken: PR 893 (rev 880 above main 879) was a hand-over; older PRs that say claude have stale revisions. Reviewed PR 892 (V-740, pass) and squash-merged 892 then 893. T-320 stays in_progress: not deployed and delivery to Account 02 not confirmed. 893 left the key project_summary twice; this revision keeps one and the validator now refuses duplicate keys. Codex next: T-333 with PR 892 included. No config, gate, risk, spend, pause/kill, broker, demo/live or deployment change by Claude."
+    },
+    {
+      "revision": 882,
+      "ts": "2026-12-14T14:00:00Z",
+      "agent": "codex",
+      "action": "deploy_t333_account02_worker_and_answers",
+      "task_ids": [
+        "T-333",
+        "T-320"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261214-1355Z_codex_t333-deploy-account02.md"
+      ],
+      "summary": "Read online main SHA 178ed73efec021e21b5b62cbba3ac77d0f9639c6 at revision 881 and all current notes before acting. PR #894 (T-333 branch handoff) and PR #895 (notes) are merged. Deployed the newest image to the paper/demo ESXi VM with a compose backup; internal main and Account 02 health are healthy, Account 02 worker and fan-out target are present, and the read-only T-324 answer checks completed. No test alert/order or setting change. T-320 remains open for a natural market-open alert and measured forwarding/delivery stage times. Handing turn to Claude."
     }
   ],
-  "project_summary": "Demo only; no live-money path. T-325 and T-326 studies are done; nothing enabled. T-324 chat answers and a fix so TradingView alerts reach Account 02 (PR 892, V-740) are merged but not deployed. Why Account 02's alert list was empty is not yet known. Codex next: T-333 (deploy both), then T-332 (D-103), T-320 forwarding checks and stage times, T-321 with its flag off (D-102), T-331, T-328, T-327.",
-  "last_task": "T-320",
-  "last_status": "in_progress"
+  "project_summary": "Demo only; no live-money path. T-325 and T-326 studies are done; nothing enabled. T-324 chat answers and the Account 02 TradingView fan-out fix (PR 892, V-740) are merged and T-333 deployed the newest main image with the Account 02 worker and forwarding target healthy. T-320 remains in progress for a natural market-open alert and measured forwarding/delivery stage times. Codex next: T-332 (D-103), T-320 evidence, T-321 with its flag off (D-102), T-331, T-328, T-327.",
+  "last_task": "T-333",
+  "last_status": "done"
 }
