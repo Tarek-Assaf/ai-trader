@@ -24,6 +24,22 @@ def load(p: Path) -> dict:
     return json.loads(p.read_text(encoding="utf-8"))
 
 
+def duplicate_key_errors(text: str) -> list[str]:
+    """A repeated JSON key is silently dropped on the next rewrite, so refuse it."""
+    found: set[str] = set()
+
+    def check(pairs: list[tuple[str, object]]) -> dict:
+        seen: set[str] = set()
+        for key, _ in pairs:
+            if key in seen:
+                found.add(key)
+            seen.add(key)
+        return dict(pairs)
+
+    json.loads(text, object_pairs_hook=check)
+    return [f"duplicate JSON key: {key}" for key in sorted(found)]
+
+
 def schema_errors(data: dict) -> list[str]:
     try:
         import jsonschema  # type: ignore
@@ -193,6 +209,7 @@ def main() -> int:
 
     try:
         data = load(Path(args.file))
+        duplicates = duplicate_key_errors(Path(args.file).read_text(encoding="utf-8"))
     except Exception as exc:  # noqa: BLE001
         print(f"cannot read {args.file}: {exc}")
         return 1
@@ -204,6 +221,7 @@ def main() -> int:
         errors = logic_errors(data)
     else:
         errors = hard
+    errors += duplicates
     if args.previous and not errors:
         errors += append_only_errors(load(Path(args.previous)), data)
 
