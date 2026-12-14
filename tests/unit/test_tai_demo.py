@@ -580,12 +580,53 @@ def test_break_even_stop_stays_strictly_beyond_buy_position_level():
     instance, _ = runner(
         gateway,
         balance_provider=lambda: Decimal("1000"),
-        instrument_rules_provider=lambda _epic: _spread_rules(bid="100", ask="100", tick="0.1"),
+        instrument_rules_provider=lambda _epic: _spread_rules(bid="100.9", ask="100.9", tick="0.1"),
     )
     assert instance.on_bar(bar()).action == "SUBMITTED"
     state = instance._managed["deal-1"]
     instance._move_stop_to_entry(gateway.positions[0], state, "cycle")
     assert gateway.modified[-1] == ("deal-1", Decimal("99.9"), Decimal("103"))
+
+
+def test_break_even_stop_moves_to_a_tighter_broker_safe_level_before_entry():
+    gateway = Gateway()
+    alerts: list[str] = []
+    journal: list[dict] = []
+    quotes = iter(
+        (
+            _spread_rules(bid="100.9", ask="100.9", tick="0.1"),
+            _spread_rules(bid="100.4", ask="100.4", tick="0.1"),
+            _spread_rules(bid="101.0", ask="101.0", tick="0.1"),
+        )
+    )
+    instance, _ = runner(
+        gateway,
+        alerts=alerts,
+        journal=journal.append,
+        instrument_rules_provider=lambda _epic: next(quotes),
+    )
+    instance.on_bar(bar())
+    state = instance._managed["deal-1"]
+    instance._move_stop_to_entry(gateway.positions[0], state, "cycle")
+
+    assert gateway.modified[-1] == ("deal-1", Decimal("99.3"), Decimal("103"))
+    assert not state.entry_stop_moved
+    partial = [event for event in journal if event.get("event") == "stop_to_entry_partial"]
+    assert partial and partial[0]["level"] == "99.3"
+    assert any("MOVED CLOSER TO ENTRY" in alert for alert in alerts)
+
+    instance._move_stop_to_entry(gateway.positions[0], state, "cycle")
+    assert gateway.modified[-1] == ("deal-1", Decimal("99.9"), Decimal("103"))
+    assert state.entry_stop_moved
+
+
+def test_market_distance_stop_rounds_away_from_reference_for_buy_and_sell():
+    assert TaiDemoRunner._market_distance_stop(
+        Direction.BUY, Decimal("100.4"), Decimal("1"), Decimal("0.1")
+    ) == Decimal("99.3")
+    assert TaiDemoRunner._market_distance_stop(
+        Direction.SELL, Decimal("99.6"), Decimal("1"), Decimal("0.1")
+    ) == Decimal("100.7")
 
 
 def test_an_explicit_start_balance_overrides_the_saved_one(tmp_path):
