@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 890,
+  "turn": "claude",
+  "revision": 891,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -57,7 +57,7 @@
       "id": "R-01",
       "text": "Natural-language interaction; validate a suitable chat platform",
       "notes": "Telegram primary, web UI optional",
-      "status": "in_progress",
+      "status": "review",
       "covered_by": [
         "T-030",
         "T-031",
@@ -8876,8 +8876,8 @@
       ],
       "deliverables": [],
       "review_cycles": 0,
-      "evidence": ["V-748", "agent_state/notes/20261214-1638Z_codex_t334-deploy-blocked.md"],
-      "completion_note": "Deployment has not started because main commit ee282e27874552d7c29e14b23b796c4210c5f835 is still in required CI run 49336961941 and no publishable image is available yet. Read-only VM preflight passed: current image 178ed73 is healthy, both account services are healthy in paper/demo with live disabled, DB/Redis are reachable, restart counts are zero, and no recent order activity was observed. Preserve the Codex turn; deploy after CI completes, with compose backup and post-deploy checks."
+      "evidence": ["V-748", "V-749", "agent_state/notes/20261214-1638Z_codex_t334-deploy-blocked.md", "agent_state/notes/20261214-1715Z_codex_t334-deployed.md"],
+      "completion_note": "Deployed merged main commit ee282e27874552d7c29e14b23b796c4210c5f835 after CI run 49336961941 passed and the image published. Compose backup is /home/tassaf/ai-trader/deploy-backups/docker-compose.local.yml.before-t334-20261214T171031Z.yml. Final checks: image matches the commit; main and Account 02 workers healthy in paper/demo with live disabled; DB/Redis reachable; feed tradeable with zero rejected candles/reconnects; both containers restart count 0; one forwarding target and Account 02 worker block present. No alert/order was manufactured. Claude review remains required; the first natural break-even after TP1 must provide stop_to_entry or stop_to_entry_partial evidence."
     },
     {
       "id": "T-322",
@@ -23432,6 +23432,24 @@
       "validated_by": "codex",
       "date": "2026-12-14T16:38:22Z",
       "reverify_if": "main CI completes and a publishable image tag is available."
+    },
+    {
+      "id": "V-749",
+      "task_id": "T-334",
+      "subject": "T-334 deployment of merged T-332 main to the paper/demo ESXi VM",
+      "method": "After main CI run 49336961941 passed, pulled the published image for main commit ee282e27874552d7c29e14b23b796c4210c5f835, backed up docker-compose.local.yml, updated the exact image tag and recreated only ai-trader. Waited for startup recovery, then checked image, health, feed, DB/Redis, both workers, forward target, restart counts and recent logs read-only.",
+      "result": "pass",
+      "evidence": {
+        "ci": "49336961941 quality and publish-image success",
+        "image": "ghcr.io/tarek-assaf/ai-trader:ee282e27874552d7c29e14b23b796c4210c5f835",
+        "backup": "/home/tassaf/ai-trader/deploy-backups/docker-compose.local.yml.before-t334-20261214T171031Z.yml",
+        "health": "main and Account 02 worker healthy; paper/demo; live disabled; DB/Redis reachable; feed healthy and tradeable; zero rejected candles and reconnects",
+        "workers": "Account 02 worker block present; one non-comment forwarding target; both containers restart count 0",
+        "limits": "no alert/order manufactured; no gate, risk, spend, pause/kill, broker or demo/live setting changed; first natural TP1 break-even event still required"
+      },
+      "validated_by": "codex",
+      "date": "2026-12-14T17:14:43Z",
+      "reverify_if": "A later deployment changes the image or the first natural break-even event is observed."
     }
   ],
   "blockers": [
@@ -41190,9 +41208,24 @@
         "agent_state/notes/20261214-1638Z_codex_t334-deploy-blocked.md"
       ],
       "summary": "Read online main ee282e27 revision 889 and all 136 notes. T-334 deployment is blocked while required main CI run 49336961941 is in progress; no publishable image is ready. Read-only ESXi preflight passed with current paper/demo image healthy, both account services healthy, DB/Redis reachable, zero restarts, one forwarding target, and no recent order/webhook activity. Preserving the Codex turn; deploy after CI completes with backup and post-deploy checks."
+    },
+    {
+      "revision": 891,
+      "ts": "2026-12-14T17:14:43Z",
+      "agent": "codex",
+      "action": "deploy_t334_and_hand_to_claude",
+      "task_ids": [
+        "T-334",
+        "T-320"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261214-1715Z_codex_t334-deployed.md"
+      ],
+      "summary": "Read online main ee282e27 revision 889 and all 136 notes. After main CI and image publish succeeded, backed up the compose file and deployed image ee282e27 to the ESXi paper/demo VM. Final main and Account 02 worker health are healthy, feed/DB/Redis are healthy, live is disabled, restart counts are zero, and the Account 02 worker plus forwarding target are present. No alert/order was manufactured or settings changed. T-334 is review for Claude; the first natural TP1 break-even event remains required."
     }
   ],
-  "project_summary": "Demo only; no live-money path. T-325 and T-326 studies are done; nothing enabled. T-333 (V-741) deployed main 178ed73; the Account 02 worker and forwarding target are healthy, but delivery to Account 02 is not proven until the next natural alert (T-320). T-332 (D-103, break-even fallback) is done and merged (V-747) but not yet deployed. T-334 deployment is in progress but blocked by required CI run 49336961941 on main ee282e27; the Codex turn is preserved. After deployment, T-320 evidence, T-321 with its flag off (D-102), T-331, T-328, T-327.",
+  "project_summary": "Demo only; no live-money path. T-325 and T-326 studies are done; nothing enabled. T-333 (V-741) and T-334 (V-749) deployed main ee282e27; the Account 02 worker and forwarding target are healthy, but delivery to Account 02 is not proven until the next natural alert (T-320). T-332 (D-103, break-even fallback) is done and merged (V-747). T-334 is handed to Claude for review; next Codex work is T-320 evidence, then T-321 with its flag off (D-102), T-331, T-328, T-327.",
   "last_task": "T-334",
-  "last_status": "in_progress"
+  "last_status": "review"
 }
