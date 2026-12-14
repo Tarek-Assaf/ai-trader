@@ -91,9 +91,9 @@ class KnowledgeHandler:
     def __init__(
         self, state_dir: str | Path | None = None, glossary: str | Path | None = None
     ) -> None:
-        self.state_dir = Path(
-            state_dir or os.environ.get("DISCOVERY_STATE_DIR", "/workspace/state/discovery")
-        )
+        if state_dir is None:
+            state_dir = os.environ.get("DISCOVERY_STATE_DIR") or "/workspace/state/discovery"
+        self.state_dir = Path(state_dir)
         self.glossary: Path | None = None
         if glossary is not None:
             self.glossary = Path(glossary)
