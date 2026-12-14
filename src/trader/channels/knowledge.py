@@ -41,11 +41,30 @@ def _date(path: Path, payload: Any | None = None) -> str:
             value = payload.get(key)
             if isinstance(value, str) and value:
                 return value[:10]
-    return "unknown date"
+    # Markdown reports do not have a JSON envelope.  Prefer their cycle/date
+    # heading so answers never imply that a report has no date.
+    try:
+        text = path.read_text(encoding="utf-8") if path.suffix == ".md" else ""
+    except OSError:
+        text = ""
+    match = re.search(r"(?:cycle[^0-9]*|20)(20\d{2}[-]?\d{2}[-]?\d{2})", text, re.I)
+    if match:
+        value = match.group(1).replace("-", "")
+        if len(value) == 8:
+            return f"{value[:4]}-{value[4:6]}-{value[6:]}"
+    match = re.search(r"\b(20\d{2}-\d{2}-\d{2})\b", text)
+    return match.group(1) if match else "unknown date"
 
 
 def _tokens(value: Any) -> set[str]:
-    return set(_TOKEN_RE.findall(str(value).casefold()))
+    tokens = set(_TOKEN_RE.findall(str(value).casefold()))
+    # Stored event names use both ema9 and ema_9.  Treat both as the same
+    # semantic tokens, without making ema19 match a query for EMA 9.
+    for token in tuple(tokens):
+        match = re.fullmatch(r"ema_?(\d+)", token)
+        if match:
+            tokens.update({"ema", match.group(1)})
+    return tokens
 
 
 def _topic_parts(topic: str) -> list[str]:
@@ -84,29 +103,50 @@ def _records(payload: Any) -> Iterable[Mapping[str, Any]]:
                 yield value
 
 
+def _lessons(payload: Any) -> Iterable[str]:
+    """Yield human-readable lesson strings; hashes and query metadata are not lessons."""
+    if not isinstance(payload, Mapping):
+        return
+    values = payload.get("lessons", [])
+    if isinstance(values, list):
+        for value in values:
+            if isinstance(value, str) and value.strip():
+                yield value.strip()
+
+
 def _record_text(record: Mapping[str, Any]) -> str:
     preferred = (
         "instrument",
         "symbol",
+        "event",
+        "concept",
+        "direction",
         "timeframe",
         "session",
+        "horizon_bars",
         "horizon",
         "events",
         "count",
+        "years_measured",
+        "mean_atr",
+        "mean_move_atr_after_costs",
         "verdict",
         "years_positive",
         "years_positive_of_measured",
         "strategy",
         "name",
-        "event",
         "cited_event",
         "origin",
+        "strategies_citing",
     )
     parts: list[str] = []
     for key in preferred:
         if key in record and not isinstance(record[key], Mapping | list):
             parts.append(f"{key}={record[key]}")
-    return "; ".join(parts) or "record available"
+    text = "; ".join(parts) or "record available"
+    if "strateg" not in text.casefold() and "cited_event" not in record:
+        text += "; strategies citing=none"
+    return text
 
 
 class KnowledgeHandler:
@@ -144,6 +184,8 @@ class KnowledgeHandler:
         return paths
 
     def _knowledge_answer(self, topic: str) -> str:
+        if topic.casefold().strip() == "recent":
+            return self._recent_answer()
         parts = _topic_parts(topic or "recent")
         sections: list[str] = []
         omitted = 0
@@ -164,6 +206,11 @@ class KnowledgeHandler:
                 for row in _records(payload):
                     if any(_record_matches(row, part) for part in parts):
                         rows.append(_record_text(row))
+                # ``memory.json`` stores lessons as plain strings, not rows.
+                # They are still authoritative human-readable evidence.
+                for lesson in _lessons(payload):
+                    if any(part.casefold() in lesson.casefold() for part in parts):
+                        rows.append(f"lesson={lesson}")
             else:
                 rows = [
                     line.strip()
@@ -171,17 +218,25 @@ class KnowledgeHandler:
                     if any(part.casefold() in line.casefold() for part in parts)
                 ]
             if rows:
-                if len(rows) > 8:
-                    omitted += len(rows) - 8
+                # Answer all requested instruments and prefer useful verdicts
+                # over noise.  Keep a bounded response, but report omissions.
+                rows.sort(key=lambda row: (
+                    0 if "surviv" in row.casefold() else 1
+                    if "tentative" in row.casefold() else 2
+                    if "noise" in row.casefold() else 3,
+                    0 if "nsxusd" in row.casefold() else 1
+                    if "xauusd" in row.casefold() else 2,
+                    row.casefold(),
+                ))
+                if len(rows) > 40:
+                    omitted += len(rows) - 40
                 sections.append(
                     f"Source: {path.name} ({_date(path, payload)})\n"
-                    + "\n".join(f"- {r}" for r in rows[:8])
+                    + "\n".join(f"- {r}" for r in rows[:40])
                 )
         if not sections:
             names = ", ".join(path.name for path in searched) or "the discovery files (unavailable)"
-            return (
-                f"I have not tested {topic or 'recent'}; I have not tested that. Searched: {names}."
-            )
+            return f"Discovery files missing or unreadable for {topic or 'recent'}. Searched: {names}."
         if any(part.casefold() == "vwap" for part in parts):
             sections.append(
                 "HistData has no volume: this is an equal-weight average, not true VWAP."
@@ -190,6 +245,48 @@ class KnowledgeHandler:
         if omitted:
             answer += f"\n\n{omitted} additional matching rows were left out."
         return answer[:3490]
+
+    def _recent_answer(self) -> str:
+        """Return a useful latest snapshot instead of the old 'not tested' reply."""
+        searched = self._files()
+        sections: list[str] = []
+        for path in searched:
+            try:
+                raw = path.read_text(encoding="utf-8")
+            except OSError:
+                continue
+            payload: Any | None = None
+            if path.suffix == ".json":
+                try:
+                    payload = json.loads(raw)
+                except (TypeError, ValueError):
+                    continue
+            if path.name == "latest.md":
+                lines = [line.strip(" #") for line in raw.splitlines() if line.strip()]
+                if lines:
+                    sections.append(f"Latest report ({_date(path)}): {lines[0]}")
+                continue
+            if path.name in {"memory.json", "discovery_memory.json"} and payload is not None:
+                lessons = list(_lessons(payload))[-5:]
+                if lessons:
+                    sections.append(
+                        f"Latest lessons ({_date(path, payload)}):\n"
+                        + "\n".join(f"- {lesson}" for lesson in lessons)
+                    )
+                continue
+            if path.name == "market_study.json" and payload is not None:
+                rows = list(_records(payload))
+                counts: dict[str, int] = {}
+                for row in rows:
+                    verdict = str(row.get("verdict") or "unknown")
+                    counts[verdict] = counts.get(verdict, 0) + 1
+                if counts:
+                    summary = ", ".join(f"{key}={counts[key]}" for key in sorted(counts))
+                    sections.append(f"Study verdicts ({_date(path, payload)}): {summary}")
+        if not sections:
+            names = ", ".join(path.name for path in searched) or "the discovery files (unavailable)"
+            return f"Discovery files missing or unreadable for recent. Searched: {names}."
+        return "Recent discovery evidence:\n\n" + "\n\n".join(sections)
 
     def _glossary_answer(self, topic: str) -> str:
         definitions: dict[str, str] = dict(_CONCEPTS)
