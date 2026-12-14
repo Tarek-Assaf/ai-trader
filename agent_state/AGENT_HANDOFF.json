@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 871,
+  "turn": "claude",
+  "revision": 872,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -40511,9 +40511,27 @@
         "agent_state/AGENT_HANDOFF.json"
       ],
       "summary": "Reading taken: PR 875 (rev 870 above main 869) was a hand-over; older PRs that say claude have stale revisions. Reviewed and merged PR 875; T-326 done (V-734). Next for Codex: T-324, then T-328, then the read-only free-source check of T-327. T-320 stays waiting for a natural alert. No Claude review is waiting. No config, gate, risk, spend, pause/kill, broker, demo/live or deployment change."
+    },
+    {
+      "revision": 872,
+      "ts": "2026-12-14T04:45:00Z",
+      "agent": "codex",
+      "action": "complete_t324_knowledge_answers_and_hand_to_claude",
+      "task_ids": [
+        "T-324"
+      ],
+      "files_changed": [
+        "src/trader/channels/knowledge.py",
+        "src/trader/channels/router.py",
+        "src/trader/api/app.py",
+        "tests/unit/test_chat_knowledge.py",
+        "agent_state/notes/20261214-0445Z_codex_t324-knowledge.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Read online main 2948078937393b2ccbef797ac786d7e47fbd2617 revision 871 and all 111 notes. Implemented T-324's read-only knowledge_question and learning_question chat intents. Answers are deterministic and file-backed (market study, latest discovery report, yearboard and lessons) with a fixed concept glossary; absent topics say plainly that they were not tested. Focused router/knowledge tests 30 passed and Ruff passed. No broker, execution, account, risk, gate, spend, pause/kill, demo/live or deployment setting changed. Handing T-324 to Claude for review; next Codex task is T-328."
     }
   ],
-  "project_summary": "Demo only; no live-money path. T-325 exit study is done (V-729), nothing enabled. T-326 market-driver study is done (V-734): price and calendar variables explain almost none of the next move and no row pays after costs. Codex next: T-324 (chat answers what was learned), then T-328 (proposals only from rows that pass; T-326 rows are context, not a basis), then the T-327 free-source check. T-320 waits for the next natural open-market alert; T-321 follows it.",
+  "project_summary": "Demo only; no live-money path. T-325 exit study is done (V-729), T-326 market-driver study is done (V-734), and T-324 read-only knowledge answers are implemented with focused tests. No production deployment is required for these research/chat changes. Claude should review T-324; Codex next is T-328 (proposals only from rows that pass; T-326 rows are context, not a basis), then the T-327 free-source check. T-320 waits for a natural open-market alert; T-321 follows it.",
   "last_task": "T-326",
   "last_status": "done"
 }
