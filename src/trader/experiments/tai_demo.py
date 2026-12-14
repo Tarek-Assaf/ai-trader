@@ -1682,22 +1682,26 @@ class TaiDemoRunner:
                 if not invalid and stop != reference:
                     invalid = abs(reference - stop) < min_stop_distance
             if invalid:
-                candidate = (
-                    self._market_distance_stop(state.direction, reference, min_stop_distance, tick)
-                    if reference is not None
-                    else None
-                )
-                tighter = candidate is not None and (
-                    position.stop_level is not None
-                    and (
+                candidate = None
+                if reference is not None:
+                    candidate = self._market_distance_stop(
+                        state.direction, reference, min_stop_distance, tick
+                    )
+                tighter = False
+                candidate_valid = False
+                if (
+                    candidate is not None
+                    and reference is not None
+                    and position.stop_level is not None
+                ):
+                    tighter = (
                         (state.direction is Direction.BUY and candidate > position.stop_level)
                         or (state.direction is Direction.SELL and candidate < position.stop_level)
                     )
-                )
-                candidate_valid = candidate is not None and (
-                    (state.direction is Direction.BUY and candidate < reference)
-                    or (state.direction is Direction.SELL and candidate > reference)
-                )
+                    candidate_valid = (
+                        (state.direction is Direction.BUY and candidate < reference)
+                        or (state.direction is Direction.SELL and candidate > reference)
+                    )
                 if candidate_valid and tighter:
                     stop = candidate
                     partial_stop = True
