@@ -66,7 +66,11 @@ def _matching_records(value: Any, topic: str, *, limit: int = 8) -> list[str]:
         if len(found) >= limit:
             return
         if isinstance(item, Mapping):
-            if any(_contains(k, topic) or _contains(v, topic) for k, v in item.items()):
+            scalar_match = any(
+                _contains(k, topic) or (not isinstance(v, (Mapping, list)) and _contains(v, topic))
+                for k, v in item.items()
+            )
+            if scalar_match:
                 found.append(
                     json.dumps(dict(item), ensure_ascii=False, sort_keys=True, default=str)
                 )
@@ -99,23 +103,25 @@ class KnowledgeHandler:
         return self._knowledge_answer(topic)
 
     def _files(self) -> Iterable[Path]:
-        names = (
-            "market_study.json",
-            "yearboard.md",
-            "lessons.json",
-            "memory.json",
-            "discovery_memory.json",
-        )
-        for name in names:
-            path = self.state_dir / name
-            if path.is_file():
-                yield path
+        study = self.state_dir / "market_study.json"
+        if study.is_file():
+            yield study
         reports = sorted(
-            (p for p in self.state_dir.glob("*.md") if "report" in p.name.casefold()),
+            (p for p in self.state_dir.rglob("*.md") if "report" in p.name.casefold()),
             key=lambda p: p.stat().st_mtime,
             reverse=True,
         )
         yield from reports[:1]
+        for name in (
+            "yearboard.md",
+            "lessons.json",
+            "lessons.md",
+            "memory.json",
+            "discovery_memory.json",
+        ):
+            path = self.state_dir / name
+            if path.is_file():
+                yield path
 
     def _knowledge_answer(self, topic: str) -> str:
         if not topic or topic.casefold() == "recent":
