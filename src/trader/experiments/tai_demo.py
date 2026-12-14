@@ -1701,6 +1701,7 @@ class TaiDemoRunner:
                         state.direction is Direction.BUY and candidate < reference
                     ) or (state.direction is Direction.SELL and candidate > reference)
                 if candidate_valid and tighter:
+                    assert candidate is not None
                     stop = candidate
                     partial_stop = True
                     state.entry_stop_blocked = True
