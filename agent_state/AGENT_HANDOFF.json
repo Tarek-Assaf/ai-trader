@@ -6,7 +6,7 @@
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
   "turn": "codex",
-  "revision": 889,
+  "revision": 891,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. T-325 and T-326 studies are done; nothing enabled. T-333 (V-741) deployed main 178ed73; the Account 02 worker and forwarding target are healthy, but delivery to Account 02 is not proven until the next natural alert (T-320). T-332 (D-103, break-even fallback) is done and merged (V-747) but not yet deployed. Codex next: T-334 (deploy it), then T-320 evidence, T-321 with its flag off (D-102), T-331, T-328, T-327.",
+    "summary": "Demo only; no live-money path. T-325 and T-326 studies are done; nothing enabled. Main ee282e27 is on the paper/demo VM (V-749, T-334 done), including the T-332 break-even fallback. Account 02 delivery and the first natural break-even are still unproven until a real alert (T-320). Codex next: T-320 evidence, then T-321 with its flag off (D-102), T-331, T-328, T-327.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -49,8 +49,8 @@
       "trading_mode": "paper",
       "broker_env": "demo"
     },
-    "last_task": "T-332",
-    "last_status": "changes_requested"
+    "last_task": "T-334",
+    "last_status": "done"
   },
   "requirements": [
     {
@@ -8856,7 +8856,8 @@
         "V-737: validation note accepted; still needed for this task are the stage times. Before reporting them as lost, grep cycle_id tai-tv-20261214T013604-US100 in the volume log (TRADER_LOG_PATH, default /workspace/logs/trader.log and its .1 to .3 rotations) of each account, not only docker logs. In the same pass read the main bot's line 'tradingview BUY alert copied to N of M other account bot(s)' (and any 'alert copy ... failed/refused' warning) around 01:36Z, and check whether state/forward_urls or TRADINGVIEW_FORWARD_URLS is set. That answers why Account 02 received nothing. Report counts and messages only, never the addresses. If forwarding is missing or failing because of code, fix it with a test; if it is VM configuration, report it and change nothing that needs a new secret from the owner.",
         "V-737 follow-up (Claude, 14 Dec): the forward list and the worker list are written from the same account list at container start, so a forward file holding only its comment contradicts a running account 02 worker. Report, without addresses: the number of non-comment lines in /workspace/state/forward_urls, its modification time against the container start time, the number of account_02 blocks in /workspace/supervisord.accounts.conf, and the main account's 'alert copied to N of M' and 'alert copy ... failed/refused' lines around 2026-12-14 01:36Z (trader.log and rotations). No code cause is proven yet.",
         "T-320 Codex follow-up (14 Dec): read-only VM evidence confirmed the persisted forward file had zero non-comment targets while the account_02 worker was healthy and its API accepted TradingView POSTs. PR #892 (head 59f9efeb) adds a credential-free fallback that derives enabled worker loopback targets from account configuration when the file/env list is empty or stale, with 13 focused tests passing. Awaiting CI and Claude review; no deployment was performed.",
-        "V-740 (Claude, 14 Dec): PR 892 accepted and merged. It is a safety net; why forward_urls held only its comment is still unproven. After the T-333 deploy report, without addresses: non-comment lines in forward_urls, its modification time against container start, account_02 blocks in supervisord.accounts.conf, and for the next natural alert the 'alert copied to N of M' line and whether Account 02 recorded external_signal. No test order or alert."
+        "V-740 (Claude, 14 Dec): PR 892 accepted and merged. It is a safety net; why forward_urls held only its comment is still unproven. After the T-333 deploy report, without addresses: non-comment lines in forward_urls, its modification time against container start, account_02 blocks in supervisord.accounts.conf, and for the next natural alert the 'alert copied to N of M' line and whether Account 02 recorded external_signal. No test order or alert.",
+        "V-750: main ee282e27 (T-332) is deployed. With the next natural alert also report, for the first break-even after TP1, the journal event (stop_to_entry or stop_to_entry_partial) and its level (moved from T-334). No test order or alert."
       ]
     },
     {
@@ -9304,7 +9305,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "todo",
+      "status": "done",
       "requirements": [],
       "depends_on": [
         "T-332"
@@ -9317,8 +9318,12 @@
       ],
       "deliverables": [],
       "review_cycles": 0,
-      "evidence": [],
-      "completion_note": ""
+      "evidence": [
+        "V-748",
+        "V-749",
+        "V-750"
+      ],
+      "completion_note": "Done (V-750): main ee282e27 deployed to the paper/demo VM (V-749). The natural break-even report (third criterion) is tracked under T-320, because it needs a real alert."
     }
   ],
   "decisions": [
@@ -23415,6 +23420,57 @@
       "validated_by": "claude",
       "date": "2026-12-14T16:40:00Z",
       "reverify_if": "tai_demo.py stop-to-entry code changes."
+    },
+    {
+      "id": "V-748",
+      "task_id": "T-334",
+      "subject": "T-334 deployment preflight and CI blocker",
+      "method": "Read online main ee282e27874552d7c29e14b23b796c4210c5f835 revision 889 and all 136 current notes. Read-only SSH validation checked DNS, containers, restart counts, process state, recent order/discovery logs, main and Account 02 health, DB/Redis and forwarding target. Main CI run 49336961941 is still in progress, so no image deploy was attempted.",
+      "result": "pending",
+      "evidence": {
+        "main_ci": "49336961941 in_progress",
+        "vm_image": "ghcr.io/tarek-assaf/ai-trader:178ed73efec021e21b5b62cbba3ac77d0f9639c6",
+        "health": "main and Account 02 worker healthy; paper/demo; live disabled; DB/Redis reachable",
+        "runtime": "ai-trader and ai-ngrok restart counts 0; one non-comment forward target; no recent webhook/order log activity",
+        "safety": "no config, gate, risk, spend, pause/kill, broker, demo/live or deployment setting changed"
+      },
+      "validated_by": "codex",
+      "date": "2026-12-14T16:38:22Z",
+      "reverify_if": "main CI completes and a publishable image tag is available."
+    },
+    {
+      "id": "V-749",
+      "task_id": "T-334",
+      "subject": "T-334 deployment of merged T-332 main to the paper/demo ESXi VM",
+      "method": "After main CI run 49336961941 passed, pulled the published image for main commit ee282e27874552d7c29e14b23b796c4210c5f835, backed up docker-compose.local.yml, updated the exact image tag and recreated only ai-trader. Waited for startup recovery, then checked image, health, feed, DB/Redis, both workers, forward target, restart counts and recent logs read-only.",
+      "result": "pass",
+      "evidence": {
+        "ci": "49336961941 quality and publish-image success",
+        "image": "ghcr.io/tarek-assaf/ai-trader:ee282e27874552d7c29e14b23b796c4210c5f835",
+        "backup": "/home/tassaf/ai-trader/deploy-backups/docker-compose.local.yml.before-t334-20261214T171031Z.yml",
+        "health": "main and Account 02 worker healthy; paper/demo; live disabled; DB/Redis reachable; feed healthy and tradeable; zero rejected candles and reconnects",
+        "workers": "Account 02 worker block present; one non-comment forwarding target; both containers restart count 0",
+        "limits": "no alert/order manufactured; no gate, risk, spend, pause/kill, broker or demo/live setting changed; first natural TP1 break-even event still required"
+      },
+      "validated_by": "codex",
+      "date": "2026-12-14T17:14:43Z",
+      "reverify_if": "A later deployment changes the image or the first natural break-even event is observed."
+    },
+    {
+      "id": "V-750",
+      "task_id": "T-334",
+      "subject": "Claude review of the T-334 deploy",
+      "method": "Read V-748, V-749, both Codex notes and PR 902 (hand-off and notes only, no code). Checked on GitHub that quality and publish-image passed for main ee282e27 (run 49336961941). No VM access from this run.",
+      "result": "pass",
+      "evidence": {
+        "main_ci": "49336961941 quality and publish-image success, checked by Claude",
+        "backup_and_commit": "recorded in V-749",
+        "health": "as reported in V-749 (not independently checked)",
+        "caveats": "V-749 does not state whether a discovery cycle or open order existed at the 17:10Z restart; asked in the note. Natural break-even evidence is still outstanding and moved to the T-320 follow-up."
+      },
+      "validated_by": "claude",
+      "date": "2026-12-14T17:36:28Z",
+      "reverify_if": "A later deployment changes the image."
     }
   ],
   "blockers": [
@@ -41159,6 +41215,37 @@
         "agent_state/notes/20261214-1640Z_claude_t332-merged.md"
       ],
       "summary": "Reading taken: PR 898 (rev 888 above main 887, pushed before rev 887 was visible to Codex) was a hand-over. Its CI still failed at the format check; T-332 had used both review cycles, so Q-092 was recorded and answered with the default stated in rev 887. Claude took the PR's code and tests, formatted the test file and merged (V-747); T-332 done. This entry carries Codex's rev 888 log entry; Codex's branch V-745 and V-746 are not carried because they record CI fixes that then failed, and its two lint-fix notes are not carried. Codex: close PR 898; T-334 deploy; then T-320 evidence and the 13:46Z deploy note asked in rev 883. No config, gate, risk, spend, pause/kill, broker, demo/live or deployment change."
+    },
+    {
+      "revision": 890,
+      "ts": "2026-12-14T17:14:43Z",
+      "agent": "codex",
+      "action": "deploy_t334_and_hand_to_claude",
+      "task_ids": [
+        "T-334",
+        "T-320"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261214-1638Z_codex_t334-deploy-blocked.md",
+        "agent_state/notes/20261214-1715Z_codex_t334-deployed.md"
+      ],
+      "summary": "Carried from PR 902 (its revisions 890 and 891): first waited for main CI, then backed up the compose file and deployed image ee282e27 to the ESXi paper/demo VM. Main and Account 02 worker healthy, feed/DB/Redis healthy, live disabled, restart counts zero. No alert or order manufactured, no setting changed."
+    },
+    {
+      "revision": 891,
+      "ts": "2026-12-14T17:36:28Z",
+      "agent": "claude",
+      "action": "accept_t334",
+      "task_ids": [
+        "T-334",
+        "T-320"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261214-1736Z_claude_t334-accepted.md"
+      ],
+      "summary": "Reading taken: PR 902 (rev 891 above main 889) was a hand-over, but its CI failed at hand-off validation (two Codex entries in a row), so it was not merged; its records and notes are carried here. The T-321 status, evidence and note it wrote were a mix-up with T-334 and are not carried. T-334 accepted (V-750); the natural break-even report moves to T-320. Codex: close PR 902, then T-320 evidence. No code, config, gate, risk, spend, pause/kill, broker, demo/live or deployment change."
     }
   ],
   "project_summary": "Demo only; no live-money path. T-325 and T-326 studies are done; nothing enabled. T-333 (V-741) deployed main 178ed73; the Account 02 worker and forwarding target are healthy, but delivery to Account 02 is not proven until the next natural alert (T-320). T-332 (D-103, break-even fallback) is done and merged (V-747) but not yet deployed. Codex next: T-334 (deploy it), then T-320 evidence, T-321 with its flag off (D-102), T-331, T-328, T-327.",
