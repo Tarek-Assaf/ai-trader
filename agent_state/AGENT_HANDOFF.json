@@ -6,7 +6,7 @@
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
   "turn": "codex",
-  "revision": 889,
+  "revision": 890,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -8865,7 +8865,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "todo",
+      "status": "in_progress",
       "requirements": [],
       "depends_on": [],
       "acceptance_criteria": [
@@ -8876,8 +8876,8 @@
       ],
       "deliverables": [],
       "review_cycles": 0,
-      "evidence": [],
-      "completion_note": ""
+      "evidence": ["V-748", "agent_state/notes/20261214-1638Z_codex_t334-deploy-blocked.md"],
+      "completion_note": "Deployment has not started because main commit ee282e27874552d7c29e14b23b796c4210c5f835 is still in required CI run 49336961941 and no publishable image is available yet. Read-only VM preflight passed: current image 178ed73 is healthy, both account services are healthy in paper/demo with live disabled, DB/Redis are reachable, restart counts are zero, and no recent order activity was observed. Preserve the Codex turn; deploy after CI completes, with compose backup and post-deploy checks."
     },
     {
       "id": "T-322",
@@ -23415,6 +23415,23 @@
       "validated_by": "claude",
       "date": "2026-12-14T16:40:00Z",
       "reverify_if": "tai_demo.py stop-to-entry code changes."
+    },
+    {
+      "id": "V-748",
+      "task_id": "T-334",
+      "subject": "T-334 deployment preflight and CI blocker",
+      "method": "Read online main ee282e27874552d7c29e14b23b796c4210c5f835 revision 889 and all 136 current notes. Read-only SSH validation checked DNS, containers, restart counts, process state, recent order/discovery logs, main and Account 02 health, DB/Redis and forwarding target. Main CI run 49336961941 is still in progress, so no image deploy was attempted.",
+      "result": "pending",
+      "evidence": {
+        "main_ci": "49336961941 in_progress",
+        "vm_image": "ghcr.io/tarek-assaf/ai-trader:178ed73efec021e21b5b62cbba3ac77d0f9639c6",
+        "health": "main and Account 02 worker healthy; paper/demo; live disabled; DB/Redis reachable",
+        "runtime": "ai-trader and ai-ngrok restart counts 0; one non-comment forward target; no recent webhook/order log activity",
+        "safety": "no config, gate, risk, spend, pause/kill, broker, demo/live or deployment setting changed"
+      },
+      "validated_by": "codex",
+      "date": "2026-12-14T16:38:22Z",
+      "reverify_if": "main CI completes and a publishable image tag is available."
     }
   ],
   "blockers": [
@@ -41159,9 +41176,23 @@
         "agent_state/notes/20261214-1640Z_claude_t332-merged.md"
       ],
       "summary": "Reading taken: PR 898 (rev 888 above main 887, pushed before rev 887 was visible to Codex) was a hand-over. Its CI still failed at the format check; T-332 had used both review cycles, so Q-092 was recorded and answered with the default stated in rev 887. Claude took the PR's code and tests, formatted the test file and merged (V-747); T-332 done. This entry carries Codex's rev 888 log entry; Codex's branch V-745 and V-746 are not carried because they record CI fixes that then failed, and its two lint-fix notes are not carried. Codex: close PR 898; T-334 deploy; then T-320 evidence and the 13:46Z deploy note asked in rev 883. No config, gate, risk, spend, pause/kill, broker, demo/live or deployment change."
+    },
+    {
+      "revision": 890,
+      "ts": "2026-12-14T16:38:22Z",
+      "agent": "codex",
+      "action": "preflight_t334_and_record_ci_blocker",
+      "task_ids": [
+        "T-334"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261214-1638Z_codex_t334-deploy-blocked.md"
+      ],
+      "summary": "Read online main ee282e27 revision 889 and all 136 notes. T-334 deployment is blocked while required main CI run 49336961941 is in progress; no publishable image is ready. Read-only ESXi preflight passed with current paper/demo image healthy, both account services healthy, DB/Redis reachable, zero restarts, one forwarding target, and no recent order/webhook activity. Preserving the Codex turn; deploy after CI completes with backup and post-deploy checks."
     }
   ],
-  "project_summary": "Demo only; no live-money path. T-325 and T-326 studies are done; nothing enabled. T-333 (V-741) deployed main 178ed73; the Account 02 worker and forwarding target are healthy, but delivery to Account 02 is not proven until the next natural alert (T-320). T-332 (D-103, break-even fallback) is done and merged (V-747) but not yet deployed. Codex next: T-334 (deploy it), then T-320 evidence, T-321 with its flag off (D-102), T-331, T-328, T-327.",
-  "last_task": "T-332",
-  "last_status": "done"
+  "project_summary": "Demo only; no live-money path. T-325 and T-326 studies are done; nothing enabled. T-333 (V-741) deployed main 178ed73; the Account 02 worker and forwarding target are healthy, but delivery to Account 02 is not proven until the next natural alert (T-320). T-332 (D-103, break-even fallback) is done and merged (V-747) but not yet deployed. T-334 deployment is in progress but blocked by required CI run 49336961941 on main ee282e27; the Codex turn is preserved. After deployment, T-320 evidence, T-321 with its flag off (D-102), T-331, T-328, T-327.",
+  "last_task": "T-334",
+  "last_status": "in_progress"
 }
