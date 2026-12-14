@@ -673,9 +673,7 @@ def test_break_even_fallback_never_loosens_an_existing_protective_stop():
     instance, _ = runner(
         gateway,
         journal=journal.append,
-        instrument_rules_provider=lambda _epic: _spread_rules(
-            bid="100.4", ask="100.4", tick="0.1"
-        ),
+        instrument_rules_provider=lambda _epic: _spread_rules(bid="100.4", ask="100.4", tick="0.1"),
     )
     assert instance.on_bar(bar()).action == "SUBMITTED"
     gateway.positions[0] = Position(
@@ -699,9 +697,7 @@ def test_break_even_exactly_at_quote_uses_the_market_distance_fallback():
     gateway = Gateway()
     instance, _ = runner(
         gateway,
-        instrument_rules_provider=lambda _epic: _spread_rules(
-            bid="100", ask="100", tick="0.1"
-        ),
+        instrument_rules_provider=lambda _epic: _spread_rules(bid="100", ask="100", tick="0.1"),
     )
     assert instance.on_bar(bar()).action == "SUBMITTED"
     gateway.positions[0] = Position(
@@ -735,11 +731,7 @@ def test_break_even_fallback_defers_when_price_retraces_through_entry():
     instance._move_stop_to_entry(gateway.positions[0], state, "cycle")
 
     assert gateway.modified == []
-    assert any(
-        event.get("event") == "stop_to_entry_deferred"
-        and event.get("reason") == "market_distance"
-        for event in journal
-    )
+    assert any(event.get("event") == "stop_to_entry_deferred" and event.get("reason") == "market_distance" for event in journal)
 
 
 def test_break_even_fallback_keeps_original_stop_when_quote_is_missing():
@@ -800,9 +792,7 @@ def test_break_even_fallback_is_shared_by_single_and_three_leg_states(leg_target
     gateway = Gateway()
     instance, _ = runner(
         gateway,
-        instrument_rules_provider=lambda _epic: _spread_rules(
-            bid="100.4", ask="100.4", tick="0.1"
-        ),
+        instrument_rules_provider=lambda _epic: _spread_rules(bid="100.4", ask="100.4", tick="0.1"),
     )
     assert instance.on_bar(bar()).action == "SUBMITTED"
     state = instance._managed["deal-1"]
@@ -1146,9 +1136,7 @@ def test_break_even_stop_uses_one_tick_buffer_for_broker_rules():
     gateway = Gateway()
     instance, _ = runner(
         gateway,
-        instrument_rules_provider=lambda _epic: _spread_rules(
-            bid="100.9", ask="101.1", tick="0.1"
-        ),
+        instrument_rules_provider=lambda _epic: _spread_rules(bid="100.9", ask="101.1", tick="0.1"),
     )
     instance.on_bar(bar())
     instance.on_bar(bar(high="101"))
