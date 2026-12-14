@@ -1695,13 +1695,11 @@ class TaiDemoRunner:
                     and position.stop_level is not None
                 ):
                     tighter = (
-                        (state.direction is Direction.BUY and candidate > position.stop_level)
-                        or (state.direction is Direction.SELL and candidate < position.stop_level)
-                    )
+                        state.direction is Direction.BUY and candidate > position.stop_level
+                    ) or (state.direction is Direction.SELL and candidate < position.stop_level)
                     candidate_valid = (
-                        (state.direction is Direction.BUY and candidate < reference)
-                        or (state.direction is Direction.SELL and candidate > reference)
-                    )
+                        state.direction is Direction.BUY and candidate < reference
+                    ) or (state.direction is Direction.SELL and candidate > reference)
                 if candidate_valid and tighter:
                     stop = candidate
                     partial_stop = True
