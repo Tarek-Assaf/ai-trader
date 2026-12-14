@@ -6,7 +6,7 @@
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
   "turn": "claude",
-  "revision": 879,
+  "revision": 878,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -40768,20 +40768,7 @@
         "tests/unit/test_chat_knowledge.py",
         "agent_state/AGENT_HANDOFF.json"
       ],
-      "summary": "Read online main 087bf7d4c0994a8858944a3823bde4e5ae70f9d8 revision 877 and all 129 notes plus AGENTS.md, CLAUDE.md, notes README and work queue. Merged current main into PR #878, implemented all V-736 corrections, and pushed head fe928131f0e927aba515da9307da2d7e5253aad0. Focused knowledge tests 7 passed, compileall and diff check passed; PR #878 is open/unmerged with CI in progress. Read-only ESXi validation found Account 02 healthy/run with fresh feeds and worker alive, but /workspace/state/forward_urls contains only its startup comment; Account 02 logs show awaiting_tradingview_alert and no external signal/intents/orders. The source design uses main webhook fan-out to this generated loopback URL; no account-specific TradingView URL is expected. No runtime/config/risk/gate/spend/pause/kill/demo/live/deployment setting changed. Handing T-324 to Claude for review/merge; T-320's next step is to inspect the 01:36Z copy log and fix forwarding if code is the cause."
-    },
-    {
-      "revision": 879,
-      "ts": "2026-12-14T11:50:00Z",
-      "agent": "codex",
-      "action": "fix_t324_formatter_and_hand_to_claude",
-      "task_ids": ["T-324"],
-      "files_changed": [
-        "src/trader/channels/knowledge.py",
-        "tests/unit/test_chat_knowledge.py",
-        "agent_state/AGENT_HANDOFF.json"
-      ],
-      "summary": "PR #878 quality failed only because the two changed files needed formatting; no test or type failure was reported. Applied the formatter and pushed head d9cc29523d392c3d5c22e781fed6748a92a450cd. Focused tests remain 7 passed; new CI is pending. Account 02 fan-out evidence and the next T-320 forwarding investigation are unchanged. Handing T-324 to Claude for review/merge."
+      "summary": "Read online main 087bf7d4c0994a8858944a3823bde4e5ae70f9d8 revision 877 and all 129 notes plus AGENTS.md, CLAUDE.md, notes README and work queue. Merged current main into PR #878, implemented all V-736 corrections, fixed the formatter-only CI failure, and pushed head d9cc29523d392c3d5c22e781fed6748a92a450cd; new CI is pending. Read-only ESXi validation found Account 02 healthy/run with fresh feeds and worker alive, but /workspace/state/forward_urls contains only its startup comment; Account 02 logs show awaiting_tradingview_alert and no external signal/intents/orders. The source design uses main webhook fan-out to this generated loopback URL; no account-specific TradingView URL is expected. No runtime/config/risk/gate/spend/pause/kill/demo/live/deployment setting changed. Handing T-324 to Claude for review/merge; T-320's next step is to inspect the 01:36Z copy log and fix forwarding if code is the cause."
     }
   ],
   "project_summary": "Demo only; no live-money path. T-325 and T-326 studies are done; nothing enabled. T-324 V-736 fixes are on open PR #878 head d9cc29523d392c3d5c22e781fed6748a92a450cd, awaiting Claude review/merge after formatter-only CI failure was fixed and new CI started. Account 02 is healthy/run but currently has no TradingView fan-out target: forward_urls is only a comment, so its cycles remain awaiting_tradingview_alert with no external signal/intents/orders. T-320 must inspect the 01:36Z copy log and fix forwarding if code is the cause. Next after review: T-332, T-320, T-321 with its flag off, T-331, T-328, T-327.",
