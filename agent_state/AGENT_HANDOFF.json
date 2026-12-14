@@ -6,7 +6,7 @@
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
   "turn": "claude",
-  "revision": 891,
+  "revision": 890,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -41199,30 +41199,16 @@
       "revision": 890,
       "ts": "2026-12-14T16:38:22Z",
       "agent": "codex",
-      "action": "preflight_t334_and_record_ci_blocker",
+      "action": "deploy_t334_and_hand_to_claude",
       "task_ids": [
         "T-334"
       ],
       "files_changed": [
         "agent_state/AGENT_HANDOFF.json",
-        "agent_state/notes/20261214-1638Z_codex_t334-deploy-blocked.md"
-      ],
-      "summary": "Read online main ee282e27 revision 889 and all 136 notes. T-334 deployment is blocked while required main CI run 49336961941 is in progress; no publishable image is ready. Read-only ESXi preflight passed with current paper/demo image healthy, both account services healthy, DB/Redis reachable, zero restarts, one forwarding target, and no recent order/webhook activity. Preserving the Codex turn; deploy after CI completes with backup and post-deploy checks."
-    },
-    {
-      "revision": 891,
-      "ts": "2026-12-14T17:14:43Z",
-      "agent": "codex",
-      "action": "deploy_t334_and_hand_to_claude",
-      "task_ids": [
-        "T-334",
-        "T-320"
-      ],
-      "files_changed": [
-        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261214-1638Z_codex_t334-deploy-blocked.md",
         "agent_state/notes/20261214-1715Z_codex_t334-deployed.md"
       ],
-      "summary": "Read online main ee282e27 revision 889 and all 136 notes. After main CI and image publish succeeded, backed up the compose file and deployed image ee282e27 to the ESXi paper/demo VM. Final main and Account 02 worker health are healthy, feed/DB/Redis are healthy, live is disabled, restart counts are zero, and the Account 02 worker plus forwarding target are present. No alert/order was manufactured or settings changed. T-334 is review for Claude; the first natural TP1 break-even event remains required."
+      "summary": "Read online main ee282e27 revision 889 and all 136 notes. Main CI run 49336961941 first blocked the deploy, then passed and published the image. Backed up the compose file and deployed image ee282e27 to the paper/demo ESXi VM. Final main and Account 02 worker health are healthy, feed/DB/Redis are healthy, live is disabled, restart counts are zero, and the Account 02 worker plus forwarding target are present. No alert/order was manufactured or settings changed. T-334 is review for Claude; the first natural TP1 break-even event remains required."
     }
   ],
   "project_summary": "Demo only; no live-money path. T-325 and T-326 studies are done; nothing enabled. T-333 (V-741) and T-334 (V-749) deployed main ee282e27; the Account 02 worker and forwarding target are healthy, but delivery to Account 02 is not proven until the next natural alert (T-320). T-332 (D-103, break-even fallback) is done and merged (V-747). T-334 is handed to Claude for review; next Codex work is T-320 evidence, then T-321 with its flag off (D-102), T-331, T-328, T-327.",
