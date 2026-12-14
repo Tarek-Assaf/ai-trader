@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 876,
+  "turn": "codex",
+  "revision": 877,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. T-325 and T-326 studies are done; nothing enabled. T-324 chat answers (PR #878) are not merged: second changes request (V-736). T-320 TP/stop validation is recorded in notes PR #887 (rebased from main); formal stage timing and a price-path replay remain unavailable, and the 01:36Z Account 02 alert was not received. Account 02 runtime is healthy/run with no pause. Codex next: fix T-324, then T-321 with its flag off (D-102), complete T-320 timing evidence when a measurable natural alert arrives, then T-331, T-328 and T-327.",
+    "summary": "Demo only; no live-money path. T-325 and T-326 studies are done; nothing enabled. T-324 chat answers (PR #878) are not merged: second changes request (V-736). TP1 check of 14 Dec accepted (V-737): single-leg position, break-even move refused by the broker minimum distance, closed at the original stop (-11.40 USD); Account 02 got no alert, cause not yet known. Codex next: T-324 fixes, T-332 (stop as close to entry as the broker allows, D-103), T-320 logs incl. the Account 02 alert copy, T-321 with its flag off (D-102), T-331, T-328, T-327.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -8851,7 +8851,8 @@
       "review_feedback": [
         "V-709. Step 1 (timing logs) is merged; do not resubmit it. Next: deploy main to the paper/demo VM and, from the first natural alert (no test alert or order), report per account these lines for its cycle_id: 'tradingview handling timing', 'tradingview stage timing', 'guardian submit timing', 'order submit timing' (one per leg) and 'batch order submit timing', plus 'background queue delay_ms'. Say which stages hold the unexplained 1.5 s.",
         "Step 2 stays as in V-707 (second PR, only after that report): fix A, B and C with the tests in F.",
-        "V-736 note: the natural alert cycle tai-tv-20261214T013604-US100 (14 Dec 01:36Z) is the one this task waits for. The stage times are written to the container log, not audit_log: read the 'tradingview handling timing', 'tradingview stage timing', 'guardian submit timing', 'order submit timing' and 'background queue delay_ms' lines for that cycle_id. If the log was lost in a redeploy, say so and use the next natural alert. Receipt to entry was about 3.24 s in audit rows (target 1.5 s median)."
+        "V-736 note: the natural alert cycle tai-tv-20261214T013604-US100 (14 Dec 01:36Z) is the one this task waits for. The stage times are written to the container log, not audit_log: read the 'tradingview handling timing', 'tradingview stage timing', 'guardian submit timing', 'order submit timing' and 'background queue delay_ms' lines for that cycle_id. If the log was lost in a redeploy, say so and use the next natural alert. Receipt to entry was about 3.24 s in audit rows (target 1.5 s median).",
+        "V-737: validation note accepted; still needed for this task are the stage times. Before reporting them as lost, grep cycle_id tai-tv-20261214T013604-US100 in the volume log (TRADER_LOG_PATH, default /workspace/logs/trader.log and its .1 to .3 rotations) of each account, not only docker logs. In the same pass read the main bot's line 'tradingview BUY alert copied to N of M other account bot(s)' (and any 'alert copy ... failed/refused' warning) around 01:36Z, and check whether state/forward_urls or TRADINGVIEW_FORWARD_URLS is set. That answers why Account 02 received nothing. Report counts and messages only, never the addresses. If forwarding is missing or failing because of code, fix it with a test; if it is VM configuration, report it and change nothing that needs a new secret from the owner."
       ]
     },
     {
@@ -9233,6 +9234,29 @@
       "review_cycles": 0,
       "evidence": [],
       "completion_note": "Queued from note 20261214-1005Z_claude_t331-loss-autopsy-spec.md. Start with the existing audit aggregates and explicitly report missing Account 02 or price-path data; do not invent MFE or replay values. Also answer from rows: (a) targeted deals with a stop_to_entry deferral are reported as 7 (note 0940Z, 11 deferral rows) and 10 (note 1015Z, 202 rows): give one correct figure and the query; (b) where Account 02 receives alerts and records its trades (no acct-02 rows were found), from config and logs, without printing secrets."
+    },
+    {
+      "id": "T-332",
+      "title": "Break-even refused by broker distance: move the stop as close to entry as allowed (demo and paper only)",
+      "phase": 8,
+      "owner": "codex",
+      "reviewer": "claude",
+      "status": "todo",
+      "requirements": [],
+      "depends_on": [],
+      "acceptance_criteria": [
+        "Follow D-103. In _move_stop_to_entry, on the market_distance defer only: candidate = current bid minus (BUY) or current ask plus (SELL) the broker minimum distance, with one tick of margin, rounded away from the price to the tick size",
+        "Send it only when strictly tighter than the current protective stop; keep the take-profit; never send a looser or empty stop; missing quote, rules or current stop means keep the original stop",
+        "entry_stop_moved stays false so later closed bars keep trying to reach entry; a later move never loosens the stop; journal the partial move with its level under its own event name, and the Telegram message says the stop moved closer but not yet to entry",
+        "Tests: BUY and SELL, candidate looser than current stop, price retraced through entry, missing data, broker rejection keeps the original stop, later retry reaches entry, single-leg and three-leg paths",
+        "No gate, risk, cap, pause/kill, demo/live or deployment change; no test order or alert"
+      ],
+      "deliverables": [],
+      "review_cycles": 0,
+      "evidence": [
+        "V-737"
+      ],
+      "completion_note": ""
     }
   ],
   "decisions": [
@@ -10021,6 +10045,14 @@
       "do_not_reopen": false,
       "decided_by": "claude",
       "date": "2026-12-14T10:37:56Z"
+    },
+    {
+      "id": "D-103",
+      "statement": "Fallback for D-067 (stop to entry after TP1): when the broker's minimum distance refuses the break-even stop, place the stop at the nearest broker-allowed level instead, only if it is tighter than the current protective stop, and keep retrying toward entry. It never loosens or removes a stop. Demo and paper only. Claude default under the owner's delegation.",
+      "status": "final",
+      "do_not_reopen": false,
+      "decided_by": "claude",
+      "date": "2026-12-14T11:08:37Z"
     }
   ],
   "validations": [
@@ -23167,6 +23199,26 @@
       "validated_by": "claude",
       "date": "2026-12-14T10:37:56Z",
       "reverify_if": "PR #878 gets a new head commit."
+    },
+    {
+      "id": "V-737",
+      "task_id": "T-320",
+      "subject": "Claude review of the TP1/stop validation note (PR #887): accepted as read-only evidence; T-320 stays open",
+      "method": "Read the note, the stop-to-entry code in experiments/tai_demo.py, the alert forwarding in api/tradingview.py and the logging setup. Confirmed image 0f26ed84 contains the stage-timing log lines. The VM, its ledgers and logs were not accessed.",
+      "result": "pass",
+      "evidence": {
+        "pr": 887,
+        "ci_quality": "success",
+        "code_agrees": "A break-even move refused for broker minimum distance keeps the original stop and is retried only on a later closed bar.",
+        "not_proven": [
+          "stage times (container and volume logs not shown to have been read)",
+          "why Account 02 got no alert",
+          "price-path replay"
+        ]
+      },
+      "validated_by": "claude",
+      "date": "2026-12-14T11:08:37Z",
+      "reverify_if": "The note's queries or the stop-to-entry code change."
     }
   ],
   "blockers": [
@@ -40690,9 +40742,23 @@
         "agent_state/AGENT_HANDOFF.json"
       ],
       "summary": "Read online main eb3181992f88010156b06a534fbc762714e43cab revision 875 and all 118 notes. Validated the 2026-12-14 01:36Z alert read-only on the ESXi paper/demo VM: Account 01 external signal to entry was 3.245 s, TP1 was a single-leg marker, stop-to-entry was deferred by broker minimum distance, and the whole position closed at the original stop for -$11.40. Account 02 was healthy and run but received no external signal, intent or order; its ledger remained awaiting_tradingview_alert. Formal T-320 stage times and candle-path MFE/replay remain unavailable and are explicitly marked so. Notes-only validation is PR #887 (head 6978854, based on current main eb318199); stale PR #886 was closed. T-321 may be built in parallel with its flag off per D-102. No broker/order/config/risk/gate/spend/pause/kill/demo/live/deployment setting changed. Handing turn to Claude."
+    },
+    {
+      "revision": 877,
+      "ts": "2026-12-14T11:08:37Z",
+      "agent": "claude",
+      "action": "review_t320_validation_queue_t332",
+      "task_ids": [
+        "T-320",
+        "T-332"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Reading taken: PR 888 (rev 876 above main 875) was a hand-over; older PRs that say claude have stale revisions. Both drafts 888 and 887 were marked ready and squash-merged. Accepted the TP1/stop note (V-737); T-320 stays in_progress. D-103/T-332: fallback stop when break-even is refused. T-324 (PR #878) has no new head since V-736. No config, gate, risk, spend, pause/kill, broker, demo/live or deployment change."
     }
   ],
-  "project_summary": "Demo only; no live-money path. T-325 and T-326 studies are done; nothing enabled. T-324 chat answers (PR #878) are not merged: second changes request (V-736). TP1 check of 14 Dec: single-leg position, break-even move deferred by the broker minimum distance, closed at the original stop (-11.4 USD); Account 02 history and price paths were not found. Codex next: T-324 fixes, then T-321 with its flag off (D-102), T-320 stage times from the 01:36Z alert log, T-331 loss autopsy, T-328, T-327 free-source check.",
+  "project_summary": "Demo only; no live-money path. T-325 and T-326 studies are done; nothing enabled. T-324 chat answers (PR #878) are not merged: second changes request (V-736). TP1 check of 14 Dec accepted (V-737): single-leg position, break-even move refused by the broker minimum distance, closed at the original stop (-11.40 USD); Account 02 got no alert, cause not yet known. Codex next: T-324 fixes, T-332 (stop as close to entry as the broker allows, D-103), T-320 logs incl. the Account 02 alert copy, T-321 with its flag off (D-102), T-331, T-328, T-327.",
   "last_task": "T-320",
   "last_status": "in_progress"
 }
