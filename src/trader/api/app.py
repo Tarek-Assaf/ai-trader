@@ -31,6 +31,7 @@ from trader.api.health import (
     set_tai_demo_health_provider,
 )
 from trader.api.tradingview import router as tradingview_router
+from trader.channels.knowledge import answer_knowledge
 from trader.channels.router import ChatRouter, RoutedIntent
 from trader.channels.telegram import TelegramBotTransport, TelegramChannel
 from trader.core.accounts import DEFAULT_ACCOUNT_ID, current_account_id, load_accounts
@@ -791,6 +792,7 @@ def _build_chat_router(
         account_handler=(
             _command_renderer(command_handlers, accounts) if accounts is not None else None
         ),
+        knowledge_handler=answer_knowledge,
     )
 
 
