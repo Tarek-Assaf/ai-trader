@@ -94,7 +94,9 @@ class KnowledgeHandler:
         self.state_dir = Path(
             state_dir or os.environ.get("DISCOVERY_STATE_DIR", "/workspace/state/discovery")
         )
-        self.glossary = Path(glossary) if glossary else None
+        self.glossary: Path | None = None
+        if glossary is not None:
+            self.glossary = Path(glossary)
 
     def __call__(self, topic: str, kind: str = "knowledge_question") -> str:
         topic = " ".join(str(topic).strip().split())[:64]
