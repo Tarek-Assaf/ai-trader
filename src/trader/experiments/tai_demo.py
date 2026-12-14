@@ -1683,9 +1683,7 @@ class TaiDemoRunner:
                     invalid = abs(reference - stop) < min_stop_distance
             if invalid:
                 candidate = (
-                    self._market_distance_stop(
-                        state.direction, reference, min_stop_distance, tick
-                    )
+                    self._market_distance_stop(state.direction, reference, min_stop_distance, tick)
                     if reference is not None
                     else None
                 )
