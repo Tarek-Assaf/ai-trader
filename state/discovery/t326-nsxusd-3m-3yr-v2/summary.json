@@ -1,0 +1,157 @@
+{
+  "generated_at": "2026-12-13T16:38:05.016923+00:00",
+  "runs": [
+    {
+      "best_effects": [
+        {
+          "bucket": "event",
+          "control_mean_move_atr": 0.127171,
+          "control_move_range_atr": [
+            -66.921182,
+            53.060768
+          ],
+          "direction_rate": 0.09789,
+          "effect_vs_control": 1.078692,
+          "events": 8438,
+          "feature": "month_end",
+          "hit_rate": 0.54302,
+          "horizon_bars": 60,
+          "long_net_atr": -2.006198,
+          "mean_move_atr": 1.205863,
+          "mean_size_atr": 5.59355,
+          "short_net_atr": -4.417925,
+          "up_rate": 0.54302,
+          "years_held": [
+            2010,
+            2011,
+            2012
+          ],
+          "years_positive": 2
+        },
+        {
+          "bucket": "event",
+          "control_mean_move_atr": 0.17203,
+          "control_move_range_atr": [
+            -67.142364,
+            53.060768
+          ],
+          "direction_rate": -0.029653,
+          "effect_vs_control": -0.855037,
+          "events": 9274,
+          "feature": "option_expiry",
+          "hit_rate": 0.477787,
+          "horizon_bars": 60,
+          "long_net_atr": -3.952905,
+          "mean_move_atr": -0.683007,
+          "mean_size_atr": 4.966397,
+          "short_net_atr": -2.586891,
+          "up_rate": 0.477787,
+          "years_held": [
+            2010,
+            2011,
+            2012
+          ],
+          "years_positive": 0
+        },
+        {
+          "bucket": "hour_06",
+          "control_mean_move_atr": 0.145541,
+          "control_move_range_atr": [
+            -67.849365,
+            56.648332
+          ],
+          "direction_rate": 0.090811,
+          "effect_vs_control": 0.722918,
+          "events": 7411,
+          "feature": "hour",
+          "hit_rate": 0.538929,
+          "horizon_bars": 60,
+          "long_net_atr": -4.156068,
+          "mean_move_atr": 0.868459,
+          "mean_size_atr": 7.63582,
+          "short_net_atr": -5.892987,
+          "up_rate": 0.538929,
+          "years_held": [
+            2010,
+            2011,
+            2012
+          ],
+          "years_positive": 2
+        },
+        {
+          "bucket": "hour_05",
+          "control_mean_move_atr": 0.156263,
+          "control_move_range_atr": [
+            -67.171926,
+            50.421207
+          ],
+          "direction_rate": 0.079019,
+          "effect_vs_control": 0.592998,
+          "events": 6935,
+          "feature": "hour",
+          "hit_rate": 0.532516,
+          "horizon_bars": 60,
+          "long_net_atr": -4.265306,
+          "mean_move_atr": 0.749261,
+          "mean_size_atr": 6.562007,
+          "short_net_atr": -5.763828,
+          "up_rate": 0.532516,
+          "years_held": [
+            2010,
+            2011,
+            2012
+          ],
+          "years_positive": 3
+        },
+        {
+          "bucket": "hour_07",
+          "control_mean_move_atr": 0.103625,
+          "control_move_range_atr": [
+            -66.921182,
+            58.026096
+          ],
+          "direction_rate": 0.046937,
+          "effect_vs_control": 0.503029,
+          "events": 8863,
+          "feature": "hour",
+          "hit_rate": 0.518222,
+          "horizon_bars": 60,
+          "long_net_atr": -3.891814,
+          "mean_move_atr": 0.606655,
+          "mean_size_atr": 6.782035,
+          "short_net_atr": -5.105123,
+          "up_rate": 0.518222,
+          "years_held": [
+            2010,
+            2011,
+            2012
+          ],
+          "years_positive": 3
+        }
+      ],
+      "events_tested": 614724,
+      "instrument": "NSXUSD",
+      "path": "/workspace/state/discovery/t326-nsxusd-3m-3yr-v2/NSXUSD_3m.json",
+      "walk_forward_lines": [
+        "- 10 bars: out-of-sample share explained 0.0000 (close to zero); directional accuracy 0.509 beside up-rate 0.493",
+        "  - distance_vwap: importance 0.0526; years held: 2011, 2012",
+        "  - trend_strength: importance 0.0366; years held: 2011, 2012",
+        "  - distance_ema20: importance 0.0212; years held: 2011, 2012",
+        "  - month_end: importance -0.0159; years held: 2012",
+        "  - distance_ema9: importance 0.0092; years held: 2011, 2012",
+        "- 20 bars: out-of-sample share explained 0.0000 (close to zero); directional accuracy 0.507 beside up-rate 0.503",
+        "  - month_end: importance -0.0742; years held: 2012",
+        "  - trend_strength: importance 0.0499; years held: 2011, 2012",
+        "  - opening_range_break: importance -0.0330; years held: 2012",
+        "  - distance_vwap: importance 0.0184; years held: 2011, 2012",
+        "  - prior_close_position: importance -0.0154; years held: none",
+        "- 60 bars: out-of-sample share explained 0.0000 (close to zero); directional accuracy 0.497 beside up-rate 0.516",
+        "  - month_end: importance -0.6925; years held: 2012",
+        "  - distance_vwap: importance 0.3629; years held: 2011, 2012",
+        "  - prior_day_range: importance 0.2035; years held: 2011",
+        "  - distance_ema9: importance 0.1754; years held: 2011, 2012",
+        "  - opening_range_break: importance -0.1348; years held: 2012"
+      ]
+    }
+  ]
+}
