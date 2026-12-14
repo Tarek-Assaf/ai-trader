@@ -104,7 +104,7 @@ def _record_text(record: Mapping[str, Any]) -> str:
     )
     parts: list[str] = []
     for key in preferred:
-        if key in record and not isinstance(record[key], (Mapping, list)):
+        if key in record and not isinstance(record[key], Mapping | list):
             parts.append(f"{key}={record[key]}")
     return "; ".join(parts) or "record available"
 
