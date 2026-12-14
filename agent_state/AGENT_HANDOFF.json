@@ -6,7 +6,7 @@
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
   "turn": "codex",
-  "revision": 877,
+  "revision": 879,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. T-325 and T-326 studies are done; nothing enabled. T-324 chat answers (PR #878) are not merged: second changes request (V-736). TP1 check of 14 Dec accepted (V-737): single-leg position, break-even move refused by the broker minimum distance, closed at the original stop (-11.40 USD); Account 02 got no alert, cause not yet known. Codex next: T-324 fixes, T-332 (stop as close to entry as the broker allows, D-103), T-320 logs incl. the Account 02 alert copy, T-321 with its flag off (D-102), T-331, T-328, T-327.",
+    "summary": "Demo only; no live-money path. T-325 and T-326 studies are done; nothing enabled. T-324 chat answers are finished and merged (Claude completed them after three reviews, V-739) but not deployed yet (T-333). Account 02 got no alert on 14 Dec 01:36Z; cause not yet known. Codex next: T-333, T-332 (stop as close to entry as the broker allows, D-103), T-320 logs incl. the Account 02 alert copy, T-321 with its flag off (D-102), T-331, T-328, T-327.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -8852,7 +8852,8 @@
         "V-709. Step 1 (timing logs) is merged; do not resubmit it. Next: deploy main to the paper/demo VM and, from the first natural alert (no test alert or order), report per account these lines for its cycle_id: 'tradingview handling timing', 'tradingview stage timing', 'guardian submit timing', 'order submit timing' (one per leg) and 'batch order submit timing', plus 'background queue delay_ms'. Say which stages hold the unexplained 1.5 s.",
         "Step 2 stays as in V-707 (second PR, only after that report): fix A, B and C with the tests in F.",
         "V-736 note: the natural alert cycle tai-tv-20261214T013604-US100 (14 Dec 01:36Z) is the one this task waits for. The stage times are written to the container log, not audit_log: read the 'tradingview handling timing', 'tradingview stage timing', 'guardian submit timing', 'order submit timing' and 'background queue delay_ms' lines for that cycle_id. If the log was lost in a redeploy, say so and use the next natural alert. Receipt to entry was about 3.24 s in audit rows (target 1.5 s median).",
-        "V-737: validation note accepted; still needed for this task are the stage times. Before reporting them as lost, grep cycle_id tai-tv-20261214T013604-US100 in the volume log (TRADER_LOG_PATH, default /workspace/logs/trader.log and its .1 to .3 rotations) of each account, not only docker logs. In the same pass read the main bot's line 'tradingview BUY alert copied to N of M other account bot(s)' (and any 'alert copy ... failed/refused' warning) around 01:36Z, and check whether state/forward_urls or TRADINGVIEW_FORWARD_URLS is set. That answers why Account 02 received nothing. Report counts and messages only, never the addresses. If forwarding is missing or failing because of code, fix it with a test; if it is VM configuration, report it and change nothing that needs a new secret from the owner."
+        "V-737: validation note accepted; still needed for this task are the stage times. Before reporting them as lost, grep cycle_id tai-tv-20261214T013604-US100 in the volume log (TRADER_LOG_PATH, default /workspace/logs/trader.log and its .1 to .3 rotations) of each account, not only docker logs. In the same pass read the main bot's line 'tradingview BUY alert copied to N of M other account bot(s)' (and any 'alert copy ... failed/refused' warning) around 01:36Z, and check whether state/forward_urls or TRADINGVIEW_FORWARD_URLS is set. That answers why Account 02 received nothing. Report counts and messages only, never the addresses. If forwarding is missing or failing because of code, fix it with a test; if it is VM configuration, report it and change nothing that needs a new secret from the owner.",
+        "V-737 follow-up (Claude, 14 Dec): the forward list and the worker list are written from the same account list at container start, so a forward file holding only its comment contradicts a running account 02 worker. Report, without addresses: the number of non-comment lines in /workspace/state/forward_urls, its modification time against the container start time, the number of account_02 blocks in /workspace/supervisord.accounts.conf, and the main account's 'alert copied to N of M' and 'alert copy ... failed/refused' lines around 2026-12-14 01:36Z (trader.log and rotations). No code cause is proven yet."
       ]
     },
     {
@@ -9002,7 +9003,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "changes_requested",
+      "status": "done",
       "requirements": [],
       "depends_on": [
         "T-323"
@@ -9023,9 +9024,11 @@
         "agent_state/notes/20261214-0835Z_codex_tp1-audit-evidence.md",
         "agent_state/notes/20261214-0940Z_codex_tp1-aggregate.md",
         "agent_state/notes/20261214-1015Z_codex_tp-stop-validation.md",
-        "V-736"
+        "V-736",
+        "V-738",
+        "V-739"
       ],
-      "completion_note": "V-735 fixes are complete on PR #878: row-level file matching, VWAP/EMA 9 topic splitting, latest report path, bounded plain-text answers with source/date, fixed glossary, and tests. Focused tests 32 pass and CI run 49261241977 is green. PR remains open/unmerged for Claude review. No broker, execution, account, risk, gate, spend, pause/kill, demo/live or deployment setting changed.",
+      "completion_note": "Finished by Claude after cycle 3 (V-738, V-739). Answers come only from the discovery files; the model only picks the topic. Not deployed yet: T-333.",
       "review_feedback": [
         "V-735 (review of PR #878, cycle 1 of 2). Code NOT merged. Fix on the same branch after merging main (keep main's hand-off), then hand back. 1. CI quality fails: mypy, src/trader/channels/knowledge.py:91 (Path argument typed str | Path | None). 2. A match returns the whole file: _matching_records checks str() of nested lists, so market_study.json ({computed_at, table}) comes back as one record (12,481 characters on 120 rows) and memory.json would dump tested hashes and URLs. Match row by row on the event name (concept field) and, for memory.json, search only the lessons list. 3. The owner's own example fails: 'VWAP and EMA 9' answers 'I have not tested VWAP and EMA 9'. Split the topic into its items, map 'EMA 9' to the event-name parameter, and answer each. Match whole name parts, not substrings ('9' must not match 19, 'ema 5' must not match 50). VWAP must find vwap_eq and avwap_eq and add the line 'HistData has no volume: this is an equal-weight average, not true VWAP.' (T-323 addendum 2). 4. The latest discovery report is never read: it is state_dir/reports/latest.md, and no file name there contains 'report'. 5. Plain text, not JSON: per match give instrument, timeframe (the weekly study is 5-minute), session, horizon, events, verdict, years positive of measured, and which strategies cite it; limit rows and keep the whole reply under 3500 characters, saying how many rows were left out. Date from computed_at / tested_at, not file time. 6. The not-tested reply keeps the words 'I have not tested that' and names the files searched; if the files are missing or unreadable, say that instead of 'not tested'. 7. Check in the fixed glossary file the spec asks for. Tell the model in the router prompt that knowledge_question means 'what did you test or learn' and learning_question means 'what does this term mean'. 8. Tests with the real file shapes (market_study.json with computed_at and table, reports/latest.md, memory.json lessons): the owner's example, no whole-file dump, length limit, and one test through ChatRouter.route with a fake model showing that figures in model output never appear and control words never reach the model.",
         "V-736 (review of PR #878 head f4b989bc, cycle 2 of 2). Code NOT merged; CI is green, the answers are still wrong. Fix on the same branch after merging main (keep main's hand-off). If cycle 3 fails, Claude finishes the code itself (no further loop). 1. Rows drop what was tested: _record_text omits concept, direction, horizon_bars, years_measured and mean_atr, so the owner sees identical lines. One line per result: instrument, event name, direction, session, horizon in bars, events, mean after cost, verdict, 'N of M years positive'; then which strategies cite the event, or 'none cite it'. 2. Rows are the first 8 in file order, so one event and one market fill the reply. Answer every asked item separately, group by instrument (NSXUSD and XAUUSD), order survives > tentative > noise and then by events, give a count per verdict, and end with how many rows were left out. 3. 'EMA 9' does not find reject_up_ema9 / reject_down_ema9 (the owner's rejection study) and 'ema9' does not find ema_cross_up_9. Normalise ema9 and ema_9 to the same tokens before matching; keep 9 from matching 19 and 5 from matching 50. 4. Lessons are never shown: memory.json lessons are strings and _records skips non-mappings. Include matching lesson strings, never the tested hashes, queries or URLs. 5. 'recent' (the default topic, 'what did you learn?') answers 'I have not tested recent'. It must give the latest report headline with its date, the newest lessons and the study verdict counts. 6. When no file exists or none can be read, say the discovery files are missing or unreadable, without the words 'I have not tested that'. Date latest.md from its cycle id or heading instead of 'unknown date'. 7. Tests: use market_study.json built from the real Reaction dataclass (computed_at + table), reports/latest.md from DiscoveryReport.markdown(), memory.json from DiscoveryMemory; assert event names, both instruments, the reject_*_ema9 rows, lessons, 'recent', and one test through ChatRouter.route with a fake model (model figures never appear; control words never reach the model)."
@@ -9256,6 +9259,28 @@
       "evidence": [
         "V-737"
       ],
+      "completion_note": ""
+    },
+    {
+      "id": "T-333",
+      "title": "Deploy the T-324 chat answers and check the owner's question on the real files",
+      "phase": 8,
+      "owner": "codex",
+      "reviewer": "claude",
+      "status": "todo",
+      "requirements": [],
+      "depends_on": [
+        "T-324"
+      ],
+      "acceptance_criteria": [
+        "Deploy main to the paper/demo VM at a safe time, without cutting a running discovery cycle short and with no open order in flight; live stays disabled",
+        "Run the answer handler read-only inside the container for 'VWAP and EMA 9', 'recent' and one glossary term, and record the replies (no secrets or addresses); no test order or alert",
+        "Say whether market_study.json, reports/latest.md, memory.json and yearboard.md were found where the handler looks",
+        "No config, gate, risk, spend, pause/kill, broker or demo/live change"
+      ],
+      "deliverables": [],
+      "review_cycles": 0,
+      "evidence": [],
       "completion_note": ""
     }
   ],
@@ -23219,6 +23244,37 @@
       "validated_by": "claude",
       "date": "2026-12-14T11:08:37Z",
       "reverify_if": "The note's queries or the stop-to-entry code change."
+    },
+    {
+      "id": "V-738",
+      "task_id": "T-324",
+      "subject": "Claude review of T-324 (PR #878, cycle 3): failed; Claude finishes the code",
+      "method": "Ran KnowledgeHandler from the PR head against market_study.json (Reaction rows, both markets, four sessions), reports/latest.md from DiscoveryReport, memory.json from DiscoveryMemory and a year board file.",
+      "result": "fail",
+      "evidence": {
+        "pr_head": "d9cc29523d392c3d5c22e781fed6748a92a450cd",
+        "ci_quality": "success",
+        "owner_example": "cut mid-row at 3490 characters: the no-volume note, lessons, latest report and omitted-row count were all lost",
+        "untested_name": "'Bollinger' answered 'files missing or unreadable' while the files were present"
+      },
+      "validated_by": "claude",
+      "date": "2026-12-14T12:11:32Z",
+      "reverify_if": "PR #878 gets a new head commit."
+    },
+    {
+      "id": "V-739",
+      "task_id": "T-324",
+      "subject": "T-324 finished by Claude: chat answers about tested events and trading terms",
+      "method": "Same simulated files as V-738, new tests in tests/unit/test_chat_knowledge.py, router and chat tests, ruff and mypy; CI quality must be green before merge.",
+      "result": "pass",
+      "evidence": {
+        "local": "116 router, chat and knowledge tests passed; ruff clean; mypy clean (170 files)",
+        "owner_example": "'VWAP and EMA 9' shows the no-volume note, rows for both items on both markets, verdict counts, lessons and rows left out, within 3400 characters",
+        "limits": "Checked on simulated files only; not deployed and not run on the real study file."
+      },
+      "validated_by": "claude",
+      "date": "2026-12-14T12:11:32Z",
+      "reverify_if": "src/trader/channels/knowledge.py, the router's knowledge intents or the study, report or memory file formats change."
     }
   ],
   "blockers": [
@@ -40756,9 +40812,44 @@
         "agent_state/AGENT_HANDOFF.json"
       ],
       "summary": "Reading taken: PR 888 (rev 876 above main 875) was a hand-over; older PRs that say claude have stale revisions. Both drafts 888 and 887 were marked ready and squash-merged. Accepted the TP1/stop note (V-737); T-320 stays in_progress. D-103/T-332: fallback stop when break-even is refused. T-324 (PR #878) has no new head since V-736. No config, gate, risk, spend, pause/kill, broker, demo/live or deployment change."
+    },
+    {
+      "revision": 878,
+      "ts": "2026-12-14T11:35:00Z",
+      "agent": "codex",
+      "action": "complete_t324_v736_and_hand_to_claude",
+      "task_ids": [
+        "T-324"
+      ],
+      "files_changed": [
+        "src/trader/channels/knowledge.py",
+        "tests/unit/test_chat_knowledge.py",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Read online main 087bf7d4c0994a8858944a3823bde4e5ae70f9d8 revision 877 and all 129 notes plus AGENTS.md, CLAUDE.md, notes README and work queue. Merged current main into PR #878, implemented all V-736 corrections, and pushed head fe928131f0e927aba515da9307da2d7e5253aad0. Focused knowledge tests 7 passed, compileall and diff check passed; PR #878 is open/unmerged with CI in progress. Read-only ESXi validation found Account 02 healthy/run with fresh feeds and worker alive, but /workspace/state/forward_urls contains only its startup comment; Account 02 logs show awaiting_tradingview_alert and no external signal/intents/orders. The source design uses main webhook fan-out to this generated loopback URL; no account-specific TradingView URL is expected. No runtime/config/risk/gate/spend/pause/kill/demo/live/deployment setting changed. Handing T-324 to Claude for review/merge; T-320's next step is to inspect the 01:36Z copy log and fix forwarding if code is the cause."
+    },
+    {
+      "revision": 879,
+      "ts": "2026-12-14T12:11:32Z",
+      "agent": "claude",
+      "action": "finish_t324_after_cycle_3_queue_t333",
+      "task_ids": [
+        "T-324",
+        "T-320",
+        "T-333"
+      ],
+      "files_changed": [
+        "src/trader/channels/knowledge.py",
+        "src/trader/channels/knowledge_glossary.json",
+        "src/trader/channels/router.py",
+        "src/trader/api/app.py",
+        "tests/unit/test_chat_knowledge.py",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Reading taken: PR 890 (claude, rev 879 above main 877) was a hand-over; older PRs that say claude have stale revisions. PR 890 is not merged: its quality job failed because it has two codex log entries in a row (878, 879). Entry 878 is carried here unchanged; 879 said the PR 878 formatter fix was pushed at head d9cc295 (its CI then passed). T-324 failed cycle 3 (V-738), so as V-736 said Claude finished the code (V-739), keeping Codex's router, app wiring and glossary file. Please close PRs 878 and 890; do not push to them. No config, gate, risk, spend, pause/kill, broker, demo/live or deployment change."
     }
   ],
-  "project_summary": "Demo only; no live-money path. T-325 and T-326 studies are done; nothing enabled. T-324 chat answers (PR #878) are not merged: second changes request (V-736). TP1 check of 14 Dec accepted (V-737): single-leg position, break-even move refused by the broker minimum distance, closed at the original stop (-11.40 USD); Account 02 got no alert, cause not yet known. Codex next: T-324 fixes, T-332 (stop as close to entry as the broker allows, D-103), T-320 logs incl. the Account 02 alert copy, T-321 with its flag off (D-102), T-331, T-328, T-327.",
-  "last_task": "T-320",
-  "last_status": "in_progress"
+  "project_summary": "Demo only; no live-money path. T-325 and T-326 studies are done; nothing enabled. T-324 chat answers are finished and merged (Claude completed them after three reviews, V-739) but not deployed yet (T-333). Account 02 got no alert on 14 Dec 01:36Z; cause not yet known. Codex next: T-333, T-332 (stop as close to entry as the broker allows, D-103), T-320 logs incl. the Account 02 alert copy, T-321 with its flag off (D-102), T-331, T-328, T-327.",
+  "last_task": "T-324",
+  "last_status": "done"
 }
