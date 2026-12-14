@@ -181,4 +181,3 @@ class KnowledgeHandler:
 def answer_knowledge(topic: str, kind: str = "knowledge_question") -> str:
     """Default process-local handler used by the chat router."""
     return KnowledgeHandler()(topic, kind)
-

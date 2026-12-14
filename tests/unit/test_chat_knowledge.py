@@ -56,4 +56,3 @@ def test_router_dispatches_knowledge_without_using_model_figures() -> None:
     )
     assert result == ("file answer", None)
     assert calls == [("VWAP", "knowledge_question")]
-
