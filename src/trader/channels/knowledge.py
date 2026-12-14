@@ -220,14 +220,19 @@ class KnowledgeHandler:
             if rows:
                 # Answer all requested instruments and prefer useful verdicts
                 # over noise.  Keep a bounded response, but report omissions.
-                rows.sort(key=lambda row: (
-                    0 if "surviv" in row.casefold() else 1
-                    if "tentative" in row.casefold() else 2
-                    if "noise" in row.casefold() else 3,
-                    0 if "nsxusd" in row.casefold() else 1
-                    if "xauusd" in row.casefold() else 2,
-                    row.casefold(),
-                ))
+                rows.sort(
+                    key=lambda row: (
+                        0
+                        if "surviv" in row.casefold()
+                        else 1
+                        if "tentative" in row.casefold()
+                        else 2
+                        if "noise" in row.casefold()
+                        else 3,
+                        0 if "nsxusd" in row.casefold() else 1 if "xauusd" in row.casefold() else 2,
+                        row.casefold(),
+                    )
+                )
                 if len(rows) > 40:
                     omitted += len(rows) - 40
                 sections.append(
@@ -236,7 +241,9 @@ class KnowledgeHandler:
                 )
         if not sections:
             names = ", ".join(path.name for path in searched) or "the discovery files (unavailable)"
-            return f"Discovery files missing or unreadable for {topic or 'recent'}. Searched: {names}."
+            return (
+                f"Discovery files missing or unreadable for {topic or 'recent'}. Searched: {names}."
+            )
         if any(part.casefold() == "vwap" for part in parts):
             sections.append(
                 "HistData has no volume: this is an equal-weight average, not true VWAP."

@@ -122,9 +122,7 @@ def test_reaction_fields_ema9_lessons_and_recent_are_complete(tmp_path) -> None:
 def test_recent_report_date_comes_from_cycle_heading(tmp_path) -> None:
     reports = tmp_path / "reports"
     reports.mkdir()
-    (reports / "latest.md").write_text(
-        "# Cycle 20261214T010000Z\n\nBest PF 1.2", encoding="utf-8"
-    )
+    (reports / "latest.md").write_text("# Cycle 20261214T010000Z\n\nBest PF 1.2", encoding="utf-8")
     answer = KnowledgeHandler(tmp_path)("recent")
     assert "2026-12-14" in answer
     assert "Cycle 20261214T010000Z" in answer
