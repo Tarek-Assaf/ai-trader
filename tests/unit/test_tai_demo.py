@@ -102,10 +102,15 @@ def runner(
     alerts=None,
     signal_provider=None,
     three_legs=False,
+    direction=Direction.BUY,
     **kwargs,
 ):
     manager = Manager(gateway, veto=veto)
-    signal = TaiSignal(Direction.BUY, Decimal("100"), Decimal("99"))
+    signal = TaiSignal(
+        direction,
+        Decimal("100"),
+        Decimal("99") if direction is Direction.BUY else Decimal("101"),
+    )
     return TaiDemoRunner(
         settings=TaiDemoSettings("demo", "paper", False, True, three_legs=three_legs),
         order_manager=manager,
@@ -580,12 +585,224 @@ def test_break_even_stop_stays_strictly_beyond_buy_position_level():
     instance, _ = runner(
         gateway,
         balance_provider=lambda: Decimal("1000"),
-        instrument_rules_provider=lambda _epic: _spread_rules(bid="100", ask="100", tick="0.1"),
+        instrument_rules_provider=lambda _epic: _spread_rules(bid="100.9", ask="100.9", tick="0.1"),
     )
     assert instance.on_bar(bar()).action == "SUBMITTED"
     state = instance._managed["deal-1"]
     instance._move_stop_to_entry(gateway.positions[0], state, "cycle")
     assert gateway.modified[-1] == ("deal-1", Decimal("99.9"), Decimal("103"))
+
+
+def test_break_even_stop_moves_to_a_tighter_broker_safe_level_before_entry():
+    gateway = Gateway()
+    alerts: list[str] = []
+    journal: list[dict] = []
+    quotes = iter(
+        (
+            _spread_rules(bid="100.9", ask="100.9", tick="0.1"),
+            _spread_rules(bid="100.4", ask="100.4", tick="0.1"),
+            _spread_rules(bid="101.0", ask="101.0", tick="0.1"),
+        )
+    )
+    instance, _ = runner(
+        gateway,
+        alerts=alerts,
+        journal=journal.append,
+        instrument_rules_provider=lambda _epic: next(quotes),
+    )
+    instance.on_bar(bar())
+    state = instance._managed["deal-1"]
+    instance._move_stop_to_entry(gateway.positions[0], state, "cycle")
+
+    assert gateway.modified[-1] == ("deal-1", Decimal("99.3"), Decimal("103"))
+    assert not state.entry_stop_moved
+    partial = [event for event in journal if event.get("event") == "stop_to_entry_partial"]
+    assert partial and partial[0]["level"] == "99.3"
+    assert any("MOVED CLOSER TO ENTRY" in alert for alert in alerts)
+
+    instance._move_stop_to_entry(gateway.positions[0], state, "cycle")
+    assert gateway.modified[-1] == ("deal-1", Decimal("99.9"), Decimal("103"))
+    assert state.entry_stop_moved
+
+
+def test_market_distance_stop_rounds_away_from_reference_for_buy_and_sell():
+    assert TaiDemoRunner._market_distance_stop(
+        Direction.BUY, Decimal("100.4"), Decimal("1"), Decimal("0.1")
+    ) == Decimal("99.3")
+    assert TaiDemoRunner._market_distance_stop(
+        Direction.SELL, Decimal("99.6"), Decimal("1"), Decimal("0.1")
+    ) == Decimal("100.7")
+
+
+def test_break_even_stop_moves_to_a_broker_safe_level_for_sell():
+    gateway = Gateway()
+    journal: list[dict] = []
+    quotes = iter(
+        (
+            _spread_rules(bid="99.0", ask="99.1", tick="0.1"),
+            _spread_rules(bid="99.0", ask="100.1", tick="0.1"),
+        )
+    )
+    instance, _ = runner(
+        gateway,
+        direction=Direction.SELL,
+        journal=journal.append,
+        instrument_rules_provider=lambda _epic: next(quotes),
+    )
+    assert instance.on_bar(bar()).action == "SUBMITTED"
+    gateway.positions[0] = Position(
+        "deal-1",
+        "NSXUSD",
+        Direction.SELL,
+        Decimal("3"),
+        Decimal("100"),
+        Decimal("101.5"),
+        Decimal("97"),
+    )
+    state = instance._managed["deal-1"]
+    instance._move_stop_to_entry(gateway.positions[0], state, "cycle")
+
+    assert gateway.modified[-1] == ("deal-1", Decimal("101.2"), Decimal("97"))
+    assert not state.entry_stop_moved
+    assert any(event.get("event") == "stop_to_entry_partial" for event in journal)
+
+
+def test_break_even_fallback_never_loosens_an_existing_protective_stop():
+    gateway = Gateway()
+    journal: list[dict] = []
+    instance, _ = runner(
+        gateway,
+        journal=journal.append,
+        instrument_rules_provider=lambda _epic: _spread_rules(bid="100.4", ask="100.4", tick="0.1"),
+    )
+    assert instance.on_bar(bar()).action == "SUBMITTED"
+    gateway.positions[0] = Position(
+        "deal-1",
+        "NSXUSD",
+        Direction.BUY,
+        Decimal("3"),
+        Decimal("100"),
+        Decimal("99.8"),
+        Decimal("103"),
+    )
+    state = instance._managed["deal-1"]
+    instance._move_stop_to_entry(gateway.positions[0], state, "cycle")
+
+    assert gateway.modified == []
+    deferred = [event for event in journal if event.get("event") == "stop_to_entry_deferred"]
+    assert deferred and deferred[-1]["reason"] == "market_distance"
+
+
+def test_break_even_exactly_at_quote_uses_the_market_distance_fallback():
+    gateway = Gateway()
+    instance, _ = runner(
+        gateway,
+        instrument_rules_provider=lambda _epic: _spread_rules(bid="100", ask="100", tick="0.1"),
+    )
+    assert instance.on_bar(bar()).action == "SUBMITTED"
+    gateway.positions[0] = Position(
+        "deal-1",
+        "NSXUSD",
+        Direction.BUY,
+        Decimal("3"),
+        Decimal("100"),
+        Decimal("98.5"),
+        Decimal("103"),
+    )
+    state = instance._managed["deal-1"]
+    instance._move_stop_to_entry(gateway.positions[0], state, "cycle")
+
+    assert gateway.modified[-1] == ("deal-1", Decimal("98.9"), Decimal("103"))
+    assert not state.entry_stop_moved
+
+
+def test_break_even_fallback_defers_when_price_retraces_through_entry():
+    gateway = Gateway()
+    journal: list[dict] = []
+    instance, _ = runner(
+        gateway,
+        journal=journal.append,
+        instrument_rules_provider=lambda _epic: _spread_rules(bid="99.7", ask="99.7", tick="0.1"),
+    )
+    assert instance.on_bar(bar()).action == "SUBMITTED"
+    state = instance._managed["deal-1"]
+    instance._move_stop_to_entry(gateway.positions[0], state, "cycle")
+
+    assert gateway.modified == []
+    assert any(
+        event.get("event") == "stop_to_entry_deferred" and event.get("reason") == "market_distance"
+        for event in journal
+    )
+
+
+def test_break_even_fallback_keeps_original_stop_when_quote_is_missing():
+    gateway = Gateway()
+    journal: list[dict] = []
+    quotes = iter(
+        (
+            _spread_rules(bid="100.9", ask="100.9", tick="0.1"),
+            _spread_rules(bid=None, ask=None, tick="0.1"),
+        )
+    )
+    instance, _ = runner(
+        gateway,
+        journal=journal.append,
+        instrument_rules_provider=lambda _epic: next(quotes),
+    )
+    assert instance.on_bar(bar()).action == "SUBMITTED"
+    state = instance._managed["deal-1"]
+    instance._move_stop_to_entry(gateway.positions[0], state, "cycle")
+
+    assert gateway.modified == []
+    assert any(event.get("reason") == "market_distance" for event in journal)
+
+
+def test_break_even_partial_rejection_keeps_original_stop_and_no_partial_event():
+    class RejectPartialGateway(Gateway):
+        def modify_position(self, deal_id, *, stop_level, profit_level=None):
+            if stop_level == Decimal("99.3"):
+                raise ValueError("broker temporarily rejected stop")
+            return super().modify_position(
+                deal_id, stop_level=stop_level, profit_level=profit_level
+            )
+
+    gateway = RejectPartialGateway()
+    journal: list[dict] = []
+    quotes = iter(
+        (
+            _spread_rules(bid="100.9", ask="100.9", tick="0.1"),
+            _spread_rules(bid="100.4", ask="100.4", tick="0.1"),
+        )
+    )
+    instance, _ = runner(
+        gateway,
+        journal=journal.append,
+        instrument_rules_provider=lambda _epic: next(quotes),
+    )
+    assert instance.on_bar(bar()).action == "SUBMITTED"
+    state = instance._managed["deal-1"]
+    instance._move_stop_to_entry(gateway.positions[0], state, "cycle")
+
+    assert gateway.modified == []
+    assert gateway.positions[0].stop_level == Decimal("99")
+    assert not any(event.get("event") == "stop_to_entry_partial" for event in journal)
+
+
+@pytest.mark.parametrize("leg_target", [None, 1])
+def test_break_even_fallback_is_shared_by_single_and_three_leg_states(leg_target):
+    gateway = Gateway()
+    instance, _ = runner(
+        gateway,
+        instrument_rules_provider=lambda _epic: _spread_rules(bid="100.4", ask="100.4", tick="0.1"),
+    )
+    assert instance.on_bar(bar()).action == "SUBMITTED"
+    state = instance._managed["deal-1"]
+    state.leg_target = leg_target
+    instance._move_stop_to_entry(gateway.positions[0], state, "cycle")
+
+    expected_target = Decimal("101") if leg_target is not None else Decimal("103")
+    assert gateway.modified[-1] == ("deal-1", Decimal("99.3"), expected_target)
+    assert not state.entry_stop_moved
 
 
 def test_an_explicit_start_balance_overrides_the_saved_one(tmp_path):
@@ -920,7 +1137,7 @@ def test_break_even_stop_uses_one_tick_buffer_for_broker_rules():
     gateway = Gateway()
     instance, _ = runner(
         gateway,
-        instrument_rules_provider=lambda _epic: _spread_rules(bid="99.9", ask="100.1", tick="0.1"),
+        instrument_rules_provider=lambda _epic: _spread_rules(bid="100.9", ask="101.1", tick="0.1"),
     )
     instance.on_bar(bar())
     instance.on_bar(bar(high="101"))

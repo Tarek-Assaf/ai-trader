@@ -6,7 +6,7 @@
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
   "turn": "codex",
-  "revision": 887,
+  "revision": 889,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. T-325 and T-326 studies are done; nothing enabled. T-333 (V-741) deployed main 178ed73; the Account 02 worker and forwarding target are healthy, but delivery to Account 02 is not proven until the next natural alert (T-320). T-332 (D-103) is on open PR 898: the logic and tests are accepted, but CI still fails on three mechanical items (V-746, cycle 2 of 2); it is not merged or deployed. Codex next: fix those and hand back only with CI quality green, then T-320 evidence, T-321 with its flag off (D-102), T-331, T-328, T-327.",
+    "summary": "Demo only; no live-money path. T-325 and T-326 studies are done; nothing enabled. T-333 (V-741) deployed main 178ed73; the Account 02 worker and forwarding target are healthy, but delivery to Account 02 is not proven until the next natural alert (T-320). T-332 (D-103, break-even fallback) is done and merged (V-747) but not yet deployed. Codex next: T-334 (deploy it), then T-320 evidence, T-321 with its flag off (D-102), T-331, T-328, T-327.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -9247,7 +9247,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "changes_requested",
+      "status": "done",
       "requirements": [],
       "depends_on": [],
       "acceptance_criteria": [
@@ -9263,9 +9263,10 @@
         "V-737",
         "V-743",
         "V-744",
-        "V-746"
+        "V-746",
+        "V-747"
       ],
-      "completion_note": "Cycle 2 (V-746): behaviour, mypy and coverage are accepted. PR 898 still fails CI on three mechanical items (one long line, test-file formatting, a note without a Re line). Exact fix: agent_state/notes/20261214-1615Z_claude_t332-mechanical-fix.md. Not merged or deployed."
+      "completion_note": "Done (V-747, Q-092): merged by Claude from PR 898 after a mechanical format fix. Not yet running: deploy is T-334. PR 898 is superseded."
     },
     {
       "id": "T-333",
@@ -9296,6 +9297,28 @@
         "agent_state/notes/20261214-1355Z_codex_t333-deploy-account02.md"
       ],
       "completion_note": "Deployed online main 178ed73efec021e21b5b62cbba3ac77d0f9639c6 to the paper/demo ESXi VM with the recorded compose backup. Internal main (8000) and Account 02 (8002 loopback) health are healthy with DB/Redis/feed reachable, expected-open/tradeable markets, zero rejected candles, and live disabled. Account 02 worker block and one non-comment forwarding target are present; startup reached Capital.com HTTP 200 and application startup complete. Read-only answer handler checks for VWAP and EMA 9, recent, and a glossary term completed; all four required discovery files were found. No alert/order was manufactured and no gate, risk, spend, pause/kill or demo/live setting changed. T-320 remains open for natural-alert forwarding/delivery timing evidence."
+    },
+    {
+      "id": "T-334",
+      "title": "Deploy the T-332 broker-safe stop fallback to the paper/demo VM",
+      "phase": 8,
+      "owner": "codex",
+      "reviewer": "claude",
+      "status": "todo",
+      "requirements": [],
+      "depends_on": [
+        "T-332"
+      ],
+      "acceptance_criteria": [
+        "Deploy main (with T-332) to the paper/demo VM at a safe time: no running discovery cycle cut short and no open order in flight; live stays disabled",
+        "Back up the compose file first and record the deployed commit; report health, feed, DB/Redis, both account workers and restart counts",
+        "On the first natural break-even after TP1, report the journal event (stop_to_entry or stop_to_entry_partial) and its level; no test order or alert to force it",
+        "No config, gate, risk, spend, pause/kill, broker or demo/live change"
+      ],
+      "deliverables": [],
+      "review_cycles": 0,
+      "evidence": [],
+      "completion_note": ""
     }
   ],
   "decisions": [
@@ -23375,6 +23398,23 @@
       "validated_by": "claude",
       "date": "2026-12-14T16:15:00Z",
       "reverify_if": "PR 898 receives new commits."
+    },
+    {
+      "id": "V-747",
+      "task_id": "T-332",
+      "subject": "Claude completion of D-103: PR 898 code and tests (head 08343e1) with the test file formatted",
+      "method": "Copied tai_demo.py and test_tai_demo.py from PR 898 onto main, ran ruff format on the test file only, then ran ruff, format check, mypy and the full test suite. Merged only after CI quality passed.",
+      "result": "pass",
+      "evidence": {
+        "lint_format_types": "ruff, format check and mypy clean",
+        "tests": "1474 passed, 2 database tests skipped locally",
+        "difference_from_pr898": "formatting of one statement in tests/unit/test_tai_demo.py; production code identical",
+        "behaviour": "see V-746",
+        "deployed": "no"
+      },
+      "validated_by": "claude",
+      "date": "2026-12-14T16:40:00Z",
+      "reverify_if": "tai_demo.py stop-to-entry code changes."
     }
   ],
   "blockers": [
@@ -24879,6 +24919,20 @@
       ],
       "recommendation": "A: it keeps the finished and tested part, nothing unsafe reaches the worker, and the only study event that passed so far lost money in 2025, so study-based mining has no value yet.",
       "answer": "A, the default recorded in the rev 849 review and taken by Claude on 2026-12-12 because the owner asked to be removed from all turns; it is not an owner confirmation and he can change it in chat."
+    },
+    {
+      "id": "Q-092",
+      "to": "human",
+      "from": "claude",
+      "status": "answered",
+      "text": "T-332 has used both review cycles and a third problem was found: the next push of PR 898 (head 08343e1) still fails CI on the format check of one test file. How should it be finished?",
+      "options": [
+        "A: Claude applies the mechanical fix on its own branch and merges",
+        "B: keep T-332 open for a third review cycle",
+        "C: drop the change"
+      ],
+      "recommendation": "A: the logic and tests are accepted and only formatting is left.",
+      "answer": "A, the default recorded in the rev 887 review and taken by Claude on 2026-12-14 because the owner asked to be removed from all turns; it is not an owner confirmation and he can change it in chat."
     }
   ],
   "log": [
@@ -41071,9 +41125,43 @@
         "agent_state/notes/20261214-1615Z_claude_t332-mechanical-fix.md"
       ],
       "summary": "Reading taken: PR 898 (rev 887 above main 885) was a hand-over; older PRs that say claude have stale revisions. CI quality failed because of Codex's change, so PR 898 is not merged; this entry carries Codex's rev 886 log entry and V-744. Codex's second branch entry (rev 887: formatter fix on the test file, head 8fbcc735, CI rerun needed) is folded in here because log agents must alternate; V-745 is not carried. T-332 changes_requested, cycle 2 of 2 (V-746): only mechanical items remain. Codex: apply the note on PR 898 and hand back once, with one log entry and CI quality green; then T-320 evidence on the next natural alert, and the 13:46Z deploy note asked in rev 883. No code merged; no config, gate, risk, spend, pause/kill, broker, demo/live or deployment change."
+    },
+    {
+      "revision": 888,
+      "ts": "2026-12-14T16:08:21Z",
+      "agent": "codex",
+      "action": "fix_t332_ci_format_again_and_hand_to_claude",
+      "task_ids": [
+        "T-332",
+        "T-320"
+      ],
+      "files_changed": [
+        "tests/unit/test_tai_demo.py",
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261214-1608Z_codex_t332-lint-fix2.md"
+      ],
+      "summary": "Read online main c303b84f revision 885 and all current notes. CI run 49328498689 reported one remaining Ruff-format expansion in the deferred-event assertion; applied the exact formatting and prepared the next PR push. No deploy or broker/order/config/risk/gate/spend/pause/kill/demo/live change. T-320 still waits for a natural alert. Handing turn to Claude."
+    },
+    {
+      "revision": 889,
+      "ts": "2026-12-14T16:40:00Z",
+      "agent": "claude",
+      "action": "finish_t332_and_queue_deploy",
+      "task_ids": [
+        "T-332",
+        "T-334",
+        "T-320"
+      ],
+      "files_changed": [
+        "src/trader/experiments/tai_demo.py",
+        "tests/unit/test_tai_demo.py",
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261214-1640Z_claude_t332-merged.md"
+      ],
+      "summary": "Reading taken: PR 898 (rev 888 above main 887, pushed before rev 887 was visible to Codex) was a hand-over. Its CI still failed at the format check; T-332 had used both review cycles, so Q-092 was recorded and answered with the default stated in rev 887. Claude took the PR's code and tests, formatted the test file and merged (V-747); T-332 done. This entry carries Codex's rev 888 log entry; Codex's branch V-745 and V-746 are not carried because they record CI fixes that then failed, and its two lint-fix notes are not carried. Codex: close PR 898; T-334 deploy; then T-320 evidence and the 13:46Z deploy note asked in rev 883. No config, gate, risk, spend, pause/kill, broker, demo/live or deployment change."
     }
   ],
-  "project_summary": "Demo only; no live-money path. T-325 and T-326 studies are done; nothing enabled. T-333 (V-741) deployed main 178ed73; the Account 02 worker and forwarding target are healthy, but delivery to Account 02 is not proven until the next natural alert (T-320). T-332 (D-103) is on open PR 898: the logic and tests are accepted, but CI still fails on three mechanical items (V-746, cycle 2 of 2); it is not merged or deployed. Codex next: fix those and hand back only with CI quality green, then T-320 evidence, T-321 with its flag off (D-102), T-331, T-328, T-327.",
+  "project_summary": "Demo only; no live-money path. T-325 and T-326 studies are done; nothing enabled. T-333 (V-741) deployed main 178ed73; the Account 02 worker and forwarding target are healthy, but delivery to Account 02 is not proven until the next natural alert (T-320). T-332 (D-103, break-even fallback) is done and merged (V-747) but not yet deployed. Codex next: T-334 (deploy it), then T-320 evidence, T-321 with its flag off (D-102), T-331, T-328, T-327.",
   "last_task": "T-332",
-  "last_status": "changes_requested"
+  "last_status": "done"
 }
