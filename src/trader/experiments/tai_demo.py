@@ -1679,7 +1679,7 @@ class TaiDemoRunner:
             invalid = reference is None
             if reference is not None:
                 invalid = stop > reference if state.direction is Direction.BUY else stop < reference
-                if not invalid and stop != reference:
+                if not invalid:
                     invalid = abs(reference - stop) < min_stop_distance
             if invalid:
                 candidate = None
