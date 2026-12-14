@@ -1581,6 +1581,22 @@ class TaiDemoRunner:
             or "sell stop must remain above the position level" in reason
         )
 
+    @staticmethod
+    def _market_distance_stop(
+        direction: Direction,
+        reference: Decimal,
+        minimum: Decimal,
+        tick: Decimal,
+    ) -> Decimal | None:
+        """Return a tick-aligned stop one tick beyond the broker minimum."""
+        if not all(value.is_finite() and value > 0 for value in (reference, minimum, tick)):
+            return None
+        if direction is Direction.BUY:
+            raw = reference - minimum - tick
+            return (raw / tick).to_integral_value(rounding=ROUND_FLOOR) * tick
+        raw = reference + minimum + tick
+        return (raw / tick).to_integral_value(rounding=ROUND_CEILING) * tick
+
     def _move_stop_to_entry(
         self, position: Position, state: _ManagedPosition, cycle_id: str
     ) -> None:
@@ -1657,18 +1673,39 @@ class TaiDemoRunner:
                 )
             self._persist_state()
             return
+        partial_stop = False
         if min_stop_distance is not None:
             reference = bid if state.direction is Direction.BUY else ask
+            invalid = reference is None
             if reference is not None:
                 invalid = stop > reference if state.direction is Direction.BUY else stop < reference
+                if not invalid:
+                    invalid = abs(reference - stop) < min_stop_distance
+            if invalid:
+                candidate = None
+                if reference is not None:
+                    candidate = self._market_distance_stop(
+                        state.direction, reference, min_stop_distance, tick
+                    )
+                tighter = False
+                candidate_valid = False
                 if (
-                    not invalid
-                    and stop != reference
-                    and (tick is None or abs(position.level - stop) > tick)
+                    candidate is not None
+                    and reference is not None
+                    and position.stop_level is not None
                 ):
-                    distance = abs(reference - stop)
-                    invalid = distance < min_stop_distance
-                if invalid:
+                    tighter = (
+                        state.direction is Direction.BUY and candidate > position.stop_level
+                    ) or (state.direction is Direction.SELL and candidate < position.stop_level)
+                    candidate_valid = (
+                        state.direction is Direction.BUY and candidate < reference
+                    ) or (state.direction is Direction.SELL and candidate > reference)
+                if candidate_valid and tighter:
+                    assert candidate is not None
+                    stop = candidate
+                    partial_stop = True
+                    state.entry_stop_blocked = True
+                else:
                     first_defer = not state.entry_stop_blocked
                     state.entry_stop_blocked = True
                     self._journal_event(
@@ -1677,7 +1714,7 @@ class TaiDemoRunner:
                         deal_id=position.deal_id,
                         reason="market_distance",
                         requested_stop=str(stop),
-                        reference_price=str(reference),
+                        reference_price=str(reference) if reference is not None else None,
                         minimum_stop_distance=str(min_stop_distance),
                     )
                     self._spread_alerted.add((position.deal_id, "stop_to_entry_deferred"))
@@ -1686,12 +1723,13 @@ class TaiDemoRunner:
                             f"STOP NOT MOVED TO ENTRY {position.epic}\n"
                             f"Time: {self._riyadh_time()}\n\n"
                             f"Requested stop: {self._num(stop)}\n"
-                            f"Reason: broker minimum distance ({self._num(min_stop_distance)})\n"
-                            "Status: original protective stop remains active; retrying on the "
-                            "next closed bar."
+                            "Reason: no broker-safe tighter stop is available from the current "
+                            "quote.\nStatus: original protective stop remains active; retrying "
+                            "on the next closed bar."
                         )
                     self._persist_state()
                     return
+            else:
                 state.entry_stop_blocked = False
         try:
             self._positions.modify_position(
@@ -1769,6 +1807,27 @@ class TaiDemoRunner:
                     "and the bot will retry on the next closed bar"
                 ),
             )
+            return
+        if partial_stop:
+            self._journal_event(
+                cycle_id,
+                "stop_to_entry_partial",
+                deal_id=position.deal_id,
+                level=str(stop),
+                requested_stop=str(state.entry),
+                reason="market_distance",
+            )
+            key = (position.deal_id, "stop_to_entry_partial")
+            if key not in self._spread_alerted:
+                self._spread_alerted.add(key)
+                self._send_alert(
+                    f"STOP MOVED CLOSER TO ENTRY {position.epic}\n"
+                    f"Time: {self._riyadh_time()}\n\n"
+                    f"New stop: {self._num(stop)}\n"
+                    "Broker minimum distance still prevents entry; retrying on the next "
+                    "closed bar."
+                )
+            self._persist_state()
             return
         state.entry_stop_moved = True
         state.entry_stop_blocked = False
