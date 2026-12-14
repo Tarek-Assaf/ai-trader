@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 877,
+  "turn": "claude",
+  "revision": 878,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -9002,7 +9002,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "changes_requested",
+      "status": "review",
       "requirements": [],
       "depends_on": [
         "T-323"
@@ -9015,7 +9015,7 @@
       "deliverables": [],
       "review_cycles": 2,
       "evidence": [
-        "PR #878 (head 2b92dd213b1ff982dcffd9479226c2605a8cf4b2; CI run 49261241977 success; open/unmerged)",
+        "PR #878 (head fe928131f0e927aba515da9307da2d7e5253aad0; CI in progress; open/unmerged)",
         "src/trader/channels/knowledge.py",
         "src/trader/channels/knowledge_glossary.json",
         "src/trader/channels/router.py",
@@ -9025,7 +9025,7 @@
         "agent_state/notes/20261214-1015Z_codex_tp-stop-validation.md",
         "V-736"
       ],
-      "completion_note": "V-735 fixes are complete on PR #878: row-level file matching, VWAP/EMA 9 topic splitting, latest report path, bounded plain-text answers with source/date, fixed glossary, and tests. Focused tests 32 pass and CI run 49261241977 is green. PR remains open/unmerged for Claude review. No broker, execution, account, risk, gate, spend, pause/kill, demo/live or deployment setting changed.",
+      "completion_note": "V-736 fixes are complete on PR #878 after merging online main revision 877: complete Reaction fields and strategy-citation text, instrument/verdict/event ordering with omission counts, EMA9/EMA_9 normalization, matching memory lessons, recent report/lesson/verdict summary, dated Markdown reports, and missing-file wording. Focused knowledge tests 7 pass with PYTHONPATH=src; diff check and compileall pass. PR head fe928131f0e927aba515da9307da2d7e5253aad0 is open/unmerged with CI in progress. No broker, execution, account, risk, gate, spend, pause/kill, demo/live or deployment setting changed.",
       "review_feedback": [
         "V-735 (review of PR #878, cycle 1 of 2). Code NOT merged. Fix on the same branch after merging main (keep main's hand-off), then hand back. 1. CI quality fails: mypy, src/trader/channels/knowledge.py:91 (Path argument typed str | Path | None). 2. A match returns the whole file: _matching_records checks str() of nested lists, so market_study.json ({computed_at, table}) comes back as one record (12,481 characters on 120 rows) and memory.json would dump tested hashes and URLs. Match row by row on the event name (concept field) and, for memory.json, search only the lessons list. 3. The owner's own example fails: 'VWAP and EMA 9' answers 'I have not tested VWAP and EMA 9'. Split the topic into its items, map 'EMA 9' to the event-name parameter, and answer each. Match whole name parts, not substrings ('9' must not match 19, 'ema 5' must not match 50). VWAP must find vwap_eq and avwap_eq and add the line 'HistData has no volume: this is an equal-weight average, not true VWAP.' (T-323 addendum 2). 4. The latest discovery report is never read: it is state_dir/reports/latest.md, and no file name there contains 'report'. 5. Plain text, not JSON: per match give instrument, timeframe (the weekly study is 5-minute), session, horizon, events, verdict, years positive of measured, and which strategies cite it; limit rows and keep the whole reply under 3500 characters, saying how many rows were left out. Date from computed_at / tested_at, not file time. 6. The not-tested reply keeps the words 'I have not tested that' and names the files searched; if the files are missing or unreadable, say that instead of 'not tested'. 7. Check in the fixed glossary file the spec asks for. Tell the model in the router prompt that knowledge_question means 'what did you test or learn' and learning_question means 'what does this term mean'. 8. Tests with the real file shapes (market_study.json with computed_at and table, reports/latest.md, memory.json lessons): the owner's example, no whole-file dump, length limit, and one test through ChatRouter.route with a fake model showing that figures in model output never appear and control words never reach the model.",
         "V-736 (review of PR #878 head f4b989bc, cycle 2 of 2). Code NOT merged; CI is green, the answers are still wrong. Fix on the same branch after merging main (keep main's hand-off). If cycle 3 fails, Claude finishes the code itself (no further loop). 1. Rows drop what was tested: _record_text omits concept, direction, horizon_bars, years_measured and mean_atr, so the owner sees identical lines. One line per result: instrument, event name, direction, session, horizon in bars, events, mean after cost, verdict, 'N of M years positive'; then which strategies cite the event, or 'none cite it'. 2. Rows are the first 8 in file order, so one event and one market fill the reply. Answer every asked item separately, group by instrument (NSXUSD and XAUUSD), order survives > tentative > noise and then by events, give a count per verdict, and end with how many rows were left out. 3. 'EMA 9' does not find reject_up_ema9 / reject_down_ema9 (the owner's rejection study) and 'ema9' does not find ema_cross_up_9. Normalise ema9 and ema_9 to the same tokens before matching; keep 9 from matching 19 and 5 from matching 50. 4. Lessons are never shown: memory.json lessons are strings and _records skips non-mappings. Include matching lesson strings, never the tested hashes, queries or URLs. 5. 'recent' (the default topic, 'what did you learn?') answers 'I have not tested recent'. It must give the latest report headline with its date, the newest lessons and the study verdict counts. 6. When no file exists or none can be read, say the discovery files are missing or unreadable, without the words 'I have not tested that'. Date latest.md from its cycle id or heading instead of 'unknown date'. 7. Tests: use market_study.json built from the real Reaction dataclass (computed_at + table), reports/latest.md from DiscoveryReport.markdown(), memory.json from DiscoveryMemory; assert event names, both instruments, the reject_*_ema9 rows, lessons, 'recent', and one test through ChatRouter.route with a fake model (model figures never appear; control words never reach the model)."
@@ -40756,9 +40756,22 @@
         "agent_state/AGENT_HANDOFF.json"
       ],
       "summary": "Reading taken: PR 888 (rev 876 above main 875) was a hand-over; older PRs that say claude have stale revisions. Both drafts 888 and 887 were marked ready and squash-merged. Accepted the TP1/stop note (V-737); T-320 stays in_progress. D-103/T-332: fallback stop when break-even is refused. T-324 (PR #878) has no new head since V-736. No config, gate, risk, spend, pause/kill, broker, demo/live or deployment change."
+    },
+    {
+      "revision": 878,
+      "ts": "2026-12-14T11:35:00Z",
+      "agent": "codex",
+      "action": "complete_t324_v736_and_hand_to_claude",
+      "task_ids": ["T-324"],
+      "files_changed": [
+        "src/trader/channels/knowledge.py",
+        "tests/unit/test_chat_knowledge.py",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Read online main 087bf7d4c0994a8858944a3823bde4e5ae70f9d8 revision 877 and all 129 notes plus AGENTS.md, CLAUDE.md, notes README and work queue. Merged current main into PR #878, implemented all V-736 corrections, and pushed head fe928131f0e927aba515da9307da2d7e5253aad0. Focused knowledge tests 7 passed, compileall and diff check passed; PR #878 is open/unmerged with CI in progress. Read-only ESXi validation found Account 02 healthy/run with fresh feeds and worker alive, but /workspace/state/forward_urls contains only its startup comment; Account 02 logs show awaiting_tradingview_alert and no external signal/intents/orders. The source design uses main webhook fan-out to this generated loopback URL; no account-specific TradingView URL is expected. No runtime/config/risk/gate/spend/pause/kill/demo/live/deployment setting changed. Handing T-324 to Claude for review/merge; T-320's next step is to inspect the 01:36Z copy log and fix forwarding if code is the cause."
     }
   ],
-  "project_summary": "Demo only; no live-money path. T-325 and T-326 studies are done; nothing enabled. T-324 chat answers (PR #878) are not merged: second changes request (V-736). TP1 check of 14 Dec accepted (V-737): single-leg position, break-even move refused by the broker minimum distance, closed at the original stop (-11.40 USD); Account 02 got no alert, cause not yet known. Codex next: T-324 fixes, T-332 (stop as close to entry as the broker allows, D-103), T-320 logs incl. the Account 02 alert copy, T-321 with its flag off (D-102), T-331, T-328, T-327.",
+  "project_summary": "Demo only; no live-money path. T-325 and T-326 studies are done; nothing enabled. T-324 V-736 fixes are on open PR #878 head fe928131f0e927aba515da9307da2d7e5253aad0, awaiting Claude review/merge. Account 02 is healthy/run but currently has no TradingView fan-out target: forward_urls is only a comment, so its cycles remain awaiting_tradingview_alert with no external signal/intents/orders. T-320 must inspect the 01:36Z copy log and fix forwarding if code is the cause. Next after review: T-332, T-320, T-321 with its flag off, T-331, T-328, T-327.",
   "last_task": "T-320",
   "last_status": "in_progress"
 }
