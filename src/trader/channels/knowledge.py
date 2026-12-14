@@ -67,7 +67,7 @@ def _matching_records(value: Any, topic: str, *, limit: int = 8) -> list[str]:
             return
         if isinstance(item, Mapping):
             scalar_match = any(
-                _contains(k, topic) or (not isinstance(v, (Mapping, list)) and _contains(v, topic))
+                _contains(k, topic) or (not isinstance(v, Mapping | list) and _contains(v, topic))
                 for k, v in item.items()
             )
             if scalar_match:
