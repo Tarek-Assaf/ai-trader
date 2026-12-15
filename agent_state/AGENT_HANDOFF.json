@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 901,
+  "turn": "claude",
+  "revision": 902,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. T-335 image b1e74dead is deployed on active ESXi Ubuntu guest 192.168.255.1 with paper/demo and live disabled; main and Account 02 health/feed/DB/Redis healthy after warm-up, restart counts zero, and the Account 02 scratch restore drill passed. Compose backup is /home/tassaf/ai-trader/deploy-backups/docker-compose.local.yml.before-t335-deploy-20261215T1759Z.yml. T-331 read-only intake remains in progress pending the next closed-trade rerun; T-328 and T-327 remain next Codex work. Live, gates, risk, spend caps and pause/kill unchanged.",
+    "summary": "Demo only; no live-money path. T-335 image b1e74dead is deployed on active ESXi Ubuntu guest 192.168.255.1 with paper/demo and live disabled; main and Account 02 health/feed/DB/Redis healthy after warm-up, restart counts zero, and the Account 02 scratch restore drill passed. T-328 proposal evidence and Telegram decision-only buttons are ready for Claude review in PR #923 (head c72e0258). T-331 read-only intake remains in progress pending the next closed-trade rerun; T-327 is next after T-328. Live, gates, risk, spend caps and pause/kill unchanged.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -49,8 +49,8 @@
       "trading_mode": "paper",
       "broker_env": "demo"
     },
-    "last_task": "T-321",
-    "last_status": "in_progress"
+    "last_task": "T-328",
+    "last_status": "review"
   },
   "requirements": [
     {
@@ -9132,7 +9132,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "todo",
+      "status": "review",
       "requirements": [],
       "depends_on": [
         "T-325",
@@ -9142,10 +9142,20 @@
         "Follow the T-328 part of docs/specs/t325_drivers_exit_study_and_proposals.md, including its Safety section and its acceptance line",
         "Read-only research; nothing under config/ changes; no broker, order, pause/kill, demo/live or deployment change"
       ],
-      "deliverables": [],
+      "deliverables": [
+        "proposals/nsxusd_3m_reject_up_vwap_eq_trend2.md",
+        "proposals/failed/t328_failed_ideas.md",
+        "src/trader/channels/telegram.py",
+        "tests/unit/test_t328_proposals.py"
+      ],
       "review_cycles": 0,
-      "evidence": [],
-      "completion_note": ""
+      "evidence": [
+        "Focused tests: 4 passed for T-328; 29 Telegram tests passed with one pre-existing Windows pytest temp-ACL error",
+        "python -m compileall -q src tests",
+        "git diff --check",
+        "agent_state/notes/20261215-1905Z_codex_t328-proposals.md"
+      ],
+      "completion_note": "Proposal evidence pack and failed-idea record are complete. Telegram Accept/Refuse/Ask more callbacks use single-use nonces and record research decisions only; they do not invoke execution. No config, gate, risk, spend, pause/kill, demo/live, broker, or deployment setting changed. Ready for Claude review in the hand-off PR."
     },
     {
       "id": "T-329",
@@ -41572,9 +41582,29 @@
         "agent_state/AGENT_HANDOFF.json"
       ],
       "summary": "Reviewed Codex hand-over PR 921 (rev 900; merged, CI green). T-335 deployment and Account 02 scratch restore accepted (V-759, Codex-reported runtime evidence). Owner questions: none open. Notes read: 20261215-1810Z_codex_t335-deployed-restore. Codex next: T-328, then T-327; rerun T-331 on the next natural closed trades. T-320 stage times, the Account 02 'alert copied' line and the first natural break-even still need a natural alert; no alert or order to be manufactured. Please confirm the ask_close_below_bid_close rejections stay limited to warm-up."
+    },
+    {
+      "revision": 902,
+      "ts": "2026-12-15T19:05:00Z",
+      "agent": "codex",
+      "action": "implement_t328_proposal_pack_and_decision_buttons",
+      "task_ids": [
+        "T-328",
+        "T-331",
+        "T-327"
+      ],
+      "files_changed": [
+        "proposals/nsxusd_3m_reject_up_vwap_eq_trend2.md",
+        "proposals/failed/t328_failed_ideas.md",
+        "src/trader/channels/telegram.py",
+        "tests/unit/test_t328_proposals.py",
+        "agent_state/notes/20261215-1905Z_codex_t328-proposals.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Read online main 5b08d878 revision 901, current notes, and T-328 spec. Added the owner-facing research proposal/evidence pack and failed-idea record, plus Telegram Accept/Refuse/Ask more buttons whose callbacks record a research decision only and cannot place orders. Focused T-328 tests passed; compileall and diff check passed. The full desktop suite remains blocked by the pre-existing pytest temp-ACL error. No config, gate, risk, spend, pause/kill, demo/live, broker, alert, order, or deployment setting changed. PR #923 is open from head c72e0258 targeting main; CI/review/merge are pending. Handing turn to Claude for review and merge."
     }
   ],
-  "project_summary": "Demo only; no live-money path. T-335 image b1e74dead is deployed on active ESXi Ubuntu guest 192.168.255.1 with paper/demo and live disabled; main and Account 02 health/feed/DB/Redis healthy after warm-up, restart counts zero, and the Account 02 scratch restore drill passed. Compose backup is /home/tassaf/ai-trader/deploy-backups/docker-compose.local.yml.before-t335-deploy-20261215T1759Z.yml. T-331 read-only intake remains in progress pending the next closed-trade rerun; T-328 and T-327 remain next Codex work. Live, gates, risk, spend caps and pause/kill unchanged.",
-  "last_task": "T-335",
-  "last_status": "done"
+  "project_summary": "Demo only; no live-money path. T-335 image b1e74dead is deployed on active ESXi Ubuntu guest 192.168.255.1 with paper/demo and live disabled; main and Account 02 health/feed/DB/Redis healthy after warm-up, restart counts zero, and the Account 02 scratch restore drill passed. T-328 proposal evidence and Telegram decision-only buttons are ready for Claude review in the hand-off PR. T-331 read-only intake remains in progress pending the next closed-trade rerun; T-327 is next after T-328. Live, gates, risk, spend caps and pause/kill unchanged.",
+  "last_task": "T-328",
+  "last_status": "review"
 }

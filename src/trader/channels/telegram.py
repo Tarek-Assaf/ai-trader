@@ -95,6 +95,12 @@ class MessageRouter(Protocol):
     async def route(self, text: str) -> Any: ...
 
 
+class ProposalDecisionHandler(Protocol):
+    """Record an owner decision about a research proposal only."""
+
+    def __call__(self, proposal_id: str, decision: str, chat_id: str) -> str: ...
+
+
 @dataclass(frozen=True, slots=True)
 class Alert:
     """An outbound alert with a stable key for de-duplication."""
@@ -229,6 +235,7 @@ class TelegramChannel:
         authorize_resume: Callable[[], bool] | None = None,
         resume_totp_secret: str | None = None,
         risk_override_handler: Callable[[str | None, bool], str] | None = None,
+        proposal_decision_handler: ProposalDecisionHandler | None = None,
         audit: AuditSink | None = None,
         nonce_store: NonceStore | None = None,
         alert_limiter: AlertLimiter | None = None,
@@ -254,6 +261,7 @@ class TelegramChannel:
         self._authorize_resume = authorize_resume
         self._totp_secret = (resume_totp_secret or "").strip()
         self._risk_override_handler = risk_override_handler
+        self._proposal_decision_handler = proposal_decision_handler
         # chat id -> (expires at, failed attempts); the code itself is never stored or logged.
         self._awaiting_code: dict[str, tuple[float, int, str | None]] = {}
         self._awaiting_override_code: dict[str, tuple[float, int, str | None, bool]] = {}
@@ -558,6 +566,30 @@ class TelegramChannel:
         action, _, rest = data.partition(":")
         nonce, _, callback_account = rest.partition(":")
         account = callback_account or None
+        if action in {"proposal_accept", "proposal_refuse", "proposal_ask_more"}:
+            if not account or not self._nonces.consume(nonce, f"proposal:{account}"):
+                self._transport.answer_callback(callback_id, "Expired or invalid proposal")
+                self._audit_event(
+                    "proposal_decision_rejected", chat_id, "unknown", "unknown", nonce
+                )
+                return
+            decision = {
+                "proposal_accept": "accept",
+                "proposal_refuse": "refuse",
+                "proposal_ask_more": "ask_more",
+            }[action]
+            try:
+                result = (
+                    self._proposal_decision_handler(account, decision, chat_id)
+                    if self._proposal_decision_handler
+                    else "Proposal decisions are unavailable; nothing was changed."
+                )
+            except Exception:
+                result = "Proposal decision could not be recorded; nothing was changed."
+            self._transport.answer_callback(callback_id, "Decision recorded")
+            self._audit_event(f"proposal_{decision}", chat_id, "research", "recorded", nonce)
+            self._send(chat_id, str(result))
+            return
         if action in {"trades_open", "trades_history"}:
             self._transport.answer_callback(callback_id, "")
             if action == "trades_open":
@@ -784,6 +816,15 @@ class TelegramChannel:
         self._enqueue(chat_id, text, reply_markup)
         self.flush()
 
+    def send_proposal(self, proposal_id: str, text: str, chat_id: str | None = None) -> None:
+        """Send a research proposal with decision buttons; buttons never place orders."""
+        safe_id = proposal_id.strip()
+        if not safe_id or ":" in safe_id or len(safe_id) > 120:
+            raise ValueError("proposal_id must be a short colon-free identifier")
+        target = chat_id or next(iter(self._owner_ids))
+        nonce = self._nonces.issue(f"proposal:{safe_id}")
+        self._send(target, text, reply_markup=self._proposal_buttons(nonce, safe_id))
+
     def _enqueue(self, chat_id: str, text: str, markup: Mapping[str, Any] | None) -> None:
         with self._lock:
             self._queue.append((chat_id, text, markup))
@@ -802,6 +843,27 @@ class TelegramChannel:
                 [
                     {"text": "Confirm", "callback_data": f"confirm_{action}:{nonce}{suffix}"},
                     {"text": "Cancel", "callback_data": "cancel:" + nonce},
+                ]
+            ]
+        }
+
+    @staticmethod
+    def _proposal_buttons(nonce: str, proposal_id: str) -> Mapping[str, Any]:
+        return {
+            "inline_keyboard": [
+                [
+                    {
+                        "text": "Accept",
+                        "callback_data": f"proposal_accept:{nonce}:{proposal_id}",
+                    },
+                    {
+                        "text": "Refuse",
+                        "callback_data": f"proposal_refuse:{nonce}:{proposal_id}",
+                    },
+                    {
+                        "text": "Ask more",
+                        "callback_data": f"proposal_ask_more:{nonce}:{proposal_id}",
+                    },
                 ]
             ]
         }
