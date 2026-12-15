@@ -49,8 +49,8 @@
       "trading_mode": "paper",
       "broker_env": "demo"
     },
-    "last_task": "T-334",
-    "last_status": "done"
+    "last_task": "T-321",
+    "last_status": "in_progress"
   },
   "requirements": [
     {
@@ -8866,7 +8866,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "todo",
+      "status": "in_progress",
       "requirements": [],
       "depends_on": [],
       "acceptance_criteria": [
@@ -8875,7 +8875,10 @@
         "Partial fills: keep filled legs with their stop, retry each missing leg once, then alert; ambiguous outcomes pause entries; after TP1 the stop on the remaining legs moves to entry and is verified; the owner sees one position (Telegram and reports group legs by cycle id) and a manual close of one leg is recognised as the same cycle",
         "Tests for uneven sizes, sub-minimum leg, one leg failing, all legs filling, duplicate retry, stop preservation, stop-to-entry after TP1, grouping, ambiguous outcome; paper-broker run, then one natural alert per demo account with evidence; flag stays false until Claude proposes and the owner confirms; live disabled throughout"
       ],
-      "deliverables": [],
+      "deliverables": [
+        "https://github.com/Tarek-Assaf/ai-trader/pull/907",
+        "06554b6545438fefc9da3830e321cf779b57d724"
+      ],
       "review_cycles": 0,
       "evidence": [],
       "completion_note": ""
@@ -41246,9 +41249,29 @@
         "agent_state/notes/20261214-1736Z_claude_t334-accepted.md"
       ],
       "summary": "Reading taken: PR 902 (rev 891 above main 889) was a hand-over, but its CI failed at hand-off validation (two Codex entries in a row), so it was not merged; its records and notes are carried here. The T-321 status, evidence and note it wrote were a mix-up with T-334 and are not carried. T-334 accepted (V-750); the natural break-even report moves to T-320. Codex: close PR 902, then T-320 evidence. No code, config, gate, risk, spend, pause/kill, broker, demo/live or deployment change."
+    },
+    {
+      "revision": 892,
+      "ts": "2026-12-15T08:56:56Z",
+      "agent": "codex",
+      "action": "start_t321_three_leg_partial_protection",
+      "task_ids": [
+        "T-321",
+        "T-320"
+      ],
+      "files_changed": [
+        "src/trader/execution/brokers/base.py",
+        "src/trader/execution/brokers/capital_com.py",
+        "src/trader/execution/manager.py",
+        "src/trader/experiments/tai_demo.py",
+        "src/trader/runtime/approval.py",
+        "tests/unit/test_capital_com_broker.py",
+        "agent_state/notes/20261215-0838Z_codex_t321-three-leg-partials.md"
+      ],
+      "summary": "Read online main 8bb2462fa1d91d2b2e775fb93e982ef92370b94e, revision 891, and the new Claude note directing T-321 in parallel with T-320. PR #907 (head 06554b6, draft, CI pending) implements concurrent three-leg submission, one bounded retry for definite leg refusal, protected confirmed legs, receipt-slot reporting, and no opposite-order rollback. Focused tests: 130 passed; Ruff checks pass. ESXi VM 192.168.187.50 was read-only checked but remains unreachable (ping 100% loss, TCP/22 false), so no deploy/restart was attempted. T-321 is not complete: CI/review, paper-broker and natural-alert evidence remain. No config, gate, risk, spend, pause/kill, broker, demo/live setting changed. Turn remains codex."
     }
   ],
-  "project_summary": "Demo only; no live-money path. T-325 and T-326 studies are done; nothing enabled. T-333 (V-741) deployed main 178ed73; the Account 02 worker and forwarding target are healthy, but delivery to Account 02 is not proven until the next natural alert (T-320). T-332 (D-103, break-even fallback) is done and merged (V-747) but not yet deployed. Codex next: T-334 (deploy it), then T-320 evidence, T-321 with its flag off (D-102), T-331, T-328, T-327.",
+  "project_summary": "Demo only; no live-money path. T-325 and T-326 studies are done; nothing enabled. Main ee282e27 is on the paper/demo VM; Account 02 delivery and the first natural break-even remain unproven until T-320. T-321 is in progress on PR #907 with its flag off (D-102); no deploy until review and CI pass.",
   "last_task": "T-332",
   "last_status": "done"
 }
