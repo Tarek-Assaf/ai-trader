@@ -6,11 +6,13 @@ import logging
 import threading
 from collections.abc import Mapping, Sequence
 from concurrent.futures import ThreadPoolExecutor
+from dataclasses import replace
 from datetime import datetime
 from decimal import Decimal, InvalidOperation
 from typing import Protocol
 
 from trader.execution.brokers.base import (
+    BatchOrderError,
     BrokerError,
     BrokerProtocolError,
     Direction,
@@ -163,29 +165,69 @@ class CapitalComBroker:
         return self._place_order(order, verify_position=False)
 
     def place_orders_batch(self, orders: Sequence[OrderRequest]) -> Sequence[OrderReceipt]:
-        """Open a three-leg group concurrently after shared manager preflight."""
+        """Open a three-leg group concurrently after shared manager preflight.
+
+        A definite 4xx refusal is retried once with a derived client id. Filled
+        legs are never rolled back: they already carry their protective stop. A
+        transport or confirmation ambiguity is returned as an ambiguous batch so
+        the execution manager can pause and reconcile without retrying it.
+        """
         if len(orders) != 3:
             raise ValueError("Capital.com batch requires exactly three orders")
-        receipts: list[OrderReceipt] = []
-        try:
-            with ThreadPoolExecutor(max_workers=3, thread_name_prefix="capital-order") as pool:
-                futures = [pool.submit(self.place_order_batch, order) for order in orders]
-                first_error: Exception | None = None
-                for future in futures:
-                    try:
-                        receipts.append(future.result())
-                    except Exception as exc:
-                        first_error = first_error or exc
-                if first_error is not None:
-                    raise first_error
-            return tuple(receipts)
-        except Exception:
-            for receipt in receipts:
+        receipts: dict[str, OrderReceipt] = {}
+        failures: list[tuple[OrderRequest, Exception]] = []
+        with ThreadPoolExecutor(max_workers=3, thread_name_prefix="capital-order") as pool:
+            futures = {
+                order.client_order_id: pool.submit(self.place_order_batch, order)
+                for order in orders
+            }
+            for order in orders:
                 try:
-                    self.close_position(receipt.deal_id)
-                except Exception:
-                    LOGGER.exception("batch broker rollback close failed")
-            raise
+                    receipts[order.client_order_id] = futures[order.client_order_id].result()
+                except Exception as exc:  # noqa: BLE001 - classify below
+                    failures.append((order, exc))
+
+        missing: list[OrderRequest] = []
+        for order, error in failures:
+            if not isinstance(error, OrderRejected):
+                raise BatchOrderError(
+                    "three-leg broker outcome is ambiguous",
+                    receipts=tuple(receipts.values()),
+                    failed_orders=(order,),
+                    ambiguous=True,
+                ) from error
+            retry_order = replace(order, client_order_id=f"{order.client_order_id}-retry1")
+            try:
+                retry_receipt = self.place_order_batch(retry_order)
+            except OrderRejected:
+                missing.append(order)
+            except Exception as retry_error:  # noqa: BLE001 - retry may be ambiguous
+                raise BatchOrderError(
+                    "three-leg retry outcome is ambiguous",
+                    receipts=tuple(receipts.values()),
+                    failed_orders=(order,),
+                    ambiguous=True,
+                ) from retry_error
+            else:
+                # Keep the logical leg id for the manager/journal while the broker
+                # idempotency set retains the derived retry id used on the wire.
+                receipts[order.client_order_id] = replace(
+                    retry_receipt, client_order_id=order.client_order_id
+                )
+
+        if missing:
+            ordered = tuple(
+                receipts[order.client_order_id]
+                for order in orders
+                if order.client_order_id in receipts
+            )
+            raise BatchOrderError(
+                "three-leg batch has definitely refused leg(s) after one retry",
+                receipts=ordered,
+                failed_orders=tuple(missing),
+                ambiguous=False,
+            )
+        return tuple(receipts[order.client_order_id] for order in orders)
 
     def _place_order(
         self,

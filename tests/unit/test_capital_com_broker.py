@@ -10,9 +10,11 @@ from decimal import Decimal
 import pytest
 
 from trader.execution.brokers.base import (
+    BatchOrderError,
     BrokerError,
     BrokerProtocolError,
     Direction,
+    OrderRejected,
     OrderRequest,
     TradingDisabledError,
 )
@@ -162,6 +164,33 @@ def test_batch_orders_use_one_open_confirmation_per_leg_without_position_reads()
     assert sum(name == "open_position" for name, _ in client.calls) == 3
     assert sum(name == "confirm_deal" for name, _ in client.calls) == 3
     assert not any(name == "get_positions" for name, _ in client.calls)
+
+
+def test_batch_definite_leg_refusal_retries_once_and_keeps_filled_legs() -> None:
+    client = FakeCapitalClient()
+    broker = CapitalComBroker(client, enable_demo_orders=True)
+    orders = tuple(replace(order(), client_order_id=f"local-00{index}") for index in range(1, 4))
+    original = broker.place_order_batch
+    calls: list[str] = []
+
+    def refuse_second_leg(candidate: OrderRequest):
+        calls.append(candidate.client_order_id)
+        if candidate.client_order_id in {"local-002", "local-002-retry1"}:
+            raise OrderRejected("invalid stop")
+        return original(candidate)
+
+    broker.place_order_batch = refuse_second_leg  # type: ignore[method-assign]
+
+    with pytest.raises(BatchOrderError) as raised:
+        broker.place_orders_batch(orders)
+
+    error = raised.value
+    assert error.ambiguous is False
+    assert [receipt.client_order_id for receipt in error.receipts] == ["local-001", "local-003"]
+    assert [candidate.client_order_id for candidate in error.failed_orders] == ["local-002"]
+    assert calls.count("local-002") == 1
+    assert calls.count("local-002-retry1") == 1
+    assert not any(name == "close_position" for name, _ in client.calls)
 
 
 def test_rejected_confirmation_never_claims_open_success() -> None:

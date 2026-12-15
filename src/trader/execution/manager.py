@@ -12,6 +12,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Protocol
 
 from trader.execution.brokers.base import (
+    BatchOrderError,
     BrokerAdapter,
     OrderReceipt,
     OrderRejected,
@@ -994,6 +995,56 @@ class OrderManager:
                     self._since_alert(alert_received_at),
                 )
                 return tuple(receipts)
+            except BatchOrderError as exc:
+                # A definite leg refusal is different from an ambiguous broker
+                # outcome: keep accepted, stop-protected legs and report the
+                # missing legs without latching the whole execution service.
+                if not exc.ambiguous:
+                    for receipt in exc.receipts:
+                        self._journal.mark(
+                            receipt.client_order_id, "submitted", deal_id=receipt.deal_id
+                        )
+                    missing_ids = tuple(order.client_order_id for order in exc.failed_orders)
+                    for order in exc.failed_orders:
+                        self._journal.mark(
+                            order.client_order_id,
+                            "rejected",
+                            resolution_reason="three-leg leg refused after one bounded retry",
+                        )
+                    try:
+                        self._alert(
+                            f"three_leg_partial_submission cycle_id={cycle_id} "
+                            f"filled={len(exc.receipts)} missing={','.join(missing_ids)}"
+                        )
+                    except Exception:
+                        pass
+                    self.reconcile()
+                    receipt_by_id = {receipt.client_order_id: receipt for receipt in exc.receipts}
+                    return tuple(receipt_by_id.get(order.client_order_id) for order in orders)
+                for receipt in exc.receipts:
+                    try:
+                        self._journal.mark(
+                            receipt.client_order_id, "submitted", deal_id=receipt.deal_id
+                        )
+                    except Exception:
+                        pass
+                self._pause("order_outcome_ambiguous")
+                for order in exc.failed_orders:
+                    try:
+                        self._journal.mark(
+                            order.client_order_id,
+                            "ambiguous",
+                            resolution_reason="three-leg broker outcome is ambiguous",
+                        )
+                    except Exception:
+                        pass
+                try:
+                    self.reconcile()
+                except Exception:
+                    pass
+                raise ExecutionPaused(
+                    "order outcome requires reconciliation; do not retry"
+                ) from None
             except Exception:
                 if broker_started and callable(batch_place):
                     self._pause("order_outcome_ambiguous")
