@@ -32,7 +32,7 @@ if event == "reject_up_vwap_eq_trend2" and session == "New York afternoon":
 
 ## Evidence pack
 
-### Definition and window
+### Definition and data window
 
 The event, session, instrument, timeframe, and 108-minute time exit are defined above. The selection window is 2020–2023; the holdout window is 2024–2025.
 
@@ -44,7 +44,7 @@ The row contains 185 selection trades and 105 holdout trades after the study fil
 
 The T-326 control study found only 0.0001–0.0003 walk-forward explained share and no positive event-study row after costs. No control result establishes a trading edge. The candidate therefore remains research-only.
 
-### Selection-year table (time_108)
+### Per-year table (time_108)
 
 | Cost | Year | Trades | Net | PF |
 | ---: | ---: | ---: | ---: | ---: |
@@ -61,7 +61,7 @@ The T-326 control study found only 0.0001–0.0003 walk-forward explained share 
 
 The source report records yearly net/PF; it does not retain yearly trade counts, so those cells are intentionally shown as unavailable rather than invented.
 
-### Holdout table
+### Selection-versus-holdout results
 
 | Cost | Year | Net | PF |
 | ---: | ---: | ---: | ---: |
@@ -72,6 +72,10 @@ The source report records yearly net/PF; it does not retain yearly trade counts,
 | 6 | 2025 | 174.1860 | 1.4193 |
 | 6 | total | 1337.0910 | 2.1264 |
 
+### Cost sensitivity at 4 and 6 points
+
+The tables above report both cost scenarios. The candidate remains positive in the aggregate holdout at both costs, but this is not an execution approval.
+
 ### Exit study result
 
 The selected exit is `time_108`. The report explicitly notes that time exits have no stop-loss. No exit is enabled by this document.
@@ -80,7 +84,7 @@ The selected exit is `time_108`. The report explicitly notes that time exits hav
 
 The row is a VWAP/trend equality rejection label. T-326's driver context did not establish a robust causal driver; price-only drivers were close to zero.
 
-### Charts and example trades
+### Charts of example trades including losers
 
 The retained study artifacts contain aggregate yearly results and excursion summaries, but no individual candle paths or winner/loser chart data. An aggregate net-by-year chart is represented below; individual examples are deliberately marked unavailable rather than fabricated.
 
@@ -102,3 +106,12 @@ xychart-beta
 ### Verdict
 
 Keep this candidate in the failed/experimental proposal store for human review. It is not a Gate 1 pass and must not alter risk, gates, pauses, kill settings, spend caps, or execution.
+
+### Owner-accept pickup
+
+Telegram Accept records the decision in the runtime volume at
+`proposals/decisions.jsonl` and queues it in `proposals/pending_accepts.jsonl`.
+The scheduled read-only VM check lists pending accepts; Codex then copies each
+one into a GitHub `agent_state/notes/` PR for Claude's normal task/review flow.
+This path never places an order and does not change risk, gates, pauses, kill
+settings, spend caps, or demo/live mode.
