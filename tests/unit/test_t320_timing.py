@@ -1,15 +1,20 @@
 """T-320: every stage in the timing logs measures its own step (fake clock)."""
 
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
 from decimal import Decimal
+from threading import Event
+from time import sleep
 from types import SimpleNamespace
 
+import pytest
 from test_order_manager import setup
 from test_tai_demo import Gateway, _external_runner
 
 import trader.execution.manager as manager_module
 import trader.experiments.tai_demo as tai_module
 from trader.execution.brokers.base import Direction
+from trader.execution.manager import ExecutionPaused
 
 
 class Clock:
@@ -57,7 +62,7 @@ def test_manager_stages_measure_their_own_step(tmp_path, caplog, monkeypatch):
         "broker_ms=400.0 ",
         "receipt_validation_ms=0.0 ",
         "journal_ms=50.0 ",
-        "post_submit_verification_ms=100.0 ",
+        "verification_schedule_ms=100.0 ",
         "total_ms=880.0 ",
         "alert_to_entry_ms=1880.0",
     ):
@@ -76,7 +81,7 @@ def test_three_leg_group_logs_verification_and_alert_time(tmp_path, caplog, monk
 
     line = _line(caplog, "batch order submit timing")
     assert "reconcile_before_ms=100.0 " in line
-    assert "post_submit_verification_ms=100.0 " in line
+    assert "verification_schedule_ms=100.0 " in line
     assert "alert_to_entry_ms=1200.0" in line
     assert not manager._alert_received_at
 
@@ -151,3 +156,222 @@ def test_order_activity_invalidates_the_reconcile_shortcut(tmp_path, monkeypatch
     monkeypatch.setattr(manager, "reconcile", counted_reconcile)
     assert manager.submit("cycle-2", replace(order, client_order_id="cycle-2")) is not None
     assert calls == 1
+
+
+def test_entry_waits_for_verifier_after_check_then_lock_race(tmp_path, monkeypatch):
+    """A verifier scheduled after the initial check must still gate entry."""
+
+    manager, broker, _journal, _lease, _alerts, order = setup(tmp_path)
+    release = Event()
+    verifier_started = Event()
+    broker_called = Event()
+    executor = ThreadPoolExecutor(max_workers=1)
+    original_wait = manager._wait_for_post_submit_verification
+    scheduled = False
+
+    def verification():
+        verifier_started.set()
+        release.wait(timeout=2)
+        return manager.reconcile()
+
+    def delayed_wait():
+        nonlocal scheduled
+        if not scheduled:
+            scheduled = True
+            manager._post_submit_future = executor.submit(verification)
+            assert verifier_started.wait(timeout=1)
+            return
+        original_wait()
+
+    original_place = broker.place_order
+
+    def tracked_place(value):
+        broker_called.set()
+        return original_place(value)
+
+    monkeypatch.setattr(manager, "_wait_for_post_submit_verification", delayed_wait)
+    monkeypatch.setattr(broker, "place_order", tracked_place)
+    try:
+        result = []
+
+        def run():
+            result.append(manager.submit("cycle-1", order))
+
+        with ThreadPoolExecutor(max_workers=1) as caller:
+            future = caller.submit(run)
+            assert verifier_started.wait(timeout=1)
+            sleep(0.05)
+            assert not broker_called.is_set()
+            release.set()
+            future.result(timeout=2)
+        assert result and result[0] is not None
+        assert broker_called.is_set()
+    finally:
+        release.set()
+        executor.shutdown(wait=True)
+
+
+def test_batch_fallback_never_waits_on_verifier_while_holding_mutex(tmp_path, monkeypatch):
+    """The no-batch fallback must not deadlock its verifier worker."""
+
+    manager, _broker, _journal, _lease, _alerts, order = setup(tmp_path)
+    release = Event()
+    verifier_started = Event()
+    executor = ThreadPoolExecutor(max_workers=1)
+    original_wait = manager._wait_for_post_submit_verification
+    scheduled = False
+
+    def verification():
+        verifier_started.set()
+        release.wait(timeout=2)
+        return manager.reconcile()
+
+    def delayed_wait():
+        nonlocal scheduled
+        if not scheduled:
+            scheduled = True
+            manager._post_submit_future = executor.submit(verification)
+            assert verifier_started.wait(timeout=1)
+            return
+        original_wait()
+
+    monkeypatch.setattr(manager, "_wait_for_post_submit_verification", delayed_wait)
+    monkeypatch.setattr(manager, "_schedule_post_submit_verification", lambda: None)
+    legs = tuple(replace(order, client_order_id=f"cycle-1-tp{i}") for i in (1, 2, 3))
+    try:
+        release_later = ThreadPoolExecutor(max_workers=1)
+        release_later.submit(lambda: (sleep(0.1), release.set()))
+        with ThreadPoolExecutor(max_workers=1) as caller:
+            result = caller.submit(manager.submit_batch, "cycle-1", legs).result(timeout=2)
+        assert len(result) == 3
+        release_later.shutdown(wait=True)
+    finally:
+        release.set()
+        executor.shutdown(wait=True)
+
+
+def test_unresolved_intent_forces_reconcile_instead_of_shortcut(tmp_path, monkeypatch):
+    manager, _broker, journal, _lease, _alerts, order = setup(tmp_path)
+    assert manager.submit("cycle-1", order) is not None
+    manager._wait_for_post_submit_verification()
+    monkeypatch.setattr(manager, "_schedule_post_submit_verification", lambda: None)
+    pending = replace(order, client_order_id="cycle-pending")
+    assert journal.reserve("cycle-pending", pending)
+    calls = 0
+    original = manager.reconcile
+
+    def counted():
+        nonlocal calls
+        calls += 1
+        return original()
+
+    monkeypatch.setattr(manager, "reconcile", counted)
+    with pytest.raises(ExecutionPaused, match="entry preflight failed"):
+        manager.submit("cycle-2", replace(order, client_order_id="cycle-2"))
+    assert calls == 1
+
+
+def test_stale_snapshot_forces_reconcile(tmp_path, monkeypatch):
+    manager, _broker, _journal, _lease, _alerts, order = setup(tmp_path)
+    assert manager.submit("cycle-1", order) is not None
+    manager._wait_for_post_submit_verification()
+    monkeypatch.setattr(manager, "_schedule_post_submit_verification", lambda: None)
+    manager._last_reconcile = manager._last_reconcile - manager._interval
+    calls = 0
+    original = manager.reconcile
+
+    def counted():
+        nonlocal calls
+        calls += 1
+        return original()
+
+    monkeypatch.setattr(manager, "reconcile", counted)
+    assert manager.submit("cycle-2", replace(order, client_order_id="cycle-2")) is not None
+    assert calls == 1
+
+
+def test_batch_broker_path_skips_only_when_snapshot_is_fresh(tmp_path, monkeypatch):
+    manager, broker, _journal, _lease, _alerts, order = setup(tmp_path)
+
+    def place_orders_batch(orders):
+        return tuple(broker.place_order(value) for value in orders)
+
+    broker.place_orders_batch = place_orders_batch
+    monkeypatch.setattr(manager, "_schedule_post_submit_verification", lambda: None)
+    legs = tuple(replace(order, client_order_id=f"cycle-1-tp{i}") for i in (1, 2, 3))
+    assert len(manager.submit_batch("cycle-1", legs)) == 3
+    # A successful quiet reconciliation makes the next batch eligible for the
+    # shortcut; the submission itself correctly invalidates the prior snapshot.
+    assert manager.reconcile()
+    calls = 0
+    original = manager.reconcile
+
+    def counted():
+        nonlocal calls
+        calls += 1
+        return original()
+
+    monkeypatch.setattr(manager, "reconcile", counted)
+    next_legs = tuple(replace(order, client_order_id=f"cycle-2-tp{i}") for i in (1, 2, 3))
+    assert len(manager.submit_batch("cycle-2", next_legs)) == 3
+    assert calls == 0
+    manager.note_broker_activity()
+    final_legs = tuple(replace(order, client_order_id=f"cycle-3-tp{i}") for i in (1, 2, 3))
+    assert len(manager.submit_batch("cycle-3", final_legs)) == 3
+    assert calls == 1
+
+
+def _controlled_verifier(manager, monkeypatch, release):
+    executor = ThreadPoolExecutor(max_workers=1)
+    started = Event()
+
+    def verification():
+        started.set()
+        release.wait(timeout=2)
+        return manager._run_post_submit_verification()
+
+    def schedule():
+        manager._post_submit_future = executor.submit(verification)
+
+    monkeypatch.setattr(manager, "_schedule_post_submit_verification", schedule)
+    return executor, started
+
+
+def test_post_submit_reconcile_exception_pauses_and_blocks_next_entry(tmp_path, monkeypatch):
+    manager, broker, _journal, _lease, _alerts, order = setup(tmp_path)
+    release = Event()
+    executor, started = _controlled_verifier(manager, monkeypatch, release)
+    try:
+        assert manager.submit("cycle-1", order) is not None
+        assert started.wait(timeout=1)
+
+        def failing_positions():
+            raise RuntimeError("snapshot unavailable")
+
+        monkeypatch.setattr(broker, "get_positions", failing_positions)
+        release.set()
+        manager._wait_for_post_submit_verification()
+        assert manager.paused
+        with pytest.raises(ExecutionPaused):
+            manager.submit("cycle-2", replace(order, client_order_id="cycle-2"))
+    finally:
+        release.set()
+        executor.shutdown(wait=True)
+
+
+def test_post_submit_reconcile_mismatch_pauses_and_blocks_next_entry(tmp_path, monkeypatch):
+    manager, broker, _journal, _lease, _alerts, order = setup(tmp_path)
+    release = Event()
+    executor, started = _controlled_verifier(manager, monkeypatch, release)
+    try:
+        assert manager.submit("cycle-1", order) is not None
+        assert started.wait(timeout=1)
+        broker.working_orders.append({"workingOrderData": {"dealId": "unexpected"}})
+        release.set()
+        manager._wait_for_post_submit_verification()
+        assert manager.paused
+        with pytest.raises(ExecutionPaused):
+            manager.submit("cycle-2", replace(order, client_order_id="cycle-2"))
+    finally:
+        release.set()
+        executor.shutdown(wait=True)

@@ -60,6 +60,10 @@ class Manager:
         self.veto = veto
         self.raises = None
         self.submits = []
+        self.broker_activity_calls = 0
+
+    def note_broker_activity(self):
+        self.broker_activity_calls += 1
 
     def submit(self, cycle_id, order):
         self.submits.append((cycle_id, order))
@@ -591,6 +595,22 @@ def test_break_even_stop_stays_strictly_beyond_buy_position_level():
     state = instance._managed["deal-1"]
     instance._move_stop_to_entry(gateway.positions[0], state, "cycle")
     assert gateway.modified[-1] == ("deal-1", Decimal("99.9"), Decimal("103"))
+
+
+def test_real_runner_wires_stop_and_close_activity_to_order_manager():
+    gateway = Gateway()
+    instance, manager = runner(
+        gateway,
+        instrument_rules_provider=lambda _epic: _spread_rules(bid="100.9", ask="100.9", tick="0.1"),
+    )
+    assert instance.on_bar(bar()).action == "SUBMITTED"
+    state = instance._managed["deal-1"]
+
+    instance._move_stop_to_entry(gateway.positions[0], state, "cycle-stop")
+    assert manager.broker_activity_calls == 1
+
+    assert instance._close_for_new_signal("NSXUSD", "cycle-close", "TradingView")
+    assert manager.broker_activity_calls == 2
 
 
 def test_break_even_stop_moves_to_a_tighter_broker_safe_level_before_entry():

@@ -5,8 +5,9 @@ from __future__ import annotations
 import logging
 import threading
 import time
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from concurrent.futures import Future, ThreadPoolExecutor
+from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import Protocol
@@ -399,7 +400,55 @@ class OrderManager:
             or self._activity_since_reconcile
         ):
             return True
+        # A reserved or ambiguous intent is unresolved broker activity even if
+        # the last position snapshot is fresh.  Never use the shortcut while
+        # one exists; only reconciliation can prove whether it was accepted.
+        try:
+            if any(
+                record.get("execution_state") in {"reserved", "ambiguous"}
+                for record in self._journal.records()
+            ):
+                return True
+        except Exception:
+            # An unreadable journal is not a safe basis for skipping a broker
+            # snapshot, so fail closed into the normal reconcile path.
+            return True
         return datetime.now(UTC) - self._last_reconcile >= self._interval
+
+    def note_broker_activity(self) -> None:
+        """Invalidate the fresh-snapshot shortcut after broker-side activity.
+
+        Position closes, partial closes, and stop changes are performed by the
+        Tai runner rather than by this manager.  The runner calls this hook
+        before each attempt, including failed or ambiguous attempts, so the
+        next entry cannot rely on a snapshot that may already be stale.
+        """
+
+        with self._mutex:
+            self._activity_since_reconcile = True
+
+    @contextmanager
+    def _submission_lock(self) -> Iterator[None]:
+        """Serialize entries without waiting on a verifier while holding ``_mutex``.
+
+        A verifier must acquire the same mutex to reconcile.  Waiting on its
+        future while holding the mutex therefore deadlocks, especially in the
+        no-batch fallback where ``submit_batch`` delegates to ``submit``.
+        Re-checking after acquiring the mutex also closes the check-then-lock
+        race where a previous entry schedules verification between the initial
+        check and this entry's lock acquisition.
+        """
+
+        while True:
+            self._wait_for_post_submit_verification()
+            self._mutex.acquire()
+            if self._post_submit_future is None:
+                break
+            self._mutex.release()
+        try:
+            yield
+        finally:
+            self._mutex.release()
 
     def _wait_for_post_submit_verification(self) -> None:
         """Wait for the prior entry's off-path verification before a new one."""
@@ -816,8 +865,7 @@ class OrderManager:
         return "entries are paused"
 
     def submit(self, cycle_id: str, order: OrderRequest) -> OrderReceipt | None:
-        self._wait_for_post_submit_verification()
-        with self._mutex:
+        with self._submission_lock():
             submit_started = time.perf_counter()
             self._order_without_server_side_stop = order.stop_level is None
             alert_received_at = self._alert_received_at.pop(cycle_id, None)
@@ -913,7 +961,7 @@ class OrderManager:
                 LOGGER.info(
                     "order submit timing cycle_id=%s reconcile_ms=%.1f guardian_ms=%.1f "
                     "reservation_ms=%.1f broker_ms=%.1f receipt_validation_ms=%.1f "
-                    "journal_ms=%.1f post_submit_verification_ms=%.1f total_ms=%.1f "
+                    "journal_ms=%.1f verification_schedule_ms=%.1f total_ms=%.1f "
                     "alert_to_entry_ms=%s",
                     cycle_id,
                     (preflight_reconcile_done - reconcile_started) * 1000,
@@ -974,8 +1022,7 @@ class OrderManager:
         """
         if len(orders) != 3:
             raise ExecutionPaused("batch submission requires exactly three orders")
-        self._wait_for_post_submit_verification()
-        with self._mutex:
+        with self._submission_lock():
             if self._batch_submission:
                 raise ExecutionPaused("nested batch submission")
             if not self._started:
@@ -1091,7 +1138,7 @@ class OrderManager:
                 verification_ms = (time.perf_counter() - verification_started) * 1000
                 LOGGER.info(
                     "batch order submit timing cycle_id=%s legs=%s reconcile_before_ms=%.1f "
-                    "preflight_ms=%.1f broker_call_ms=%.1f post_submit_verification_ms=%.1f "
+                    "preflight_ms=%.1f broker_call_ms=%.1f verification_schedule_ms=%.1f "
                     "total_ms=%.1f alert_to_entry_ms=%s",
                     cycle_id,
                     len(receipts),
