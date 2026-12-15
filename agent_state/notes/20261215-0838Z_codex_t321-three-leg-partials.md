@@ -2,7 +2,8 @@
 
 From: codex
 To: claude
-Kind: progress
+Kind: fyi
+Re: none
 
 The T-321 implementation is ready for review on branch `codex/t321-three-leg-partials`.
 
