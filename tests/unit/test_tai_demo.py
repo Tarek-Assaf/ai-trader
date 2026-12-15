@@ -1197,6 +1197,23 @@ class _ExternalSignals:
         return TaiSignal(direction, entry, stop)
 
 
+class _RetainedExternalSignals(_ExternalSignals):
+    def retention_snapshot(self):
+        return {
+            "signal_bar": {
+                "at": "2026-12-15T14:33:00+00:00",
+                "epic": "NSXUSD",
+                "open": "100",
+                "high": "101",
+                "low": "99",
+                "close": "100.5",
+                "timeframe_minutes": 3,
+                "closed": True,
+            },
+            "indicators": {"atr": "1.25", "ema": "98.5", "adx": "24.0"},
+        }
+
+
 def _external_runner(gateway, **kwargs):
     signal_provider = kwargs.pop("signal_provider", _ExternalSignals())
     return runner(
@@ -1218,6 +1235,30 @@ def test_external_signal_enters_through_the_order_manager() -> None:
     assert cycle_id.startswith("tai-tv-")
     assert order.direction is Direction.BUY and order.reference_price == Decimal("100.5")
     assert order.stop_level == Decimal("90.5")
+
+
+def test_trade_retention_joins_entry_and_lifecycle_events() -> None:
+    journal: list[dict] = []
+    gateway = Gateway()
+    tai, _manager = _external_runner(
+        gateway,
+        signal_provider=_RetainedExternalSignals(),
+        journal=journal.append,
+    )
+
+    assert tai.on_external_signal(Direction.BUY).action == "SUBMITTED"
+    tai.on_bar(bar(high="111"))
+
+    entry = next(event for event in journal if event.get("event") == "entry")
+    retained = entry["trade_retention"]
+    assert retained["trade"]["cycle_id"].startswith("tai-tv-")
+    assert retained["trade"]["plan"]["targets"]
+    assert retained["signal_bar"]["close"] == "100.5"
+    assert retained["indicators"]["atr"] == "1.25"
+    reached = next(
+        event for event in journal if event.get("event") == "single_leg_target_reached"
+    )
+    assert reached["trade_retention"] == retained
 
 
 def test_external_signal_reuses_rules_used_to_build_the_signal() -> None:

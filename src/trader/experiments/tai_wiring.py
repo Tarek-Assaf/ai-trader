@@ -496,6 +496,9 @@ class TaiSignalProvider:
         # Seed ATR once from the lake, then update it in O(1) as new bars arrive.
         seed = _seed_atr(tuple(self._bars))
         self._latest_atr: Decimal | None = Decimal(str(seed)) if seed is not None else None
+        # Retained only for the additive loss-autopsy record.  It never drives
+        # signal decisions or broker requests.
+        self._latest_indicators: dict[str, object] = {}
         self._last_exit_at: datetime | None = None
         self._last_failure_gate: str | None = None
         # T-223: virtual trade chain.  Rebuilt deterministically from the bars (no
@@ -806,6 +809,26 @@ class TaiSignalProvider:
         """ATR of the last evaluated bar, used as the Guardian's volatility input."""
         return getattr(self, "_latest_atr", None)
 
+    def retention_snapshot(self) -> dict[str, object]:
+        """Return JSON-safe signal-bar and indicator context for trade retention."""
+        if not self._bars:
+            return {"signal_bar": None, "indicators": dict(self._latest_indicators)}
+        bar = self._bars[-1]
+        return {
+            "signal_bar": {
+                "at": bar.at.astimezone(UTC).isoformat(),
+                "epic": bar.epic,
+                "timeframe_minutes": bar.timeframe_minutes,
+                "open": str(bar.open),
+                "high": str(bar.high),
+                "low": str(bar.low),
+                "close": str(bar.close),
+                "volume": str(bar.volume),
+                "closed": bar.closed,
+            },
+            "indicators": dict(self._latest_indicators),
+        }
+
     def update_only(self, bar: ClosedBar) -> None:
         """Append a bar without running the local signal/HA feature pipeline.
 
@@ -821,9 +844,11 @@ class TaiSignalProvider:
             seed = _seed_atr(tuple(self._bars))
             if seed is not None:
                 self._latest_atr = Decimal(str(seed))
+            self._latest_indicators = {"atr": str(self._latest_atr) if self._latest_atr else None}
             return
         current = float(self._latest_atr)
         self._latest_atr = Decimal(str((current * (ADX_PERIOD - 1) + value) / ADX_PERIOD))
+        self._latest_indicators = {"atr": str(self._latest_atr)}
 
     def __call__(self, bar: ClosedBar) -> TaiSignal | None:
         self._last_failure_gate = None
@@ -845,6 +870,10 @@ class TaiSignalProvider:
         self._last_failure_gate = gate
         latest_atr = features["atr"][index]
         self._latest_atr = Decimal(str(latest_atr)) if latest_atr else None
+        self._latest_indicators = {
+            name: (str(features[name][index]) if features[name][index] is not None else None)
+            for name in ("atr", "ema", "adx", "plus_di", "minus_di", "vwap")
+        }
         LOGGER.info(
             "tai signal compute seconds=%.3f bars=%d", time.monotonic() - started, len(bars)
         )
