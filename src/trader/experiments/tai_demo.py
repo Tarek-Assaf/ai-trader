@@ -1290,14 +1290,10 @@ class TaiDemoRunner:
             )
         self._persist_state()
         journal_done = time.monotonic()
-        filled_text = ",".join(
-            str(index) for index in range(1, 4) if index not in missing_legs
-        )
+        filled_text = ",".join(str(index) for index in range(1, 4) if index not in missing_legs)
         missing_text = ",".join(str(index) for index in missing_legs)
         partial_suffix = (
-            f"\nFilled legs: {filled_text}; missing legs: {missing_text}"
-            if missing_legs
-            else ""
+            f"\nFilled legs: {filled_text}; missing legs: {missing_text}" if missing_legs else ""
         )
         self._send_alert(
             self._entry_text(
