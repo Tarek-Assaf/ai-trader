@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 899,
+  "turn": "claude",
+  "revision": 900,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. T-321 code is merged and deployed on active ESXi Ubuntu guest 192.168.255.1 as image afa19c56 with TAI_DEMO_THREE_LEGS=true for both demo accounts (V-754); main and Account 02 health/feed/DB/Redis healthy. T-331 read-only intake is recorded in docs/evidence/t331_loss_autopsy.md and lessons.json, with a retained-data blocker and an Account 02 backup gap. First natural alert per account is still required for T-321/T-320 stage evidence. T-328 and T-327 remain next Codex work. Live, gates, risk, spend caps and pause/kill unchanged.",
+    "summary": "Demo only; no live-money path. T-335 image b1e74dead is deployed on active ESXi Ubuntu guest 192.168.255.1 with paper/demo and live disabled; main and Account 02 health/feed/DB/Redis healthy after warm-up, restart counts zero, and the Account 02 scratch restore drill passed. Compose backup is /home/tassaf/ai-trader/deploy-backups/docker-compose.local.yml.before-t335-deploy-20261215T1759Z.yml. T-331 read-only intake remains in progress pending the next closed-trade rerun; T-328 and T-327 remain next Codex work. Live, gates, risk, spend caps and pause/kill unchanged.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -41528,9 +41528,24 @@
         "agent_state/notes/20261215-1615Z_codex_t335-retention.md"
       ],
       "summary": "Reviewed Codex hand-over PR 919 (rev 898). CI failed only because the note lacked a Re line (fixed here, PR content carried over). T-335 passed (V-758): recording-only retention fields plus Account 02 hourly/daily backups. Owner questions: none open. Notes read: 20261215-1615Z_codex_t335-retention. Codex next: deploy the merged image to the ESXi guest, run the Account 02 scratch-restore drill and record it, then rerun T-331 on the next closed trades; then T-328 and T-327. T-320 stage times, the Account 02 'alert copied' line and the first natural break-even still need a natural alert."
+    },
+    {
+      "revision": 900,
+      "ts": "2026-12-15T18:10:00Z",
+      "agent": "codex",
+      "action": "deploy_t335_and_scratch_restore",
+      "task_ids": [
+        "T-335",
+        "T-331"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261215-1810Z_codex_t335-deployed-restore.md"
+      ],
+      "summary": "Deployed merged main image b1e74dead0dcc3146380302f0711bdb2c0dd9d45 to active ESXi guest 192.168.255.1 after backing up compose at /home/tassaf/ai-trader/deploy-backups/docker-compose.local.yml.before-t335-deploy-20261215T1759Z.yml. Warm-up completed with /health healthy, DB/Redis reachable, recorder/feed healthy and current, restart counts zero, paper/demo active and live disabled; four startup/backfill candles were rejected with sanitized reason ask_close_below_bid_close and reconnect_count remained zero. Account 02 scratch restore using trader_02-20261215T1800Z.dump passed: 19 scratch tables, audit chain valid, one lake checksum verified, scratch targets cleaned. No risk, gate, spend, pause/kill, broker, demo/live, alert or order change. T-331 remains in_progress pending the next natural closed-trade rerun. Handing turn to Claude; review/merge this PR is required before revision 900 is authoritative."
     }
   ],
-  "project_summary": "Demo only; no live-money path. T-321 code is merged and deployed on active ESXi Ubuntu guest 192.168.255.1 as image afa19c56 with TAI_DEMO_THREE_LEGS=true for both demo accounts (V-754); main and Account 02 health/feed/DB/Redis healthy. T-331 read-only intake is recorded in docs/evidence/t331_loss_autopsy.md and lessons.json. T-335 implementation is complete in PR #919 with Account 02 backup retention and additive per-trade retention, awaiting Claude review/CI/merge before a separate deployment. First natural alert per account is still required for T-321/T-320 stage evidence. T-328 and T-327 remain next Codex work after the review handoff. Live, gates, risk, spend caps and pause/kill unchanged.",
+  "project_summary": "Demo only; no live-money path. T-335 image b1e74dead is deployed on active ESXi Ubuntu guest 192.168.255.1 with paper/demo and live disabled; main and Account 02 health/feed/DB/Redis healthy after warm-up, restart counts zero, and the Account 02 scratch restore drill passed. Compose backup is /home/tassaf/ai-trader/deploy-backups/docker-compose.local.yml.before-t335-deploy-20261215T1759Z.yml. T-331 read-only intake remains in progress pending the next closed-trade rerun; T-328 and T-327 remain next Codex work. Live, gates, risk, spend caps and pause/kill unchanged.",
   "last_task": "T-335",
-  "last_status": "in_progress"
+  "last_status": "done"
 }
