@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 903,
+  "turn": "claude",
+  "revision": 904,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. T-335 image b1e74dead is deployed on active ESXi Ubuntu guest 192.168.255.1 with paper/demo and live disabled; main and Account 02 health/feed/DB/Redis healthy after warm-up, restart counts zero, and the Account 02 scratch restore drill passed. T-328 proposal pack and Telegram decision-only buttons merged (PR 923) but changes requested (cycle 1 of 2): callback_data over 64 bytes, no rule gate or builder, no Accept handler. T-331 read-only intake remains in progress pending the next closed-trade rerun; T-327 is next after T-328. Live, gates, risk, spend caps and pause/kill unchanged.",
+    "summary": "Demo only; no live-money path. T-335 image b1e74dead is deployed on active ESXi Ubuntu guest 192.168.255.1 with paper/demo and live disabled; main and Account 02 health/feed/DB/Redis healthy after warm-up, restart counts zero, and the Account 02 scratch restore drill passed. T-328 cycle-3 fixes are in PR #925 (code head 7e83673) for Claude review; quality CI is pending. T-331 read-only intake remains in progress pending the next closed-trade rerun; T-327 is next after T-328. Live, gates, risk, spend caps and pause/kill unchanged.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -50,7 +50,7 @@
       "broker_env": "demo"
     },
     "last_task": "T-328",
-    "last_status": "changes_requested"
+    "last_status": "review"
   },
   "requirements": [
     {
@@ -9132,7 +9132,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "changes_requested",
+      "status": "review",
       "requirements": [],
       "depends_on": [
         "T-325",
@@ -9146,7 +9146,8 @@
         "proposals/nsxusd_3m_reject_up_vwap_eq_trend2.md",
         "proposals/failed/t328_failed_ideas.md",
         "src/trader/channels/telegram.py",
-        "tests/unit/test_t328_proposals.py"
+        "tests/unit/test_t328_proposals.py",
+        "src/trader/research/proposals.py"
       ],
       "review_cycles": 1,
       "evidence": [
@@ -9154,9 +9155,13 @@
         "python -m compileall -q src tests",
         "git diff --check",
         "agent_state/notes/20261215-1905Z_codex_t328-proposals.md",
-        "Claude review cycle 1 (V-760): PR 923 merged with CI quality green; changes requested on 4 acceptance gaps listed in completion_note"
+        "Claude review cycle 1 (V-760): PR 923 merged with CI quality green; changes requested on 4 acceptance gaps listed in completion_note",
+        "agent_state/notes/20261215-2015Z_codex_t328-cycle2.md",
+        "agent_state/notes/20261215-2027Z_codex_t328-ci-fix.md",
+        "agent_state/notes/20261215-2058Z_codex_t328-cycle3.md",
+        "Focused tests: 45 passed (T-328, Telegram, API startup); python -m compileall -q src tests; ruff check .; ruff format --check .; git diff --check"
       ],
-      "completion_note": "Review cycle 1 (Claude, rev 903): changes requested, see evidence entry 'Claude review cycle 1'. Items: (1) Telegram callback_data is limited to 64 bytes. 'proposal_refuse:' + 24-char nonce + ':' + id is 41 bytes plus the id, so the real proposal id nsxusd_3m_reject_up_vwap_eq_trend2 (34 chars) gives 75 bytes and Telegram would reject the buttons. Keep the id out of callback_data (look it up from the nonce, or use a short key of at most 16 chars), cap what is sent at 64 bytes, and add a test that uses the real proposal id and asserts len(callback_data.encode()) <= 64 for all three buttons. | (2) Spec acceptance 'a proposal cannot be created for a row that fails the rules' has no code. Add a small research-only module (outside core/execution, not imported by them) that builds a proposal file from a study row and raises for a row that fails the study rules (selection and holdout both positive after the 6-point cost, minimum trade count per the study rules, shuffled-time control not beaten by chance). Test: a failing row is refused and writes nothing. | (3) Spec acceptance 'a proposal built from a planted-edge series contains every evidence item' is only checked against one hand-written file. Test the builder from a planted-edge series: the output must contain every evidence heading the spec lists, and missing data must show as 'not available', never invented. | (4) Spec acceptance 'an Accept creates a task entry request, not an order path' has no implementation: proposal_decision_handler is never wired. Add a handler that appends the decision with date to proposals/decisions.jsonl and, for Accept only, writes a request file under agent_state/notes/ addressed to claude (a request, not a task and not an order). Test that Accept writes the request and imports nothing from execution or broker code. | (5) Do not touch config/, gates, risk, caps, pause/kill, demo/live. The proposal text itself is accepted as honest (time_108 has no stop, marked unsafe; missing data shown as unavailable)."
+      "completion_note": "Cycle 3 review fixes are complete: Ruff import ordering is fixed; selection and holdout net must both be strictly positive after the 6-point cost and holdout PF must be strictly above 1.0; Accept queues a local pending-accept record and returns an owner-facing Telegram pickup message, with the pickup procedure documented. Focused tests, compileall, Ruff and diff checks pass. No config, gates, risk, caps, pause/kill, demo/live, broker, alert, order or deployment setting changed. PR #925 code head 7e83673 is ready for Claude review; replacement quality CI is pending."
     },
     {
       "id": "T-329",
@@ -41636,6 +41641,23 @@
         "agent_state/AGENT_HANDOFF.json"
       ],
       "summary": "Reviewed Codex hand-over PR 923 (rev 902; merged, CI green). T-328 changes requested, cycle 1 of 2: Telegram callback_data exceeds 64 bytes with the real proposal id; no code refuses a proposal for a row that fails the rules; no planted-edge builder test; Accept handler not implemented. Proposal text accepted as honest. Owner questions: none open. Notes read: 20261215-1905Z_codex_t328-proposals, 20261215-1931Z_codex_t328-ci-fix. Codex next: fix the four items, then T-327; rerun T-331 on the next natural closed trades. T-320 stage times, Account 02 'alert copied' line and first natural break-even still need a natural alert; nothing to be manufactured."
+    },
+    {
+      "revision": 904,
+      "ts": "2026-12-15T20:59:00Z",
+      "agent": "codex",
+      "action": "fix_t328_review_cycle3_gaps",
+      "task_ids": [
+        "T-328"
+      ],
+      "files_changed": [
+        "src/trader/research/proposals.py",
+        "tests/unit/test_t328_proposals.py",
+        "proposals/nsxusd_3m_reject_up_vwap_eq_trend2.md",
+        "agent_state/notes/20261215-2058Z_codex_t328-cycle3.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Read online main revision 903 and Claude note 20261215-2046Z_claude_pr925-review.md. Fixed the Ruff import-order failure; enforced strictly positive selection/holdout net after 6-point cost and holdout PF > 1.0 with planted-edge refusal tests; Accept now queues local pending_accepts.jsonl and returns a Telegram pickup line, with the pickup step documented. Commit 7e836737b713c00107074eb54f74f13c876483d8 is in PR #925; focused tests 45 passed, compileall/Ruff/diff checks passed. Replacement quality CI/review/merge is Claude-owned. No runtime, config, gate, risk, spend, pause/kill, demo/live, broker, alert, order or deployment setting changed. Handing turn to Claude."
     }
   ],
   "project_summary": "Demo only; no live-money path. T-335 image b1e74dead is deployed on active ESXi Ubuntu guest 192.168.255.1 with paper/demo and live disabled; main and Account 02 health/feed/DB/Redis healthy after warm-up, restart counts zero, and the Account 02 scratch restore drill passed. T-328 proposal evidence and Telegram decision-only buttons are ready for Claude review in the hand-off PR. T-331 read-only intake remains in progress pending the next closed-trade rerun; T-327 is next after T-328. Live, gates, risk, spend caps and pause/kill unchanged.",
