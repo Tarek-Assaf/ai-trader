@@ -6,7 +6,7 @@ import logging
 import threading
 import time
 from collections.abc import Callable, Mapping, Sequence
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import Future, ThreadPoolExecutor
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import Protocol
@@ -119,6 +119,15 @@ class OrderManager:
         # manager mutex, so ordinary single-order safety checks are unchanged.
         self._batch_submission = False
         self._alert_received_at: dict[str, float] = {}
+        # A successful reconcile is a safe read snapshot until its interval
+        # expires or this manager performs broker activity.  The next entry
+        # must wait for any verification already scheduled for the previous
+        # entry, so this shortcut cannot race a broker-state check.
+        self._activity_since_reconcile = False
+        self._entry_reconcile_required = True
+        self._has_submitted_entry = False
+        self._post_submit_executor: ThreadPoolExecutor | None = None
+        self._post_submit_future: Future[None] | None = None
 
     @property
     def paused(self) -> bool:
@@ -360,6 +369,8 @@ class OrderManager:
                 self._journal.clear_pause()
                 self._paused = False
             self._last_reconcile = datetime.now(UTC)
+            self._activity_since_reconcile = False
+            self._entry_reconcile_required = False
             if mismatch:
                 self._pause("broker_state_mismatch")
             elif recovered_unresolved and self._journal.pause_reason() in {
@@ -371,6 +382,64 @@ class OrderManager:
                 self._journal.clear_pause()
                 self._paused = False
             return not mismatch
+
+    def _reconcile_needed(self) -> bool:
+        """Return whether an entry needs a fresh broker snapshot.
+
+        A recent successful snapshot is sufficient only while this execution
+        manager has not opened, closed, or changed a protected position since
+        that snapshot.  The periodic ``tick`` still performs the normal
+        reconciliation when the interval expires.
+        """
+
+        if (
+            self._entry_reconcile_required
+            or not self._has_submitted_entry
+            or self._last_reconcile is None
+            or self._activity_since_reconcile
+        ):
+            return True
+        return datetime.now(UTC) - self._last_reconcile >= self._interval
+
+    def _wait_for_post_submit_verification(self) -> None:
+        """Wait for the prior entry's off-path verification before a new one."""
+
+        with self._mutex:
+            future = self._post_submit_future
+        if future is None:
+            return
+        try:
+            future.result()
+        finally:
+            with self._mutex:
+                if self._post_submit_future is future:
+                    self._post_submit_future = None
+
+    def _run_post_submit_verification(self) -> None:
+        started = time.perf_counter()
+        try:
+            self.reconcile()
+        except Exception as exc:
+            # Reconciliation owns the pause/alert decision.  Keep this worker
+            # from surfacing a second exception on the signal path; the next
+            # entry observes the durable pause and is refused safely.
+            LOGGER.error("post-submit verification failed: %s: %s", type(exc).__name__, exc)
+        finally:
+            LOGGER.info(
+                "post-submit verification cycle completed duration_ms=%.1f",
+                (time.perf_counter() - started) * 1000,
+            )
+
+    def _schedule_post_submit_verification(self) -> None:
+        """Verify broker state after returning the receipt to the signal path."""
+
+        if self._post_submit_executor is None:
+            self._post_submit_executor = ThreadPoolExecutor(
+                max_workers=1, thread_name_prefix="post-submit-reconcile"
+            )
+        self._post_submit_future = self._post_submit_executor.submit(
+            self._run_post_submit_verification
+        )
 
     def _recover_exact_unresolved(
         self, records: Sequence[Mapping[str, object]], positions: Sequence[Position]
@@ -434,7 +503,9 @@ class OrderManager:
                 return
             try:
                 # The injected routine may manage existing stops but must not create entries.
-                self._manage_positions(self._positions)
+                activity_changed = self._manage_positions(self._positions)
+                if activity_changed is True:
+                    self._activity_since_reconcile = True
             except Exception:
                 self._pause("position_management_failed")
                 return
@@ -745,6 +816,7 @@ class OrderManager:
         return "entries are paused"
 
     def submit(self, cycle_id: str, order: OrderRequest) -> OrderReceipt | None:
+        self._wait_for_post_submit_verification()
         with self._mutex:
             submit_started = time.perf_counter()
             self._order_without_server_side_stop = order.stop_level is None
@@ -755,14 +827,21 @@ class OrderManager:
             if mode is not ControlMode.RUN:
                 raise ExecutionPaused("external pause or kill is active")
             if not self._started or self._paused:
+                if self._unreachable_retry_at is not None:
+                    raise BrokerUnreachable("broker unreachable; entry skipped")
                 raise ExecutionPaused(self._latched_pause_reason())
             try:
                 self._execution_lease.check()
                 reconcile_started = time.perf_counter()
-                if not self._batch_submission and not self.reconcile():
-                    if self._unreachable_retry_at is not None:
-                        raise BrokerUnreachable("broker unreachable; entry skipped")
-                    raise ExecutionPaused("broker state mismatch")
+                if not self._batch_submission and self._reconcile_needed():
+                    if not self.reconcile():
+                        if self._unreachable_retry_at is not None:
+                            raise BrokerUnreachable("broker unreachable; entry skipped")
+                        raise ExecutionPaused("broker state mismatch")
+                elif not self._batch_submission:
+                    # P&L is a safety check, not a broker-state read; it is
+                    # never skipped by the latency shortcut.
+                    self._check_pnl(self._positions)
                 preflight_reconcile_done = time.perf_counter()
                 guardian_started = time.perf_counter()
                 self._guardian_lease.check()
@@ -819,12 +898,17 @@ class OrderManager:
                 journal_started = receipt_validated
                 self._journal.mark(cycle_id, "submitted", deal_id=receipt.deal_id)
                 journal_done = time.perf_counter()
+                self._activity_since_reconcile = True
+                self._has_submitted_entry = True
+                self._positions = tuple(
+                    position
+                    for position in self._positions
+                    if position.deal_id != receipt.position.deal_id
+                ) + (receipt.position,)
+                post_reconcile_started = time.perf_counter()
                 if not self._batch_submission:
-                    post_reconcile_started = time.perf_counter()
-                    self.reconcile()
-                    post_reconcile_done = time.perf_counter()
-                else:
-                    post_reconcile_started = post_reconcile_done = time.perf_counter()
+                    self._schedule_post_submit_verification()
+                post_reconcile_done = time.perf_counter()
                 submit_done = time.perf_counter()
                 LOGGER.info(
                     "order submit timing cycle_id=%s reconcile_ms=%.1f guardian_ms=%.1f "
@@ -890,6 +974,7 @@ class OrderManager:
         """
         if len(orders) != 3:
             raise ExecutionPaused("batch submission requires exactly three orders")
+        self._wait_for_post_submit_verification()
         with self._mutex:
             if self._batch_submission:
                 raise ExecutionPaused("nested batch submission")
@@ -898,13 +983,22 @@ class OrderManager:
             alert_received_at = self._alert_received_at.pop(cycle_id, None)
             mode = self._apply_controls()
             if mode is not ControlMode.RUN or self._paused:
+                if self._unreachable_retry_at is not None:
+                    raise BrokerUnreachable("broker unreachable; entry skipped")
                 raise ExecutionPaused(self._latched_pause_reason())
             batch_started = time.perf_counter()
             reconcile_started = batch_started
-            if not self.reconcile():
-                if self._unreachable_retry_at is not None:
-                    raise BrokerUnreachable("broker unreachable; entry skipped")
-                raise ExecutionPaused("broker state mismatch")
+            if self._reconcile_needed():
+                if not self.reconcile():
+                    if self._unreachable_retry_at is not None:
+                        raise BrokerUnreachable("broker unreachable; entry skipped")
+                    raise ExecutionPaused("broker state mismatch")
+            else:
+                try:
+                    self._check_pnl(self._positions)
+                except Exception:
+                    self._pause("entry_preflight_failed")
+                    raise ExecutionPaused("entry preflight failed") from None
             reconcile_before_ms = (time.perf_counter() - reconcile_started) * 1000
             self._batch_submission = True
             started = time.perf_counter()
@@ -978,8 +1072,19 @@ class OrderManager:
                 mode = self._apply_controls()
                 if mode is ControlMode.KILL:
                     raise ExecutionPaused("kill activated during batch submission")
+                self._activity_since_reconcile = True
+                self._has_submitted_entry = True
+                new_positions = tuple(
+                    receipt.position for receipt in receipts if receipt is not None
+                )
+                new_deal_ids = {position.deal_id for position in new_positions}
+                self._positions = tuple(
+                    position
+                    for position in self._positions
+                    if position.deal_id not in new_deal_ids
+                ) + new_positions
                 verification_started = time.perf_counter()
-                self.reconcile()
+                self._schedule_post_submit_verification()
                 verification_ms = (time.perf_counter() - verification_started) * 1000
                 LOGGER.info(
                     "batch order submit timing cycle_id=%s legs=%s reconcile_before_ms=%.1f "

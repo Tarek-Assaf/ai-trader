@@ -108,3 +108,46 @@ def test_runner_stages_add_up_to_the_alert_total(caplog, monkeypatch):
     ):
         assert stage in line
     assert manager.submits[0][1].size > Decimal("0")
+
+
+def test_fresh_reconcile_is_skipped_after_the_first_entry(tmp_path, monkeypatch):
+    manager, broker, _journal, _lease, _alerts, order = setup(tmp_path)
+    first = manager.submit("cycle-1", order)
+    assert first is not None
+    manager._wait_for_post_submit_verification()
+    monkeypatch.setattr(manager, "_schedule_post_submit_verification", lambda: None)
+
+    calls = 0
+    reconcile = manager.reconcile
+
+    def counted_reconcile():
+        nonlocal calls
+        calls += 1
+        return reconcile()
+
+    monkeypatch.setattr(manager, "reconcile", counted_reconcile)
+    second = manager.submit("cycle-2", replace(order, client_order_id="cycle-2"))
+
+    assert second is not None
+    assert calls == 0
+    assert broker.calls == 2
+
+
+def test_order_activity_invalidates_the_reconcile_shortcut(tmp_path, monkeypatch):
+    manager, _broker, _journal, _lease, _alerts, order = setup(tmp_path)
+    assert manager.submit("cycle-1", order) is not None
+    manager._wait_for_post_submit_verification()
+    manager._activity_since_reconcile = True
+    monkeypatch.setattr(manager, "_schedule_post_submit_verification", lambda: None)
+
+    calls = 0
+    reconcile = manager.reconcile
+
+    def counted_reconcile():
+        nonlocal calls
+        calls += 1
+        return reconcile()
+
+    monkeypatch.setattr(manager, "reconcile", counted_reconcile)
+    assert manager.submit("cycle-2", replace(order, client_order_id="cycle-2")) is not None
+    assert calls == 1
