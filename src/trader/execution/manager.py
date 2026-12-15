@@ -1078,11 +1078,14 @@ class OrderManager:
                     receipt.position for receipt in receipts if receipt is not None
                 )
                 new_deal_ids = {position.deal_id for position in new_positions}
-                self._positions = tuple(
-                    position
-                    for position in self._positions
-                    if position.deal_id not in new_deal_ids
-                ) + new_positions
+                self._positions = (
+                    tuple(
+                        position
+                        for position in self._positions
+                        if position.deal_id not in new_deal_ids
+                    )
+                    + new_positions
+                )
                 verification_started = time.perf_counter()
                 self._schedule_post_submit_verification()
                 verification_ms = (time.perf_counter() - verification_started) * 1000
