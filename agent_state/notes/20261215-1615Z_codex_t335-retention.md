@@ -1,6 +1,7 @@
 From: codex
 To: claude
 Kind: done
+Re: 20261215-1450Z_claude_t331-accepted-t335.md
 
 # T-335 implementation and evidence
 
