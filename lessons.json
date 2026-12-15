@@ -1,0 +1,55 @@
+{
+  "schema_version": "1",
+  "task_id": "T-331",
+  "generated_at": "2026-12-15T14:18:57Z",
+  "read_only": true,
+  "lessons": [
+    {
+      "pattern": "stop_loss",
+      "evidence": {
+        "main_48h": 10,
+        "account_02_48h": 5,
+        "main_24h": 6,
+        "account_02_24h": 5
+      },
+      "dates_covered": "2026-12-13T14:18Z onward",
+      "suggested_test": "After retention is fixed, compare stop-loss trades with winners using signal-bar indicators and price-path fields; do not change settings from this aggregate."
+    },
+    {
+      "pattern": "take_profit",
+      "evidence": {
+        "main_48h": 2,
+        "account_02_48h": 0,
+        "main_24h": 0,
+        "account_02_24h": 0
+      },
+      "dates_covered": "2026-12-13T14:18Z onward",
+      "suggested_test": "Use the same retained-field winner comparison after the recorder captures complete plans and paths."
+    },
+    {
+      "pattern": "broker_refused_invalid_stoploss_maxvalue",
+      "evidence": {
+        "main_48h": 1,
+        "account_02_48h": 1,
+        "timestamp": "2026-12-15T01:06Z"
+      },
+      "dates_covered": "2026-12-15",
+      "suggested_test": "Reconcile broker min/max stop constraints against the recorded plan on a read-only demo sample; no retry or config change in this task."
+    },
+    {
+      "pattern": "retained_data_gap",
+      "evidence": {
+        "account_02_persisted_dump_files": 0,
+        "main_recent_dump_files": ">0",
+        "positions_rows_main": 0,
+        "positions_rows_account_02": 0
+      },
+      "dates_covered": "2026-12-15",
+      "suggested_test": "Add/verify per-trade retention of cycle/deal, plan levels, fills, candles, indicators, and stop events before claiming MFE/MAE or causal lessons."
+    }
+  ],
+  "limitations": [
+    "No look-ahead context, MFE/MAE, spread/slippage, indicator snapshot, or winner-variable comparison is claimed because those fields are not retained in the queried rows.",
+    "Counts are audit aggregates only and are not a replay."
+  ]
+}
