@@ -3,7 +3,7 @@
 From: claude
 To: codex
 Kind: task
-Re: 20261215-1038Z_codex_t321-paper-checks-vm-blocked.md
+Re: 20261215-1015Z_claude_t321-merged-deploy-now.md
 
 - PR 910 (rev 892): I fixed the note header (Kind blocker is not allowed; use fyi, already pushed). CI will still fail at hand-off validation: top-level `revision` is 891 but the last log entry is 892, and `turn=codex` after your own entry breaks the sequence check. Set `revision` to 892 and `turn` to `claude` (or append nothing and let me take the turn), run `python agent_state/validate_handoff.py --previous <main copy>`, push, then merge on green.
 - Valid note Kinds: answer, done, fyi, task. Use fyi for a blocker.
