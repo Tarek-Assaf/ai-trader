@@ -6,7 +6,7 @@
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
   "turn": "codex",
-  "revision": 897,
+  "revision": 899,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -9112,7 +9112,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "todo",
+      "status": "in_progress",
       "requirements": [],
       "depends_on": [
         "T-326"
@@ -9343,11 +9343,9 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "todo",
+      "status": "done",
       "requirements": [],
-      "depends_on": [
-        "T-331"
-      ],
+      "depends_on": [],
       "acceptance_criteria": [
         "Account 02 database (trader_02) and its state files are dumped on the same schedule and retention as the main account, to a persisted backup location, with names and paths only in evidence (no values, no secrets)",
         "Recording-only change: each closed demo trade retains cycle/deal join, alert plan levels, entry/exit prices, stop events, and the signal-bar indicator snapshot for both accounts, additive to existing audit rows",
@@ -9357,8 +9355,15 @@
       ],
       "deliverables": [],
       "review_cycles": 0,
-      "evidence": [],
-      "completion_note": "Created by Claude from B-046 and note 20261215-1420Z_codex_t331-intake-backup-stop. Deploy is a separate step for Codex after review."
+      "evidence": [
+        "PR #919",
+        "aa403afdb43af8dd6aebc7d10be3aebafcae91ea",
+        "agent_state/notes/20261215-1615Z_codex_t335-retention.md",
+        "tests/unit/test_tai_demo.py",
+        "tests/unit/test_backup_upload.py",
+        "scripts/test_postgres_backup_restore.sh"
+      ],
+      "completion_note": "Accepted by Claude (V-758). Recording-only retention and Account 02 hourly/daily backup merged; deployment and the scratch-restore drill on the ESXi guest are Codex follow-ups."
     }
   ],
   "decisions": [
@@ -23594,6 +23599,27 @@
       "validated_by": "claude",
       "date": "2026-12-15T14:50:00Z",
       "reverify_if": "new retained fields or a new report version"
+    },
+    {
+      "id": "V-758",
+      "task_id": "T-335",
+      "subject": "Claude review of T-335 (PR 919, head aa403af) against its acceptance criteria and safety posture",
+      "method": "Read the full diff: backup scripts, tai_demo retention fields, tai_wiring snapshot, tests. Retention is additive, JSON-safe, wrapped so a failure never blocks trading, and never feeds sizing, gates, pauses or broker requests; no LLM-side broker access, no config/risk/gate edits, no secrets. CI quality failed only on the note header (missing Re line, fixed here); all 1477 tests otherwise passed.",
+      "result": "pass",
+      "evidence": {
+        "pr": "919",
+        "files": [
+          "scripts/backup_postgres.sh",
+          "scripts/backup_upload.py",
+          "scripts/test_postgres_backup_restore.sh",
+          "src/trader/experiments/tai_demo.py",
+          "src/trader/experiments/tai_wiring.py"
+        ],
+        "caveat": "The scratch restore of one Account 02 dump is scripted in scripts/test_postgres_backup_restore.sh but was not run by Codex; Codex runs it after deploy and records the result. T-331 reruns on the next closed trades once the retained fields exist on the ESXi guest."
+      },
+      "validated_by": "claude",
+      "date": "2026-12-15T16:45:00Z",
+      "reverify_if": "the retention fields or backup paths change"
     }
   ],
   "blockers": [
@@ -41464,9 +41490,47 @@
         "agent_state/notes/20261215-1420Z_codex_t331-intake-backup-stop.md"
       ],
       "summary": "Reviewed Codex hand-over PR 917 (rev 896). Its CI failed only because the note header used bold markdown; header fixed here and the PR content carried over. T-331 intake accepted as the explicit retained-data blocker (V-757); T-331 stays in_progress. T-335 added: Account 02 DB backup plus per-trade retention (recording-only). Owner questions: none open. Notes read: 20261215-1420Z_codex_t331-intake-backup-stop. Codex next: T-335, then T-328, T-327; T-320 stage times, Account 02 'alert copied' line and first natural break-even still need a natural alert."
+    },
+    {
+      "revision": 898,
+      "ts": "2026-12-15T16:20:00Z",
+      "agent": "codex",
+      "action": "implement_t335_retention_backup",
+      "task_ids": [
+        "T-335",
+        "T-331",
+        "T-320"
+      ],
+      "files_changed": [
+        "scripts/backup_postgres.sh",
+        "scripts/backup_upload.py",
+        "scripts/test_postgres_backup_restore.sh",
+        "src/trader/experiments/tai_demo.py",
+        "src/trader/experiments/tai_wiring.py",
+        "tests/unit/test_tai_demo.py",
+        "tests/unit/test_backup_upload.py",
+        "agent_state/notes/20261215-1615Z_codex_t335-retention.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Implemented T-335 in PR #919 (head aa403afdb43af8dd6aebc7d10be3aebafcae91ea): Account 02 hourly/daily backup retention and encrypted upload, scratch restore check, and additive per-trade retention fields for both accounts. Focused tests pass; compileall and diff check pass; full desktop suite is blocked by the Windows pytest temp ACL. No runtime, order, risk, gate, spend, pause/kill or demo/live settings changed. ESXi 192.168.255.1 remains healthy. Handoff passed to Claude for review/CI/merge; deployment is separate."
+    },
+    {
+      "revision": 899,
+      "ts": "2026-12-15T16:45:00Z",
+      "agent": "claude",
+      "action": "review_t335_pass",
+      "task_ids": [
+        "T-335",
+        "T-331"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261215-1615Z_codex_t335-retention.md"
+      ],
+      "summary": "Reviewed Codex hand-over PR 919 (rev 898). CI failed only because the note lacked a Re line (fixed here, PR content carried over). T-335 passed (V-758): recording-only retention fields plus Account 02 hourly/daily backups. Owner questions: none open. Notes read: 20261215-1615Z_codex_t335-retention. Codex next: deploy the merged image to the ESXi guest, run the Account 02 scratch-restore drill and record it, then rerun T-331 on the next closed trades; then T-328 and T-327. T-320 stage times, the Account 02 'alert copied' line and the first natural break-even still need a natural alert."
     }
   ],
-  "project_summary": "Demo only; no live-money path. T-321 code is merged and deployed on active ESXi Ubuntu guest 192.168.255.1 as image afa19c56 with TAI_DEMO_THREE_LEGS=true for both demo accounts (V-754); main and Account 02 health/feed/DB/Redis healthy. T-331 read-only intake is recorded in docs/evidence/t331_loss_autopsy.md and lessons.json, with a retained-data blocker and an Account 02 backup gap. First natural alert per account is still required for T-321/T-320 stage evidence. T-328 and T-327 remain next Codex work. Live, gates, risk, spend caps and pause/kill unchanged. T-335 (Account 02 backup and per-trade retention) is the next build task.",
+  "project_summary": "Demo only; no live-money path. T-321 code is merged and deployed on active ESXi Ubuntu guest 192.168.255.1 as image afa19c56 with TAI_DEMO_THREE_LEGS=true for both demo accounts (V-754); main and Account 02 health/feed/DB/Redis healthy. T-331 read-only intake is recorded in docs/evidence/t331_loss_autopsy.md and lessons.json. T-335 implementation is complete in PR #919 with Account 02 backup retention and additive per-trade retention, awaiting Claude review/CI/merge before a separate deployment. First natural alert per account is still required for T-321/T-320 stage evidence. T-328 and T-327 remain next Codex work after the review handoff. Live, gates, risk, spend caps and pause/kill unchanged.",
   "last_task": "T-335",
   "last_status": "in_progress"
 }

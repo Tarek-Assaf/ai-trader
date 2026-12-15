@@ -60,6 +60,18 @@ docker exec --user trader ai-trader-backup psql -h 127.0.0.1 -U trader -d trader
 docker exec --user trader ai-trader-backup psql -h 127.0.0.1 -U trader -d trader_02 -v ON_ERROR_STOP=1 \
     -c "INSERT INTO decisions (id,payload) VALUES ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',jsonb_build_object('marker','account-first'))"
 docker exec --user trader ai-trader-backup /app/scripts/backup_postgres.sh
+# Restore one Account 02 dump into an isolated scratch database.  This is a
+# bounded verification of the new retention backup path; production databases
+# are never restored or overwritten by this drill.
+ACCOUNT_DUMP=$(docker exec --user trader ai-trader-backup sh -c \
+    'ls -1t /workspace/backups/accounts/02/trader_02-*.dump | head -n 1')
+[ -n "$ACCOUNT_DUMP" ]
+docker exec --user trader ai-trader-backup createdb -h 127.0.0.1 -U trader trader_02_restore
+docker exec --user trader ai-trader-backup pg_restore -h 127.0.0.1 -U trader \
+    --no-owner --no-privileges --dbname=trader_02_restore "$ACCOUNT_DUMP"
+docker exec --user trader ai-trader-backup psql -h 127.0.0.1 -U trader -d trader_02_restore -Atqc \
+    "SELECT count(*) FROM audit_log WHERE payload LIKE '%account-first%'" \
+    | grep --quiet -x 1
 docker exec --user trader ai-trader-backup sh -c 'for i in $(seq -w 1 50); do printf old > "/workspace/backups/trader-20000101T000000Z-test-$i.dump"; done'
 docker exec --user trader ai-trader-backup psql -h 127.0.0.1 -U trader -d trader -v ON_ERROR_STOP=1 \
     -c "INSERT INTO audit_log (id,event_type,payload) VALUES ('33333333-3333-4333-8333-333333333333','restore_test',jsonb_build_object('marker','second')::text)"

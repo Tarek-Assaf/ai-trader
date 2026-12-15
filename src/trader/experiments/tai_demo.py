@@ -323,6 +323,10 @@ class _ManagedPosition:
     shadow: bool = False
     remaining_size: Decimal | None = None
     leg_target: int | None = None
+    # Read-only per-trade context retained with every lifecycle event.  This is
+    # deliberately additive: it is used for the loss autopsy and never feeds
+    # sizing, gates, pauses, or broker requests.
+    retention: dict[str, object] = field(default_factory=dict)
 
 
 @dataclass
@@ -475,6 +479,9 @@ class TaiDemoRunner:
                     leg_target=(
                         int(raw["leg_target"]) if raw.get("leg_target") is not None else None
                     ),
+                    retention=(
+                        dict(raw["retention"]) if isinstance(raw.get("retention"), dict) else {}
+                    ),
                 )
             return loaded
         except (OSError, TypeError, ValueError, KeyError) as exc:
@@ -569,6 +576,7 @@ class TaiDemoRunner:
                         str(state.remaining_size) if state.remaining_size is not None else None
                     ),
                     "leg_target": state.leg_target,
+                    "retention": state.retention,
                 }
                 for deal_id, state in self._managed.items()
             },
@@ -950,6 +958,9 @@ class TaiDemoRunner:
                         shadow=True,
                         remaining_size=leg_size,
                         leg_target=index,
+                        retention=self._retention_context(
+                            signal, cycle_id, fill=signal.entry, size=leg_size, leg=index
+                        ),
                     )
                 self._persist_state()
                 self._journal_event(
@@ -983,6 +994,9 @@ class TaiDemoRunner:
                 ),
                 shadow=True,
                 remaining_size=order.size,
+                retention=self._retention_context(
+                    signal, cycle_id, fill=signal.entry, size=order.size
+                ),
             )
             self._persist_state()
             self._journal_event(
@@ -1139,6 +1153,9 @@ class TaiDemoRunner:
                 if rules is not None and rules.value_per_point is not None
                 else None
             ),
+            retention=self._retention_context(
+                signal, cycle_id, fill=position.level, size=position.size
+            ),
         )
         tp1, tp2, tp3 = signal.levels()
         self._journal_event(
@@ -1154,6 +1171,7 @@ class TaiDemoRunner:
             tp2=tp2,
             tp3=tp3,
             one_r_value=self._managed[position.deal_id].one_r_value,
+            trade_retention=self._managed[position.deal_id].retention,
         )
         self._persist_state()
         journal_done = time.monotonic()
@@ -1272,6 +1290,13 @@ class TaiDemoRunner:
                     else None
                 ),
                 leg_target=leg_index,
+                retention=self._retention_context(
+                    signal,
+                    cycle_id,
+                    fill=position.level,
+                    size=position.size,
+                    leg=leg_index,
+                ),
             )
             self._journal_event(
                 f"{cycle_id}-tp{leg_index}",
@@ -1287,6 +1312,7 @@ class TaiDemoRunner:
                 tp3=signal.levels()[2],
                 leg=leg_index,
                 fraction=("0.40" if leg_index == 1 else "0.30"),
+                trade_retention=self._managed[position.deal_id].retention,
             )
         self._persist_state()
         journal_done = time.monotonic()
@@ -2070,6 +2096,13 @@ class TaiDemoRunner:
         return min(rounded, capped)
 
     def _journal_event(self, cycle_id: str, event: str, **details: object) -> None:
+        # Attach the same trade context to stop/scale/exit/reconciliation events
+        # so a deal can be joined back to its alert and plan after a restart.
+        deal_id = details.get("deal_id")
+        if deal_id is not None and "trade_retention" not in details:
+            state = self._managed.get(str(deal_id))
+            if state is not None and state.retention:
+                details["trade_retention"] = state.retention
         payload: dict[str, object] = {
             "cycle_id": cycle_id,
             "event": event,
@@ -2077,6 +2110,45 @@ class TaiDemoRunner:
             **details,
         }
         self._journal(payload)
+
+    def _retention_context(
+        self,
+        signal: TaiSignal,
+        cycle_id: str,
+        *,
+        fill: object | None = None,
+        size: object | None = None,
+        leg: int | None = None,
+    ) -> dict[str, object]:
+        """Return JSON-safe, read-only context for the per-trade loss autopsy."""
+        snapshot: Mapping[str, object] = {}
+        provider_snapshot = getattr(self._signal, "retention_snapshot", None)
+        if callable(provider_snapshot):
+            try:
+                candidate = provider_snapshot()
+                if isinstance(candidate, Mapping):
+                    snapshot = dict(candidate)
+            except Exception:  # noqa: BLE001 - retention must never block trading
+                LOGGER.warning("tai retention snapshot unavailable", exc_info=True)
+        plan = {
+            "direction": signal.direction.value,
+            "entry": str(signal.entry),
+            "stop": str(signal.stop),
+            "targets": [str(target) for target in signal.levels()],
+            "note": signal.note,
+        }
+        trade: dict[str, object] = {"cycle_id": cycle_id, "plan": plan}
+        if fill is not None:
+            trade["fill_price"] = str(fill)
+        if size is not None:
+            trade["size"] = str(size)
+        if leg is not None:
+            trade["leg"] = leg
+        return {
+            "trade": trade,
+            "signal_bar": snapshot.get("signal_bar"),
+            "indicators": snapshot.get("indicators", {}),
+        }
 
     @staticmethod
     def _num(value: object) -> str:
