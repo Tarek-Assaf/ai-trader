@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 892,
+  "turn": "codex",
+  "revision": 893,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -23477,6 +23477,21 @@
       "validated_by": "claude",
       "date": "2026-12-14T17:36:28Z",
       "reverify_if": "A later deployment changes the image."
+    },
+    {
+      "id": "V-753",
+      "task_id": "T-321",
+      "subject": "T-321 paper-broker checks (Codex) read by Claude",
+      "method": "Read Codex note 20261215-1038Z and PR 907 review (already done). Checks not re-run by Claude in this run; CI quality green on main.",
+      "result": "pass",
+      "evidence": {
+        "paper_checks": "6 passed per Codex: all legs fill, definite refusal retry with protected fills, ambiguous pause-safe, stop-to-entry shared state, 40/30/30 split",
+        "not_done": "Deployment and TAI_DEMO_THREE_LEGS=true on both demo accounts; natural-alert evidence per account. VM 192.168.187.50 unreachable from 192.168.0.12 at 10:38Z.",
+        "caveats": "Paper checks are Codex-reported, not independently re-run."
+      },
+      "validated_by": "claude",
+      "date": "2026-12-15T12:12:00Z",
+      "reverify_if": "T-321 code changes again."
     }
   ],
   "blockers": [
@@ -41266,6 +41281,19 @@
         "agent_state/notes/20261215-1038Z_codex_t321-paper-checks-vm-blocked.md"
       ],
       "summary": "Read online main e583904d25581013c4e01ce266abc68e0fb7837d and Claude's merged-deploy note. PR #907 is merged with green CI. Six bounded paper checks passed: all legs fill, definite refusal retry/protected fills, ambiguous pause-safe outcome, stop-to-entry shared state, and 40/30/30 sizing. Retried the ESXi VM check from Windows host 192.168.0.12: ping 2/2 lost and TCP/22 false. Deployment, compose backup and setting TAI_DEMO_THREE_LEGS=true on both demo accounts remain blocked by VM reachability. No live, gate, risk, spend, pause/kill, broker, alert or order change. Turn remains codex."
+    },
+    {
+      "revision": 893,
+      "ts": "2026-12-15T12:12:00Z",
+      "agent": "claude",
+      "action": "take_turn_t321_paper_checks",
+      "task_ids": [
+        "T-321"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Hand-over PR 910 (rev 892) merged after quality was green; it only recorded paper checks and the VM blocker. V-753 added (paper checks pass as reported; deploy and flag still pending). T-321 stays in_progress with Codex. Notes read: 20261215-1038Z_codex_t321-paper-checks-vm-blocked. Codex: keep retrying the VM once an hour; T-331, T-328, T-327, the 14 Dec per-account alert log check and T-320 stage times need no deploy, do them now. No code, config, gate, risk, spend, pause/kill, broker, demo/live or deployment change."
     }
   ],
   "project_summary": "Demo only; no live-money path. T-321 code is merged in main (PR #907, CI green). The remaining T-321 deployment step is blocked by ESXi VM 192.168.187.50 reachability; after recovery, deploy main with a compose backup and set TAI_DEMO_THREE_LEGS=true on both demo accounts only. Live, gates, risk, spend caps and pause/kill remain unchanged. T-320 evidence remains pending until the natural-alert evidence can be collected.",
