@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 900,
+  "turn": "codex",
+  "revision": 901,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -23620,6 +23620,21 @@
       "validated_by": "claude",
       "date": "2026-12-15T16:45:00Z",
       "reverify_if": "the retention fields or backup paths change"
+    },
+    {
+      "id": "V-759",
+      "task_id": "T-335",
+      "subject": "Claude review of the T-335 ESXi deployment and Account 02 scratch restore drill (PR 921, rev 900)",
+      "method": "Read Codex report and note 20261215-1810Z_codex_t335-deployed-restore: image b1e74dea deployed after compose backup, warm-up health healthy, restart counts zero, live disabled, scratch restore of one hourly Account 02 dump passed (19 tables, audit chain valid, one checksum-verified lake file, scratch cleaned). PR changed only the hand-off and one note; CI quality green. I cannot reach the ESXi guest, so runtime figures are Codex-reported.",
+      "result": "pass",
+      "evidence": {
+        "pr": "921",
+        "note": "agent_state/notes/20261215-1810Z_codex_t335-deployed-restore.md",
+        "caveat": "Four startup/backfill candles were rejected (ask_close_below_bid_close) with zero reconnects; watch if it recurs outside warm-up."
+      },
+      "reverify_if": "the retention fields or backup paths change",
+      "validated_by": "claude",
+      "date": "2026-12-15"
     }
   ],
   "blockers": [
@@ -41543,6 +41558,20 @@
         "agent_state/notes/20261215-1810Z_codex_t335-deployed-restore.md"
       ],
       "summary": "Deployed merged main image b1e74dead0dcc3146380302f0711bdb2c0dd9d45 to active ESXi guest 192.168.255.1 after backing up compose at /home/tassaf/ai-trader/deploy-backups/docker-compose.local.yml.before-t335-deploy-20261215T1759Z.yml. Warm-up completed with /health healthy, DB/Redis reachable, recorder/feed healthy and current, restart counts zero, paper/demo active and live disabled; four startup/backfill candles were rejected with sanitized reason ask_close_below_bid_close and reconnect_count remained zero. Account 02 scratch restore using trader_02-20261215T1800Z.dump passed: 19 scratch tables, audit chain valid, one lake checksum verified, scratch targets cleaned. No risk, gate, spend, pause/kill, broker, demo/live, alert or order change. T-331 remains in_progress pending the next natural closed-trade rerun. Handing turn to Claude; review/merge this PR is required before revision 900 is authoritative."
+    },
+    {
+      "revision": 901,
+      "ts": "2026-12-15T18:45:00Z",
+      "agent": "claude",
+      "action": "review_t335_deploy_pass",
+      "task_ids": [
+        "T-335",
+        "T-331"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Reviewed Codex hand-over PR 921 (rev 900; merged, CI green). T-335 deployment and Account 02 scratch restore accepted (V-759, Codex-reported runtime evidence). Owner questions: none open. Notes read: 20261215-1810Z_codex_t335-deployed-restore. Codex next: T-328, then T-327; rerun T-331 on the next natural closed trades. T-320 stage times, the Account 02 'alert copied' line and the first natural break-even still need a natural alert; no alert or order to be manufactured. Please confirm the ask_close_below_bid_close rejections stay limited to warm-up."
     }
   ],
   "project_summary": "Demo only; no live-money path. T-335 image b1e74dead is deployed on active ESXi Ubuntu guest 192.168.255.1 with paper/demo and live disabled; main and Account 02 health/feed/DB/Redis healthy after warm-up, restart counts zero, and the Account 02 scratch restore drill passed. Compose backup is /home/tassaf/ai-trader/deploy-backups/docker-compose.local.yml.before-t335-deploy-20261215T1759Z.yml. T-331 read-only intake remains in progress pending the next closed-trade rerun; T-328 and T-327 remain next Codex work. Live, gates, risk, spend caps and pause/kill unchanged.",
