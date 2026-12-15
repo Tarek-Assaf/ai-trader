@@ -154,6 +154,15 @@ class NonceStore:
             item = self._values.pop(nonce, None)
         return item is not None and item.expires_at >= now
 
+    def consume_prefix(self, nonce: str, prefix: str) -> str | None:
+        """Consume a nonce and return its action when it starts with ``prefix``."""
+        now = self._clock()
+        with self._lock:
+            item = self._values.pop(nonce, None)
+        if item is None or item.expires_at < now or not item.action.startswith(prefix):
+            return None
+        return item.action
+
 
 class AlertLimiter:
     """Per-key alert limiter; a flapping condition cannot spam the owner."""
@@ -567,7 +576,9 @@ class TelegramChannel:
         nonce, _, callback_account = rest.partition(":")
         account = callback_account or None
         if action in {"proposal_accept", "proposal_refuse", "proposal_ask_more"}:
-            if not account or not self._nonces.consume(nonce, f"proposal:{account}"):
+            proposal_action = self._nonces.consume_prefix(nonce, "proposal:")
+            proposal_id = proposal_action.removeprefix("proposal:") if proposal_action else None
+            if not proposal_id:
                 self._transport.answer_callback(callback_id, "Expired or invalid proposal")
                 self._audit_event(
                     "proposal_decision_rejected", chat_id, "unknown", "unknown", nonce
@@ -580,7 +591,7 @@ class TelegramChannel:
             }[action]
             try:
                 result = (
-                    self._proposal_decision_handler(account, decision, chat_id)
+                    self._proposal_decision_handler(proposal_id, decision, chat_id)
                     if self._proposal_decision_handler
                     else "Proposal decisions are unavailable; nothing was changed."
                 )
@@ -823,7 +834,7 @@ class TelegramChannel:
             raise ValueError("proposal_id must be a short colon-free identifier")
         target = chat_id or next(iter(self._owner_ids))
         nonce = self._nonces.issue(f"proposal:{safe_id}")
-        self._send(target, text, reply_markup=self._proposal_buttons(nonce, safe_id))
+        self._send(target, text, reply_markup=self._proposal_buttons(nonce))
 
     def _enqueue(self, chat_id: str, text: str, markup: Mapping[str, Any] | None) -> None:
         with self._lock:
@@ -848,21 +859,21 @@ class TelegramChannel:
         }
 
     @staticmethod
-    def _proposal_buttons(nonce: str, proposal_id: str) -> Mapping[str, Any]:
+    def _proposal_buttons(nonce: str) -> Mapping[str, Any]:
         return {
             "inline_keyboard": [
                 [
                     {
                         "text": "Accept",
-                        "callback_data": f"proposal_accept:{nonce}:{proposal_id}",
+                        "callback_data": f"proposal_accept:{nonce}",
                     },
                     {
                         "text": "Refuse",
-                        "callback_data": f"proposal_refuse:{nonce}:{proposal_id}",
+                        "callback_data": f"proposal_refuse:{nonce}",
                     },
                     {
                         "text": "Ask more",
-                        "callback_data": f"proposal_ask_more:{nonce}:{proposal_id}",
+                        "callback_data": f"proposal_ask_more:{nonce}",
                     },
                 ]
             ]

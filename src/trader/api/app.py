@@ -51,6 +51,7 @@ from trader.reports.commands import CommandDataService
 from trader.reports.entry_state import entry_state_lines
 from trader.reports.trade_history import trade_history_text
 from trader.reports.trade_ledger import ClosedTradeSync, TradeLedger
+from trader.research.proposals import ProposalDecisionRecorder
 from trader.runtime import (
     RuntimeComponents,
     RuntimeFeedAdapters,
@@ -1457,6 +1458,9 @@ async def lifespan(_app: FastAPI) -> Any:
                 ),
                 accounts=getattr(_app.state, "account_controls", None),
                 risk_override_handler=risk_override_handler,
+                proposal_decision_handler=ProposalDecisionRecorder(
+                    Path(os.getenv("PROPOSAL_ROOT", os.getenv("WORKSPACE_DIR", "/workspace")))
+                ),
             )
             # Only the main bot listens for commands.  An extra account's process sends its
             # alerts and reports through the same bot but never competes for the updates.
