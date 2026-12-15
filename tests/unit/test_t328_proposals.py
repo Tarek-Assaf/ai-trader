@@ -3,8 +3,6 @@ from __future__ import annotations
 import ast
 from pathlib import Path
 
-from trader.channels.telegram import TelegramChannel
-
 from test_telegram_channel import FakeTransport, make_channel
 
 
