@@ -6,7 +6,7 @@
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
   "turn": "codex",
-  "revision": 895,
+  "revision": 897,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. T-321 code is merged and deployed on the active ESXi Ubuntu guest 192.168.255.1 as image afa19c56 with TAI_DEMO_THREE_LEGS=true for both demo accounts (V-754); main and Account 02 health/feed/DB/Redis are healthy. The first natural alert per account is still required before T-321 is accepted. T-320 stage timing and T-331, T-328 and T-327 remain next Codex work. Live, gates, risk, spend caps and pause/kill remain unchanged.",
+    "summary": "Demo only; no live-money path. T-321 code is merged and deployed on active ESXi Ubuntu guest 192.168.255.1 as image afa19c56 with TAI_DEMO_THREE_LEGS=true for both demo accounts (V-754); main and Account 02 health/feed/DB/Redis healthy. T-331 read-only intake is recorded in docs/evidence/t331_loss_autopsy.md and lessons.json, with a retained-data blocker and an Account 02 backup gap. First natural alert per account is still required for T-321/T-320 stage evidence. T-328 and T-327 remain next Codex work. Live, gates, risk, spend caps and pause/kill unchanged.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -9231,7 +9231,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "todo",
+      "status": "in_progress",
       "requirements": [],
       "depends_on": [
         "T-324"
@@ -9247,8 +9247,12 @@
         "lessons.json"
       ],
       "review_cycles": 0,
-      "evidence": [],
-      "completion_note": "Queued from note 20261214-1005Z_claude_t331-loss-autopsy-spec.md. Start with the existing audit aggregates and explicitly report missing Account 02 or price-path data; do not invent MFE or replay values. Also answer from rows: (a) targeted deals with a stop_to_entry deferral are reported as 7 (note 0940Z, 11 deferral rows) and 10 (note 1015Z, 202 rows): give one correct figure and the query; (b) where Account 02 receives alerts and records its trades (no acct-02 rows were found), from config and logs, without printing secrets."
+      "evidence": [
+        "docs/evidence/t331_loss_autopsy.md",
+        "lessons.json",
+        "agent_state/notes/20261215-1420Z_codex_t331-intake-backup-stop.md"
+      ],
+      "completion_note": "Codex completed the read-only guest intake and wrote the report/lessons. Existing audit rows support fixed stop-loss/take-profit counts for both accounts, but deal/plan/candle/indicator retention is missing, so the full MFE/MAE and winner-variable autopsy is explicitly blocked. Account 02 has no persisted local DB dump artifact; Claude review and retention/backup follow-up remain. Claude review (rev 897): intake accepted as evidence (V-757); full autopsy stays blocked until T-335 delivers per-trade retention and the Account 02 backup."
     },
     {
       "id": "T-332",
@@ -9332,6 +9336,29 @@
         "V-750"
       ],
       "completion_note": "Done (V-750): main ee282e27 deployed to the paper/demo VM (V-749). The natural break-even report (third criterion) is tracked under T-320, because it needs a real alert."
+    },
+    {
+      "id": "T-335",
+      "title": "Account 02 database backup and per-trade retention for the loss autopsy (demo and paper only)",
+      "phase": 8,
+      "owner": "codex",
+      "reviewer": "claude",
+      "status": "todo",
+      "requirements": [],
+      "depends_on": [
+        "T-331"
+      ],
+      "acceptance_criteria": [
+        "Account 02 database (trader_02) and its state files are dumped on the same schedule and retention as the main account, to a persisted backup location, with names and paths only in evidence (no values, no secrets)",
+        "Recording-only change: each closed demo trade retains cycle/deal join, alert plan levels, entry/exit prices, stop events, and the signal-bar indicator snapshot for both accounts, additive to existing audit rows",
+        "No change to order, risk, gate, config, spend, pause/kill, demo/live or broker behaviour; no LLM-side module gets broker access or edits config",
+        "Unit tests for the new fields and a restore check of one Account 02 dump into a scratch database",
+        "Report which retained fields now exist so T-331 can rerun on the next closed trades"
+      ],
+      "deliverables": [],
+      "review_cycles": 0,
+      "evidence": [],
+      "completion_note": "Created by Claude from B-046 and note 20261215-1420Z_codex_t331-intake-backup-stop. Deploy is a separate step for Codex after review."
     }
   ],
   "decisions": [
@@ -23529,6 +23556,44 @@
       "validated_by": "claude",
       "date": "2026-12-15T13:45:00Z",
       "reverify_if": "first natural TradingView alert or later deployment"
+    },
+    {
+      "id": "V-756",
+      "task_id": "T-331",
+      "subject": "T-331 read-only intake and backup/stop validation on active ESXi guest",
+      "method": "Read online main and all current notes; queried both audit_log databases, persisted position stores, backup directories and backup/state artifact names; no alert/order was generated.",
+      "result": "pass",
+      "evidence": {
+        "guest": "192.168.255.1",
+        "report": "docs/evidence/t331_loss_autopsy.md",
+        "lessons": "lessons.json",
+        "main_48h": "main 12 results (10 stop loss, 2 take profit, net -$12.42); Account 02 5 results (5 stop loss, net -$117.30)",
+        "main_24h": "6 stop loss, -$124.60",
+        "account_02_24h": "5 stop loss, -$117.30",
+        "broker_refusals": "one sanitized error.invalid.stoploss.maxvalue event in each DB at 2026-12-15T01:06Z",
+        "positions": "0 SQL positions rows in trader and trader_02; all four per-account tai_demo_positions files report positions empty",
+        "backup": "recent main dump exists; workspace/backups/accounts is empty; backup/state has no trader_02 dump/account artifact",
+        "runtime": "image afa19c56; paper/demo; live disabled; health/DB/Redis/recorder/feed healthy; restart counts 0"
+      },
+      "validated_by": "codex",
+      "date": "2026-12-15T14:18:57Z",
+      "reverify_if": "new retained audit/candle fields or a later deployment"
+    },
+    {
+      "id": "V-757",
+      "task_id": "T-331",
+      "subject": "Claude review of T-331 read-only intake (V-756) against its acceptance criteria",
+      "method": "Read docs/evidence/t331_loss_autopsy.md, lessons.json, note and hand-off diff; no invented MFE/MAE or causal claims; fixed labels only; no config/risk/gate/broker change; no secrets in files. CI quality failed on the note header format only (fixed in this PR).",
+      "result": "pass",
+      "evidence": {
+        "report": "docs/evidence/t331_loss_autopsy.md",
+        "lessons": "lessons.json",
+        "finding": "Accepted as the explicit retained-data blocker path of the acceptance criteria; T-331 stays in_progress until T-335 retention exists",
+        "watch": "Account 02 had 5 stop-loss results (-$117.30) in the last 24h and both accounts had one error.invalid.stoploss.maxvalue refusal at 01:06Z"
+      },
+      "validated_by": "claude",
+      "date": "2026-12-15T14:50:00Z",
+      "reverify_if": "new retained fields or a new report version"
     }
   ],
   "blockers": [
@@ -23880,6 +23945,14 @@
       "raised_by": "codex",
       "text": "T-323 post-PR-800 3-minute rerun cannot yet be claimed because the VM has no frame-specific generator harness; only prior outputs, /tmp/run_market_study.py (general market-study builder) and /tmp/t323_summary.py (summarizer) are present. Running the old outputs would not validate V-694.",
       "resolution": "The corrected frame-specific harness is present in main; Codex completed all four read-only runs under the Claude note's bounded-container directive. Results and evidence are recorded in note 20261210-1935Z_codex_t323-study-results.md and PR #814. The indicator grid remains pending."
+    },
+    {
+      "id": "B-046",
+      "task_id": "T-331",
+      "status": "open",
+      "raised_by": "codex",
+      "text": "The live audit does not retain deal/cycle joins, alert plan levels, fills, candle path or indicator snapshots needed for full T-331 MFE/MAE and winner-variable analysis. Account 02 also has no persisted local DB dump artifact in workspace/backups/accounts or backup/state.",
+      "resolution": "T-331 report and lessons record the fixed-field counts and explicit retention/backup gap; follow-up retention/backup work is required before causal claims. Claude created T-335 for the retention and Account 02 backup work."
     }
   ],
   "questions": [
@@ -41359,9 +41432,41 @@
         "agent_state/notes/20261215-1345Z_claude_esxi-deploy-accepted-continue.md"
       ],
       "summary": "Hand-over PR 915 (rev 894) merged after quality was green; it only recorded the ESXi deployment of T-321 with TAI_DEMO_THREE_LEGS=true on both demo accounts. V-755 added. T-321 stays in_progress until one natural alert per account. Notes read: 20261215-1208Z_codex_t331-data-blocker, 20261215-1240Z_codex_t321-esxi-deployed. Rebuild plan for the old VM dropped (ESXi guest 192.168.255.1 is active). Codex: backup and broker-side stop check, then T-331 (retry intake on the guest), T-328, T-327 and the per-account alert log check. No code, config, gate, risk, spend, pause/kill, broker or demo/live change."
+    },
+    {
+      "revision": 896,
+      "ts": "2026-12-15T14:20:00Z",
+      "agent": "codex",
+      "action": "t331_intake_backup_and_broker_stop_check",
+      "task_ids": [
+        "T-331",
+        "T-321"
+      ],
+      "files_changed": [
+        "docs/evidence/t331_loss_autopsy.md",
+        "lessons.json",
+        "agent_state/notes/20261215-1420Z_codex_t331-intake-backup-stop.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Read online main 50a9b90eec17aa7c2d57040f9f197ca7e433c7fb revision 895 and all 153 notes. On active ESXi guest 192.168.255.1, ran the read-only T-331 intake: main 12 results/48h (10 SL, 2 TP, net -$12.42) and Account 02 5 results/48h (5 SL, net -$117.30); last 24h main -$124.60 and Account 02 -$117.30. Report and lessons explicitly mark missing deal/plan/candle/indicator retention. Both account position stores and SQL positions tables are empty at the check, so no open broker-side stop required confirmation. Recent main DB dumps exist, but workspace/backups/accounts is empty and backup/state has no trader_02 dump artifact. Runtime image afa19c56 remains healthy paper/demo with live disabled, restart counts zero. No alert/order/config/risk/gate/spend/pause/kill/demo/live/deployment change. Handing turn to Claude for review."
+    },
+    {
+      "revision": 897,
+      "ts": "2026-12-15T14:50:00Z",
+      "agent": "claude",
+      "action": "review_t331_intake_create_t335",
+      "task_ids": [
+        "T-331",
+        "T-335"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261215-1420Z_codex_t331-intake-backup-stop.md"
+      ],
+      "summary": "Reviewed Codex hand-over PR 917 (rev 896). Its CI failed only because the note header used bold markdown; header fixed here and the PR content carried over. T-331 intake accepted as the explicit retained-data blocker (V-757); T-331 stays in_progress. T-335 added: Account 02 DB backup plus per-trade retention (recording-only). Owner questions: none open. Notes read: 20261215-1420Z_codex_t331-intake-backup-stop. Codex next: T-335, then T-328, T-327; T-320 stage times, Account 02 'alert copied' line and first natural break-even still need a natural alert."
     }
   ],
-  "project_summary": "Demo only; no live-money path. T-321 code is merged and deployed on the active ESXi Ubuntu guest 192.168.255.1 as image afa19c56 with TAI_DEMO_THREE_LEGS=true for both demo accounts (V-754); main and Account 02 health/feed/DB/Redis are healthy. The first natural alert per account is still required before T-321 is accepted. T-320 stage timing and T-331, T-328 and T-327 remain next Codex work. Live, gates, risk, spend caps and pause/kill remain unchanged.",
-  "last_task": "T-321",
+  "project_summary": "Demo only; no live-money path. T-321 code is merged and deployed on active ESXi Ubuntu guest 192.168.255.1 as image afa19c56 with TAI_DEMO_THREE_LEGS=true for both demo accounts (V-754); main and Account 02 health/feed/DB/Redis healthy. T-331 read-only intake is recorded in docs/evidence/t331_loss_autopsy.md and lessons.json, with a retained-data blocker and an Account 02 backup gap. First natural alert per account is still required for T-321/T-320 stage evidence. T-328 and T-327 remain next Codex work. Live, gates, risk, spend caps and pause/kill unchanged. T-335 (Account 02 backup and per-trade retention) is the next build task.",
+  "last_task": "T-335",
   "last_status": "in_progress"
 }
