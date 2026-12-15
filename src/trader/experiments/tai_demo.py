@@ -480,9 +480,7 @@ class TaiDemoRunner:
                         int(raw["leg_target"]) if raw.get("leg_target") is not None else None
                     ),
                     retention=(
-                        dict(raw["retention"])
-                        if isinstance(raw.get("retention"), dict)
-                        else {}
+                        dict(raw["retention"]) if isinstance(raw.get("retention"), dict) else {}
                     ),
                 )
             return loaded

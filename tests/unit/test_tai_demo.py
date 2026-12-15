@@ -1255,9 +1255,7 @@ def test_trade_retention_joins_entry_and_lifecycle_events() -> None:
     assert retained["trade"]["plan"]["targets"]
     assert retained["signal_bar"]["close"] == "100.5"
     assert retained["indicators"]["atr"] == "1.25"
-    reached = next(
-        event for event in journal if event.get("event") == "single_leg_target_reached"
-    )
+    reached = next(event for event in journal if event.get("event") == "single_leg_target_reached")
     assert reached["trade_retention"] == retained
 
 
