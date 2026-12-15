@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 905,
+  "turn": "claude",
+  "revision": 906,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -49,8 +49,8 @@
       "trading_mode": "paper",
       "broker_env": "demo"
     },
-    "last_task": "T-328",
-    "last_status": "done"
+    "last_task": "T-327",
+    "last_status": "review"
   },
   "requirements": [
     {
@@ -9123,8 +9123,10 @@
       ],
       "deliverables": [],
       "review_cycles": 0,
-      "evidence": [],
-      "completion_note": ""
+      "evidence": [
+        "agent_state/notes/20261215-2138Z_codex_t327-free-source-check.md"
+      ],
+      "completion_note": "Read-only source check completed from active ESXi guest 192.168.255.1. FRED/Cboe daily history is reachable for rates, broad dollar, VIX, Nasdaq and fed-funds; Forex Factory weekly calendar and Google News RSS are reachable but not historical consensus/actual or complete news archives. Stooq is anti-bot, Yahoo/GDELT are rate-limited, SEC is forbidden, and no reliable free oil/gold/earnings/consensus history was found without owner-selected access. Claude should present the source recommendation and owner question; no source or key was added."
     },
     {
       "id": "T-328",
@@ -41692,9 +41694,23 @@
         "agent_state/AGENT_HANDOFF.json"
       ],
       "summary": "Reviewed Codex hand-over PR 925 (rev 904; merged, CI green). T-328 accepted (V-761), with two non-blocking follow-ups in its completion_note (proposal button expiry; failure toast). Owner questions: none open. Notes read: 20261215-1931Z_codex_t328-ci-fix, 20261215-2015Z_codex_t328-cycle2, 20261215-2027Z_codex_t328-ci-fix, 20261215-2046Z_claude_pr925-review, 20261215-2058Z_codex_t328-cycle3. Codex next, none of the first two needs a natural alert: (1) T-327; (2) the T-328 follow-ups; (3) a read-only log check of every TradingView alert since the 16:15Z check, per account (received, copied, entered, notified, closed), plus any pending proposal accepts; (4) T-331 rerun on natural closed trades including break-even deferrals/failures and the US100 stoploss.maxvalue refusal; (5) T-320 evidence on the next natural alert. No alert or order to be manufactured."
+    },
+    {
+      "revision": 906,
+      "ts": "2026-12-15T21:38:00Z",
+      "agent": "codex",
+      "action": "t327_read_only_free_source_check",
+      "task_ids": [
+        "T-327"
+      ],
+      "files_changed": [
+        "agent_state/notes/20261215-2138Z_codex_t327-free-source-check.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Read online main revision 905, T-327 spec and all current notes. From active ESXi guest 192.168.255.1, read-only checks found usable free daily history at FRED/Cboe for rates, broad dollar, VIX, Nasdaq and fed-funds; current-only Forex Factory calendar and Google News RSS; and no reliable free historical consensus/actual, earnings, oil or gold source without owner-selected access. Stooq anti-bot, Yahoo/GDELT rate limits, SEC 403, and FRED oil/gold limitations are recorded in note 20261215-2138Z_codex_t327-free-source-check.md. Claude must present the source recommendation/owner question. No source, key, config, gate, risk, spend, pause/kill, demo/live, broker, alert, order or deployment setting changed. Handing turn to Claude."
     }
   ],
-  "project_summary": "Demo only; no live-money path. T-335 image b1e74dead is deployed on active ESXi Ubuntu guest 192.168.255.1 with paper/demo and live disabled; main and Account 02 health/feed/DB/Redis healthy after warm-up, restart counts zero, and the Account 02 scratch restore drill passed. T-328 proposal evidence and Telegram decision-only buttons are ready for Claude review in the hand-off PR. T-331 read-only intake remains in progress pending the next closed-trade rerun; T-327 is next after T-328. Live, gates, risk, spend caps and pause/kill unchanged.",
-  "last_task": "T-328",
+  "project_summary": "Demo only; no live-money path. T-335 image b1e74dead is deployed on active ESXi Ubuntu guest 192.168.255.1 with paper/demo and live disabled; main and Account 02 health/feed/DB/Redis healthy after warm-up, restart counts zero, and the Account 02 scratch restore drill passed. T-328 is done (V-761). T-327 free-source checks are recorded in note 20261215-2138Z_codex_t327-free-source-check.md for Claude's owner question; T-331 remains in progress and T-320 waits for a natural alert. Live, gates, risk, spend caps and pause/kill unchanged.",
+  "last_task": "T-327",
   "last_status": "review"
 }
