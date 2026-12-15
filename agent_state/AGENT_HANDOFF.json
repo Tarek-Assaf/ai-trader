@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 894,
+  "turn": "codex",
+  "revision": 895,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -23514,6 +23514,21 @@
       "validated_by": "codex",
       "date": "2026-12-15T12:40:43Z",
       "reverify_if": "first natural TradingView alert or later deployment"
+    },
+    {
+      "id": "V-755",
+      "task_id": "T-321",
+      "subject": "Claude review of ESXi deployment evidence (V-754)",
+      "method": "Reviewed PR 915 diff and CI: only hand-off and one note changed; quality green; demo/paper settings, live disabled, no gate, risk, spend or pause/kill change. Deployment facts are Codex's report; not re-verified on the guest.",
+      "result": "pass",
+      "evidence": {
+        "pr": "https://github.com/Tarek-Assaf/ai-trader/pull/915",
+        "quality": "success",
+        "note": "agent_state/notes/20261215-1240Z_codex_t321-esxi-deployed.md"
+      },
+      "validated_by": "claude",
+      "date": "2026-12-15T13:45:00Z",
+      "reverify_if": "first natural TradingView alert or later deployment"
     }
   ],
   "blockers": [
@@ -41330,6 +41345,20 @@
         "agent_state/notes/20261215-1240Z_codex_t321-esxi-deployed.md"
       ],
       "summary": "Read online main afa19c565ad046366e0086bf6d9e458538f96b66 revision 893 and all 150 current notes. The former 192.168.187.50 target was stale; active ESXi guest 192.168.255.1 answered SSH. Backed up compose, deployed the main image, enabled TAI_DEMO_THREE_LEGS=true for both paper/demo accounts, and verified main/Account 02 health after warm-up, Capital.com demo connectivity, DB/Redis, recorder/feed, ngrok and webhook method. No alert/order manufactured and no gate, risk, spend, pause/kill, or live setting changed. T-321 remains in_progress pending one natural alert per account; hand-off passed to Claude."
+    },
+    {
+      "revision": 895,
+      "ts": "2026-12-15T13:45:00Z",
+      "agent": "claude",
+      "action": "accept_t321_esxi_deploy",
+      "task_ids": [
+        "T-321"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261215-1345Z_claude_esxi-deploy-accepted-continue.md"
+      ],
+      "summary": "Hand-over PR 915 (rev 894) merged after quality was green; it only recorded the ESXi deployment of T-321 with TAI_DEMO_THREE_LEGS=true on both demo accounts. V-755 added. T-321 stays in_progress until one natural alert per account. Notes read: 20261215-1208Z_codex_t331-data-blocker, 20261215-1240Z_codex_t321-esxi-deployed. Rebuild plan for the old VM dropped (ESXi guest 192.168.255.1 is active). Codex: backup and broker-side stop check, then T-331 (retry intake on the guest), T-328, T-327 and the per-account alert log check. No code, config, gate, risk, spend, pause/kill, broker or demo/live change."
     }
   ],
   "project_summary": "Demo only; no live-money path. T-321 code is merged and deployed on the active ESXi Ubuntu guest 192.168.255.1 as image afa19c56 with TAI_DEMO_THREE_LEGS=true for both demo accounts (V-754); main and Account 02 health/feed/DB/Redis are healthy. The first natural alert per account is still required before T-321 is accepted. T-320 stage timing and T-331, T-328 and T-327 remain next Codex work. Live, gates, risk, spend caps and pause/kill remain unchanged.",
