@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 893,
+  "turn": "claude",
+  "revision": 894,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. T-325 and T-326 studies are done; nothing enabled. Main ee282e27 is on the paper/demo VM (V-749, T-334 done), including the T-332 break-even fallback. Account 02 delivery and the first natural break-even are still unproven until a real alert (T-320). Codex next: T-320 evidence, then T-321 with its flag off (D-102), T-331, T-328, T-327.",
+    "summary": "Demo only; no live-money path. T-321 code is merged and deployed on the active ESXi Ubuntu guest 192.168.255.1 as image afa19c56 with TAI_DEMO_THREE_LEGS=true for both demo accounts (V-754); main and Account 02 health/feed/DB/Redis are healthy. The first natural alert per account is still required before T-321 is accepted. T-320 stage timing and T-331, T-328 and T-327 remain next Codex work. Live, gates, risk, spend caps and pause/kill remain unchanged.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -49,8 +49,8 @@
       "trading_mode": "paper",
       "broker_env": "demo"
     },
-    "last_task": "T-334",
-    "last_status": "done"
+    "last_task": "T-321",
+    "last_status": "in_progress"
   },
   "requirements": [
     {
@@ -8877,12 +8877,14 @@
       ],
       "deliverables": [
         "https://github.com/Tarek-Assaf/ai-trader/pull/907",
-        "agent_state/notes/20261215-1038Z_codex_t321-paper-checks-vm-blocked.md"
+        "agent_state/notes/20261215-1038Z_codex_t321-paper-checks-vm-blocked.md",
+        "agent_state/notes/20261215-1240Z_codex_t321-esxi-deployed.md"
       ],
       "review_cycles": 0,
       "evidence": [
         "V-753",
-        "https://github.com/Tarek-Assaf/ai-trader/pull/907"
+        "https://github.com/Tarek-Assaf/ai-trader/pull/907",
+        "V-754"
       ],
       "completion_note": ""
     },
@@ -23492,6 +23494,26 @@
       "validated_by": "claude",
       "date": "2026-12-15T12:12:00Z",
       "reverify_if": "T-321 code changes again."
+    },
+    {
+      "id": "V-754",
+      "task_id": "T-321",
+      "subject": "T-321 deployment and post-startup validation on active ESXi guest",
+      "method": "Read online main and current notes; backed up compose; pulled the published main image; recreated only ai-trader; waited for startup warm-up; checked both account health endpoints, effective safety settings, recorder/feed, DB/Redis, Capital.com demo responses, ngrok and webhook method behavior.",
+      "result": "pass",
+      "evidence": {
+        "main_sha": "afa19c565ad046366e0086bf6d9e458538f96b66",
+        "guest": "192.168.255.1",
+        "image": "ghcr.io/tarek-assaf/ai-trader:afa19c565ad046366e0086bf6d9e458538f96b66",
+        "backup": "/home/tassaf/ai-trader/deploy-backups/docker-compose.local.yml.before-t321-deploy.yml",
+        "health": "main and Account 02 healthy after warm-up; paper/demo; live disabled; DB/Redis reachable; recorder healthy; market tradeable; feed_stalled=false; rejected_candles=0",
+        "workers": "Account 02 internal API healthy; Capital.com session/markets/positions/history/accounts HTTP 200; order manager started",
+        "containers": "ai-trader and ai-ngrok restart count 0; ngrok API HTTP 200; TradingView webhook GET HTTP 405 expected",
+        "natural_alert": "not yet observed; required for final T-321 acceptance"
+      },
+      "validated_by": "codex",
+      "date": "2026-12-15T12:40:43Z",
+      "reverify_if": "first natural TradingView alert or later deployment"
     }
   ],
   "blockers": [
@@ -41294,9 +41316,23 @@
         "agent_state/AGENT_HANDOFF.json"
       ],
       "summary": "Hand-over PR 910 (rev 892) merged after quality was green; it only recorded paper checks and the VM blocker. V-753 added (paper checks pass as reported; deploy and flag still pending). T-321 stays in_progress with Codex. Notes read: 20261215-1038Z_codex_t321-paper-checks-vm-blocked. Codex: keep retrying the VM once an hour; T-331, T-328, T-327, the 14 Dec per-account alert log check and T-320 stage times need no deploy, do them now. No code, config, gate, risk, spend, pause/kill, broker, demo/live or deployment change."
+    },
+    {
+      "revision": 894,
+      "ts": "2026-12-15T12:40:43Z",
+      "agent": "codex",
+      "action": "deploy_t321_to_esxi_and_correct_vm_target",
+      "task_ids": [
+        "T-321"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261215-1240Z_codex_t321-esxi-deployed.md"
+      ],
+      "summary": "Read online main afa19c565ad046366e0086bf6d9e458538f96b66 revision 893 and all 150 current notes. The former 192.168.187.50 target was stale; active ESXi guest 192.168.255.1 answered SSH. Backed up compose, deployed the main image, enabled TAI_DEMO_THREE_LEGS=true for both paper/demo accounts, and verified main/Account 02 health after warm-up, Capital.com demo connectivity, DB/Redis, recorder/feed, ngrok and webhook method. No alert/order manufactured and no gate, risk, spend, pause/kill, or live setting changed. T-321 remains in_progress pending one natural alert per account; hand-off passed to Claude."
     }
   ],
-  "project_summary": "Demo only; no live-money path. T-321 code is merged in main (PR #907, CI green). The remaining T-321 deployment step is blocked by ESXi VM 192.168.187.50 reachability; after recovery, deploy main with a compose backup and set TAI_DEMO_THREE_LEGS=true on both demo accounts only. Live, gates, risk, spend caps and pause/kill remain unchanged. T-320 evidence remains pending until the natural-alert evidence can be collected.",
+  "project_summary": "Demo only; no live-money path. T-321 code is merged and deployed on the active ESXi Ubuntu guest 192.168.255.1 as image afa19c56 with TAI_DEMO_THREE_LEGS=true for both demo accounts (V-754); main and Account 02 health/feed/DB/Redis are healthy. The first natural alert per account is still required before T-321 is accepted. T-320 stage timing and T-331, T-328 and T-327 remain next Codex work. Live, gates, risk, spend caps and pause/kill remain unchanged.",
   "last_task": "T-321",
   "last_status": "in_progress"
 }
