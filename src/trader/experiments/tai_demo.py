@@ -1041,7 +1041,7 @@ class TaiDemoRunner:
                     relaxed=external,
                 )
                 submit_done = time.monotonic()
-                if receipts is None or len(receipts) != 3:
+                if receipts is None or len(receipts) != 3 or not any(receipts):
                     raise ExecutionPaused("three-leg submission returned an incomplete receipt")
                 LOGGER.info(
                     "tradingview order_submit_ms=%.1f cycle_id=%s legs=%s",
@@ -1247,7 +1247,11 @@ class TaiDemoRunner:
     ) -> DemoOutcome:
         """Track each independent leg without invoking the Guardian again."""
         positions: list[Position] = []
-        for receipt, _order in zip(receipts, orders, strict=True):
+        missing_legs: list[int] = []
+        for leg_index, (receipt, _order) in enumerate(zip(receipts, orders, strict=True), start=1):
+            if receipt is None:
+                missing_legs.append(leg_index)
+                continue
             position = getattr(receipt, "position", None)
             if not isinstance(position, Position):
                 raise ExecutionPaused("three-leg receipt missing position")
@@ -1267,10 +1271,10 @@ class TaiDemoRunner:
                     if rules is not None and rules.value_per_point is not None
                     else None
                 ),
-                leg_target=len(positions),
+                leg_target=leg_index,
             )
             self._journal_event(
-                f"{cycle_id}-tp{len(positions)}",
+                f"{cycle_id}-tp{leg_index}",
                 "entry",
                 epic=epic,
                 deal_id=position.deal_id,
@@ -1281,11 +1285,20 @@ class TaiDemoRunner:
                 tp1=signal.levels()[0],
                 tp2=signal.levels()[1],
                 tp3=signal.levels()[2],
-                leg=len(positions),
-                fraction=("0.40" if len(positions) == 1 else "0.30"),
+                leg=leg_index,
+                fraction=("0.40" if leg_index == 1 else "0.30"),
             )
         self._persist_state()
         journal_done = time.monotonic()
+        filled_text = ",".join(
+            str(index) for index in range(1, 4) if index not in missing_legs
+        )
+        missing_text = ",".join(str(index) for index in missing_legs)
+        partial_suffix = (
+            f"\nFilled legs: {filled_text}; missing legs: {missing_text}"
+            if missing_legs
+            else ""
+        )
         self._send_alert(
             self._entry_text(
                 epic,
@@ -1299,6 +1312,7 @@ class TaiDemoRunner:
             + "\nThree legs: 40% / 30% / 30% ("
             + self.settings.three_leg_approval_text
             + ")."
+            + partial_suffix
         )
         self._log_stage_timing(
             cycle_id,

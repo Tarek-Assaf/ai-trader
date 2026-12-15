@@ -512,17 +512,10 @@ class GuardedEntrySubmitter:
                     receipts.append(self._manager.submit(f"{cycle_id}-tp{index}", order))
             return tuple(receipts)
         except Exception:
-            # If a later leg fails, close already confirmed legs immediately;
-            # never leave a partially-created three-leg group unattended.
-            broker = getattr(self._manager, "_broker", None)
-            for receipt in receipts:
-                position = getattr(receipt, "position", None)
-                deal_id = getattr(position, "deal_id", None)
-                if broker is not None and deal_id:
-                    try:
-                        broker.close_position(deal_id)
-                    except Exception:
-                        LOGGER.exception("three-leg rollback close failed")
+            # Do not issue opposite orders to "roll back" filled legs.  Capital.com
+            # can represent an opposite order as a new position instead of a netting
+            # close.  The batch broker/manager preserves confirmed legs with their
+            # protective stops and reports only the missing or ambiguous legs.
             raise
         finally:
             self._approval._bound.pop(cycle_id, None)

@@ -26,6 +26,29 @@ class OrderRejected(BrokerError):
         super().__init__(f"the broker refused the order: {code or 'no reason code'}")
 
 
+class BatchOrderError(BrokerError):
+    """A three-leg submission has accepted and/or missing legs.
+
+    ``ambiguous`` is true when a transport or broker-confirmation failure means the
+    missing leg may actually exist.  Callers must then pause and reconcile rather than
+    retrying it.  A false value means the missing legs were definitely refused after
+    their single bounded retry; accepted legs remain open and protected.
+    """
+
+    def __init__(
+        self,
+        message: str,
+        *,
+        receipts: Sequence[OrderReceipt] = (),
+        failed_orders: Sequence[OrderRequest] = (),
+        ambiguous: bool,
+    ) -> None:
+        self.receipts = tuple(receipts)
+        self.failed_orders = tuple(failed_orders)
+        self.ambiguous = ambiguous
+        super().__init__(message)
+
+
 _TRANSIENT_STATUS = frozenset({408, 425, 429})
 
 
