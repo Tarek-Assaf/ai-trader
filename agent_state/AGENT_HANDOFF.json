@@ -6,7 +6,7 @@
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
   "turn": "codex",
-  "revision": 915,
+  "revision": 916,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. Image e502530d (T-320 latch fix) is deployed on the active ESXi guest 192.168.255.1, paper/demo, live disabled, three-leg mode enabled for demo accounts. The merged fix prevents definite broker batch refusals from latching and bounds Guardian/broker/journal retry ids. The prior persisted entry_preflight_failed latch was not cleared automatically; owner-controlled resume remains required if still set. T-321 merged implementation and paper checks pass; natural-alert three-leg acceptance evidence remains pending. Gates, risk, spend caps and pause/kill unchanged.",
+    "summary": "Demo only; no live-money path. Image e7027721 (merged T-328 follow-ups) is deployed on active ESXi guest 192.168.255.1, paper/demo, live disabled, three-leg mode enabled for demo accounts. Both account health, DB/Redis, Capital.com feed/recorder and Alpaca/FRED research intake are healthy. T-327's read-only drivers study is still running (PID 414) with no artifacts yet; T-331 still waits for a natural filled trade. Gates, risk, spend caps and pause/kill unchanged.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -49,7 +49,7 @@
       "trading_mode": "paper",
       "broker_env": "demo"
     },
-    "last_task": "T-328",
+    "last_task": "T-327",
     "last_status": "in_progress"
   },
   "requirements": [
@@ -9134,9 +9134,12 @@
       "review_cycles": 0,
       "evidence": [
         "agent_state/notes/20261215-2138Z_codex_t327-free-source-check.md",
-        "V-762"
+        "V-762",
+        "agent_state/notes/20261216-0712Z_codex_t328-deploy-t327-probes.md",
+        "FRED rows refreshed 2026-12-16T07:08:15Z (counts in note)",
+        "Alpaca one-month probes: NSXUSD 18,874 bars and XAUUSD 15,905 bars"
       ],
-      "completion_note": "Source check accepted (V-762). Source choice closed by default (Q-093: free no-key FRED/Cboe daily). Remaining: run the merged FRED downloader on the guest, report row counts, then the drivers study with daily context (no look-ahead: use only values published before each bar), holdout results after costs."
+      "completion_note": "Source choice accepted (V-762). FRED downloader and one-month Alpaca probes completed read-only on the guest; the default T-327 drivers study was started with no-lookahead/holdout settings. The study process remains active in the container and has not emitted artifacts yet; do not start a duplicate. Record final summary after PID 414 exits."
     },
     {
       "id": "T-328",
@@ -9172,9 +9175,14 @@
         "agent_state/notes/20261215-2027Z_codex_t328-ci-fix.md",
         "agent_state/notes/20261215-2058Z_codex_t328-cycle3.md",
         "Focused tests: 45 passed (T-328, Telegram, API startup); python -m compileall -q src tests; ruff check .; ruff format --check .; git diff --check",
-        "Claude review V-761: PR 925 head b058f1ac, CI quality success; all cycle-1 and PR-925 review items closed"
+        "Claude review V-761: PR 925 head b058f1ac, CI quality success; all cycle-1 and PR-925 review items closed",
+        "V-774 (PR #952 merged): persisted proposal callbacks and failure reporting accepted",
+        "agent_state/notes/20261216-0712Z_codex_t328-deploy-t327-probes.md",
+        "PR #959 merged at main 751139a791148869e086dbb51279a6548e414969; CI 49745250570 green",
+        "VM:/home/tassaf/ai-trader/deploy-backups/docker-compose.local.yml.before-t328-alpaca-20261216T070323Z.yml",
+        "VM deployed image ghcr.io/tarek-assaf/ai-trader:e70277214391069d01996435f8adb34f8418a5fd; both account health green"
       ],
-      "completion_note": "Accepted by Claude (V-761, rev 905). Non-blocking follow-ups for Codex, to fold into the next T-328-touching PR or deploy: (1) proposal buttons use the short-lived in-memory nonce, so a tap after the TTL or after a restart answers Expired; give proposal nonces a long persisted life or a re-send command before the first real proposal is sent to the owner. (2) On handler failure the toast still says Decision recorded and the audit event says recorded; report the failure instead. (3) Pending accepts are picked up by the regular read-only VM check."
+      "completion_note": "Accepted by Claude (V-774, rev 915). The persisted proposal callback and failure-reporting follow-ups are deployed in image e7027721. PR #959 records the compose-backup deployment and both-account health validation. No gate, risk, spend, pause/kill, demo/live or broker setting changed."
     },
     {
       "id": "T-329",
@@ -23889,6 +23897,28 @@
       "validated_by": "claude",
       "ts": "2026-12-16T06:40:00Z",
       "date": "2026-12-16T06:40:00Z"
+    },
+    {
+      "id": "V-775",
+      "task_id": "T-328",
+      "subject": "Post-merge deployment and external-data intake on active ESXi guest",
+      "method": "Read-only SSH validation on 192.168.255.1 after compose backup and bounded ai-trader recreation; checked both /health endpoints, image/config, restart counts, DNS, recorder/feed, DB/Redis, Capital.com paths, and ran the approved FRED and one-month Alpaca research commands. No secrets printed.",
+      "result": "pass",
+      "evidence": {
+        "main_sha": "751139a791148869e086dbb51279a6548e414969",
+        "pr": "959",
+        "pr_merge": "751139a791148869e086dbb51279a6548e414969",
+        "ci": "49745250570 green",
+        "image": "ghcr.io/tarek-assaf/ai-trader:e70277214391069d01996435f8adb34f8418a5fd",
+        "backup": "VM:/home/tassaf/ai-trader/deploy-backups/docker-compose.local.yml.before-t328-alpaca-20261216T070323Z.yml",
+        "note": "agent_state/notes/20261216-0712Z_codex_t328-deploy-t327-probes.md",
+        "health": "core and account_02 healthy; paper/demo; live_enabled=false; DB/Redis/feed/recorder healthy; restart_count=0",
+        "research": "FRED counts and Alpaca NSXUSD/XAUUSD bar counts recorded in the note"
+      },
+      "reverify_if": "T-327 study completion or image change",
+      "validated_by": "codex",
+      "ts": "2026-12-16T07:30:00Z",
+      "date": "2026-12-16T07:30:00Z"
     }
   ],
   "blockers": [
@@ -42067,9 +42097,23 @@
         "agent_state/AGENT_HANDOFF.json"
       ],
       "summary": "Reviewed and merged Codex hand-over PR 952 (rev 914, quality green on bcbd4d26): T-328 follow-ups accepted (V-774). Notes read: 20261216-0600Z_codex_t328-followups, 20261216-0630Z_claude_alpaca-keys-path, and the open notes PRs 956 (Codex: FRED row counts, Alpaca env check) and 957 (owner reports the Alpaca keys placed). Codex next, none needs a natural alert: (1) deploy the merged image with a compose backup, which also restarts the container so it reads runtime.env; verify /health on both accounts; (2) one-month QQQ/GLD Alpaca probe, keys never printed; (3) T-327 drivers study on the FRED rows already downloaded; (4) the non-blocking T-328 items from note 20261216-0615Z before the first real proposal is sent; (5) open V- findings. T-331 still waits for the first natural entry and close. No resume, no test alert, no gate, risk, cap, pause/kill or demo/live change."
+    },
+    {
+      "revision": 916,
+      "ts": "2026-12-16T07:30:00Z",
+      "agent": "codex",
+      "action": "deploy_t328_and_run_t327_inputs",
+      "task_ids": [
+        "T-328",
+        "T-327"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Read online main 751139a791148869e086dbb51279a6548e414969, all 197 notes and the Codex directives. PR #959 (notes-only deployment record) is merged with CI 49745250570 green. Backed up docker-compose.local.yml and deployed image e70277214391069d01996435f8adb34f8418a5fd on active ESXi 192.168.255.1. Both account /health endpoints are healthy; paper/demo, live disabled, DB/Redis/feed/recorder healthy, DNS current; restart count 0. Alpaca one-month NSXUSD/XAUUSD probes succeeded (18,874 and 15,905 bars) and FRED refreshed with recorded series counts. T-327 default drivers study is running read-only as PID 414 in the container with no artifacts yet; this is an active discovery blocker, so do not start a duplicate. No alert/order was manufactured and no gate, risk, spend, pause/kill, demo/live or broker setting changed. Preserving turn=codex until the study completes."
     }
   ],
-  "project_summary": "Demo only; no live-money path. Image e502530d (T-320 latch fix) is deployed on the ESXi guest, paper/demo, live disabled, three legs on for the demo accounts. The pause from the 15 Dec stoploss.maxvalue latch was not cleared; only the owner's /resume clears it. Three-leg fills, T-320 fill times and natural break-even are unproven until a natural alert fills.",
-  "last_task": "T-328",
+  "project_summary": "Demo only; no live-money path. Image e7027721 is deployed on the active ESXi guest, paper/demo, live disabled, three legs on for demo accounts. The persisted pause from the 15 Dec stoploss.maxvalue latch remains owner-controlled and was not changed. T-327 FRED/Alpaca inputs are complete; its read-only drivers study is still running without artifacts. T-331 still awaits a natural post-resume entry and close.",
+  "last_task": "T-327",
   "last_status": "in_progress"
 }
