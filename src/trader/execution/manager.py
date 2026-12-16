@@ -1164,13 +1164,9 @@ class OrderManager:
             if not self._prepare_batch_leg(bounded_leg_cycle_id(cycle_id, 1), first):
                 return tuple(receipts)
             try:
-                receipts[0] = self._place_batch_leg(
-                    bounded_leg_cycle_id(cycle_id, 1), first
-                )
+                receipts[0] = self._place_batch_leg(bounded_leg_cycle_id(cycle_id, 1), first)
             except OrderRejected as exc:
-                self._journal.mark(
-                    first.client_order_id, "rejected", resolution_reason=str(exc)
-                )
+                self._journal.mark(first.client_order_id, "rejected", resolution_reason=str(exc))
                 self._alert("order_rejected_by_broker")
                 raise ExecutionPaused(str(exc)) from None
             except Exception as exc:

@@ -97,9 +97,7 @@ def worker_environment(account: AccountSettings, environ: Mapping[str, str]) -> 
         "EXECUTION_RECONCILE_INTERVAL_SECONDS": environ.get(
             "EXECUTION_RECONCILE_INTERVAL_SECONDS", "15"
         ),
-        "EXECUTION_STAGED_LEG_SUBMISSION": environ.get(
-            "EXECUTION_STAGED_LEG_SUBMISSION", "false"
-        ),
+        "EXECUTION_STAGED_LEG_SUBMISSION": environ.get("EXECUTION_STAGED_LEG_SUBMISSION", "false"),
     }
     if account.epics:
         env["TAI_DEMO_EPICS"] = ",".join(account.epics)

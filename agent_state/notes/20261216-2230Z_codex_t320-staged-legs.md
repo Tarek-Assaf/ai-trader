@@ -12,3 +12,5 @@ Implemented T-320 step 2 on the current main line as one demo-only, default-off 
 - Staged timing logs report leg-1 and sibling durations separately so the next natural measurement can identify the remaining latency.
 
 Validation: `tests/unit/test_order_manager.py` 48 passed; compileall, handoff/notes validation and diff-check pass. The Windows test run still has the known temp-ACL and missing-`sh` failures in account-worker tests. Code is on commit `67ff7921` plus main merge `c8ff771d`; the PR and handoff metadata are next.
+
+PR #985 CI run 49923696052 initially failed only at Ruff formatting. The two reported formatting differences in `src/trader/execution/manager.py` and `src/trader/runtime/account_workers.py` were corrected; no behavior, safety, risk, pause, gate, cap, or deployment setting changed. The replacement CI run is pending on the updated head.
