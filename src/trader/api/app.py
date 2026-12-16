@@ -496,6 +496,7 @@ def _build_tai_demo_runtime(
             alert=alert,
             start_balance_store=start_balances,
             market_open=market_open,
+            activity_provider=getattr(components.broker, "get_activity", None),
             state_path=workspace
             / "state"
             / (
