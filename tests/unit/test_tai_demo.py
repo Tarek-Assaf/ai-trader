@@ -1558,6 +1558,7 @@ def test_check_broker_closed_aggregates_three_legs_into_one_alert():
             targets=(Decimal("101"), Decimal("102"), Decimal("103")),
             original_size=size,
             leg_target=index,
+            retention={"trade": {"cycle_id": "entry-cycle"}},
         )
     gateway.positions.extend(legs)
     instance, _manager = runner(gateway, alerts=alerts, managed_state=managed)
@@ -1764,6 +1765,7 @@ def _three_leg_setup(direction=Direction.BUY):
             targets=(Decimal("101"), Decimal("102"), Decimal("103")),
             original_size=size,
             leg_target=index,
+            retention={"trade": {"cycle_id": "entry-cycle"}},
         )
     gateway.positions.extend(legs)
     return gateway, managed
@@ -1774,6 +1776,9 @@ def test_broker_take_profit_on_leg_one_moves_the_other_legs_stops_to_entry():
     instance, _manager = runner(
         gateway,
         managed_state=managed,
+        activity_provider=lambda _start, _end: [
+            {"epic": "NSXUSD", "dealId": "deal-1", "source": "TP", "type": "POSITION"}
+        ],
         instrument_rules_provider=lambda _epic: _spread_rules(bid="100.9", ask="101", tick="0.1"),
     )
     gateway.positions[:] = [p for p in gateway.positions if p.deal_id != "deal-1"]
@@ -1784,6 +1789,61 @@ def test_broker_take_profit_on_leg_one_moves_the_other_legs_stops_to_entry():
     assert 1 in instance._managed["deal-2"].hit and 1 in instance._managed["deal-3"].hit
 
 
+@pytest.mark.parametrize(
+    "rows",
+    (
+        (
+            {"epic": "NSXUSD", "dealId": "deal-1", "source": "USER", "type": "POSITION"},
+            {"epic": "NSXUSD", "dealId": "deal-1", "source": "TP", "type": "POSITION"},
+        ),
+        (
+            {"epic": "NSXUSD", "dealId": "deal-1", "source": "TP", "type": "POSITION"},
+            {"epic": "NSXUSD", "dealId": "deal-1", "source": "USER", "type": "POSITION"},
+        ),
+    ),
+)
+def test_close_reason_scans_all_real_shape_rows_regardless_of_order(rows):
+    gateway, managed = _three_leg_setup()
+    instance, _manager = runner(
+        gateway,
+        managed_state=managed,
+        activity_provider=lambda _start, _end: rows,
+        instrument_rules_provider=lambda _epic: _spread_rules(bid="100.9", ask="101", tick="0.1"),
+    )
+    gateway.positions[:] = [p for p in gateway.positions if p.deal_id != "deal-1"]
+    instance.check_broker_closed()
+    assert {deal for deal, _stop, _limit in gateway.modified} == {"deal-2", "deal-3"}
+
+
+def test_opening_user_row_waits_for_tp_on_later_poll():
+    gateway, managed = _three_leg_setup()
+    calls = []
+
+    def activity(_start, _end):
+        calls.append(1)
+        return (
+            [{"epic": "NSXUSD", "dealId": "deal-1", "source": "USER", "type": "POSITION"}]
+            if len(calls) == 1
+            else [
+                {"epic": "NSXUSD", "dealId": "deal-1", "source": "USER", "type": "POSITION"},
+                {"epic": "NSXUSD", "dealId": "deal-1", "source": "TP", "type": "POSITION"},
+            ]
+        )
+
+    instance, _manager = runner(
+        gateway,
+        managed_state=managed,
+        activity_provider=activity,
+        instrument_rules_provider=lambda _epic: _spread_rules(bid="100.9", ask="101", tick="0.1"),
+    )
+    gateway.positions[:] = [p for p in gateway.positions if p.deal_id != "deal-1"]
+    instance.check_broker_closed()
+    assert gateway.modified == []
+    instance._close_activity_queried_at = None
+    instance.check_broker_closed()
+    assert {deal for deal, _stop, _limit in gateway.modified} == {"deal-2", "deal-3"}
+
+
 def test_broker_stop_out_without_leg_one_does_not_touch_other_legs():
     gateway, managed = _three_leg_setup()
     instance, _manager = runner(gateway, managed_state=managed)
@@ -1791,6 +1851,141 @@ def test_broker_stop_out_without_leg_one_does_not_touch_other_legs():
     instance.check_broker_closed()
     assert gateway.modified == []
     assert 1 not in instance._managed["deal-3"].hit
+
+
+def test_unknown_leg_one_close_waits_without_moving_siblings_or_allowing_new_entry():
+    gateway, managed = _three_leg_setup()
+    instance, _manager = runner(
+        gateway,
+        managed_state=managed,
+        activity_provider=lambda _start, _end: [],
+    )
+    gateway.positions[:] = [p for p in gateway.positions if p.deal_id != "deal-1"]
+    instance.check_broker_closed()
+    assert gateway.modified == []
+    assert instance._managed["deal-1"].broker_closed_pending
+    assert "deal-1" in instance._managed
+
+
+def test_manual_leg_one_close_does_not_move_siblings():
+    gateway, managed = _three_leg_setup()
+    instance, _manager = runner(
+        gateway,
+        managed_state=managed,
+        activity_provider=lambda _start, _end: [
+            {"epic": "NSXUSD", "dealId": "deal-1", "source": "USER", "type": "POSITION"}
+        ],
+    )
+    gateway.positions[:] = [p for p in gateway.positions if p.deal_id != "deal-1"]
+    instance.check_broker_closed()
+    assert gateway.modified == []
+    assert instance._managed["deal-1"].broker_closed_pending
+
+
+@pytest.mark.parametrize(
+    ("source", "pending"),
+    (("SL", False), ("USER", True), ("CLOSE_OUT", False), ("DEALER", True), ("SYSTEM", True)),
+)
+def test_real_shape_non_tp_close_sources_do_not_move_siblings(source, pending):
+    gateway, managed = _three_leg_setup()
+    instance, _manager = runner(
+        gateway,
+        managed_state=managed,
+        activity_provider=lambda _start, _end: [
+            {"epic": "NSXUSD", "dealId": "deal-1", "source": source, "type": "POSITION"}
+        ],
+        instrument_rules_provider=lambda _epic: _spread_rules(bid="100.9", ask="101", tick="0.1"),
+    )
+    gateway.positions[:] = [p for p in gateway.positions if p.deal_id != "deal-1"]
+    instance.check_broker_closed()
+    assert gateway.modified == []
+    assert ("deal-1" in instance._managed) is pending
+
+
+def test_activity_failure_is_pending_and_does_not_move_siblings():
+    gateway, managed = _three_leg_setup()
+
+    def broken(_start, _end):
+        raise RuntimeError("history unavailable")
+
+    instance, _manager = runner(gateway, managed_state=managed, activity_provider=broken)
+    gateway.positions[:] = [p for p in gateway.positions if p.deal_id != "deal-1"]
+    instance.check_broker_closed()
+    assert gateway.modified == []
+    assert instance._managed["deal-1"].broker_close_attempts == 1
+
+
+def test_unknown_close_expires_after_bound_and_allows_next_entry():
+    gateway, managed = _three_leg_setup()
+    calls = []
+    alerts = []
+
+    def unknown(_start, _end):
+        calls.append(1)
+        return []
+
+    instance, _manager = runner(
+        gateway,
+        managed_state={"deal-1": managed["deal-1"]},
+        activity_provider=unknown,
+        alerts=alerts,
+    )
+    gateway.positions.clear()
+    base = datetime.now(UTC)
+    instance._reconcile_closed("NSXUSD", tuple(), "cycle-1", base)
+    instance._close_activity_queried_at = None
+    instance._reconcile_closed("NSXUSD", tuple(), "cycle-2", base + timedelta(seconds=121))
+    assert calls == [1, 1]
+    assert instance._managed == {}
+    assert any("close reason unavailable" in alert for alert in alerts)
+    instance._startup_blocked = False
+    assert instance.on_bar(bar()).action == "SUBMITTED"
+
+
+def test_persisted_pending_leg_can_be_resolved_after_restart(tmp_path):
+    gateway, managed = _three_leg_setup()
+    managed["deal-1"].broker_closed_pending = True
+    managed["deal-1"].broker_closed_at = datetime.now(UTC) - timedelta(seconds=5)
+    managed["deal-1"].broker_close_attempts = 1
+    state_path = tmp_path / "tai-state.json"
+    first, _manager = runner(gateway, managed_state=managed, state_path=state_path)
+    first._persist_state()
+    gateway.positions[:] = [p for p in gateway.positions if p.deal_id != "deal-1"]
+    restored, _manager = runner(
+        gateway,
+        state_path=state_path,
+        activity_provider=lambda _start, _end: [
+            {"epic": "NSXUSD", "dealId": "deal-1", "source": "TP", "type": "POSITION"}
+        ],
+        instrument_rules_provider=lambda _epic: _spread_rules(bid="100.9", ask="101", tick="0.1"),
+    )
+    restored.check_broker_closed()
+    assert {deal for deal, _stop, _limit in gateway.modified} == {"deal-2", "deal-3"}
+
+
+def test_missing_activity_provider_never_moves_siblings():
+    gateway, managed = _three_leg_setup()
+    instance, _manager = runner(gateway, managed_state=managed)
+    gateway.positions[:] = [p for p in gateway.positions if p.deal_id != "deal-1"]
+    instance.check_broker_closed()
+    assert gateway.modified == []
+    assert instance._managed["deal-1"].broker_closed_pending
+
+
+def test_tp1_only_moves_siblings_from_the_same_entry_cycle():
+    gateway, managed = _three_leg_setup()
+    managed["deal-3"].retention = {"trade": {"cycle_id": "other-cycle"}}
+    instance, _manager = runner(
+        gateway,
+        managed_state=managed,
+        activity_provider=lambda _start, _end: [
+            {"epic": "NSXUSD", "dealId": "deal-1", "source": "TP", "type": "POSITION"}
+        ],
+        instrument_rules_provider=lambda _epic: _spread_rules(bid="100.9", ask="101", tick="0.1"),
+    )
+    gateway.positions[:] = [p for p in gateway.positions if p.deal_id != "deal-1"]
+    instance.check_broker_closed()
+    assert {deal for deal, _stop, _limit in gateway.modified} == {"deal-2"}
 
 
 def test_deferred_break_even_is_retried_on_a_later_bar_for_leg_targets():
