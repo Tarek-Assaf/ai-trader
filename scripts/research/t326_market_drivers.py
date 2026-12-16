@@ -58,10 +58,15 @@ FEATURES = (
 class FeatureColumns:
     """Compact columnar feature storage with a row-compatible view."""
 
-    __slots__ = ("columns",)
+    __slots__ = ("columns", "feature_names")
 
-    def __init__(self, columns: dict[str, list[float | str | None]]) -> None:
+    def __init__(
+        self,
+        columns: dict[str, list[float | str | None]],
+        feature_names: Sequence[str] = FEATURES,
+    ) -> None:
         self.columns = columns
+        self.feature_names = tuple(feature_names)
 
     def __len__(self) -> int:
         return len(self.columns[FEATURES[0]])
@@ -81,10 +86,10 @@ class FeatureRow(Mapping[str, float | str | None]):
         return self.columns.columns[key][self.index]
 
     def __iter__(self):
-        return iter(FEATURES)
+        return iter(self.columns.feature_names)
 
     def __len__(self) -> int:
-        return len(FEATURES)
+        return len(self.columns.feature_names)
 
 
 class EventRow(Mapping[str, Any]):
@@ -100,6 +105,7 @@ class EventRow(Mapping[str, Any]):
         "short_net",
         "direction",
         "size_atr",
+        "feature_names",
     )
 
     def __init__(
@@ -113,6 +119,7 @@ class EventRow(Mapping[str, Any]):
         short_net: float,
         direction: float,
         size_atr: float,
+        feature_names: Sequence[str] | None = None,
     ) -> None:
         self.features = features
         self.index = index
@@ -123,9 +130,10 @@ class EventRow(Mapping[str, Any]):
         self.short_net = short_net
         self.direction = direction
         self.size_atr = size_atr
+        self.feature_names = tuple(feature_names or features.feature_names)
 
     def __getitem__(self, key: str) -> Any:
-        if key in FEATURES:
+        if key in self.feature_names:
             return self.features.columns[key][self.index]
         if key == "index":
             return self.index
@@ -134,7 +142,7 @@ class EventRow(Mapping[str, Any]):
     def __iter__(self):
         return iter(
             (
-                *FEATURES,
+                *self.feature_names,
                 "index",
                 "year",
                 "horizon",
@@ -147,7 +155,7 @@ class EventRow(Mapping[str, Any]):
         )
 
     def __len__(self) -> int:
-        return len(FEATURES) + 8
+        return len(self.feature_names) + 8
 
 
 def _mean(values: Sequence[float]) -> float:
@@ -271,11 +279,16 @@ def _numeric(value: float | str | None) -> float | None:
 
 
 def _event_rows(
-    candles: Sequence[Candle], rows: FeatureColumns, cost: float, horizons: Sequence[int]
+    candles: Sequence[Candle],
+    rows: FeatureColumns,
+    cost: float,
+    horizons: Sequence[int],
+    feature_names: Sequence[str] | None = None,
 ) -> list[EventRow]:
     atr = indicators.atr(candles, 14)
     output: list[EventRow] = []
-    required = [name for name in FEATURES if name != "scheduled_release_proxy"]
+    names = tuple(feature_names or rows.feature_names)
+    required = [name for name in names if name != "scheduled_release_proxy"]
     for i in range(len(rows)):
         if atr[i] is None:
             continue
@@ -296,6 +309,7 @@ def _event_rows(
                         (-raw - cost) / unit,
                         1.0 if raw > 0 else -1.0 if raw < 0 else 0.0,
                         abs(raw) / unit,
+                        names,
                     )
                 )
     return output
@@ -314,7 +328,11 @@ def _bucket(value: float, feature: str, cuts: tuple[float, float] | None) -> str
 
 
 def _event_study(
-    events: Sequence[dict[str, Any]], training_years: set[int], *, seed: int = 1
+    events: Sequence[dict[str, Any]],
+    training_years: set[int],
+    *,
+    seed: int = 1,
+    feature_names: Sequence[str] = FEATURES,
 ) -> list[dict[str, Any]]:
     rng = random.Random(seed)
     results: list[dict[str, Any]] = []
@@ -323,7 +341,7 @@ def _event_study(
         by_key[(int(candidate["year"]), int(candidate["horizon"]))].append(
             float(candidate["target"])
         )
-    for feature in FEATURES:
+    for feature in feature_names:
         training_values = [
             float(x[feature])
             for x in events
@@ -442,23 +460,32 @@ def _solve_ridge(x: list[list[float]], y: list[float], penalty: float = 0.1) -> 
 
 
 def _model_vector(
-    row: dict[str, Any], means: dict[str, float], scales: dict[str, float]
+    row: dict[str, Any],
+    means: dict[str, float],
+    scales: dict[str, float],
+    model_features: Sequence[str] = MODEL_FEATURES,
 ) -> list[float]:
-    return [1.0] + [((float(row[name]) - means[name]) / scales[name]) for name in MODEL_FEATURES]
+    return [1.0] + [((float(row[name]) - means[name]) / scales[name]) for name in model_features]
 
 
 def _walk_forward(
-    events: Sequence[dict[str, Any]], horizons: Sequence[int] | None = None
+    events: Sequence[dict[str, Any]],
+    horizons: Sequence[int] | None = None,
+    feature_names: Sequence[str] | None = None,
 ) -> dict[str, Any]:
     """One-year-ahead ridge fits with permutation importance for every horizon."""
     horizon_values = tuple(horizons or sorted({int(x["horizon"]) for x in events}))
+    names = tuple(feature_names or FEATURES)
+    model_features = tuple(
+        name for name in names if name not in {"session", "scheduled_release_proxy"}
+    )
     by_horizon: dict[str, dict[str, Any]] = {}
     for horizon in horizon_values:
         rows = [
             x
             for x in events
             if int(x["horizon"]) == horizon
-            and all(_numeric(x.get(n)) is not None for n in MODEL_FEATURES)
+            and all(_numeric(x.get(n)) is not None for n in model_features)
         ]
         years = sorted({int(x["year"]) for x in rows})
         windows: list[dict[str, Any]] = []
@@ -469,15 +496,20 @@ def _walk_forward(
             test = [x for x in rows if int(x["year"]) == test_year]
             if len(train) < 30 or len(test) < 10:
                 continue
-            means = {n: _mean([float(x[n]) for x in train]) for n in MODEL_FEATURES}
-            scales = {n: _std([float(x[n]) for x in train], means[n]) for n in MODEL_FEATURES}
+            means = {n: _mean([float(x[n]) for x in train]) for n in model_features}
+            scales = {n: _std([float(x[n]) for x in train], means[n]) for n in model_features}
             coef = _solve_ridge(
-                [_model_vector(x, means, scales) for x in train],
+                [_model_vector(x, means, scales, model_features) for x in train],
                 [float(x["target"]) for x in train],
             )
             actual = [float(x["target"]) for x in test]
             predicted = [
-                math.fsum(a * b for a, b in zip(coef, _model_vector(x, means, scales), strict=True))
+                math.fsum(
+                    a * b
+                    for a, b in zip(
+                        coef, _model_vector(x, means, scales, model_features), strict=True
+                    )
+                )
                 for x in test
             ]
             base = _mean(actual)
@@ -488,7 +520,7 @@ def _walk_forward(
             ) / len(actual)
             rng = random.Random(test_year)
             drops: dict[str, float] = {}
-            for name in MODEL_FEATURES:
+            for name in model_features:
                 perm = list(test)
                 rng.shuffle(perm)
                 shuffled = []
@@ -498,7 +530,10 @@ def _walk_forward(
                     shuffled.append(copy)
                 perm_pred = [
                     math.fsum(
-                        a * b for a, b in zip(coef, _model_vector(x, means, scales), strict=True)
+                        a * b
+                        for a, b in zip(
+                            coef, _model_vector(x, means, scales, model_features), strict=True
+                        )
                     )
                     for x in shuffled
                 ]
