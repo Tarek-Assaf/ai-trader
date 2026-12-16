@@ -518,9 +518,7 @@ class OrderManager:
                 )
             generation = self._activity_generation_snapshot()
             self._entry_reconcile_generation = generation
-            self._entry_reconcile_future = self._entry_reconcile_executor.submit(
-                self.reconcile
-            )
+            self._entry_reconcile_future = self._entry_reconcile_executor.submit(self.reconcile)
             LOGGER.info("entry reconcile started cycle_id=%s", cycle_id)
 
     def _await_entry_reconcile(self) -> bool:
@@ -1244,10 +1242,13 @@ class OrderManager:
                     "order outcome requires reconciliation; do not retry"
                 ) from ambiguous[0][2]
             if definite_failures:
+                missing = ",".join(
+                    order.client_order_id for _, order, _ in definite_failures
+                )
                 self._alert(
                     f"three_leg_partial_submission cycle_id={cycle_id} "
                     f"filled={sum(receipt is not None for receipt in receipts)} "
-                    f"missing={','.join(order.client_order_id for _, order, _ in definite_failures)}"
+                    f"missing={missing}"
                 )
                 self.reconcile()
                 return tuple(receipts)
