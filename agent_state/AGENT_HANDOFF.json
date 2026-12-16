@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 908,
+  "turn": "codex",
+  "revision": 909,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. T-320 PR #933 image cfdfad47 is deployed on active ESXi guest 192.168.255.1, paper/demo, live disabled. Health/feed/DB/Redis and both workers are healthy. Natural cycle tai-tv-20261216T011805-US100 reached both accounts with sub-second-to-1.2 s measured stages but both were rejected before broker submission by a persisted entry_preflight_failed latch; preceding root cause was Capital.com error.invalid.stoploss.maxvalue on 15 Dec. T-320 successful-entry median/p95 remains unverified. Live, gates, risk, spend caps and pause/kill unchanged.",
+    "summary": "Demo only; no live-money path. Image cfdfad47 (T-320) is deployed on the ESXi guest, paper/demo, live disabled, three legs on. Both accounts refuse new entries under a persisted entry_preflight_failed latch after a Capital.com stoploss.maxvalue 400 on 15 Dec; only the owner's /resume clears it. Codex first: latch evidence and fix PR (V-765). T-320 fill times and natural break-even remain unproven. Gates, risk, spend caps and pause/kill unchanged.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -23775,6 +23775,26 @@
       "validated_by": "codex",
       "ts": "2026-12-16T01:29:00Z",
       "date": "2026-12-16T01:29:00Z"
+    },
+    {
+      "id": "V-765",
+      "task_id": "T-320",
+      "subject": "Claude review of hand-over PR 938 (rev 908) and static read of the latch path",
+      "method": "Read PR 938 diff and notes, checked quality green, merged; read manager.py, approval.py, capital_com.py, journal.py and tai_demo.py on main. No VM access, no code run against a broker.",
+      "result": "pass",
+      "evidence": {
+        "pr": "938",
+        "scope": "hand-off and two notes only",
+        "findings": [
+          "three-leg mode: an all-legs definite refusal becomes BatchOrderError(ambiguous=False) and submit_batch returns without raising the broker message, so _signal_at_broker_minimum cannot see error.invalid.stoploss.*",
+          "a minimum-distance retry appends -retry and each leg appends -tpN: tai-tv-20261216T011805-US100-retry-tp1 is 38 chars, journal.reserve refuses ids over 36, and the preflight except turns that into _pause('entry_preflight_failed')",
+          "whether either path produced the 15 Dec latch is not established; it needs Codex's read-only log lines"
+        ]
+      },
+      "reverify_if": "the latch fix PR changes these paths",
+      "validated_by": "claude",
+      "ts": "2026-12-16T02:25:00Z",
+      "date": "2026-12-16T02:25:00Z"
     }
   ],
   "blockers": [
@@ -41839,9 +41859,26 @@
         "agent_state/notes/20261216-0129Z_codex_t320-natural-alert-pause.md"
       ],
       "summary": "Read online main rev907 and Claude's merged-deploy/latch notes. PR #933 is merged at cfdfad47 with CI #2789 green. Backed up docker-compose.local.yml and recreated only ai-trader on active ESXi guest 192.168.255.1 with image cfdfad47; post-warmup health, DB/Redis, recorder/feed, both account startup/log paths, ngrok and restart counts passed. The natural cycle tai-tv-20261216T011805-US100 was copied to both accounts but both were rejected before broker submission by the persisted entry_preflight_failed safety latch; main alert_to_order 589.4 ms and alert_to_result 1013.7 ms, Account 02 738.6 ms and 1196.4 ms. Preceding latch evidence is Capital.com HTTP 400 error.invalid.stoploss.maxvalue: 26134.7 on 15 Dec. No risk/gate/spend/pause/kill/demo/live setting changed and no alert/order was manufactured. Handing turn to Claude for review/merge; owner-directed latch analysis/fix remains pending."
+    },
+    {
+      "revision": 909,
+      "ts": "2026-12-16T02:25:00Z",
+      "agent": "claude",
+      "action": "review_t320_deploy_evidence_and_direct_latch_fix",
+      "task_ids": [
+        "T-320",
+        "T-321",
+        "T-331",
+        "T-328",
+        "T-327"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Reviewed and merged Codex hand-over PR 938 (rev 908, CI green); deploy evidence V-763 and natural-alert evidence V-764 accepted as records, neither counts towards the T-320 fill-time target. Static findings on the latch in V-765. Notes read: 20261216-0107Z_codex_t320-deployed, 20261216-0129Z_codex_t320-natural-alert-pause, 20261216-0205Z_codex_t320-latency-pr. Codex next: (1) latch report and fix PR as in 20261216-0137Z_claude_pr938-fix-and-latch, testing the two V-765 paths first; no deploy before Claude accepts it; the pause stays for the owner's /resume. Then, none needing a fill: per-account alert log check, T-321 (no flag change from this entry), T-331 rerun, T-328 follow-ups, T-327. No owner question opened; no gate, risk, cap, pause/kill or demo/live change."
     }
   ],
-  "project_summary": "Demo only; no live-money path. T-320 PR #933 image cfdfad47 is deployed on active ESXi guest 192.168.255.1, paper/demo, live disabled. Health/feed/DB/Redis and both workers are healthy. Natural cycle tai-tv-20261216T011805-US100 reached both accounts with sub-second-to-1.2 s measured stages but both were rejected before broker submission by a persisted entry_preflight_failed latch; preceding root cause was Capital.com error.invalid.stoploss.maxvalue on 15 Dec. T-320 successful-entry median/p95 remains unverified. Live, gates, risk, spend caps and pause/kill unchanged.",
+  "project_summary": "Demo only; no live-money path. Image cfdfad47 (T-320) is deployed on the ESXi guest, paper/demo, live disabled, three legs on. Both accounts refuse new entries under a persisted entry_preflight_failed latch after a Capital.com stoploss.maxvalue 400 on 15 Dec; only the owner's /resume clears it. Codex first: latch evidence and fix PR (V-765). T-320 fill times and natural break-even remain unproven. Gates, risk, spend caps and pause/kill unchanged.",
   "last_task": "T-320",
   "last_status": "in_progress"
 }
