@@ -1738,3 +1738,68 @@ def test_the_retry_happens_only_once() -> None:
     outcome = tai.on_external_signal(Direction.SELL)
     assert outcome.reason == "broker_refused"
     assert len(manager.submits) == 2
+
+
+def _three_leg_setup(direction=Direction.BUY):
+    gateway = Gateway()
+    legs, managed = [], {}
+    for index, size in enumerate((Decimal("1.2"), Decimal("0.9"), Decimal("0.9")), start=1):
+        deal_id = f"deal-{index}"
+        legs.append(
+            Position(
+                deal_id,
+                "NSXUSD",
+                direction,
+                size,
+                Decimal("100"),
+                Decimal("99"),
+                Decimal("103"),
+            )
+        )
+        managed[deal_id] = _ManagedPosition(
+            epic="NSXUSD",
+            entry=Decimal("100"),
+            risk=Decimal("1"),
+            direction=direction,
+            targets=(Decimal("101"), Decimal("102"), Decimal("103")),
+            original_size=size,
+            leg_target=index,
+        )
+    gateway.positions.extend(legs)
+    return gateway, managed
+
+
+def test_broker_take_profit_on_leg_one_moves_the_other_legs_stops_to_entry():
+    gateway, managed = _three_leg_setup()
+    instance, _manager = runner(
+        gateway,
+        managed_state=managed,
+        instrument_rules_provider=lambda _epic: _spread_rules(bid="100.9", ask="101", tick="0.1"),
+    )
+    gateway.positions[:] = [p for p in gateway.positions if p.deal_id != "deal-1"]
+    instance.check_broker_closed()
+    moved = {deal for deal, _stop, _limit in gateway.modified}
+    assert moved == {"deal-2", "deal-3"}
+    assert all(stop >= Decimal("99.9") for _deal, stop, _limit in gateway.modified)
+    assert 1 in instance._managed["deal-2"].hit and 1 in instance._managed["deal-3"].hit
+
+
+def test_broker_stop_out_without_leg_one_does_not_touch_other_legs():
+    gateway, managed = _three_leg_setup()
+    instance, _manager = runner(gateway, managed_state=managed)
+    gateway.positions[:] = [p for p in gateway.positions if p.deal_id != "deal-2"]
+    instance.check_broker_closed()
+    assert gateway.modified == []
+    assert 1 not in instance._managed["deal-3"].hit
+
+
+def test_deferred_break_even_is_retried_on_a_later_bar_for_leg_targets():
+    gateway, managed = _three_leg_setup()
+    managed["deal-2"].hit.add(1)
+    instance, _manager = runner(
+        gateway,
+        managed_state=managed,
+        instrument_rules_provider=lambda _epic: _spread_rules(bid="100.9", ask="101", tick="0.1"),
+    )
+    instance._manage_exits(bar(), "cycle-retry")
+    assert any(deal == "deal-2" for deal, _stop, _limit in gateway.modified)
