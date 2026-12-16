@@ -1429,6 +1429,11 @@ class TaiDemoRunner:
             self._record_exit(epic)
         if not closed:
             return
+        if any(leg.leg_target == 1 for leg in closed):
+            # The broker closed leg 1 at its own take profit, so the bar-driven TP1
+            # branch never sees it.  Protect the remaining legs now; the move is
+            # validated against the live quote and never loosens a stop.
+            self._protect_after_leg_one(epic, positions, cycle_id)
         self._last_exit_at = at
         note_exit = getattr(self._signal, "note_exit", None)
         if callable(note_exit):
@@ -1447,6 +1452,23 @@ class TaiDemoRunner:
         )
         self._persist_state()
 
+    def _protect_after_leg_one(
+        self, epic: str, positions: tuple[Position, ...], cycle_id: str
+    ) -> None:
+        """Mark TP1 as reached for the open sibling legs and try the break-even move."""
+        for position in positions:
+            sibling = self._managed.get(position.deal_id)
+            if (
+                sibling is None
+                or sibling.shadow
+                or sibling.epic != epic
+                or sibling.leg_target not in (2, 3)
+            ):
+                continue
+            sibling.hit.add(1)
+            if not sibling.entry_stop_moved:
+                self._move_stop_to_entry(position, sibling, cycle_id)
+
     def _manage_exits(self, bar: ClosedBar, cycle_id: str) -> None:
         if self._dry_run:
             self._manage_shadow_exits(bar, cycle_id)
@@ -1463,6 +1485,9 @@ class TaiDemoRunner:
             if state.leg_target is not None:
                 target_index = state.leg_target
                 target = state.targets[target_index - 1]
+                if target_index != 1 and 1 in state.hit and not state.entry_stop_moved:
+                    # TP1 is done but the break-even move was deferred or failed: retry.
+                    self._move_stop_to_entry(position, state, cycle_id)
                 if target_index not in state.hit and self._target_hit(state.direction, bar, target):
                     state.hit.add(target_index)
                     if target_index == 1:
