@@ -6,7 +6,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
-from test_telegram_channel import FakeTransport, make_channel
+from test_telegram_channel import FakeAudit, FakeTransport, make_channel
 
 from trader.research.proposals import (
     EVIDENCE_HEADINGS,
@@ -14,6 +14,7 @@ from trader.research.proposals import (
     ProposalRejected,
     build_proposal_file,
 )
+from trader.channels.telegram import NonceStore
 
 
 def test_proposal_buttons_record_decision_without_execution() -> None:
@@ -69,6 +70,68 @@ def test_proposal_nonce_is_single_use() -> None:
     assert "expired" in transport.messages[-1][1].lower() or "invalid" in (
         transport.callbacks[-1][1].lower()
     )
+
+
+def test_proposal_nonce_survives_channel_restart(tmp_path) -> None:
+    state_path = tmp_path / "proposal-nonces.json"
+    first_transport = FakeTransport()
+    first, _ = make_channel(
+        first_transport,
+        proposal_nonce_store=NonceStore(
+            ttl_seconds=7 * 24 * 60 * 60,
+            state_path=state_path,
+        ),
+    )
+    first.send_proposal("candidate-restart", "Research proposal")
+    callback = first_transport.messages[-1][2]["inline_keyboard"][0][0]["callback_data"]
+
+    calls: list[str] = []
+    second_transport = FakeTransport()
+    second, _ = make_channel(
+        second_transport,
+        proposal_nonce_store=NonceStore(
+            ttl_seconds=7 * 24 * 60 * 60,
+            state_path=state_path,
+        ),
+        proposal_decision_handler=lambda proposal_id, decision, chat_id: (
+            calls.append(proposal_id) or "recorded"
+        ),
+    )
+    second.handle_update(
+        {
+            "callback_query": {
+                "id": "callback-restart",
+                "data": callback,
+                "message": {"chat": {"id": "owner"}},
+            }
+        }
+    )
+    assert calls == ["candidate-restart"]
+    assert second_transport.callbacks[-1][1] == "Decision recorded"
+
+
+def test_proposal_handler_failure_is_reported_and_audited_as_failed() -> None:
+    transport = FakeTransport()
+    audit = FakeAudit()
+
+    def fail(_proposal_id: str, _decision: str, _chat_id: str) -> str:
+        raise OSError("storage unavailable")
+
+    channel, _ = make_channel(transport, proposal_decision_handler=fail, audit=audit)
+    channel.send_proposal("candidate-failure", "Research proposal")
+    callback = transport.messages[-1][2]["inline_keyboard"][0][0]["callback_data"]
+    channel.handle_update(
+        {
+            "callback_query": {
+                "id": "callback-failure",
+                "data": callback,
+                "message": {"chat": {"id": "owner"}},
+            }
+        }
+    )
+    assert transport.callbacks[-1][1] == "Decision failed"
+    assert "could not be recorded" in transport.messages[-1][1]
+    assert audit.events[-1].payload["new_mode"] == "failed"
 
 
 def test_core_does_not_import_proposals() -> None:
