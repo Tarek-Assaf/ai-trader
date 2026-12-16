@@ -1187,6 +1187,7 @@ class OrderManager:
                 raise ExecutionPaused(
                     "order outcome requires reconciliation; do not retry"
                 ) from exc
+            leg1_finished = time.perf_counter()
 
             # Both sibling legs are approved and reserved before either is sent,
             # so a Guardian/lease failure never sends only one sibling.
@@ -1208,6 +1209,7 @@ class OrderManager:
             if self._apply_controls() is not ControlMode.RUN:
                 raise ExecutionPaused("control activated before broker submission")
             with ThreadPoolExecutor(max_workers=2, thread_name_prefix="staged-leg") as pool:
+                siblings_started = time.perf_counter()
                 futures = {
                     index: pool.submit(
                         self._place_batch_leg,
@@ -1235,6 +1237,7 @@ class OrderManager:
                             resolution_reason="staged sibling outcome is ambiguous",
                         )
                         ambiguous.append((index, order, exc))
+                siblings_finished = time.perf_counter()
             if ambiguous:
                 self._pause("order_outcome_ambiguous")
                 try:
@@ -1265,8 +1268,8 @@ class OrderManager:
                 "siblings_ms=%.1f total_ms=%.1f alert_to_entry_ms=%s",
                 cycle_id,
                 len([receipt for receipt in receipts if receipt is not None]),
-                (time.perf_counter() - started) * 1000,
-                (time.perf_counter() - started) * 1000,
+                (leg1_finished - started) * 1000,
+                (siblings_finished - siblings_started) * 1000,
                 (time.perf_counter() - batch_started) * 1000,
                 self._since_alert(alert_received_at),
             )
