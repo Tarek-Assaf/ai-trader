@@ -33,7 +33,7 @@ from trader.api.health import (
 from trader.api.tradingview import router as tradingview_router
 from trader.channels.knowledge import answer_knowledge
 from trader.channels.router import ChatRouter, RoutedIntent
-from trader.channels.telegram import TelegramBotTransport, TelegramChannel
+from trader.channels.telegram import NonceStore, TelegramBotTransport, TelegramChannel
 from trader.core.accounts import DEFAULT_ACCOUNT_ID, current_account_id, load_accounts
 from trader.core.audit import AuditEvent
 from trader.core.config import load_all_configs
@@ -1460,6 +1460,25 @@ async def lifespan(_app: FastAPI) -> Any:
                 risk_override_handler=risk_override_handler,
                 proposal_decision_handler=ProposalDecisionRecorder(
                     Path(os.getenv("PROPOSAL_ROOT", os.getenv("WORKSPACE_DIR", "/workspace")))
+                ),
+                proposal_nonce_store=NonceStore(
+                    ttl_seconds=float(
+                        os.getenv("PROPOSAL_NONCE_TTL_SECONDS", str(7 * 24 * 60 * 60))
+                    ),
+                    state_path=Path(
+                        os.getenv(
+                            "PROPOSAL_NONCE_PATH",
+                            str(
+                                Path(
+                                    os.getenv(
+                                        "PROPOSAL_ROOT", os.getenv("WORKSPACE_DIR", "/workspace")
+                                    )
+                                )
+                                / "proposals"
+                                / "nonces.json"
+                            ),
+                        )
+                    ),
                 ),
             )
             # Only the main bot listens for commands.  An extra account's process sends its
