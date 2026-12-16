@@ -16,3 +16,5 @@ Validation: `tests/unit/test_order_manager.py` 48 passed; compileall, handoff/no
 PR #985 CI run 49923696052 initially failed only at Ruff formatting. The two reported formatting differences in `src/trader/execution/manager.py` and `src/trader/runtime/account_workers.py` were corrected; no behavior, safety, risk, pause, gate, cap, or deployment setting changed. The replacement CI run is pending on the updated head.
 
 CI run 49926885461 found one remaining Ruff E501 plus one formatter normalization in `manager.py`; both are now corrected. Focused OrderManager tests still pass (48), compileall passes, and the next CI run is pending.
+
+CI run 49932064345 showed Ruff format wanted the `missing` join on one line; that exact normalization is now applied, with no behavior or safety change. The next CI run is pending.

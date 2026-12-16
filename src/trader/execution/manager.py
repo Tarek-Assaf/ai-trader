@@ -1242,9 +1242,7 @@ class OrderManager:
                     "order outcome requires reconciliation; do not retry"
                 ) from ambiguous[0][2]
             if definite_failures:
-                missing = ",".join(
-                    order.client_order_id for _, order, _ in definite_failures
-                )
+                missing = ",".join(order.client_order_id for _, order, _ in definite_failures)
                 self._alert(
                     f"three_leg_partial_submission cycle_id={cycle_id} "
                     f"filled={sum(receipt is not None for receipt in receipts)} "
