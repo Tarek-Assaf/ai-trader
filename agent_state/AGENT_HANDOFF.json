@@ -6,7 +6,7 @@
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
   "turn": "claude",
-  "revision": 922,
+  "revision": 923,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. Image e7027721 on the ESXi guest, paper/demo, live disabled. On 16 Dec two natural US100 alerts were entered with three legs on both demo accounts and notified (V-779). Entries take 2.9-4.2 s, above the T-320 target. T-321 V-781 follow-up is implemented in PR #974 (draft, head 1b2e1c63, CI pending) and is not deployed; Claude must review/merge, then deploy and await natural TP1 evidence. T-336 shadow test is queued.",
+    "summary": "Demo only; no live-money path. Image e7027721 on the ESXi guest, paper/demo, live disabled. On 16 Dec two natural US100 alerts were entered with three legs on both demo accounts and notified (V-779). Entries take 2.9-4.2 s, above the T-320 target. PR #974's first CI failed on lint/format and Claude requested changes (V-783); follow-up fixes are pushed on the branch and CI is pending. It is not deployed; Claude must review/merge, then deploy and await natural TP1 evidence. T-336 shadow test is queued.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -8877,7 +8877,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "in_progress",
+      "status": "changes_requested",
       "requirements": [],
       "depends_on": [],
       "acceptance_criteria": [
@@ -8891,7 +8891,7 @@
         "agent_state/notes/20261215-1038Z_codex_t321-paper-checks-vm-blocked.md",
         "agent_state/notes/20261215-1240Z_codex_t321-esxi-deployed.md"
       ],
-      "review_cycles": 0,
+      "review_cycles": 1,
       "evidence": [
         "V-753",
         "https://github.com/Tarek-Assaf/ai-trader/pull/907",
@@ -8902,9 +8902,11 @@
         "V-781",
         "https://github.com/Tarek-Assaf/ai-trader/pull/974",
         "agent_state/notes/20261216-1837Z_codex_t321-break-even-fix.md",
-        "V-782"
+        "V-782",
+        "agent_state/notes/20261216-1906Z_claude_pr974-changes.md",
+        "V-783"
       ],
-      "completion_note": "Merged implementation and paper checks are complete (V-754 and note 20261215-1038Z_codex_t321-paper-checks-vm-blocked.md). V-772 verifies the current e502530d image on active ESXi 192.168.255.1 with TAI_DEMO_THREE_LEGS=true, both workers healthy, and no control changes. V-779 records two genuine post-audit US100 alerts copied to and entered by both demo accounts with three legs submitted; the first later closed two legs at stop and the second reached take profit. V-782 records the V-781 follow-up implementation in PR #974 (draft, head 1b2e1c6371320e15285c6abcc6bb2273581d08f2; CI pending): broker activity must explicitly confirm TP/target before break-even, unknown/manual/stop closes do not move siblings, and sibling selection is same-cycle only; 5 focused demo tests, 40 selected wiring tests, compileall, diff-check and Ruff passed. PR #974 is not merged or deployed; Claude must review/merge, deploy to demo, then acceptance remains open until natural-alert evidence shows per-leg partial/stop-to-entry behavior. No test alert/order or control setting changed."
+      "completion_note": "Merged implementation and paper checks are complete (V-754 and note 20261215-1038Z_codex_t321-paper-checks-vm-blocked.md). V-772 verifies the current e502530d image on active ESXi 192.168.255.1 with TAI_DEMO_THREE_LEGS=true, both workers healthy, and no control changes. V-779 records two genuine post-audit US100 alerts copied to and entered by both demo accounts with three legs submitted; the first later closed two legs at stop and the second reached take profit. V-783 is Claude review cycle 1 on PR #974: close source must be read exactly (TP is take profit; SL, USER, CLOSE_OUT, DEALER and SYSTEM are not), unresolved leg-1 closes need a bounded retry/expiry, activity must be fetched once per reconcile pass with throttling, and tests must cover real rows, provider failure, expiry, restart persistence and missing provider. PR #974 is not merged or deployed; after fixes and green CI Claude must review/merge, deploy to demo, then acceptance remains open until natural-alert evidence shows per-leg partial/stop-to-entry behavior. No test alert/order or control setting changed."
     },
     {
       "id": "T-322",
@@ -24124,6 +24126,28 @@
       "validated_by": "codex",
       "ts": "2026-12-16T18:37:00Z",
       "date": "2026-12-16T18:37:00Z"
+    },
+    {
+      "id": "V-783",
+      "task_id": "T-321",
+      "subject": "Claude review cycle 1 of PR 974",
+      "method": "Review note 20261216-1906Z_claude_pr974-changes.md and CI run 49874944286 logs.",
+      "result": "fail",
+      "evidence": {
+        "pr": 974,
+        "head": "1debdb99d16e53bd90420ed206e012dff449d559",
+        "findings": [
+          "Capital.com close reason is in source; classify TP as take profit and SL, USER, CLOSE_OUT, DEALER, SYSTEM as non-TP, with exact deal matching.",
+          "Bound unresolved leg-1 close evidence by retries/time; on expiry pop, journal close_reason_unresolved, alert once and do not move stops.",
+          "Fetch activity once per reconcile pass and throttle retries so incoming alerts and broker rate limits are not penalized.",
+          "Add real-shape TP/SL/USER, provider failure, expiry, restart persistence and missing-provider tests."
+        ],
+        "ci_failure": "Ruff UP038 and format failures; fixed in the follow-up commit, replacement CI pending."
+      },
+      "reverify_if": "PR 974 follow-up fixes are pushed and CI is green",
+      "validated_by": "claude",
+      "ts": "2026-12-16T19:06:00Z",
+      "date": "2026-12-16T19:06:00Z"
     }
   ],
   "blockers": [
@@ -42421,6 +42445,24 @@
       "summary": "Read online main cce5a4e7459a56e8e0302b6a7a870df367f1536a at revision 921, AGENTS.md, CLAUDE.md, notes README, all 210 current non-README notes, and docs/work_queue.md. Implemented the V-781 follow-up in PR #974 (head 1b2e1c6371320e15285c6abcc6bb2273581d08f2; draft; CI pending): break-even now requires explicit broker TP/target evidence, unknown/manual/stop leg-1 closes do not move stops, and siblings must share the entry cycle. Focused tests and static checks pass (V-782). Active ESXi deployment was not changed; no orders, alerts, resumes, gates, risk, caps, pause/kill, spend or demo/live settings changed. PR #974 requires Claude review/merge, then demo deployment and natural TP1 verification.",
       "next_owner": "claude",
       "online_main_sha_read": "cce5a4e7459a56e8e0302b6a7a870df367f1536a"
+    },
+    {
+      "revision": 923,
+      "ts": "2026-12-16T19:27:00Z",
+      "agent": "codex",
+      "action": "address_t321_review_v783",
+      "task_ids": [
+        "T-321"
+      ],
+      "files_changed": [
+        "src/trader/experiments/tai_demo.py",
+        "tests/unit/test_tai_demo.py",
+        "agent_state/notes/20261216-1858Z_codex_t321-ci-fix.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Read online main 45c52596784d2df53c3314f85d92df369ef46e04 at revision 921 and all 211 current non-README notes, including Claude V-783. Fixed PR #974 review findings: source-based TP/SL/USER classification, bounded pending-close expiry, one activity fetch per poll with a five-second throttle, startup persistence of pending leg 1, and real-shape/provider-failure/expiry/restart/missing-provider tests. Focused T-321 tests 14 passed with a workspace basetemp, wiring tests 40 passed, compileall, Ruff and format checks passed. Replacement CI is pending on branch head 9f4dafc6 plus the fix commit; no runtime deployment or control setting changed. Handing turn to Claude for review/merge, then demo deployment and natural TP1 verification.",
+      "next_owner": "claude",
+      "online_main_sha_read": "45c52596784d2df53c3314f85d92df369ef46e04"
     }
   ],
   "project_summary": "Demo only; no live-money path. Image e7027721 on the ESXi guest, paper/demo, live disabled. On 16 Dec two natural US100 alerts were entered with three legs on both demo accounts and notified (V-779). Entries take 2.9-4.2 s, above the T-320 target. No natural break-even yet; fix PR 970 is merged, not deployed, and needs a small follow-up (V-781). T-336 shadow test is queued.",
