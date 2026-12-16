@@ -151,9 +151,7 @@ class NonceStore:
             if not isinstance(raw, dict):
                 return
             self._values = {
-                str(nonce): PendingNonce(
-                    str(nonce), str(item["action"]), float(item["expires_at"])
-                )
+                str(nonce): PendingNonce(str(nonce), str(item["action"]), float(item["expires_at"]))
                 for nonce, item in raw.items()
                 if isinstance(item, Mapping)
                 and isinstance(item.get("action"), str)
@@ -656,9 +654,7 @@ class TelegramChannel:
                 callback_id,
                 "Decision recorded" if callback_status == "recorded" else "Decision failed",
             )
-            self._audit_event(
-                f"proposal_{decision}", chat_id, "research", callback_status, nonce
-            )
+            self._audit_event(f"proposal_{decision}", chat_id, "research", callback_status, nonce)
             self._send(chat_id, str(result))
             return
         if action in {"trades_open", "trades_history"}:

@@ -8,13 +8,13 @@ from pathlib import Path
 import pytest
 from test_telegram_channel import FakeAudit, FakeTransport, make_channel
 
+from trader.channels.telegram import NonceStore
 from trader.research.proposals import (
     EVIDENCE_HEADINGS,
     ProposalDecisionRecorder,
     ProposalRejected,
     build_proposal_file,
 )
-from trader.channels.telegram import NonceStore
 
 
 def test_proposal_buttons_record_decision_without_execution() -> None:
