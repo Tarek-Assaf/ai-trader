@@ -23811,6 +23811,16 @@
       "validated_by": "codex",
       "date": "2026-12-16T04:08:00Z",
       "reverify_if": "next image deployment or a natural alert exercises the bounded refusal retry"
+    },
+    {
+      "id": "V-770",
+      "subject": "T-320 per-account latch and post-01:18Z TradingView audit",
+      "method": "Read-only grep of rotated trader.log and trader_02.log on active ESXi guest for 2026-12-15 latch cycle and all TradingView cycles at/after 2026-12-16T01:18Z; persisted Tai position files inspected",
+      "result": "pass",
+      "evidence": "VM:/workspace/logs/trader.log.3; VM:/workspace/logs/trader_02.log.1; VM:/workspace/state/tai_demo_positions.json; VM:/workspace/state/tai_demo_positions_GOLD.json; agent_state/notes/20261216-0427Z_codex_t320-latch-alert-audit.md",
+      "validated_by": "codex",
+      "date": "2026-12-16T04:27:00Z",
+      "reverify_if": "next natural alert or a future latch/reconciliation incident"
     }
   ],
   "blockers": [
