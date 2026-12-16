@@ -657,9 +657,11 @@ class TaiDemoRunner:
             if not self._dry_run
             else ()
         )
-        if positions or (
-            self._dry_run and any(state.epic == bar.epic for state in self._managed.values())
-        ) or any(not state.shadow and state.epic == bar.epic for state in self._managed.values()):
+        if (
+            positions
+            or (self._dry_run and any(state.epic == bar.epic for state in self._managed.values()))
+            or any(not state.shadow and state.epic == bar.epic for state in self._managed.values())
+        ):
             self._journal_event(cycle_id, "position_open", epic=bar.epic)
             return self._outcome(cycle_id, "NO_TRADE", "one_position_rule")
         self._retry_startup_reconciliation()
@@ -1567,7 +1569,7 @@ class TaiDemoRunner:
                 return True
             if isinstance(value, Mapping) and TaiDemoRunner._activity_mentions_deal(value, deal_id):
                 return True
-            if isinstance(value, Sequence) and not isinstance(value, (str, bytes)):
+            if isinstance(value, Sequence) and not isinstance(value, str | bytes):
                 if any(
                     isinstance(item, Mapping)
                     and TaiDemoRunner._activity_mentions_deal(item, deal_id)
@@ -1591,11 +1593,11 @@ class TaiDemoRunner:
         }
         for key, value in row.items():
             normalized = str(key).lower().replace("_", "")
-            if normalized in keys and isinstance(value, (str, int, float)):
+            if normalized in keys and isinstance(value, str | int | float):
                 values.append(str(value))
             elif isinstance(value, Mapping):
                 values.append(TaiDemoRunner._activity_reason_text(value))
-            elif isinstance(value, Sequence) and not isinstance(value, (str, bytes)):
+            elif isinstance(value, Sequence) and not isinstance(value, str | bytes):
                 for item in value:
                     if isinstance(item, Mapping):
                         values.append(TaiDemoRunner._activity_reason_text(item))
