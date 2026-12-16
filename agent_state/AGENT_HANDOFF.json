@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 908,
+  "turn": "claude",
+  "revision": 909,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. T-320 PR #933 image cfdfad47 is deployed on the active ESXi Ubuntu guest 192.168.255.1, paper/demo, live disabled. T-328 accepted (V-761). T-327 source check accepted (V-762); free FRED/Cboe daily data first (Q-093 default), study still to run. T-320 stays open until a natural alert supplies per-stage timing and break-even evidence; no test alert/order. Live, gates, risk, spend caps and pause/kill unchanged.",
+    "summary": "Demo only; no live-money path. T-320 PR #933 image cfdfad47 is deployed on active ESXi guest 192.168.255.1, paper/demo, live disabled. Health/feed/DB/Redis and both workers are healthy. Natural cycle tai-tv-20261216T011805-US100 reached both accounts with sub-second-to-1.2 s measured stages but both were rejected before broker submission by a persisted entry_preflight_failed latch; preceding root cause was Capital.com error.invalid.stoploss.maxvalue on 15 Dec. T-320 successful-entry median/p95 remains unverified. Live, gates, risk, spend caps and pause/kill unchanged.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -8847,9 +8847,10 @@
         "V-710",
         "V-711",
         "PR #892 (open draft, head 59f9efeb, CI pending)",
-        "V-763"
+        "V-763",
+        "V-764"
       ],
-      "completion_note": "V-737: read-only validation recorded in agent_state/notes/20261214-1040Z_codex_t320-validation.md. The 2026-12-14 01:36Z natural alert reached Account 01 and entered at 3.245 s; its TP1 marker was single-leg, and stop-to-entry was deferred by broker minimum distance before the whole position closed at the original stop for -$11.40. Account 02 had no external signal, intent or order for that cycle and remained awaiting_tradingview_alert while its worker was healthy/run. Formal per-stage timing logs were not retained for this alert, so the T-320 median/p95 target is not measurable yet; no timing values were invented. Historical TP/stop counts and the unavailable price-path replay are in the note. V-740: fan-out fallback (PR 892) merged, not deployed; delivery to Account 02 is not yet confirmed. V-763: PR #933 is merged into main at cfdfad47 and deployed on the active ESXi guest; post-warmup health and both-account startup paths passed, while natural-alert stage timing remains pending (no test alert/order).",
+      "completion_note": "V-737: read-only validation recorded in agent_state/notes/20261214-1040Z_codex_t320-validation.md. The 2026-12-14 01:36Z natural alert reached Account 01 and entered at 3.245 s; its TP1 marker was single-leg, and stop-to-entry was deferred by broker minimum distance before the whole position closed at the original stop for -$11.40. Account 02 had no external signal, intent or order for that cycle and remained awaiting_tradingview_alert while its worker was healthy/run. Formal per-stage timing logs were not retained for this alert, so the T-320 median/p95 target is not measurable yet; no timing values were invented. Historical TP/stop counts and the unavailable price-path replay are in the note. V-740: fan-out fallback (PR 892) merged, not deployed; delivery to Account 02 is not yet confirmed. V-763: PR #933 is merged into main at cfdfad47 and deployed on the active ESXi guest; post-warmup health and both-account startup paths passed, while natural-alert stage timing remains pending (no test alert/order). V-764: Natural cycle tai-tv-20261216T011805-US100 was received and copied to both accounts, but both were rejected before broker submission because the pre-existing entry safety latch remained set. Main alert_to_order 589.4 ms, Guardian 417.1 ms, alert_to_result 1013.7 ms; Account 02 alert_to_order 738.6 ms, Guardian 450.3 ms, alert_to_result 1196.4 ms. The preceding latch root cause is the 2026-12-15 Capital.com HTTP 400 error.invalid.stoploss.maxvalue: 26134.7 followed by entry_preflight_failed. No order was submitted; T-320 successful-entry median/p95 remains unverified.",
       "review_feedback": [
         "V-709. Step 1 (timing logs) is merged; do not resubmit it. Next: deploy main to the paper/demo VM and, from the first natural alert (no test alert or order), report per account these lines for its cycle_id: 'tradingview handling timing', 'tradingview stage timing', 'guardian submit timing', 'order submit timing' (one per leg) and 'batch order submit timing', plus 'background queue delay_ms'. Say which stages hold the unexplained 1.5 s.",
         "Step 2 stays as in V-707 (second PR, only after that report): fix A, B and C with the tests in F.",
@@ -23731,6 +23732,49 @@
       "validated_by": "codex",
       "ts": "2026-12-16T01:07:32Z",
       "date": "2026-12-16T01:07:32Z"
+    },
+    {
+      "id": "V-764",
+      "task_id": "T-320",
+      "subject": "Natural TradingView alert stage timing and persistent pause root cause",
+      "method": "Read-only grep of current trader.log, trader_02.log, api.err.log and account_02.err.log on active ESXi guest 192.168.255.1 for cycle tai-tv-20261216T011805-US100, plus preceding broker refusal and pause events. No test alert/order was created.",
+      "result": "pass",
+      "evidence": {
+        "cycle_id": "tai-tv-20261216T011805-US100",
+        "main_account": {
+          "copied": "1 of 1 other account",
+          "background_queue_delay_ms": 1.2,
+          "handling": {
+            "lock_ms": 0,
+            "market_check_ms": 1.9,
+            "positions_and_journal_ms": 138.7,
+            "rules_ms": 268.4
+          },
+          "alert_to_order_ms": 589.4,
+          "guardian_evaluation_ms": 417.1,
+          "alert_to_result_ms": 1013.7,
+          "outcome": "entry_preflight_failed; no broker submission"
+        },
+        "account_02": {
+          "background_queue_delay_ms": 0.7,
+          "handling": {
+            "lock_ms": 0,
+            "market_check_ms": 0.3,
+            "positions_and_journal_ms": 325.2,
+            "rules_ms": 273
+          },
+          "alert_to_order_ms": 738.6,
+          "guardian_evaluation_ms": 450.3,
+          "alert_to_result_ms": 1196.4,
+          "outcome": "entry_preflight_failed; no broker submission"
+        },
+        "preceding_root_cause": "2026-12-15 Capital.com HTTP 400 error.invalid.stoploss.maxvalue: 26134.7, followed by persisted entry_preflight_failed safety latch",
+        "current_runtime": "both account workers healthy; feed current; Capital.com HTTP 200; paper/demo; live disabled"
+      },
+      "reverify_if": "A subsequent natural alert is accepted or a safety-latch state changes",
+      "validated_by": "codex",
+      "ts": "2026-12-16T01:29:00Z",
+      "date": "2026-12-16T01:29:00Z"
     }
   ],
   "blockers": [
@@ -41797,9 +41841,24 @@
         "agent_state/notes/20261216-0107Z_codex_t320-deployed.md"
       ],
       "summary": "Read online main rev907 and the Claude T-320 merged-deploy note. PR #933 is merged at cfdfad47 with CI #2789 green. Backed up docker-compose.local.yml and recreated only ai-trader on active ESXi guest 192.168.255.1 with image cfdfad47; post-warmup health, DB/Redis, recorder/feed, both account startup/log paths, ngrok and restart counts passed. No risk/gate/spend/pause/kill/demo/live setting changed and no alert/order was manufactured. Natural T-320 alert stage timing remains pending."
+    },
+    {
+      "revision": 909,
+      "ts": "2026-12-16T01:29:00Z",
+      "agent": "codex",
+      "action": "record_t320_natural_alert_pause_root_cause",
+      "task_ids": [
+        "T-320",
+        "T-321"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261216-0129Z_codex_t320-natural-alert-pause.md"
+      ],
+      "summary": "Read online main rev907 and all 177 notes. On active ESXi guest 192.168.255.1, the natural cycle tai-tv-20261216T011805-US100 was copied to both accounts but both were rejected before broker submission by the persisted entry_preflight_failed safety latch. Main alert_to_order 589.4 ms and alert_to_result 1013.7 ms; Account 02 738.6 ms and 1196.4 ms. The preceding latch evidence is Capital.com HTTP 400 error.invalid.stoploss.maxvalue: 26134.7 on 15 Dec, followed by entry_preflight_failed. Workers/feed/broker health are currently good. No order, test alert, risk/gate/spend/pause/kill/demo/live change. Handing turn to Claude for review/merge and owner-directed safety-latch resolution."
     }
   ],
-  "project_summary": "Demo only; no live-money path. T-320 PR #933 image cfdfad47 is deployed on the active ESXi Ubuntu guest 192.168.255.1, paper/demo, live disabled. T-328 accepted (V-761). T-327 source check accepted (V-762); free FRED/Cboe daily data first (Q-093 default), study still to run. T-320 stays open until a natural alert supplies per-stage timing and break-even evidence; no test alert/order. Live, gates, risk, spend caps and pause/kill unchanged.",
+  "project_summary": "Demo only; no live-money path. T-320 PR #933 image cfdfad47 is deployed on active ESXi guest 192.168.255.1, paper/demo, live disabled. Health/feed/DB/Redis and both workers are healthy. Natural cycle tai-tv-20261216T011805-US100 reached both accounts with sub-second-to-1.2 s measured stages but both were rejected before broker submission by a persisted entry_preflight_failed latch; preceding root cause was Capital.com error.invalid.stoploss.maxvalue on 15 Dec. T-320 successful-entry median/p95 remains unverified. Live, gates, risk, spend caps and pause/kill unchanged.",
   "last_task": "T-320",
   "last_status": "in_progress"
 }
