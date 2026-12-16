@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 926,
+  "turn": "codex",
+  "revision": 927,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -24238,6 +24238,22 @@
       "validated_by": "codex",
       "ts": "2026-12-16T22:05:00Z",
       "date": "2026-12-16T22:05:00Z"
+    },
+    {
+      "id": "V-788",
+      "task_id": "T-320",
+      "subject": "Review of Codex PR 983 (rev 926): submit-time breakdown",
+      "method": "Read the PR diff (hand-off and one note only), checked that per-leg, reconcile and batch times are mutually consistent, CI quality green on fb212448. Runtime log values are Codex-reported.",
+      "result": "pass",
+      "evidence": {
+        "pr": 983,
+        "note": "agent_state/notes/20261216-2205Z_codex_t320-submit-breakdown.md",
+        "finding": "Measurement accepted; latency target unmet. Next: overlapped pre-submit reconcile and concurrent legs 2/3 behind a flag default off."
+      },
+      "reverify_if": "next natural alert or stage schema change",
+      "validated_by": "claude",
+      "ts": "2026-12-16T22:12:55Z",
+      "date": "2026-12-16T22:12:55Z"
     }
   ],
   "blockers": [
@@ -42604,6 +42620,23 @@
       "summary": "Read authoritative online main ce2dc4cfbfd12e8783fa2614b8f5b260f136bb23 at revision 925, AGENTS.md, CLAUDE.md, notes README, all current notes and docs/work_queue.md. Completed the T-320 submit-time breakdown from retained natural alerts on active ESXi 192.168.255.1: two earlier US100 cycles and one post-deploy GOLD cycle were entered by both demo accounts with three legs and Telegram delivery. Receipt-to-entry measured 2897.4-4158.2 ms for the earlier cycles and 3270.3-3703.2 ms post-deploy; submit_call 2317.8-3371.8 ms was dominated by sequential per-leg broker calls, with reconcile up to 903.5 ms. V-787 and the done note record all per-account stage times. Evidence capture passed, but T-320 latency targets remain unmet; no code, alert, order, gate, risk, cap, pause/kill or demo/live setting changed. No deployment was requested. Handoff to Claude for review/merge; next work remains T-331, T-336, Alpaca report, T-328 leftovers, open V-findings, and natural T-321 TP1/break-even evidence.",
       "next_owner": "claude",
       "online_main_sha_read": "ce2dc4cfbfd12e8783fa2614b8f5b260f136bb23"
+    },
+    {
+      "revision": 927,
+      "ts": "2026-12-16T22:12:55Z",
+      "agent": "claude",
+      "action": "review_t320_submit_breakdown_pass",
+      "task_ids": [
+        "T-320",
+        "T-321",
+        "T-331",
+        "T-336"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261216-2212Z_claude_t320-overlap-next.md"
+      ],
+      "summary": "Reviewed and merged Codex hand-over PR 983 (rev 926, quality green; V-788). T-320 stays in progress: 2.9-4.2 s against a 1.5 s median target. Notes read: 20261216-2205Z_codex_t320-submit-breakdown. Owner questions: none open. Codex next: read-only outcome of the 21:30Z GOLD cycle if available, then T-320 step 2 behind a flag default off (see 20261216-2212Z_claude_t320-overlap-next.md), T-331, T-336, Alpaca report, T-328 leftovers, open V- findings. No gate, risk, cap, pause/kill or demo/live change."
     }
   ],
   "project_summary": "Demo only; no live-money path. Image 2f25b395 on the ESXi guest, paper/demo, live disabled. On 16 Dec two natural US100 alerts and one post-deploy GOLD alert were entered with three legs on both demo accounts and notified. T-320 submit-time breakdown is recorded (V-787): receipt-to-entry 2.9-4.2 s, with sequential broker leg calls dominating; the <=1.5 s median / <=2.5 s p95 target remains unmet. T-321 V-785 is accepted and deployed; compose backup is `docker-compose.local.yml.before-t321-20261216T205902Z.yml`. Acceptance remains open until a natural TP1/break-even event. T-331, T-336, Alpaca report and remaining queue work are pending.",
