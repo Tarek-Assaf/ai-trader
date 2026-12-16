@@ -18,7 +18,7 @@ import threading
 import time
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from decimal import ROUND_CEILING, ROUND_DOWN, ROUND_FLOOR, ROUND_HALF_UP, Decimal
 from hashlib import sha256
 from pathlib import Path
@@ -297,6 +297,7 @@ BalanceProvider = Callable[[], Decimal]
 InstrumentRulesProvider = Callable[[str], TaiInstrumentRules]
 Journal = Callable[[Mapping[str, object]], None]
 Alert = Callable[[str], None]
+ActivityProvider = Callable[[datetime, datetime], Sequence[Mapping[str, object]]]
 
 
 @dataclass(slots=True)
@@ -323,6 +324,10 @@ class _ManagedPosition:
     shadow: bool = False
     remaining_size: Decimal | None = None
     leg_target: int | None = None
+    # A broker-side disappearance is not enough to infer TP1. Keep leg 1 in
+    # managed state until the broker activity feed identifies the close reason.
+    broker_closed_pending: bool = False
+    broker_closed_at: datetime | None = None
     # Read-only per-trade context retained with every lifecycle event.  This is
     # deliberately additive: it is used for the loss autopsy and never feeds
     # sizing, gates, pauses, or broker requests.
@@ -370,10 +375,12 @@ class TaiDemoRunner:
         epic: str | None = None,
         market_open: Callable[[datetime], bool] | None = None,
         start_balance_store: StartBalanceStore | None = None,
+        activity_provider: ActivityProvider | None = None,
     ) -> None:
         settings.require_enabled()
         self.settings = settings
         self._start_balances = start_balance_store
+        self._activity_provider = activity_provider
         self._orders = order_manager
         self._positions = position_gateway
         self._signal = signal_provider
@@ -491,6 +498,12 @@ class TaiDemoRunner:
                     leg_target=(
                         int(raw["leg_target"]) if raw.get("leg_target") is not None else None
                     ),
+                    broker_closed_pending=bool(raw.get("broker_closed_pending", False)),
+                    broker_closed_at=(
+                        datetime.fromisoformat(str(raw["broker_closed_at"]))
+                        if raw.get("broker_closed_at") is not None
+                        else None
+                    ),
                     retention=(
                         dict(raw["retention"]) if isinstance(raw.get("retention"), dict) else {}
                     ),
@@ -588,6 +601,12 @@ class TaiDemoRunner:
                         str(state.remaining_size) if state.remaining_size is not None else None
                     ),
                     "leg_target": state.leg_target,
+                    "broker_closed_pending": state.broker_closed_pending,
+                    "broker_closed_at": (
+                        state.broker_closed_at.isoformat()
+                        if state.broker_closed_at is not None
+                        else None
+                    ),
                     "retention": state.retention,
                 }
                 for deal_id, state in self._managed.items()
@@ -640,7 +659,7 @@ class TaiDemoRunner:
         )
         if positions or (
             self._dry_run and any(state.epic == bar.epic for state in self._managed.values())
-        ):
+        ) or any(not state.shadow and state.epic == bar.epic for state in self._managed.values()):
             self._journal_event(cycle_id, "position_open", epic=bar.epic)
             return self._outcome(cycle_id, "NO_TRADE", "one_position_rule")
         self._retry_startup_reconciliation()
@@ -1418,8 +1437,42 @@ class TaiDemoRunner:
     ) -> None:
         present_ids = {position.deal_id for position in positions}
         closed: list[_ManagedPosition] = []
+        tp1_closed: list[_ManagedPosition] = []
         for deal_id, tracked in tuple(self._managed.items()):
-            if tracked.shadow or tracked.epic != epic or deal_id in present_ids:
+            if tracked.shadow or tracked.epic != epic:
+                continue
+            if deal_id in present_ids:
+                if tracked.broker_closed_pending:
+                    tracked.broker_closed_pending = False
+                    tracked.broker_closed_at = None
+                continue
+            if tracked.leg_target == 1:
+                # A missing position is not proof of TP1: it may be a stop or a
+                # manual close. Keep the leg until the broker activity feed gives
+                # explicit close-reason evidence, then retry on the next bar.
+                take_profit = self._broker_close_was_take_profit(deal_id)
+                if take_profit is None:
+                    if not tracked.broker_closed_pending:
+                        tracked.broker_closed_pending = True
+                        tracked.broker_closed_at = at
+                        self._journal_event(
+                            cycle_id,
+                            "reconcile_close_reason_pending",
+                            deal_id=deal_id,
+                            reason="broker_close_reason_unknown",
+                        )
+                    continue
+                self._managed.pop(deal_id, None)
+                closed.append(tracked)
+                if take_profit:
+                    tp1_closed.append(tracked)
+                self._journal_event(
+                    cycle_id,
+                    "reconcile_closed",
+                    deal_id=deal_id,
+                    reason="broker_take_profit" if take_profit else "broker_closed",
+                )
+                self._record_exit(epic)
                 continue
             self._managed.pop(deal_id, None)
             closed.append(tracked)
@@ -1429,11 +1482,13 @@ class TaiDemoRunner:
             self._record_exit(epic)
         if not closed:
             return
-        if any(leg.leg_target == 1 for leg in closed):
-            # The broker closed leg 1 at its own take profit, so the bar-driven TP1
-            # branch never sees it.  Protect the remaining legs now; the move is
-            # validated against the live quote and never loosens a stop.
-            self._protect_after_leg_one(epic, positions, cycle_id)
+        for leg in tp1_closed:
+            entry_cycle_id = self._entry_cycle_id(leg)
+            if entry_cycle_id is not None:
+                # The broker closed leg 1 at its own take profit, so the bar-driven
+                # TP1 branch never sees it. Protect only siblings from this entry
+                # cycle; never move a different cycle's stops.
+                self._protect_after_leg_one(epic, positions, cycle_id, entry_cycle_id)
         self._last_exit_at = at
         note_exit = getattr(self._signal, "note_exit", None)
         if callable(note_exit):
@@ -1453,7 +1508,11 @@ class TaiDemoRunner:
         self._persist_state()
 
     def _protect_after_leg_one(
-        self, epic: str, positions: tuple[Position, ...], cycle_id: str
+        self,
+        epic: str,
+        positions: tuple[Position, ...],
+        cycle_id: str,
+        entry_cycle_id: str,
     ) -> None:
         """Mark TP1 as reached for the open sibling legs and try the break-even move."""
         for position in positions:
@@ -1463,11 +1522,84 @@ class TaiDemoRunner:
                 or sibling.shadow
                 or sibling.epic != epic
                 or sibling.leg_target not in (2, 3)
+                or self._entry_cycle_id(sibling) != entry_cycle_id
             ):
                 continue
             sibling.hit.add(1)
             if not sibling.entry_stop_moved:
                 self._move_stop_to_entry(position, sibling, cycle_id)
+
+    @staticmethod
+    def _entry_cycle_id(state: _ManagedPosition) -> str | None:
+        trade = state.retention.get("trade")
+        if not isinstance(trade, Mapping):
+            return None
+        cycle_id = trade.get("cycle_id")
+        return cycle_id if isinstance(cycle_id, str) and cycle_id else None
+
+    def _broker_close_was_take_profit(self, deal_id: str) -> bool | None:
+        provider = self._activity_provider
+        if provider is None:
+            return None
+        now = datetime.now(UTC)
+        end = now + timedelta(minutes=1)
+        start = now - timedelta(minutes=15)
+        try:
+            rows = provider(start, end)
+        except Exception:  # noqa: BLE001 - activity is evidence, never a trading dependency
+            LOGGER.warning("tai broker close reason unavailable deal=%s", deal_id)
+            return None
+        for row in rows:
+            if not isinstance(row, Mapping) or not self._activity_mentions_deal(row, deal_id):
+                continue
+            reason_text = self._activity_reason_text(row)
+            if re.search(r"take[ _.-]?profit|\btp[1-3]?\b|target[ _.-]?[1-3]?", reason_text):
+                return True
+            if re.search(r"stop[ _.-]?loss|\bstop\b|manual|closed[ _.-]?by", reason_text):
+                return False
+        return None
+
+    @staticmethod
+    def _activity_mentions_deal(row: Mapping[str, object], deal_id: str) -> bool:
+        for key, value in row.items():
+            key_text = str(key).lower().replace("_", "")
+            if key_text in {"dealid", "positionid", "dealreference"} and str(value) == deal_id:
+                return True
+            if isinstance(value, Mapping) and TaiDemoRunner._activity_mentions_deal(value, deal_id):
+                return True
+            if isinstance(value, Sequence) and not isinstance(value, (str, bytes)):
+                if any(
+                    isinstance(item, Mapping)
+                    and TaiDemoRunner._activity_mentions_deal(item, deal_id)
+                    for item in value
+                ):
+                    return True
+        return False
+
+    @staticmethod
+    def _activity_reason_text(row: Mapping[str, object]) -> str:
+        values: list[str] = []
+        keys = {
+            "reason",
+            "closereason",
+            "description",
+            "action",
+            "actiontype",
+            "event",
+            "status",
+            "type",
+        }
+        for key, value in row.items():
+            normalized = str(key).lower().replace("_", "")
+            if normalized in keys and isinstance(value, (str, int, float)):
+                values.append(str(value))
+            elif isinstance(value, Mapping):
+                values.append(TaiDemoRunner._activity_reason_text(value))
+            elif isinstance(value, Sequence) and not isinstance(value, (str, bytes)):
+                for item in value:
+                    if isinstance(item, Mapping):
+                        values.append(TaiDemoRunner._activity_reason_text(item))
+        return " ".join(values).lower()
 
     def _manage_exits(self, bar: ClosedBar, cycle_id: str) -> None:
         if self._dry_run:

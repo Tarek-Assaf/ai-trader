@@ -1558,6 +1558,7 @@ def test_check_broker_closed_aggregates_three_legs_into_one_alert():
             targets=(Decimal("101"), Decimal("102"), Decimal("103")),
             original_size=size,
             leg_target=index,
+            retention={"trade": {"cycle_id": "entry-cycle"}},
         )
     gateway.positions.extend(legs)
     instance, _manager = runner(gateway, alerts=alerts, managed_state=managed)
@@ -1764,6 +1765,7 @@ def _three_leg_setup(direction=Direction.BUY):
             targets=(Decimal("101"), Decimal("102"), Decimal("103")),
             original_size=size,
             leg_target=index,
+            retention={"trade": {"cycle_id": "entry-cycle"}},
         )
     gateway.positions.extend(legs)
     return gateway, managed
@@ -1774,6 +1776,7 @@ def test_broker_take_profit_on_leg_one_moves_the_other_legs_stops_to_entry():
     instance, _manager = runner(
         gateway,
         managed_state=managed,
+        activity_provider=lambda _start, _end: [{"dealId": "deal-1", "reason": "TAKE_PROFIT"}],
         instrument_rules_provider=lambda _epic: _spread_rules(bid="100.9", ask="101", tick="0.1"),
     )
     gateway.positions[:] = [p for p in gateway.positions if p.deal_id != "deal-1"]
@@ -1791,6 +1794,47 @@ def test_broker_stop_out_without_leg_one_does_not_touch_other_legs():
     instance.check_broker_closed()
     assert gateway.modified == []
     assert 1 not in instance._managed["deal-3"].hit
+
+
+def test_unknown_leg_one_close_waits_without_moving_siblings_or_allowing_new_entry():
+    gateway, managed = _three_leg_setup()
+    instance, _manager = runner(
+        gateway,
+        managed_state=managed,
+        activity_provider=lambda _start, _end: [],
+    )
+    gateway.positions[:] = [p for p in gateway.positions if p.deal_id != "deal-1"]
+    instance.check_broker_closed()
+    assert gateway.modified == []
+    assert instance._managed["deal-1"].broker_closed_pending
+    assert "deal-1" in instance._managed
+
+
+def test_manual_leg_one_close_does_not_move_siblings():
+    gateway, managed = _three_leg_setup()
+    instance, _manager = runner(
+        gateway,
+        managed_state=managed,
+        activity_provider=lambda _start, _end: [{"dealId": "deal-1", "reason": "MANUAL_CLOSE"}],
+    )
+    gateway.positions[:] = [p for p in gateway.positions if p.deal_id != "deal-1"]
+    instance.check_broker_closed()
+    assert gateway.modified == []
+    assert "deal-1" not in instance._managed
+
+
+def test_tp1_only_moves_siblings_from_the_same_entry_cycle():
+    gateway, managed = _three_leg_setup()
+    managed["deal-3"].retention = {"trade": {"cycle_id": "other-cycle"}}
+    instance, _manager = runner(
+        gateway,
+        managed_state=managed,
+        activity_provider=lambda _start, _end: [{"dealId": "deal-1", "reason": "TAKE_PROFIT"}],
+        instrument_rules_provider=lambda _epic: _spread_rules(bid="100.9", ask="101", tick="0.1"),
+    )
+    gateway.positions[:] = [p for p in gateway.positions if p.deal_id != "deal-1"]
+    instance.check_broker_closed()
+    assert {deal for deal, _stop, _limit in gateway.modified} == {"deal-2"}
 
 
 def test_deferred_break_even_is_retried_on_a_later_bar_for_leg_targets():
