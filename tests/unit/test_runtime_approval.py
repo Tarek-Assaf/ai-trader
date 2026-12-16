@@ -8,6 +8,8 @@ from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
+import pytest
+
 from trader.agents.graph import GuardianDecision
 from trader.agents.graph import TradeIntent as GraphTradeIntent
 from trader.execution.brokers.base import Direction, OrderRequest
@@ -1095,7 +1097,17 @@ def test_tradingview_safety_only_fails_closed_when_account_or_hours_unreadable(t
     assert broker.calls == 0
 
 
-def test_three_leg_entry_resplits_when_guardian_caps_total_size(tmp_path) -> None:
+@pytest.mark.parametrize(
+    "cycle_id",
+    (
+        "cycle-1",
+        "tai-tv-20261216T011805-US100-retry",
+        "tai-tv-20261216T011805-GOLD-retry",
+    ),
+)
+def test_three_leg_entry_resplits_when_guardian_caps_total_size(tmp_path, cycle_id) -> None:
+    from trader.execution.manager import bounded_leg_cycle_id
+
     submitter, manager, broker = _guarded_stack(tmp_path)
     orders = (
         _us100_order("1.2"),
@@ -1103,11 +1115,11 @@ def test_three_leg_entry_resplits_when_guardian_caps_total_size(tmp_path) -> Non
         _us100_order("0.9"),
     )
     orders = tuple(
-        replace(order, client_order_id=f"cycle-1-tp{index}")
+        replace(order, client_order_id=bounded_leg_cycle_id(cycle_id, index))
         for index, order in enumerate(orders, start=1)
     )
     receipts = submitter.submit_legs(
-        "cycle-1",
+        cycle_id,
         orders,
         total_size=Decimal("3"),
         target_levels=(Decimal("102"), Decimal("103"), Decimal("104")),
@@ -1116,6 +1128,7 @@ def test_three_leg_entry_resplits_when_guardian_caps_total_size(tmp_path) -> Non
     assert len(receipts) == 3
     assert broker.calls == 3
     assert sum(position.size for position in broker._positions.values()) == Decimal("1")
+    assert not manager.paused
 
 
 def test_guardian_refusal_is_a_veto_not_a_latched_pause(tmp_path) -> None:

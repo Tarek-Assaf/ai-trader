@@ -1314,7 +1314,7 @@ class TaiDemoRunner:
                 ),
             )
             self._journal_event(
-                f"{cycle_id}-tp{leg_index}",
+                bounded_leg_cycle_id(cycle_id, leg_index),
                 "entry",
                 epic=epic,
                 deal_id=position.deal_id,
