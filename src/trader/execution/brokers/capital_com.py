@@ -240,9 +240,7 @@ class CapitalComBroker:
                 failed_orders=tuple(missing),
                 ambiguous=False,
                 refusal_reason="; ".join(
-                    str(error)
-                    for failed_order, error in failures
-                    if failed_order in missing
+                    str(error) for failed_order, error in failures if failed_order in missing
                 )
                 or "three-leg broker refusal",
             )

@@ -850,10 +850,7 @@ def test_definite_three_leg_refusal_surfaces_stop_limit_without_latching(tmp_pat
             "three-leg batch has definitely refused leg(s) after one retry",
             failed_orders=candidates,
             ambiguous=False,
-            refusal_reason=(
-                "the broker refused the order: "
-                "error.invalid.stoploss.maxvalue: 87.6"
-            ),
+            refusal_reason=("the broker refused the order: error.invalid.stoploss.maxvalue: 87.6"),
         )
 
     broker.place_orders_batch = refuse_all
@@ -863,8 +860,7 @@ def test_definite_three_leg_refusal_surfaces_stop_limit_without_latching(tmp_pat
 
     assert not manager.paused
     assert all(
-        journal.get(order.client_order_id)["execution_state"] == "rejected"
-        for order in orders
+        journal.get(order.client_order_id)["execution_state"] == "rejected" for order in orders
     )
 
 

@@ -1144,9 +1144,7 @@ class OrderManager:
                     receipts.extend(receipt_by_id.get(order.client_order_id) for order in orders)
                 else:
                     for index, order in enumerate(orders, start=1):
-                        receipts.append(
-                            self.submit(bounded_leg_cycle_id(cycle_id, index), order)
-                        )
+                        receipts.append(self.submit(bounded_leg_cycle_id(cycle_id, index), order))
                 mode = self._apply_controls()
                 if mode is ControlMode.KILL:
                     raise ExecutionPaused("kill activated during batch submission")
