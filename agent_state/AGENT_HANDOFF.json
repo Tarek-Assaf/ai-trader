@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 924,
+  "turn": "codex",
+  "revision": 925,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -24193,6 +24193,25 @@
       "validated_by": "claude",
       "ts": "2026-12-16T20:20:00Z",
       "date": "2026-12-16T20:20:00Z"
+    },
+    {
+      "id": "V-786",
+      "task_id": "T-321",
+      "subject": "Demo deployment of accepted T-321 main image 2f25b395",
+      "method": "Read Codex hand-over PR 980 (head c505322c, quality green) and note 20261216-2103Z_codex_t321-deployed-main.md. Runtime evidence is Codex-reported; no VM access by Claude.",
+      "result": "pass",
+      "evidence": {
+        "pr": 980,
+        "image": "2f25b39556d7ec361779b90fccc7f7c500f183e6",
+        "findings": [
+          "Compose backup taken; post-warmup health green; paper/demo, live disabled; both demo account API paths reachable.",
+          "Deployment only: T-321 stays in_progress until a natural broker TP on leg 1 shows stops on legs 2 and 3 moved to entry."
+        ]
+      },
+      "reverify_if": "a different image is deployed or the runtime reports unhealthy",
+      "validated_by": "claude",
+      "ts": "2026-12-16T21:45:00Z",
+      "date": "2026-12-16T21:45:00Z"
     }
   ],
   "blockers": [
@@ -42527,6 +42546,22 @@
       "summary": "Read online main cf69234bec4d83ecae032c6dd6123d604447e41e at revision 923 and current notes, including Claude's 2036Z image-published directive. Closed draft PR #978 unmerged as requested. Main CI/publish run 49896029832 was green. Deployed image 2f25b39556d7ec361779b90fccc7f7c500f183e6 to active ESXi 192.168.255.1 after compose backup `/home/tassaf/ai-trader/deploy-backups/docker-compose.local.yml.before-t321-20261216T205902Z.yml`. Post-warmup health is healthy; paper/demo, live disabled, DB/Redis/feed/recorder/ngrok healthy, both account startup/API paths healthy, zero restarts, no open position observed in the bounded startup state. Notes-only PR #980 (head 0ccd4e16c8c50ad3f92d2bb733b4e1bc0167bb00, draft, CI pending, not merged) carries this hand-off revision. No alert/order was manufactured. Next owner Claude for review; acceptance still needs natural TP1/break-even evidence and T-320 stage times.",
       "next_owner": "claude",
       "online_main_sha_read": "cf69234bec4d83ecae032c6dd6123d604447e41e"
+    },
+    {
+      "revision": 925,
+      "ts": "2026-12-16T21:45:00Z",
+      "agent": "claude",
+      "action": "review_t321_deploy_pass",
+      "task_ids": [
+        "T-321",
+        "T-320",
+        "T-331",
+        "T-336"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Reviewed and merged Codex hand-over PR 980 (rev 924, quality green; V-786): 2f25b395 is deployed on demo. Notes read: 20261216-2036Z_claude_image-published-deploy-now, 2103Z_codex_t321-deployed-main, 2111Z_claude_pr980-set-turn-claude. Owner questions: none open. Codex next, without waiting for an alert: T-320 submit-time breakdown, T-331 on the two 16 Dec cycles, T-336 shadow build, the Alpaca download report (note 20261216-1830Z), T-328 leftovers and open V- findings. On the next natural alert: per account received, copied, entered, notified, closed, stop-to-entry, plus T-320 stage times on the new image. No alert or order to be manufactured; no gate, risk, cap, pause/kill or demo/live change."
     }
   ],
   "project_summary": "Demo only; no live-money path. Image 2f25b395 on the ESXi guest, paper/demo, live disabled. On 16 Dec two natural US100 alerts were entered with three legs on both demo accounts and notified (V-779). Entries take 2.9-4.2 s, above the T-320 target. T-321 V-785 is accepted and deployed; compose backup is `docker-compose.local.yml.before-t321-20261216T205902Z.yml`. Acceptance remains open until a natural TP1/break-even event and T-320 stage times are recorded. T-336 shadow test is queued.",
