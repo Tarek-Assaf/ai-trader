@@ -1615,6 +1615,45 @@ class _RefusesOnce(Manager):
         return super().submit(cycle_id, order)
 
 
+class _ThreeLegRefusesThenFills(Manager):
+    def __init__(self, gateway, message, failures):
+        super().__init__(gateway)
+        self.message = message
+        self.failures = failures
+        self.batch_calls = []
+        self.paused = False
+
+    def submit_legs(
+        self,
+        cycle_id,
+        orders,
+        *,
+        total_size,
+        target_levels,
+        size_step=None,
+        relaxed=False,
+    ):
+        del total_size, target_levels, size_step, relaxed
+        self.batch_calls.append((cycle_id, tuple(orders)))
+        if len(self.batch_calls) <= self.failures:
+            raise ExecutionPaused(self.message)
+        receipts = []
+        for index, order in enumerate(orders, start=1):
+            deal_id = f"deal-{len(self.submits) + index}"
+            position = Position(
+                deal_id,
+                order.epic,
+                order.direction,
+                order.size,
+                order.reference_price,
+                order.stop_level,
+                order.profit_level,
+            )
+            self.gateway.positions.append(position)
+            receipts.append(OrderReceipt(cycle_id, f"ref-{deal_id}", deal_id, position))
+        return tuple(receipts)
+
+
 def _external_with_refusal(message, direction):
     gateway = Gateway()
     events: list[dict] = []
@@ -1643,6 +1682,42 @@ def test_a_buy_is_retried_from_the_maxvalue_the_broker_names() -> None:
     )
     assert outcome.action == "SUBMITTED" and len(manager.submits) == 2
     assert manager.submits[1][1].stop_level == Decimal("86")  # 87.6 - one tick, floored
+
+
+@pytest.mark.parametrize("failures", (1, 2))
+def test_three_leg_broker_minimum_retry_is_one_bounded_guardian_attempt(
+    failures,
+) -> None:
+    gateway = Gateway()
+    journal = []
+    tai, _manager = runner(
+        gateway,
+        three_legs=True,
+        signal_provider=_ExternalSignals(),
+        balance_provider=lambda: Decimal("30000"),
+        instrument_rules_provider=lambda _epic: _spread_rules(bid="100", ask="100.5"),
+        epic="NSXUSD",
+        journal=journal.append,
+    )
+    manager = _ThreeLegRefusesThenFills(
+        gateway,
+        "the broker refused the order: error.invalid.stoploss.maxvalue: 87.6",
+        failures,
+    )
+    tai._orders = manager
+
+    outcome = tai.on_external_signal(Direction.BUY)
+
+    assert len(manager.batch_calls) == 2
+    assert manager.batch_calls[1][0].endswith("-retry")
+    assert all(len(order.client_order_id) <= 36 for order in manager.batch_calls[1][1])
+    assert not manager.paused
+    if failures == 1:
+        assert outcome.action == "SUBMITTED"
+        assert len(gateway.positions) == 3
+    else:
+        assert (outcome.action, outcome.reason) == ("REJECTED", "broker_refused")
+        assert gateway.positions == []
 
 
 def test_a_stop_that_would_more_than_double_the_risk_is_not_retried() -> None:
