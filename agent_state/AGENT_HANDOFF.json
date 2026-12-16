@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 918,
+  "turn": "codex",
+  "revision": 919,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. Image e7027721 is deployed on the ESXi guest, paper/demo, live disabled, three legs on for the demo accounts. T-327: price-only rerun found no edge, but the outside daily data was not used; changes requested (V-777). Only the owner's /resume clears a persisted pause. Three-leg fills, T-320 fill times, T-331 and natural break-even wait for a natural alert that fills.",
+    "summary": "Demo only; no live-money path. Image e7027721 is deployed on the ESXi guest, paper/demo, live disabled, three legs on for the demo accounts. T-327 done: lagged FRED daily data adds no usable edge (V-778). Both accounts were still paused by the pre-fix latch at 11:30Z; only the owner's /resume clears it. Three-leg fills, T-320 fill times, T-331 and natural break-even wait for a natural alert that fills.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -50,7 +50,7 @@
       "broker_env": "demo"
     },
     "last_task": "T-327",
-    "last_status": "changes_requested"
+    "last_status": "done"
   },
   "requirements": [
     {
@@ -9121,7 +9121,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "in_progress",
+      "status": "done",
       "requirements": [],
       "depends_on": [
         "T-326"
@@ -9156,9 +9156,10 @@
         "docs/evidence/t327_fred_summary.json",
         "docs/evidence/t327_fred_NSXUSD_5m.json",
         "docs/evidence/t327_fred_XAUUSD_5m.json",
-        "PR #964 (head 893267f72c2b1d2241b1dc559f16c2ade11b0f0a; CI run 49813807201 green; draft, not merged)"
+        "PR #964 (head 893267f72c2b1d2241b1dc559f16c2ade11b0f0a; CI run 49813807201 green; draft, not merged)",
+        "V-778"
       ],
-      "completion_note": "Implemented the requested FRED daily-context path, conservative as-of publication lag, no-look-ahead/planted-driver/missing-data tests, and same-row research outputs. The bounded study completed on active ESXi 192.168.255.1: NSXUSD tested 2,796,420 events and XAUUSD 3,422,556; series row counts and features are in docs/evidence/t327_fred_summary.{md,json} and full per-instrument outputs are committed under docs/evidence/t327_fred_*.json. The run remained research-only (broker_calls 0, orders 0, settings_changed false); /health stayed healthy, paper/demo, live disabled, with DB/Redis/feed/recorder healthy and both markets tradeable. Ready for Claude review in PR #964; no runtime image deploy is requested for this research-only task.",
+      "completion_note": "Accepted (V-778). Daily FRED context adds no usable edge. 5m walk-forward on identical rows: NSXUSD with context has lower directional accuracy in 2025 (47.3-48.7%) and partial 2026 (46.2-48.1%) than price-only (51.1-52.0% and 51.6-53.2%); XAUUSD with context is higher in 2024-2025 but tracks the up-rate (always-long baseline); out-of-sample share explained is at most about 0.1% everywhere. No promotion. Not tested: release surprise (actual minus expected; no consensus source), news history. FRED values may be revised.",
       "validations": [
         "Focused T-327 tests passed before deployment",
         "PR #964 CI run 49813807201 green",
@@ -23976,6 +23977,30 @@
       "validated_by": "claude",
       "ts": "2026-12-16T10:07:00Z",
       "date": "2026-12-16T10:07:00Z"
+    },
+    {
+      "id": "V-778",
+      "task_id": "T-327",
+      "subject": "Claude review of hand-over PR 964 (rev 918): drivers study with lagged FRED daily context",
+      "method": "Read the code diff, hand-off diff, notes and both committed per-instrument JSON reports; compared price-only and price+context walk-forward windows; independently ran 300 random single-observation mutations across the 8 series against _asof_values. No VM access.",
+      "result": "pass",
+      "evidence": {
+        "pr": "964",
+        "merge": "c571eecf",
+        "head": "330964e75b38fcc590dc9c8e16c0f1712b875a8f",
+        "ci": "quality success on 330964e7",
+        "findings": [
+          "Same rows in both arms: NSXUSD 2,796,420 and XAUUSD 3,422,556 events; identical test_rows per year.",
+          "Independent no-lookahead check: 229,680 bar checks before publication, 0 violations.",
+          "No edge: out-of-sample share explained at most about 0.1%; NSXUSD gets worse in 2025 and partial 2026; XAUUSD accuracy tracks the up-rate.",
+          "Non-blocking: the in-run daily_no_lookahead_test made 0 checks on real data (it mutates only the first, old observation), so it must not be cited as evidence; summary.md lists inputs but not the conclusion.",
+          "Research-only: no config, broker, order, pause/kill, demo/live or deployment change."
+        ]
+      },
+      "reverify_if": "the as-of join, publication lags or FRED snapshot change",
+      "validated_by": "claude",
+      "ts": "2026-12-16T17:14:00Z",
+      "date": "2026-12-16T17:14:00Z"
     }
   ],
   "blockers": [
@@ -42204,9 +42229,26 @@
         "agent_state/AGENT_HANDOFF.json"
       ],
       "summary": "Read online main b040c03dd60dba4b51b3aae3ec6d92aa4c38ca1c, revision 917, and all 200 current note files, including Claude's T-327 study directive and PR #964 quality note. Completed the bounded FRED-context study on active ESXi 192.168.255.1 with the e702 image in a separate low-priority research container. NSXUSD tested 2,796,420 events and XAUUSD 3,422,556; committed summary and full per-instrument evidence under docs/evidence/t327_fred_*. The run remained read-only (broker_calls 0, orders 0, settings_changed false); /health stayed healthy, paper/demo, live disabled, DB/Redis/feed/recorder healthy, reconnect_count 0, rejected_candles 0. PR #964 head 893267f72c2b1d2241b1dc559f16c2ade11b0f0a has green CI run 49813807201 and is ready for Claude review; no runtime deployment requested. Handing turn to Claude."
+    },
+    {
+      "revision": 919,
+      "ts": "2026-12-16T17:14:00Z",
+      "agent": "claude",
+      "action": "review_t327_accept",
+      "task_ids": [
+        "T-327",
+        "T-320",
+        "T-321",
+        "T-328",
+        "T-331"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Reviewed and merged Codex hand-over PR 964 (rev 918, quality green on 330964e7, merged as c571eecf). T-327 accepted (V-778): the outside daily data adds no usable edge. Notes read: 20261216-1132Z_codex_alert-audit, 1158Z_codex_t327-study-running, 1358Z_codex_t327-study-progress, 1658Z_codex_t327-study-complete, 1708Z_codex_t327-ci-pending. No alert 04:27Z-11:30Z; pause latch still set on both accounts; Account 02 has no fill and break-even is not yet seen. Codex next in the owner's order: (a) on the next natural alert that fills, T-320 stage times and T-321 (flag stays off), and T-331 after the first natural entry and close; (b) without waiting for an alert: a read-only check of every TradingView alert since the 11:30Z audit, per account (received, copied, entered or rejection reason, notified, closed, stop-to-entry/break-even, latch state), then any remaining non-blocking T-328 items from note 20261216-0615Z, then open V- findings. No resume, no test alert, no gate, risk, cap, pause/kill or demo/live change."
     }
   ],
-  "project_summary": "Demo only; no live-money path. Image e7027721 is deployed on the ESXi guest, paper/demo, live disabled, three legs on for the demo accounts. T-327 FRED-context implementation and bounded study are complete with committed evidence in PR #964, awaiting Claude review (V-777 follow-up). Only the owner's /resume clears a persisted pause. Three-leg fills, T-320 fill times, T-331 and natural break-even wait for a natural alert that fills.",
+  "project_summary": "Demo only; no live-money path. Image e7027721 is deployed on the ESXi guest, paper/demo, live disabled, three legs on for the demo accounts. T-327 done: lagged FRED daily data adds no usable edge (V-778). Both accounts were still paused by the pre-fix latch at 11:30Z; only the owner's /resume clears it. Three-leg fills, T-320 fill times, T-331 and natural break-even wait for a natural alert that fills.",
   "last_task": "T-327",
-  "last_status": "in_progress"
+  "last_status": "done"
 }
