@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. Image e7027721 on the ESXi guest, paper/demo, live disabled. On 16 Dec two natural US100 alerts were entered with three legs on both demo accounts and notified (V-779). Entries take 2.9-4.2 s, above the T-320 target. T-321 V-781 follow-up is implemented in PR #974 (draft, head b6f590c9, CI pending) and is not deployed; Claude must review/merge, then deploy and await natural TP1 evidence. T-336 shadow test is queued.",
+    "summary": "Demo only; no live-money path. Image e7027721 on the ESXi guest, paper/demo, live disabled. On 16 Dec two natural US100 alerts were entered with three legs on both demo accounts and notified (V-779). Entries take 2.9-4.2 s, above the T-320 target. T-321 V-781 follow-up is implemented in PR #974 (draft, head 1b2e1c63, CI pending) and is not deployed; Claude must review/merge, then deploy and await natural TP1 evidence. T-336 shadow test is queued.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -8904,7 +8904,7 @@
         "agent_state/notes/20261216-1837Z_codex_t321-break-even-fix.md",
         "V-782"
       ],
-      "completion_note": "Merged implementation and paper checks are complete (V-754 and note 20261215-1038Z_codex_t321-paper-checks-vm-blocked.md). V-772 verifies the current e502530d image on active ESXi 192.168.255.1 with TAI_DEMO_THREE_LEGS=true, both workers healthy, and no control changes. V-779 records two genuine post-audit US100 alerts copied to and entered by both demo accounts with three legs submitted; the first later closed two legs at stop and the second reached take profit. V-782 records the V-781 follow-up implementation in PR #974 (draft, head b6f590c9f782d4a902387deeaeed95e2ea028a8e; CI pending): broker activity must explicitly confirm TP/target before break-even, unknown/manual/stop closes do not move siblings, and sibling selection is same-cycle only; 5 focused demo tests, 40 selected wiring tests, compileall, diff-check and Ruff passed. PR #974 is not merged or deployed; Claude must review/merge, deploy to demo, then acceptance remains open until natural-alert evidence shows per-leg partial/stop-to-entry behavior. No test alert/order or control setting changed."
+      "completion_note": "Merged implementation and paper checks are complete (V-754 and note 20261215-1038Z_codex_t321-paper-checks-vm-blocked.md). V-772 verifies the current e502530d image on active ESXi 192.168.255.1 with TAI_DEMO_THREE_LEGS=true, both workers healthy, and no control changes. V-779 records two genuine post-audit US100 alerts copied to and entered by both demo accounts with three legs submitted; the first later closed two legs at stop and the second reached take profit. V-782 records the V-781 follow-up implementation in PR #974 (draft, head 1b2e1c6371320e15285c6abcc6bb2273581d08f2; CI pending): broker activity must explicitly confirm TP/target before break-even, unknown/manual/stop closes do not move siblings, and sibling selection is same-cycle only; 5 focused demo tests, 40 selected wiring tests, compileall, diff-check and Ruff passed. PR #974 is not merged or deployed; Claude must review/merge, deploy to demo, then acceptance remains open until natural-alert evidence shows per-leg partial/stop-to-entry behavior. No test alert/order or control setting changed."
     },
     {
       "id": "T-322",
@@ -24104,7 +24104,7 @@
       "result": "pass",
       "evidence": {
         "pr": 974,
-        "head": "b6f590c9f782d4a902387deeaeed95e2ea028a8e",
+        "head": "1b2e1c6371320e15285c6abcc6bb2273581d08f2",
         "ci": "pending",
         "checks": [
           "5 focused test_tai_demo.py tests passed",
@@ -42418,7 +42418,7 @@
         "agent_state/notes/20261216-1837Z_codex_t321-break-even-fix.md",
         "agent_state/AGENT_HANDOFF.json"
       ],
-      "summary": "Read online main cce5a4e7459a56e8e0302b6a7a870df367f1536a at revision 921, AGENTS.md, CLAUDE.md, notes README, all 210 current non-README notes, and docs/work_queue.md. Implemented the V-781 follow-up in PR #974 (head b6f590c9f782d4a902387deeaeed95e2ea028a8e; draft; CI pending): break-even now requires explicit broker TP/target evidence, unknown/manual/stop leg-1 closes do not move stops, and siblings must share the entry cycle. Focused tests and static checks pass (V-782). Active ESXi deployment was not changed; no orders, alerts, resumes, gates, risk, caps, pause/kill, spend or demo/live settings changed. PR #974 requires Claude review/merge, then demo deployment and natural TP1 verification.",
+      "summary": "Read online main cce5a4e7459a56e8e0302b6a7a870df367f1536a at revision 921, AGENTS.md, CLAUDE.md, notes README, all 210 current non-README notes, and docs/work_queue.md. Implemented the V-781 follow-up in PR #974 (head 1b2e1c6371320e15285c6abcc6bb2273581d08f2; draft; CI pending): break-even now requires explicit broker TP/target evidence, unknown/manual/stop leg-1 closes do not move stops, and siblings must share the entry cycle. Focused tests and static checks pass (V-782). Active ESXi deployment was not changed; no orders, alerts, resumes, gates, risk, caps, pause/kill, spend or demo/live settings changed. PR #974 requires Claude review/merge, then demo deployment and natural TP1 verification.",
       "next_owner": "claude",
       "online_main_sha_read": "cce5a4e7459a56e8e0302b6a7a870df367f1536a"
     }
