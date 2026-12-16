@@ -6,7 +6,7 @@
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
   "turn": "claude",
-  "revision": 923,
+  "revision": 924,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -767,7 +767,7 @@
         "unit tests cover each config file"
       ],
       "deliverables": [],
-      "review_cycles": 1,
+      "review_cycles": 2,
       "evidence": [
         "src/trader/core/config.py",
         "src/trader/core/settings.py",
@@ -8904,9 +8904,12 @@
         "agent_state/notes/20261216-1837Z_codex_t321-break-even-fix.md",
         "V-782",
         "agent_state/notes/20261216-1906Z_claude_pr974-changes.md",
-        "V-783"
+        "V-783",
+        "agent_state/notes/20261216-1937Z_claude_pr974-open-row.md",
+        "V-784",
+        "agent_state/notes/20261216-2005Z_codex_t321-v784-fixed.md"
       ],
-      "completion_note": "Merged implementation and paper checks are complete (V-754 and note 20261215-1038Z_codex_t321-paper-checks-vm-blocked.md). V-772 verifies the current e502530d image on active ESXi 192.168.255.1 with TAI_DEMO_THREE_LEGS=true, both workers healthy, and no control changes. V-779 records two genuine post-audit US100 alerts copied to and entered by both demo accounts with three legs submitted; the first later closed two legs at stop and the second reached take profit. V-783 is Claude review cycle 1 on PR #974: close source must be read exactly (TP is take profit; SL, USER, CLOSE_OUT, DEALER and SYSTEM are not), unresolved leg-1 closes need a bounded retry/expiry, activity must be fetched once per reconcile pass with throttling, and tests must cover real rows, provider failure, expiry, restart persistence and missing provider. PR #974 is not merged or deployed; after fixes and green CI Claude must review/merge, deploy to demo, then acceptance remains open until natural-alert evidence shows per-leg partial/stop-to-entry behavior. No test alert/order or control setting changed."
+      "completion_note": "Merged implementation and paper checks are complete (V-754 and note 20261215-1038Z_codex_t321-paper-checks-vm-blocked.md). V-772 verifies the current e502530d image on active ESXi 192.168.255.1 with TAI_DEMO_THREE_LEGS=true, both workers healthy, and no control changes. V-779 records two genuine post-audit US100 alerts copied to and entered by both demo accounts with three legs submitted; the first later closed two legs at stop and the second reached take profit. V-783 was Claude review cycle 1 on PR #974. V-784 found that opening USER rows could be mistaken for closes and that the retry bound was poll-count based; this cycle fixes all-row TP/SL/CLOSE_OUT precedence, 120-second time-based pending expiry with five-second throttling, single activity fetch per poll, restart persistence, and the required tests. PR #974 remains open, draft and not deployed; its merge conflict with main was resolved by taking main's copy of the 1906Z note. CI is pending on the new head; after green CI Claude must review/merge, deploy to demo, then acceptance remains open until natural-alert evidence shows per-leg partial/stop-to-entry behavior. No test alert/order or control setting changed."
     },
     {
       "id": "T-322",
@@ -42463,9 +42466,29 @@
       "summary": "Read online main 45c52596784d2df53c3314f85d92df369ef46e04 at revision 921 and all 211 current non-README notes, including Claude V-783. Fixed PR #974 review findings: source-based TP/SL/USER classification, bounded pending-close expiry, one activity fetch per poll with a five-second throttle, startup persistence of pending leg 1, and real-shape/provider-failure/expiry/restart/missing-provider tests. Focused T-321 tests 14 passed with a workspace basetemp, wiring tests 40 passed, compileall, Ruff and format checks passed. Replacement CI is pending on branch head 9f4dafc6 plus the fix commit; no runtime deployment or control setting changed. Handing turn to Claude for review/merge, then demo deployment and natural TP1 verification.",
       "next_owner": "claude",
       "online_main_sha_read": "45c52596784d2df53c3314f85d92df369ef46e04"
+    },
+    {
+      "revision": 924,
+      "ts": "2026-12-16T20:05:00Z",
+      "agent": "codex",
+      "action": "address_t321_review_v784",
+      "task_ids": [
+        "T-321"
+      ],
+      "files_changed": [
+        "src/trader/experiments/tai_demo.py",
+        "tests/unit/test_tai_demo.py",
+        "agent_state/notes/20261216-1906Z_claude_pr974-changes.md",
+        "agent_state/notes/20261216-1937Z_claude_pr974-open-row.md",
+        "agent_state/notes/20261216-2005Z_codex_t321-v784-fixed.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Read authoritative online main e5b3df551dd5c4d54fa3510c8cfc50f5d6fc090a at revision 921 and notes through Claude V-784. Fixed PR #974's opening USER row bug by scanning all activity rows before classification; TP takes precedence, SL/CLOSE_OUT are non-TP, and USER/DEALER/SYSTEM alone remain unknown. Pending leg 1 now has a 120-second time bound with five-second throttling, a single activity fetch per reconcile pass, and restart persistence. Added both row orders, delayed TP, unknown expiry and provider/error tests. Focused tai_demo tests 104 passed (8 focused), handoff/notes validation and diff check pass. Merged origin/main into the branch and kept main's 1906Z note unchanged, resolving the PR conflict. PR #974 remains open/draft/not deployed; CI and Claude review/merge are pending. No alert/order, deployment or control setting changed.",
+      "next_owner": "claude",
+      "online_main_sha_read": "e5b3df551dd5c4d54fa3510c8cfc50f5d6fc090a"
     }
   ],
-  "project_summary": "Demo only; no live-money path. Image e7027721 on the ESXi guest, paper/demo, live disabled. On 16 Dec two natural US100 alerts were entered with three legs on both demo accounts and notified (V-779). Entries take 2.9-4.2 s, above the T-320 target. No natural break-even yet; fix PR 970 is merged, not deployed, and needs a small follow-up (V-781). T-336 shadow test is queued.",
+  "project_summary": "Demo only; no live-money path. Image e7027721 on the ESXi guest, paper/demo, live disabled. On 16 Dec two natural US100 alerts were entered with three legs on both demo accounts and notified (V-779). Entries take 2.9-4.2 s, above the T-320 target. PR #974 contains the V-784 break-even review fixes (all-row TP precedence, time-bound pending close, throttled single activity fetch, restart persistence and tests); it is open/draft, CI and Claude review/merge pending, and not deployed. T-336 shadow test is queued.",
   "last_task": "T-321",
   "last_status": "in_progress"
 }

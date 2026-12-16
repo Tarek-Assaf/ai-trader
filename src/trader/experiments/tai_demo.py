@@ -299,9 +299,9 @@ Journal = Callable[[Mapping[str, object]], None]
 Alert = Callable[[str], None]
 ActivityProvider = Callable[[datetime, datetime], Sequence[Mapping[str, object]]]
 
-_BROKER_CLOSE_RETRY_LIMIT = 3
 _BROKER_CLOSE_RETRY_INTERVAL = timedelta(seconds=5)
 _BROKER_CLOSE_LOOKBACK = timedelta(minutes=5)
+_BROKER_CLOSE_TIMEOUT = timedelta(seconds=120)
 
 
 @dataclass(slots=True)
@@ -1498,7 +1498,11 @@ class TaiDemoRunner:
                     tracked.broker_closed_pending = True
                     tracked.broker_closed_at = tracked.broker_closed_at or at
                     tracked.broker_close_attempts += 1
-                    if tracked.broker_close_attempts >= _BROKER_CLOSE_RETRY_LIMIT:
+                    expired = (
+                        tracked.broker_closed_at is not None
+                        and at - tracked.broker_closed_at >= _BROKER_CLOSE_TIMEOUT
+                    )
+                    if expired:
                         self._managed.pop(deal_id, None)
                         closed.append(tracked)
                         self._record_exit(epic)
@@ -1642,6 +1646,7 @@ class TaiDemoRunner:
     ) -> bool | None:
         if self._activity_provider is None:
             return None
+        saw_stop_or_close = False
         for row in rows:
             if not isinstance(row, Mapping) or not self._activity_mentions_deal(row, deal_id):
                 continue
@@ -1649,8 +1654,9 @@ class TaiDemoRunner:
             if source == "TP":
                 return True
             if source in {"SL", "USER", "CLOSE_OUT", "DEALER", "SYSTEM"}:
-                return False
-        return None
+                if source in {"SL", "CLOSE_OUT"}:
+                    saw_stop_or_close = True
+        return False if saw_stop_or_close else None
 
     @staticmethod
     def _activity_mentions_deal(row: Mapping[str, object], deal_id: str) -> bool:

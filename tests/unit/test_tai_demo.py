@@ -1789,6 +1789,61 @@ def test_broker_take_profit_on_leg_one_moves_the_other_legs_stops_to_entry():
     assert 1 in instance._managed["deal-2"].hit and 1 in instance._managed["deal-3"].hit
 
 
+@pytest.mark.parametrize(
+    "rows",
+    (
+        (
+            {"epic": "NSXUSD", "dealId": "deal-1", "source": "USER", "type": "POSITION"},
+            {"epic": "NSXUSD", "dealId": "deal-1", "source": "TP", "type": "POSITION"},
+        ),
+        (
+            {"epic": "NSXUSD", "dealId": "deal-1", "source": "TP", "type": "POSITION"},
+            {"epic": "NSXUSD", "dealId": "deal-1", "source": "USER", "type": "POSITION"},
+        ),
+    ),
+)
+def test_close_reason_scans_all_real_shape_rows_regardless_of_order(rows):
+    gateway, managed = _three_leg_setup()
+    instance, _manager = runner(
+        gateway,
+        managed_state=managed,
+        activity_provider=lambda _start, _end: rows,
+        instrument_rules_provider=lambda _epic: _spread_rules(bid="100.9", ask="101", tick="0.1"),
+    )
+    gateway.positions[:] = [p for p in gateway.positions if p.deal_id != "deal-1"]
+    instance.check_broker_closed()
+    assert {deal for deal, _stop, _limit in gateway.modified} == {"deal-2", "deal-3"}
+
+
+def test_opening_user_row_waits_for_tp_on_later_poll():
+    gateway, managed = _three_leg_setup()
+    calls = []
+
+    def activity(_start, _end):
+        calls.append(1)
+        return (
+            [{"epic": "NSXUSD", "dealId": "deal-1", "source": "USER", "type": "POSITION"}]
+            if len(calls) == 1
+            else [
+                {"epic": "NSXUSD", "dealId": "deal-1", "source": "USER", "type": "POSITION"},
+                {"epic": "NSXUSD", "dealId": "deal-1", "source": "TP", "type": "POSITION"},
+            ]
+        )
+
+    instance, _manager = runner(
+        gateway,
+        managed_state=managed,
+        activity_provider=activity,
+        instrument_rules_provider=lambda _epic: _spread_rules(bid="100.9", ask="101", tick="0.1"),
+    )
+    gateway.positions[:] = [p for p in gateway.positions if p.deal_id != "deal-1"]
+    instance.check_broker_closed()
+    assert gateway.modified == []
+    instance._close_activity_queried_at = None
+    instance.check_broker_closed()
+    assert {deal for deal, _stop, _limit in gateway.modified} == {"deal-2", "deal-3"}
+
+
 def test_broker_stop_out_without_leg_one_does_not_touch_other_legs():
     gateway, managed = _three_leg_setup()
     instance, _manager = runner(gateway, managed_state=managed)
@@ -1824,11 +1879,14 @@ def test_manual_leg_one_close_does_not_move_siblings():
     gateway.positions[:] = [p for p in gateway.positions if p.deal_id != "deal-1"]
     instance.check_broker_closed()
     assert gateway.modified == []
-    assert "deal-1" not in instance._managed
+    assert instance._managed["deal-1"].broker_closed_pending
 
 
-@pytest.mark.parametrize("source", ("SL", "USER", "CLOSE_OUT", "DEALER", "SYSTEM"))
-def test_real_shape_non_tp_close_sources_do_not_move_siblings(source):
+@pytest.mark.parametrize(
+    ("source", "pending"),
+    (("SL", False), ("USER", True), ("CLOSE_OUT", False), ("DEALER", True), ("SYSTEM", True)),
+)
+def test_real_shape_non_tp_close_sources_do_not_move_siblings(source, pending):
     gateway, managed = _three_leg_setup()
     instance, _manager = runner(
         gateway,
@@ -1841,7 +1899,7 @@ def test_real_shape_non_tp_close_sources_do_not_move_siblings(source):
     gateway.positions[:] = [p for p in gateway.positions if p.deal_id != "deal-1"]
     instance.check_broker_closed()
     assert gateway.modified == []
-    assert "deal-1" not in instance._managed
+    assert ("deal-1" in instance._managed) is pending
 
 
 def test_activity_failure_is_pending_and_does_not_move_siblings():
@@ -1873,10 +1931,11 @@ def test_unknown_close_expires_after_bound_and_allows_next_entry():
         alerts=alerts,
     )
     gateway.positions.clear()
-    for _ in range(3):
-        instance._close_activity_queried_at = None
-        instance.check_broker_closed()
-    assert calls == [1, 1, 1]
+    base = datetime.now(UTC)
+    instance._reconcile_closed("NSXUSD", tuple(), "cycle-1", base)
+    instance._close_activity_queried_at = None
+    instance._reconcile_closed("NSXUSD", tuple(), "cycle-2", base + timedelta(seconds=121))
+    assert calls == [1, 1]
     assert instance._managed == {}
     assert any("close reason unavailable" in alert for alert in alerts)
     instance._startup_blocked = False
