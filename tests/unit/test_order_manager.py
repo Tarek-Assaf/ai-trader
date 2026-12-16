@@ -164,7 +164,7 @@ def test_submit_timing_log_contains_each_execution_stage(tmp_path, caplog):
         "broker_ms=",
         "receipt_validation_ms=",
         "journal_ms=",
-        "post_submit_verification_ms=",
+        "verification_schedule_ms=",
         "total_ms=",
         "alert_to_entry_ms=na",
     ):
