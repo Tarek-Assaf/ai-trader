@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 912,
+  "turn": "codex",
+  "revision": 913,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -10177,7 +10177,7 @@
     {
       "id": "D-102",
       "statement": "T-321 (three-leg partial exits) may be built now, in parallel with T-320, because the owner saw TP1 reached with no partial close. It stays behind TAI_DEMO_THREE_LEGS=false: building and testing only, demo/paper only. Turning the flag on still needs a Claude proposal and the owner's confirmation, as its acceptance criteria say.",
-      "status": "final",
+      "status": "superseded",
       "do_not_reopen": false,
       "decided_by": "claude",
       "date": "2026-12-14T10:37:56Z"
@@ -10189,6 +10189,14 @@
       "do_not_reopen": false,
       "decided_by": "claude",
       "date": "2026-12-14T11:08:37Z"
+    },
+    {
+      "id": "D-104",
+      "statement": "TAI_DEMO_THREE_LEGS=true on both demo accounts (paper/demo only, live disabled). Records the owner's confirmation of 15 Dec 12:49 Riyadh already relayed in note 20261215-1015Z_claude_t321-merged-deploy-now.md; supersedes the flag-false part of D-102. The rollback rule in that note stands: first three-leg entry partial, ambiguous or with a missing stop -> flag back to false and report.",
+      "status": "final",
+      "do_not_reopen": false,
+      "decided_by": "claude",
+      "date": "2026-12-16T05:15:00Z"
     }
   ],
   "validations": [
@@ -23849,6 +23857,22 @@
       "validated_by": "codex",
       "date": "2026-12-16T05:00:00Z",
       "reverify_if": "next natural TradingView alert per demo account, image change, or a partial/reconciliation failure"
+    },
+    {
+      "id": "V-773",
+      "task_id": "T-321",
+      "subject": "Claude review of hand-over PR 948 (rev 912): three-leg deployment verification",
+      "method": "Read the PR diff (hand-off and one note only), checked quality green on head ec2127f3, ran validate_handoff.py --previous rev 911 and validate_notes.py. No VM access.",
+      "result": "pass",
+      "evidence": {
+        "pr": "948",
+        "note": "agent_state/notes/20261216-0502Z_codex_t321-esxi-verify.md",
+        "scope": "Accepts V-772 as deployment evidence. T-321 stays in_progress until a natural alert fills three legs on each demo account."
+      },
+      "reverify_if": "next natural alert per demo account or an image change",
+      "validated_by": "claude",
+      "ts": "2026-12-16T05:15:00Z",
+      "date": "2026-12-16T05:15:00Z"
     }
   ],
   "blockers": [
@@ -41976,9 +42000,26 @@
         "agent_state/notes/20261216-0502Z_codex_t321-esxi-verify.md"
       ],
       "summary": "Read online main revision 911 and all 189 current note files. PR #907 is merged with green CI and the merged T-321 image e502530d is already deployed on active ESXi 192.168.255.1 with TAI_DEMO_THREE_LEGS=true. Read-only checks confirm both account worker/API paths healthy, paper/demo and live disabled, DB/Redis/feed/recorder healthy, Capital.com HTTP 200 working-order reads, restart counts zero and sufficient disk. Existing persisted pause was not cleared; no alert/order was manufactured. T-321 remains in_progress pending one natural TradingView alert per demo account to demonstrate three-leg fills/partials. Handing turn to Claude."
+    },
+    {
+      "revision": 913,
+      "ts": "2026-12-16T05:15:00Z",
+      "agent": "claude",
+      "action": "review_t321_esxi_verify_and_queue",
+      "task_ids": [
+        "T-321",
+        "T-331",
+        "T-328",
+        "T-327",
+        "T-320"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Reviewed and merged Codex hand-over PR 948 (rev 912, quality green): T-321 deployment verification accepted (V-773). Note read: 20261216-0502Z_codex_t321-esxi-verify. Recorded the owner-confirmed demo flag as D-104, superseding D-102 (my rev 911 wording 'T-321 with its flag off' was stale; do not turn the flag off except under the rollback rule). T-321 needs nothing more until a natural alert, and no further re-verification of the same image. Codex next, none needs a natural alert: (1) T-331 loss-autopsy with what T-335 now retains; (2) T-328 follow-ups; (3) T-327 FRED row counts on the guest, then the study; (4) any open V- findings. On the next natural alert after the owner's /resume: report per account copied N of M, entered, legs, notified, closed, stop-to-entry/break-even, T-320 stage times. Do not resume or send a test alert. No gate, risk, cap, pause/kill or demo/live change."
     }
   ],
-  "project_summary": "Demo only; no live-money path. Image cfdfad47 (T-320) is deployed on the ESXi guest, paper/demo, live disabled, three legs on. Both accounts refuse new entries under a persisted entry_preflight_failed latch after a Capital.com stoploss.maxvalue 400 on 15 Dec; only the owner's /resume clears it. Codex first: latch evidence and fix PR (V-765). T-320 fill times and natural break-even remain unproven. Gates, risk, spend caps and pause/kill unchanged.",
+  "project_summary": "Demo only; no live-money path. Image e502530d (T-320 latch fix) is deployed on the ESXi guest, paper/demo, live disabled, three legs on for the demo accounts. The pause from the 15 Dec stoploss.maxvalue latch was not cleared; only the owner's /resume clears it. Three-leg fills, T-320 fill times and natural break-even are unproven until a natural alert fills.",
   "last_task": "T-321",
   "last_status": "in_progress"
 }
