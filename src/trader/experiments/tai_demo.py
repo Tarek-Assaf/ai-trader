@@ -872,6 +872,8 @@ class TaiDemoRunner:
                 self._exit_failed(position.deal_id, "close_failed", exc, cycle_id)
                 self._send_alert(f"{source} signal: could not close the open {epic} trade first")
                 return False
+            finally:
+                self._note_broker_activity()
             self._managed.pop(position.deal_id, None)
             note_exit = getattr(self._signal, "note_exit", None)
             if callable(note_exit):
@@ -1477,6 +1479,8 @@ class TaiDemoRunner:
                     except Exception as exc:  # noqa: BLE001 - broker target still protects it
                         self._exit_failed(position.deal_id, "leg_close_failed", exc, cycle_id)
                         continue
+                    finally:
+                        self._note_broker_activity()
                     self._managed.pop(position.deal_id, None)
                     self._last_exit_at = bar.at
                     self._journal_event(
@@ -1511,6 +1515,8 @@ class TaiDemoRunner:
                     except Exception as exc:  # noqa: BLE001 - the broker target still closes it
                         self._exit_failed(position.deal_id, "close_failed", exc, cycle_id)
                         break
+                    finally:
+                        self._note_broker_activity()
                     self._managed.pop(position.deal_id, None)
                     self._last_exit_at = bar.at
                     note_exit = getattr(self._signal, "note_exit", None)
@@ -1580,6 +1586,8 @@ class TaiDemoRunner:
                             )
                             self._persist_state()
                             continue
+                        finally:
+                            self._note_broker_activity()
                         state.blocked_exits.discard(index)
                         state.hit.add(index)
                         current_size -= amount
@@ -1861,6 +1869,8 @@ class TaiDemoRunner:
                 ),
             )
             return
+        finally:
+            self._note_broker_activity()
         if partial_stop:
             self._journal_event(
                 cycle_id,
@@ -2008,6 +2018,7 @@ class TaiDemoRunner:
                 self._positions.close_position(position.deal_id)
             finally:
                 self._managed.pop(position.deal_id, None)
+                self._note_broker_activity()
         self._persist_state()
         self._journal_event(cycle_id, "kill_switch", reason="flatten_requested")
         self._send_alert("kill switch flattened positions")

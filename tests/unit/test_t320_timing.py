@@ -211,6 +211,54 @@ def test_entry_waits_for_verifier_after_check_then_lock_race(tmp_path, monkeypat
         executor.shutdown(wait=True)
 
 
+def test_broker_activity_hook_does_not_wait_for_reconcile_mutex(tmp_path):
+    """Exit invalidation must stay non-blocking while reconciliation reads the broker."""
+
+    manager, broker, _journal, _lease, _alerts, _order = setup(tmp_path)
+    started = Event()
+    release = Event()
+    original_positions = broker.get_positions
+
+    def blocked_positions():
+        started.set()
+        release.wait(timeout=2)
+        return original_positions()
+
+    broker.get_positions = blocked_positions
+    with ThreadPoolExecutor(max_workers=1) as executor:
+        future = executor.submit(manager.reconcile)
+        assert started.wait(timeout=1)
+        started_at = manager_module.time.perf_counter()
+        manager.note_broker_activity()
+        elapsed = manager_module.time.perf_counter() - started_at
+        assert elapsed < 0.1
+        release.set()
+        assert future.result(timeout=2)
+
+
+def test_activity_during_reconcile_keeps_shortcut_invalidated(tmp_path):
+    """A close/stop generation that lands during a snapshot cannot be cleared."""
+
+    manager, broker, _journal, _lease, _alerts, _order = setup(tmp_path)
+    started = Event()
+    release = Event()
+    original_positions = broker.get_positions
+
+    def blocked_positions():
+        started.set()
+        release.wait(timeout=2)
+        return original_positions()
+
+    broker.get_positions = blocked_positions
+    with ThreadPoolExecutor(max_workers=1) as executor:
+        future = executor.submit(manager.reconcile)
+        assert started.wait(timeout=1)
+        manager.note_broker_activity()
+        release.set()
+        assert future.result(timeout=2)
+    assert manager._activity_since_reconcile
+
+
 def test_batch_fallback_never_waits_on_verifier_while_holding_mutex(tmp_path, monkeypatch):
     """The no-batch fallback must not deadlock its verifier worker."""
 

@@ -125,6 +125,8 @@ class OrderManager:
         # must wait for any verification already scheduled for the previous
         # entry, so this shortcut cannot race a broker-state check.
         self._activity_since_reconcile = False
+        self._activity_generation = 0
+        self._activity_lock = threading.Lock()
         self._entry_reconcile_required = True
         self._has_submitted_entry = False
         self._post_submit_executor: ThreadPoolExecutor | None = None
@@ -288,6 +290,7 @@ class OrderManager:
     def _reconcile_once(self) -> bool:
         """One poll of broker truth; raises on any failure, pauses on a mismatch."""
         with self._mutex:
+            activity_generation = self._activity_generation_snapshot()
             self._execution_lease.check()
             self._guardian_lease.check()
             # Capital.com's positions and working-orders reads are independent HTTP
@@ -370,7 +373,9 @@ class OrderManager:
                 self._journal.clear_pause()
                 self._paused = False
             self._last_reconcile = datetime.now(UTC)
-            self._activity_since_reconcile = False
+            self._activity_since_reconcile = (
+                self._activity_generation_snapshot() != activity_generation
+            )
             self._entry_reconcile_required = False
             if mismatch:
                 self._pause("broker_state_mismatch")
@@ -424,8 +429,16 @@ class OrderManager:
         next entry cannot rely on a snapshot that may already be stale.
         """
 
-        with self._mutex:
+        # This hook is called immediately before and after slow broker I/O,
+        # including the kill flatten path. It must never wait for a reconcile
+        # that holds ``_mutex`` across broker reads.
+        with self._activity_lock:
+            self._activity_generation += 1
             self._activity_since_reconcile = True
+
+    def _activity_generation_snapshot(self) -> int:
+        with self._activity_lock:
+            return self._activity_generation
 
     @contextmanager
     def _submission_lock(self) -> Iterator[None]:
@@ -554,7 +567,7 @@ class OrderManager:
                 # The injected routine may manage existing stops but must not create entries.
                 activity_changed = self._manage_positions(self._positions)
                 if activity_changed is True:
-                    self._activity_since_reconcile = True
+                    self.note_broker_activity()
             except Exception:
                 self._pause("position_management_failed")
                 return
@@ -671,9 +684,12 @@ class OrderManager:
             complete = False
         for position in positions:
             try:
+                self.note_broker_activity()
                 self._broker.close_position(position.deal_id)
             except Exception:
                 complete = False
+            finally:
+                self.note_broker_activity()
         try:
             working_orders = tuple(self._broker.get_open_orders())
         except Exception:
@@ -685,9 +701,12 @@ class OrderManager:
                 complete = False
                 continue
             try:
+                self.note_broker_activity()
                 self._broker.cancel_working_order(deal_id)
             except Exception:
                 complete = False
+            finally:
+                self.note_broker_activity()
         try:
             remaining_positions = tuple(self._broker.get_positions())
             remaining_orders = tuple(self._broker.get_open_orders())
@@ -946,7 +965,7 @@ class OrderManager:
                 journal_started = receipt_validated
                 self._journal.mark(cycle_id, "submitted", deal_id=receipt.deal_id)
                 journal_done = time.perf_counter()
-                self._activity_since_reconcile = True
+                self.note_broker_activity()
                 self._has_submitted_entry = True
                 self._positions = tuple(
                     position
@@ -1119,7 +1138,7 @@ class OrderManager:
                 mode = self._apply_controls()
                 if mode is ControlMode.KILL:
                     raise ExecutionPaused("kill activated during batch submission")
-                self._activity_since_reconcile = True
+                self.note_broker_activity()
                 self._has_submitted_entry = True
                 new_positions = tuple(
                     receipt.position for receipt in receipts if receipt is not None
@@ -1221,9 +1240,12 @@ class OrderManager:
                     if not deal_id:
                         continue
                     try:
+                        self.note_broker_activity()
                         self._broker.close_position(deal_id)
                     except Exception:
                         LOGGER.exception("batch rollback close failed")
+                    finally:
+                        self.note_broker_activity()
                 raise
             finally:
                 self._batch_submission = False
