@@ -98,6 +98,7 @@ class OrderManager:
         *,
         reconcile_interval_seconds: int = 5,
         startup_lease_wait_seconds: float = 0.0,
+        staged_leg_submission: bool = False,
     ) -> None:
         if reconcile_interval_seconds <= 0:
             raise ValueError("reconciliation interval must be positive")
@@ -123,6 +124,7 @@ class OrderManager:
         self._external_pause_latched = False
         self._order_without_server_side_stop: bool | None = None
         self._startup_lease_wait = startup_lease_wait_seconds
+        self._staged_leg_submission = staged_leg_submission
         self._shutdown_event = threading.Event()
         self._last_pause_alert: str | None = None
         self._unreachable_retry_at: datetime | None = None
@@ -142,6 +144,9 @@ class OrderManager:
         self._has_submitted_entry = False
         self._post_submit_executor: ThreadPoolExecutor | None = None
         self._post_submit_future: Future[None] | None = None
+        self._entry_reconcile_executor: ThreadPoolExecutor | None = None
+        self._entry_reconcile_future: Future[bool] | None = None
+        self._entry_reconcile_generation: int | None = None
 
     @property
     def paused(self) -> bool:
@@ -213,6 +218,9 @@ class OrderManager:
     def shutdown(self) -> None:
         """Stop accepting entries and hand both leases back for the next process."""
         self._shutdown_event.set()
+        if self._entry_reconcile_executor is not None:
+            self._entry_reconcile_executor.shutdown(wait=False, cancel_futures=True)
+            self._entry_reconcile_executor = None
         with self._mutex:
             self._started = False
             self._paused = True
@@ -486,6 +494,63 @@ class OrderManager:
             with self._mutex:
                 if self._post_submit_future is future:
                     self._post_submit_future = None
+
+    def start_entry_reconcile(self, cycle_id: str) -> None:
+        """Start the optional entry snapshot while TradingView work is prepared.
+
+        The staged path is an explicit demo-only optimization.  The future is
+        deliberately separate from post-submit verification so a snapshot can
+        overlap signal parsing/sizing without ever allowing a stale snapshot to
+        authorize an entry.
+        """
+
+        if not self._staged_leg_submission:
+            return
+        with self._mutex:
+            if not self._started or self._paused:
+                return
+            existing = self._entry_reconcile_future
+            if existing is not None and not existing.done():
+                return
+            if self._entry_reconcile_executor is None:
+                self._entry_reconcile_executor = ThreadPoolExecutor(
+                    max_workers=1, thread_name_prefix="entry-reconcile"
+                )
+            generation = self._activity_generation_snapshot()
+            self._entry_reconcile_generation = generation
+            self._entry_reconcile_future = self._entry_reconcile_executor.submit(
+                self.reconcile
+            )
+            LOGGER.info("entry reconcile started cycle_id=%s", cycle_id)
+
+    def _await_entry_reconcile(self) -> bool:
+        """Wait for an overlapped snapshot and reject it if broker activity raced it."""
+
+        if not self._staged_leg_submission:
+            return True
+        with self._mutex:
+            future = self._entry_reconcile_future
+            generation = self._entry_reconcile_generation
+        if future is None:
+            return True
+        try:
+            healthy = bool(future.result())
+        except Exception as exc:  # pragma: no cover - reconcile records the pause
+            LOGGER.error("entry reconcile failed before submit: %s: %s", type(exc).__name__, exc)
+            healthy = False
+        with self._mutex:
+            if self._entry_reconcile_future is future:
+                self._entry_reconcile_future = None
+                self._entry_reconcile_generation = None
+        if not healthy:
+            return False
+        with self._activity_lock:
+            raced = generation is not None and self._activity_generation != generation
+        if raced:
+            # A close/stop/order happened while the snapshot was in flight; a
+            # fresh synchronous reconcile is mandatory before any leg is sent.
+            return self.reconcile()
+        return True
 
     def _run_post_submit_verification(self) -> None:
         started = time.perf_counter()
@@ -894,6 +959,8 @@ class OrderManager:
         return "entries are paused"
 
     def submit(self, cycle_id: str, order: OrderRequest) -> OrderReceipt | None:
+        if not self._await_entry_reconcile():
+            raise ExecutionPaused("broker state mismatch")
         with self._submission_lock():
             submit_started = time.perf_counter()
             self._order_without_server_side_stop = order.stop_level is None
@@ -1038,6 +1105,175 @@ class OrderManager:
                 raise ExecutionPaused("kill activated during order submission")
             return receipt
 
+    def _prepare_batch_leg(self, cycle_id: str, order: OrderRequest) -> bool:
+        """Run the exact-order checks and reserve one staged leg."""
+
+        self._order_without_server_side_stop = order.stop_level is None
+        self._execution_lease.check()
+        self._guardian_lease.check()
+        approval = self._approve(order, cycle_id)
+        decision = approval.decision
+        if (
+            approval.order != order
+            or approval.cycle_id != cycle_id
+            or not decision.approved
+            or not decision.audit_written
+            or decision.halt_system
+            or decision.approved_size != order.size
+        ):
+            raise ExecutionPaused("exact-order Guardian approval is required")
+        reserved = self._journal.reserve(cycle_id, order)
+        self._execution_lease.check()
+        self._guardian_lease.check()
+        return reserved
+
+    def _place_batch_leg(self, cycle_id: str, order: OrderRequest) -> OrderReceipt:
+        """Place and validate one already-reserved leg without a second reconcile."""
+
+        place = getattr(self._broker, "place_order_batch", None)
+        if not callable(place):
+            place = self._broker.place_order
+        receipt = place(order)
+        if (
+            receipt.client_order_id != order.client_order_id
+            or receipt.deal_id != receipt.position.deal_id
+            or receipt.position.epic != order.epic
+            or receipt.position.direction != order.direction
+            or receipt.position.size != order.size
+            or receipt.position.stop_level != order.stop_level
+        ):
+            raise ValueError("broker receipt mismatch")
+        self._journal.mark(cycle_id, "submitted", deal_id=receipt.deal_id)
+        return receipt
+
+    def _submit_staged_batch(
+        self,
+        cycle_id: str,
+        orders: Sequence[OrderRequest],
+        *,
+        alert_received_at: float | None,
+        batch_started: float,
+    ) -> Sequence[OrderReceipt | None]:
+        """Submit leg 1, then overlap only legs 2 and 3 behind an opt-in flag."""
+
+        started = time.perf_counter()
+        self._batch_submission = True
+        receipts: list[OrderReceipt | None] = [None, None, None]
+        try:
+            first = orders[0]
+            if not self._prepare_batch_leg(bounded_leg_cycle_id(cycle_id, 1), first):
+                return tuple(receipts)
+            try:
+                receipts[0] = self._place_batch_leg(
+                    bounded_leg_cycle_id(cycle_id, 1), first
+                )
+            except OrderRejected as exc:
+                self._journal.mark(
+                    first.client_order_id, "rejected", resolution_reason=str(exc)
+                )
+                self._alert("order_rejected_by_broker")
+                raise ExecutionPaused(str(exc)) from None
+            except Exception as exc:
+                self._pause("order_outcome_ambiguous")
+                self._journal.mark(
+                    first.client_order_id,
+                    "ambiguous",
+                    resolution_reason="staged leg 1 outcome is ambiguous",
+                )
+                try:
+                    self.reconcile()
+                except Exception:
+                    pass
+                raise ExecutionPaused(
+                    "order outcome requires reconciliation; do not retry"
+                ) from exc
+
+            # Both sibling legs are approved and reserved before either is sent,
+            # so a Guardian/lease failure never sends only one sibling.
+            prepared: list[tuple[int, OrderRequest]] = []
+            try:
+                for index, order in enumerate(orders[1:], start=2):
+                    if self._prepare_batch_leg(bounded_leg_cycle_id(cycle_id, index), order):
+                        prepared.append((index, order))
+            except Exception:
+                self._pause("entry_preflight_failed")
+                try:
+                    self.reconcile()
+                except Exception:
+                    pass
+                raise ExecutionPaused("entry preflight failed") from None
+
+            self._execution_lease.check()
+            self._guardian_lease.check()
+            if self._apply_controls() is not ControlMode.RUN:
+                raise ExecutionPaused("control activated before broker submission")
+            with ThreadPoolExecutor(max_workers=2, thread_name_prefix="staged-leg") as pool:
+                futures = {
+                    index: pool.submit(
+                        self._place_batch_leg,
+                        bounded_leg_cycle_id(cycle_id, index),
+                        order,
+                    )
+                    for index, order in prepared
+                }
+                definite_failures: list[tuple[int, OrderRequest, Exception]] = []
+                ambiguous: list[tuple[int, OrderRequest, Exception]] = []
+                for index, order in prepared:
+                    try:
+                        receipts[index - 1] = futures[index].result()
+                    except OrderRejected as exc:
+                        self._journal.mark(
+                            order.client_order_id,
+                            "rejected",
+                            resolution_reason=str(exc),
+                        )
+                        definite_failures.append((index, order, exc))
+                    except Exception as exc:  # noqa: BLE001 - broker outcome is ambiguous
+                        self._journal.mark(
+                            order.client_order_id,
+                            "ambiguous",
+                            resolution_reason="staged sibling outcome is ambiguous",
+                        )
+                        ambiguous.append((index, order, exc))
+            if ambiguous:
+                self._pause("order_outcome_ambiguous")
+                try:
+                    self.reconcile()
+                except Exception:
+                    pass
+                raise ExecutionPaused(
+                    "order outcome requires reconciliation; do not retry"
+                ) from ambiguous[0][2]
+            if definite_failures:
+                self._alert(
+                    f"three_leg_partial_submission cycle_id={cycle_id} "
+                    f"filled={sum(receipt is not None for receipt in receipts)} "
+                    f"missing={','.join(order.client_order_id for _, order, _ in definite_failures)}"
+                )
+                self.reconcile()
+                return tuple(receipts)
+            self.note_broker_activity()
+            self._has_submitted_entry = True
+            self._positions = tuple(
+                position
+                for position in self._positions
+                if position.deal_id not in {r.deal_id for r in receipts if r is not None}
+            ) + tuple(r.position for r in receipts if r is not None)
+            self._schedule_post_submit_verification()
+            LOGGER.info(
+                "staged batch order submit timing cycle_id=%s legs=%s leg1_ms=%.1f "
+                "siblings_ms=%.1f total_ms=%.1f alert_to_entry_ms=%s",
+                cycle_id,
+                len([receipt for receipt in receipts if receipt is not None]),
+                (time.perf_counter() - started) * 1000,
+                (time.perf_counter() - started) * 1000,
+                (time.perf_counter() - batch_started) * 1000,
+                self._since_alert(alert_received_at),
+            )
+            return tuple(receipts)
+        finally:
+            self._batch_submission = False
+
     def submit_batch(
         self, cycle_id: str, orders: Sequence[OrderRequest]
     ) -> Sequence[OrderReceipt | None]:
@@ -1051,6 +1287,8 @@ class OrderManager:
         """
         if len(orders) != 3:
             raise ExecutionPaused("batch submission requires exactly three orders")
+        if not self._await_entry_reconcile():
+            raise ExecutionPaused("broker state mismatch")
         with self._submission_lock():
             if self._batch_submission:
                 raise ExecutionPaused("nested batch submission")
@@ -1062,6 +1300,13 @@ class OrderManager:
                 if self._unreachable_retry_at is not None:
                     raise BrokerUnreachable("broker unreachable; entry skipped")
                 raise ExecutionPaused(self._latched_pause_reason())
+            if self._staged_leg_submission:
+                return self._submit_staged_batch(
+                    cycle_id,
+                    orders,
+                    alert_received_at=alert_received_at,
+                    batch_started=time.perf_counter(),
+                )
             batch_started = time.perf_counter()
             reconcile_started = batch_started
             if self._reconcile_needed():

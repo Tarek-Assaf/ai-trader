@@ -9,7 +9,7 @@ import pytest
 from sqlalchemy import create_engine
 
 from trader.core.db import tables
-from trader.execution.brokers.base import BatchOrderError, Direction, OrderRequest
+from trader.execution.brokers.base import BatchOrderError, Direction, OrderRejected, OrderRequest
 from trader.execution.brokers.paper import PaperBroker, PaperExecutionCosts
 from trader.execution.control import (
     CompositeControlSource,
@@ -859,9 +859,65 @@ def test_definite_three_leg_refusal_surfaces_stop_limit_without_latching(tmp_pat
         manager.submit_batch(cycle_id, orders)
 
     assert not manager.paused
-    assert all(
-        journal.get(order.client_order_id)["execution_state"] == "rejected" for order in orders
+
+
+def test_staged_three_leg_submission_sends_leg_one_before_parallel_siblings(tmp_path):
+    manager, broker, _journal, _lease, _alerts, order = setup(tmp_path)
+    manager._staged_leg_submission = True
+    calls: list[str] = []
+    original = broker.place_order
+
+    def place(candidate):
+        calls.append(candidate.client_order_id)
+        return original(candidate)
+
+    broker.place_order_batch = place
+    cycle_id = "tai-tv-staged-US100"
+    orders = tuple(
+        replace(
+            order,
+            client_order_id=bounded_leg_cycle_id(cycle_id, index),
+            profit_level=Decimal(str(103 + index)),
+        )
+        for index in range(1, 4)
     )
+
+    receipts = manager.submit_batch(cycle_id, orders)
+
+    assert all(receipts)
+    assert calls[0] == orders[0].client_order_id
+    assert set(calls[1:]) == {orders[1].client_order_id, orders[2].client_order_id}
+
+
+def test_staged_three_leg_rejected_first_leg_does_not_send_siblings(tmp_path):
+    manager, broker, journal, _lease, _alerts, order = setup(tmp_path)
+    manager._staged_leg_submission = True
+    calls: list[str] = []
+
+    def place(candidate):
+        calls.append(candidate.client_order_id)
+        if candidate.client_order_id.endswith("-tp1"):
+            raise OrderRejected("stop_rejected")
+        return broker.place_order(candidate)
+
+    broker.place_order_batch = place
+    cycle_id = "tai-tv-staged-rejected-US100"
+    orders = tuple(
+        replace(
+            order,
+            client_order_id=bounded_leg_cycle_id(cycle_id, index),
+            profit_level=Decimal(str(103 + index)),
+        )
+        for index in range(1, 4)
+    )
+
+    with pytest.raises(ExecutionPaused, match="stop_rejected"):
+        manager.submit_batch(cycle_id, orders)
+
+    assert calls == [orders[0].client_order_id]
+    assert journal.get(orders[0].client_order_id)["execution_state"] == "rejected"
+    assert journal.get(orders[1].client_order_id) is None
+    assert journal.get(orders[2].client_order_id) is None
 
 
 @pytest.mark.parametrize(

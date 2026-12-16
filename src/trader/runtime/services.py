@@ -442,6 +442,10 @@ def build_runtime_services(
                 1, round(_positive_interval("EXECUTION_RECONCILE_INTERVAL_SECONDS", 5.0))
             ),
             startup_lease_wait_seconds=EXECUTION_LEASE_TTL_MS / 1000 + 10,
+            staged_leg_submission=bool(getattr(settings, "execution_staged_leg_submission", False))
+            and settings.broker_env == "demo"
+            and settings.trading_mode == "paper"
+            and not settings.live_trading_enabled,
         )
 
     reconciler: Any = provided.get("reconciler") or RuntimeReconciler(
