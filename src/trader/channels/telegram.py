@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import asyncio
 import hashlib
+import json
 import logging
 import re
 import secrets
@@ -18,6 +19,7 @@ from collections import deque
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from pathlib import Path
 from threading import Lock
 from typing import Any, Protocol
 
@@ -117,17 +119,62 @@ class PendingNonce:
 
 
 class NonceStore:
-    """Single-use, short-lived callback nonces kept outside message content."""
+    """Single-use callback nonces, optionally persisted for long-lived workflows.
+
+    Control confirmations stay in memory by default.  Research proposal buttons can
+    use a separate persisted instance so a Telegram restart does not invalidate an
+    owner decision that is still waiting for a response.
+    """
 
     def __init__(
-        self, *, ttl_seconds: float = 60.0, clock: Callable[[], float] = time.time
+        self,
+        *,
+        ttl_seconds: float = 60.0,
+        clock: Callable[[], float] = time.time,
+        state_path: str | Path | None = None,
     ) -> None:
         if ttl_seconds <= 0:
             raise ValueError("nonce TTL must be positive")
         self._ttl = ttl_seconds
         self._clock = clock
+        self._state_path = Path(state_path) if state_path is not None else None
         self._values: dict[str, PendingNonce] = {}
         self._lock = Lock()
+        self._load()
+
+    def _load(self) -> None:
+        if self._state_path is None or not self._state_path.exists():
+            return
+        now = self._clock()
+        try:
+            raw = json.loads(self._state_path.read_text(encoding="utf-8"))
+            if not isinstance(raw, dict):
+                return
+            self._values = {
+                str(nonce): PendingNonce(str(nonce), str(item["action"]), float(item["expires_at"]))
+                for nonce, item in raw.items()
+                if isinstance(item, Mapping)
+                and isinstance(item.get("action"), str)
+                and float(item.get("expires_at", 0)) >= now
+            }
+        except (OSError, ValueError, TypeError, KeyError):
+            # A corrupt optional proposal nonce file must fail closed, not stop the bot.
+            self._values = {}
+
+    def _persist_locked(self) -> None:
+        if self._state_path is None:
+            return
+        try:
+            self._state_path.parent.mkdir(parents=True, exist_ok=True)
+            payload = {
+                nonce: {"action": item.action, "expires_at": item.expires_at}
+                for nonce, item in self._values.items()
+            }
+            temporary = self._state_path.with_name(self._state_path.name + ".tmp")
+            temporary.write_text(json.dumps(payload, sort_keys=True), encoding="utf-8")
+            temporary.replace(self._state_path)
+        except OSError:
+            LOGGER.warning("persistent nonce state unavailable", exc_info=True)
 
     def issue(self, action: str) -> str:
         if not action.strip():
@@ -139,12 +186,14 @@ class NonceStore:
                 key: value for key, value in self._values.items() if value.expires_at >= now
             }
             self._values[nonce] = PendingNonce(nonce, action, now + self._ttl)
+            self._persist_locked()
         return nonce
 
     def consume(self, nonce: str, action: str) -> bool:
         now = self._clock()
         with self._lock:
             item = self._values.pop(nonce, None)
+            self._persist_locked()
         return item is not None and item.action == action and item.expires_at >= now
 
     def consume_any(self, nonce: str) -> bool:
@@ -152,6 +201,7 @@ class NonceStore:
         now = self._clock()
         with self._lock:
             item = self._values.pop(nonce, None)
+            self._persist_locked()
         return item is not None and item.expires_at >= now
 
     def consume_prefix(self, nonce: str, prefix: str) -> str | None:
@@ -159,6 +209,7 @@ class NonceStore:
         now = self._clock()
         with self._lock:
             item = self._values.pop(nonce, None)
+            self._persist_locked()
         if item is None or item.expires_at < now or not item.action.startswith(prefix):
             return None
         return item.action
@@ -247,6 +298,7 @@ class TelegramChannel:
         proposal_decision_handler: ProposalDecisionHandler | None = None,
         audit: AuditSink | None = None,
         nonce_store: NonceStore | None = None,
+        proposal_nonce_store: NonceStore | None = None,
         alert_limiter: AlertLimiter | None = None,
         max_queue: int = 128,
         accounts: AccountPanel | None = None,
@@ -277,6 +329,7 @@ class TelegramChannel:
         self._last_totp_step: int | None = None
         self._audit = audit
         self._nonces = nonce_store or NonceStore()
+        self._proposal_nonces = proposal_nonce_store or NonceStore(ttl_seconds=7 * 24 * 60 * 60)
         self._alerts = alert_limiter or AlertLimiter()
         self._queue: deque[tuple[str, str, Mapping[str, Any] | None]] = deque(maxlen=max_queue)
         self._offset: int | None = None
@@ -576,7 +629,7 @@ class TelegramChannel:
         nonce, _, callback_account = rest.partition(":")
         account = callback_account or None
         if action in {"proposal_accept", "proposal_refuse", "proposal_ask_more"}:
-            proposal_action = self._nonces.consume_prefix(nonce, "proposal:")
+            proposal_action = self._proposal_nonces.consume_prefix(nonce, "proposal:")
             proposal_id = proposal_action.removeprefix("proposal:") if proposal_action else None
             if not proposal_id:
                 self._transport.answer_callback(callback_id, "Expired or invalid proposal")
@@ -590,15 +643,18 @@ class TelegramChannel:
                 "proposal_ask_more": "ask_more",
             }[action]
             try:
-                result = (
-                    self._proposal_decision_handler(proposal_id, decision, chat_id)
-                    if self._proposal_decision_handler
-                    else "Proposal decisions are unavailable; nothing was changed."
-                )
+                if self._proposal_decision_handler is None:
+                    raise RuntimeError("proposal decision handler unavailable")
+                result = self._proposal_decision_handler(proposal_id, decision, chat_id)
+                callback_status = "recorded"
             except Exception:
                 result = "Proposal decision could not be recorded; nothing was changed."
-            self._transport.answer_callback(callback_id, "Decision recorded")
-            self._audit_event(f"proposal_{decision}", chat_id, "research", "recorded", nonce)
+                callback_status = "failed"
+            self._transport.answer_callback(
+                callback_id,
+                "Decision recorded" if callback_status == "recorded" else "Decision failed",
+            )
+            self._audit_event(f"proposal_{decision}", chat_id, "research", callback_status, nonce)
             self._send(chat_id, str(result))
             return
         if action in {"trades_open", "trades_history"}:
@@ -833,7 +889,7 @@ class TelegramChannel:
         if not safe_id or ":" in safe_id or len(safe_id) > 120:
             raise ValueError("proposal_id must be a short colon-free identifier")
         target = chat_id or next(iter(self._owner_ids))
-        nonce = self._nonces.issue(f"proposal:{safe_id}")
+        nonce = self._proposal_nonces.issue(f"proposal:{safe_id}")
         self._send(target, text, reply_markup=self._proposal_buttons(nonce))
 
     def _enqueue(self, chat_id: str, text: str, markup: Mapping[str, Any] | None) -> None:

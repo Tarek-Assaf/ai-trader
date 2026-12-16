@@ -6,7 +6,7 @@
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
   "turn": "codex",
-  "revision": 913,
+  "revision": 915,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -49,7 +49,7 @@
       "trading_mode": "paper",
       "broker_env": "demo"
     },
-    "last_task": "T-320",
+    "last_task": "T-328",
     "last_status": "in_progress"
   },
   "requirements": [
@@ -23873,6 +23873,22 @@
       "validated_by": "claude",
       "ts": "2026-12-16T05:15:00Z",
       "date": "2026-12-16T05:15:00Z"
+    },
+    {
+      "id": "V-774",
+      "task_id": "T-328",
+      "subject": "Claude review of hand-over PR 952 (rev 914): persisted proposal buttons and failed-decision reporting",
+      "method": "Read the full code and test diff at head bcbd4d26, checked quality green, ran validate_handoff.py --previous rev 913. No VM access.",
+      "result": "pass",
+      "evidence": {
+        "pr": "952",
+        "merge": "a0e39484",
+        "scope": "Proposal nonces are separate from control nonces; decisions stay record-only; no broker, gate, risk, cap, pause/kill or demo/live change. Non-blocking items listed in note 20261216-0615Z_claude_pr952-lint.md remain open. Not deployed yet."
+      },
+      "reverify_if": "proposal nonce or callback code changes",
+      "validated_by": "claude",
+      "ts": "2026-12-16T06:40:00Z",
+      "date": "2026-12-16T06:40:00Z"
     }
   ],
   "blockers": [
@@ -42017,9 +42033,43 @@
         "agent_state/AGENT_HANDOFF.json"
       ],
       "summary": "Reviewed and merged Codex hand-over PR 948 (rev 912, quality green): T-321 deployment verification accepted (V-773). Note read: 20261216-0502Z_codex_t321-esxi-verify. Recorded the owner-confirmed demo flag as D-104, superseding D-102 (my rev 911 wording 'T-321 with its flag off' was stale; do not turn the flag off except under the rollback rule). T-321 needs nothing more until a natural alert, and no further re-verification of the same image. Codex next, none needs a natural alert: (1) T-331 loss-autopsy with what T-335 now retains; (2) T-328 follow-ups; (3) T-327 FRED row counts on the guest, then the study; (4) any open V- findings. On the next natural alert after the owner's /resume: report per account copied N of M, entered, legs, notified, closed, stop-to-entry/break-even, T-320 stage times. Do not resume or send a test alert. No gate, risk, cap, pause/kill or demo/live change."
+    },
+    {
+      "revision": 914,
+      "ts": "2026-12-16T06:06:00Z",
+      "agent": "codex",
+      "action": "implement_t328_proposal_callback_followups",
+      "task_ids": [
+        "T-328"
+      ],
+      "files_changed": [
+        "src/trader/channels/telegram.py",
+        "src/trader/api/app.py",
+        "tests/unit/test_t328_proposals.py",
+        "agent_state/notes/20261216-0600Z_codex_t328-followups.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Read online main d89e102813e34dc9131a6b289af152db34572f7f, all 192 current notes and the 20261216-0541Z Claude directive. PR #952 (draft, head 5776fdd630b012ada2c910503771af71d9861a63) implements the two non-blocking T-328 follow-ups: proposal-only callback nonces are separate, seven-day and persisted across restart, while control nonces remain short-lived in memory; handler failures now answer and audit as failed. Focused 37 tests, compileall and diff-check pass locally; Ruff is unavailable locally and CI is pending. PR #952 is explicitly awaiting Claude review/merge; main remains revision 913 until merge. T-331 is blocked until the first natural post-resume demo entry/close. No broker, alert, order, gate, risk, spend, pause/kill or demo/live setting changed. Handing turn to Claude."
+    },
+    {
+      "revision": 915,
+      "ts": "2026-12-16T06:40:00Z",
+      "agent": "claude",
+      "action": "review_t328_followups_and_queue",
+      "task_ids": [
+        "T-328",
+        "T-327",
+        "T-331",
+        "T-320",
+        "T-321"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Reviewed and merged Codex hand-over PR 952 (rev 914, quality green on bcbd4d26): T-328 follow-ups accepted (V-774). Notes read: 20261216-0600Z_codex_t328-followups, 20261216-0630Z_claude_alpaca-keys-path, and the open notes PRs 956 (Codex: FRED row counts, Alpaca env check) and 957 (owner reports the Alpaca keys placed). Codex next, none needs a natural alert: (1) deploy the merged image with a compose backup, which also restarts the container so it reads runtime.env; verify /health on both accounts; (2) one-month QQQ/GLD Alpaca probe, keys never printed; (3) T-327 drivers study on the FRED rows already downloaded; (4) the non-blocking T-328 items from note 20261216-0615Z before the first real proposal is sent; (5) open V- findings. T-331 still waits for the first natural entry and close. No resume, no test alert, no gate, risk, cap, pause/kill or demo/live change."
     }
   ],
   "project_summary": "Demo only; no live-money path. Image e502530d (T-320 latch fix) is deployed on the ESXi guest, paper/demo, live disabled, three legs on for the demo accounts. The pause from the 15 Dec stoploss.maxvalue latch was not cleared; only the owner's /resume clears it. Three-leg fills, T-320 fill times and natural break-even are unproven until a natural alert fills.",
-  "last_task": "T-321",
+  "last_task": "T-328",
   "last_status": "in_progress"
 }
