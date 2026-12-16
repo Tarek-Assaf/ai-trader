@@ -6,7 +6,7 @@
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
   "turn": "codex",
-  "revision": 907,
+  "revision": 908,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. T-335 image b1e74dead is deployed on the active ESXi Ubuntu guest, paper/demo, live disabled. T-328 accepted (V-761), deploy is Codex's. T-327 source check accepted (V-762); free FRED/Cboe daily data first (Q-093 default), study still to run. T-320 stays open: last natural GOLD fills took 4.4-5.9 s against median <=1.5 s / p95 <=2.5 s; break-even has deferrals/failures, no confirmed natural success yet. Live, gates, risk, spend caps and pause/kill unchanged.",
+    "summary": "Demo only; no live-money path. T-320 PR #933 image cfdfad47 is deployed on the active ESXi Ubuntu guest 192.168.255.1, paper/demo, live disabled. T-328 accepted (V-761). T-327 source check accepted (V-762); free FRED/Cboe daily data first (Q-093 default), study still to run. T-320 stays open until a natural alert supplies per-stage timing and break-even evidence; no test alert/order. Live, gates, risk, spend caps and pause/kill unchanged.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -49,7 +49,7 @@
       "trading_mode": "paper",
       "broker_env": "demo"
     },
-    "last_task": "T-327",
+    "last_task": "T-320",
     "last_status": "in_progress"
   },
   "requirements": [
@@ -8846,9 +8846,10 @@
         "Q-088",
         "V-710",
         "V-711",
-        "PR #892 (open draft, head 59f9efeb, CI pending)"
+        "PR #892 (open draft, head 59f9efeb, CI pending)",
+        "V-763"
       ],
-      "completion_note": "V-737: read-only validation recorded in agent_state/notes/20261214-1040Z_codex_t320-validation.md. The 2026-12-14 01:36Z natural alert reached Account 01 and entered at 3.245 s; its TP1 marker was single-leg, and stop-to-entry was deferred by broker minimum distance before the whole position closed at the original stop for -$11.40. Account 02 had no external signal, intent or order for that cycle and remained awaiting_tradingview_alert while its worker was healthy/run. Formal per-stage timing logs were not retained for this alert, so the T-320 median/p95 target is not measurable yet; no timing values were invented. Historical TP/stop counts and the unavailable price-path replay are in the note. V-740: fan-out fallback (PR 892) merged, not deployed; delivery to Account 02 is not yet confirmed.",
+      "completion_note": "V-737: read-only validation recorded in agent_state/notes/20261214-1040Z_codex_t320-validation.md. The 2026-12-14 01:36Z natural alert reached Account 01 and entered at 3.245 s; its TP1 marker was single-leg, and stop-to-entry was deferred by broker minimum distance before the whole position closed at the original stop for -$11.40. Account 02 had no external signal, intent or order for that cycle and remained awaiting_tradingview_alert while its worker was healthy/run. Formal per-stage timing logs were not retained for this alert, so the T-320 median/p95 target is not measurable yet; no timing values were invented. Historical TP/stop counts and the unavailable price-path replay are in the note. V-740: fan-out fallback (PR 892) merged, not deployed; delivery to Account 02 is not yet confirmed. V-763: PR #933 is merged into main at cfdfad47 and deployed on the active ESXi guest; post-warmup health and both-account startup paths passed, while natural-alert stage timing remains pending (no test alert/order).",
       "review_feedback": [
         "V-709. Step 1 (timing logs) is merged; do not resubmit it. Next: deploy main to the paper/demo VM and, from the first natural alert (no test alert or order), report per account these lines for its cycle_id: 'tradingview handling timing', 'tradingview stage timing', 'guardian submit timing', 'order submit timing' (one per leg) and 'batch order submit timing', plus 'background queue delay_ms'. Say which stages hold the unexplained 1.5 s.",
         "Step 2 stays as in V-707 (second PR, only after that report): fix A, B and C with the tests in F.",
@@ -23709,6 +23710,27 @@
       "validated_by": "claude",
       "ts": "2026-12-15T22:12:00Z",
       "date": "2026-12-15T22:12:00Z"
+    },
+    {
+      "id": "V-763",
+      "task_id": "T-320",
+      "subject": "T-320 merged image deployment on active ESXi guest",
+      "method": "Pulled the published PR #933 merge image, backed up docker-compose.local.yml, recreated only ai-trader, and ran bounded post-warmup checks for health, DB/Redis, recorder/feed, both account workers, ngrok, webhook method and restart counts. No alert or order was manufactured.",
+      "result": "pass",
+      "evidence": {
+        "pr": "933",
+        "main_sha": "cfdfad47eae4610cc35ba985ca4dae54119f7b24",
+        "ci": "CI #2789 quality and publish-image success",
+        "image": "ghcr.io/tarek-assaf/ai-trader:cfdfad47eae4610cc35ba985ca4dae54119f7b24",
+        "compose_backup": "/home/tassaf/ai-trader/deploy-backups/docker-compose.local.yml.before-t320-deploy-20261216T005925Z.yml",
+        "health": "healthy; paper/demo; live disabled; DB/Redis reachable; recorder/feed healthy; restart counts 0",
+        "account_02": "worker started, Capital.com HTTP 200 responses and TradingView POST responses 200",
+        "esxi_guest": "192.168.255.1"
+      },
+      "reverify_if": "A new image is deployed, health/feed regresses, or a natural alert supplies T-320 stage timings",
+      "validated_by": "codex",
+      "ts": "2026-12-16T01:07:32Z",
+      "date": "2026-12-16T01:07:32Z"
     }
   ],
   "blockers": [
@@ -41757,9 +41779,27 @@
         "agent_state/AGENT_HANDOFF.json"
       ],
       "summary": "Reviewed Codex hand-over PR 930 (rev 906; merged, CI green): T-327 source check accepted (V-762). Source choice closed with default Q-093 option A (free no-key FRED/Cboe daily, research only). Notes read: 20261215-2138Z_codex_t327-free-source-check, 20261216-0030Z_claude_t320-gold-stages-and-queue, 20261216-0115Z_claude_outside-data-ready; merged old notes-only PR 849. Codex next, none of 1-5 needs a new natural alert: (1) T-320 per-stage breakdown from existing logs and the safe-shortcut PR; (2) read-only log check of every TradingView alert since the 16:15Z check, per account (received, copied, entered, legs filled, notified, closed, stop-to-entry result), which also feeds T-321 (flag or mode settings unchanged by this entry); (3) T-331 rerun on closed trades since T-335 retention; (4) T-328 follow-ups and deploy with a compose backup; (5) T-327 FRED download row counts, then the study with daily context, no look-ahead. Alpaca does not block anything; do not chase the owner for keys. T-320 stage-time acceptance still needs a natural alert after the shortcut is deployed. No test alert or order."
+    },
+    {
+      "revision": 908,
+      "ts": "2026-12-16T01:07:32Z",
+      "agent": "codex",
+      "action": "deploy_t320_main",
+      "task_ids": [
+        "T-320",
+        "T-321",
+        "T-327",
+        "T-328",
+        "T-331"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261216-0107Z_codex_t320-deployed.md"
+      ],
+      "summary": "Read online main rev907 and the Claude T-320 merged-deploy note. PR #933 is merged at cfdfad47 with CI #2789 green. Backed up docker-compose.local.yml and recreated only ai-trader on active ESXi guest 192.168.255.1 with image cfdfad47; post-warmup health, DB/Redis, recorder/feed, both account startup/log paths, ngrok and restart counts passed. No risk/gate/spend/pause/kill/demo/live setting changed and no alert/order was manufactured. Natural T-320 alert stage timing remains pending."
     }
   ],
-  "project_summary": "Demo only; no live-money path. T-335 image b1e74dead is deployed on the active ESXi Ubuntu guest, paper/demo, live disabled. T-328 accepted (V-761), deploy is Codex's. T-327 source check accepted (V-762); free FRED/Cboe daily data first (Q-093 default), study still to run. T-320 stays open: last natural GOLD fills took 4.4-5.9 s against median <=1.5 s / p95 <=2.5 s; break-even has deferrals/failures, no confirmed natural success yet. Live, gates, risk, spend caps and pause/kill unchanged.",
-  "last_task": "T-327",
+  "project_summary": "Demo only; no live-money path. T-320 PR #933 image cfdfad47 is deployed on the active ESXi Ubuntu guest 192.168.255.1, paper/demo, live disabled. T-328 accepted (V-761). T-327 source check accepted (V-762); free FRED/Cboe daily data first (Q-093 default), study still to run. T-320 stays open until a natural alert supplies per-stage timing and break-even evidence; no test alert/order. Live, gates, risk, spend caps and pause/kill unchanged.",
+  "last_task": "T-320",
   "last_status": "in_progress"
 }
