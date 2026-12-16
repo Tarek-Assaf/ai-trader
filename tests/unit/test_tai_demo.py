@@ -1781,7 +1781,7 @@ def test_broker_take_profit_on_leg_one_moves_the_other_legs_stops_to_entry():
     moved = {deal for deal, _stop, _limit in gateway.modified}
     assert moved == {"deal-2", "deal-3"}
     assert all(stop >= Decimal("99.9") for _deal, stop, _limit in gateway.modified)
-    assert 1 in managed["deal-2"].hit and 1 in managed["deal-3"].hit
+    assert 1 in instance._managed["deal-2"].hit and 1 in instance._managed["deal-3"].hit
 
 
 def test_broker_stop_out_without_leg_one_does_not_touch_other_legs():
@@ -1790,7 +1790,7 @@ def test_broker_stop_out_without_leg_one_does_not_touch_other_legs():
     gateway.positions[:] = [p for p in gateway.positions if p.deal_id != "deal-2"]
     instance.check_broker_closed()
     assert gateway.modified == []
-    assert 1 not in managed["deal-3"].hit
+    assert 1 not in instance._managed["deal-3"].hit
 
 
 def test_deferred_break_even_is_retried_on_a_later_bar_for_leg_targets():
