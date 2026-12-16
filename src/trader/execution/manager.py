@@ -373,9 +373,8 @@ class OrderManager:
                 self._journal.clear_pause()
                 self._paused = False
             self._last_reconcile = datetime.now(UTC)
-            self._activity_since_reconcile = (
-                self._activity_generation_snapshot() != activity_generation
-            )
+            with self._activity_lock:
+                self._activity_since_reconcile = self._activity_generation != activity_generation
             self._entry_reconcile_required = False
             if mismatch:
                 self._pause("broker_state_mismatch")

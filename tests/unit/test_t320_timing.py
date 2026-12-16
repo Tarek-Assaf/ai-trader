@@ -259,6 +259,27 @@ def test_activity_during_reconcile_keeps_shortcut_invalidated(tmp_path):
     assert manager._activity_since_reconcile
 
 
+def test_activity_right_after_generation_compare_is_not_lost(tmp_path):
+    manager, *_ = setup(tmp_path)
+
+    class HookingLock:
+        def __init__(self):
+            self.lock, self.releases = manager_module.threading.Lock(), 0
+
+        def __enter__(self):
+            self.lock.acquire()
+
+        def __exit__(self, *exc):
+            self.lock.release()
+            self.releases += 1
+            if self.releases == 2:  # first moment after the compare leaves the lock
+                manager.note_broker_activity()
+
+    manager._activity_lock = HookingLock()
+    assert manager.reconcile()
+    assert manager._activity_since_reconcile
+
+
 def test_batch_fallback_never_waits_on_verifier_while_holding_mutex(tmp_path, monkeypatch):
     """The no-batch fallback must not deadlock its verifier worker."""
 
