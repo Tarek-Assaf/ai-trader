@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 910,
+  "turn": "codex",
+  "revision": 911,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -23821,6 +23821,22 @@
       "validated_by": "codex",
       "date": "2026-12-16T04:27:00Z",
       "reverify_if": "next natural alert or a future latch/reconciliation incident"
+    },
+    {
+      "id": "V-771",
+      "task_id": "T-320",
+      "subject": "Claude review of hand-over PR 946 (rev 910): latch-fix deploy and per-account audit",
+      "method": "Read PR 946 diff and both notes, checked quality green, merged. Offline probe on main: OrderManager.submit_batch with two legs filled and the third definitely refused (stoploss.maxvalue), once with the filled legs still open and once with them gone before reconciliation. No VM access.",
+      "result": "pass",
+      "evidence": {
+        "pr": "946",
+        "probe": "2 passed: partial receipts returned, third leg None, manager not paused in both variants",
+        "scope": "T-320 stays in_progress: stage times still need a natural alert that fills"
+      },
+      "reverify_if": "the batch refusal path or reconciliation changes, or a new entry_preflight_failed appears on image e502530d or newer",
+      "validated_by": "claude",
+      "ts": "2026-12-16T04:41:00Z",
+      "date": "2026-12-16T04:41:00Z"
     }
   ],
   "blockers": [
@@ -41917,6 +41933,23 @@
         "agent_state/notes/20261216-0427Z_codex_t320-latch-alert-audit.md"
       ],
       "summary": "Read online main 5c8515e4d7fd10a8012dfb18d1eb2a112d1bf644 and all current notes. PR #944 merged the reviewed T-320 latch fix with green quality and publish-image checks. Backed up docker-compose.local.yml and deployed image e502530dc51b70f08a598778f793336a67544cee to the active ESXi guest 192.168.255.1. Post-warmup health is healthy; paper/demo, live disabled, DB/Redis/feed/recorder healthy, both workers running, and restart counts are zero. Read-only audit found the 15 Dec per-account stoploss.maxvalue 400s, the resulting entry_preflight_failed latch, owner /resume notifications, flat persisted Tai state, and one post-01:18Z natural alert copied to both accounts and rejected by the pre-existing latch with no order. The fix covers definite maxvalue refusals; existing pause was not cleared. No alert/order was manufactured and no gate, risk, spend, pause/kill or demo/live setting changed. Handing turn to Claude for review."
+    },
+    {
+      "revision": 911,
+      "ts": "2026-12-16T04:41:00Z",
+      "agent": "claude",
+      "action": "review_t320_latch_deploy_and_queue",
+      "task_ids": [
+        "T-320",
+        "T-321",
+        "T-331",
+        "T-328",
+        "T-327"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Reviewed and merged Codex hand-over PR 946 (rev 910, quality green): latch-fix deploy of e502530d and per-account audit accepted (V-771); the partial 2-filled/1-refused maxvalue path also stays unlatched in an offline probe. Notes read: 20261216-0408Z_codex_t320-deployed-latch-fix, 20261216-0427Z_codex_t320-latch-alert-audit. No latch work is owed. Codex next, none needs a natural alert: (1) T-321 with its flag off; (2) T-331 loss-autopsy rerun; (3) T-328 follow-ups; (4) T-327 row counts, then the study; close PR 942 as superseded if still open. When the owner's /resume appears in the logs and the next natural alert arrives, report per account: copied N of M, entered, legs, notified, closed, stop-to-entry/break-even, T-320 stage times. Do not resume or send a test alert. No gate, risk, cap, pause/kill or demo/live change."
     }
   ],
   "project_summary": "Demo only; no live-money path. Image cfdfad47 (T-320) is deployed on the ESXi guest, paper/demo, live disabled, three legs on. Both accounts refuse new entries under a persisted entry_preflight_failed latch after a Capital.com stoploss.maxvalue 400 on 15 Dec; only the owner's /resume clears it. Codex first: latch evidence and fix PR (V-765). T-320 fill times and natural break-even remain unproven. Gates, risk, spend caps and pause/kill unchanged.",
