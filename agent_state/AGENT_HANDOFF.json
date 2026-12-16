@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 911,
+  "turn": "claude",
+  "revision": 912,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. Image e502530d (T-320 latch fix) is deployed on the ESXi guest 192.168.255.1, paper/demo, live disabled, three legs on. The merged fix prevents definite broker batch refusals from latching and bounds Guardian/broker/journal retry ids. The prior persisted entry_preflight_failed latch was not cleared automatically; owner-controlled resume remains required if still set. Gates, risk, spend caps and pause/kill unchanged.",
+    "summary": "Demo only; no live-money path. Image e502530d (T-320 latch fix) is deployed on the active ESXi guest 192.168.255.1, paper/demo, live disabled, three-leg mode enabled for demo accounts. The merged fix prevents definite broker batch refusals from latching and bounds Guardian/broker/journal retry ids. The prior persisted entry_preflight_failed latch was not cleared automatically; owner-controlled resume remains required if still set. T-321 merged implementation and paper checks pass; natural-alert three-leg acceptance evidence remains pending. Gates, risk, spend caps and pause/kill unchanged.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -8892,9 +8892,10 @@
       "evidence": [
         "V-753",
         "https://github.com/Tarek-Assaf/ai-trader/pull/907",
-        "V-754"
+        "V-754",
+        "agent_state/notes/20261216-0502Z_codex_t321-esxi-verify.md"
       ],
-      "completion_note": ""
+      "completion_note": "Merged implementation and paper checks are complete (V-754 and note 20261215-1038Z_codex_t321-paper-checks-vm-blocked.md). V-772 verifies the current e502530d image on active ESXi 192.168.255.1 with TAI_DEMO_THREE_LEGS=true, both workers healthy, and no control changes. Acceptance remains open until one genuine TradingView alert per demo account demonstrates three-leg fills/partials; no test alert or order was created."
     },
     {
       "id": "T-322",
@@ -23837,6 +23838,17 @@
       "validated_by": "claude",
       "ts": "2026-12-16T04:41:00Z",
       "date": "2026-12-16T04:41:00Z"
+    },
+    {
+      "id": "V-772",
+      "task_id": "T-321",
+      "subject": "T-321 merged three-leg deployment verification on active ESXi guest",
+      "method": "Read-only SSH validation of image/config, effective paper/demo flags, both account API/worker paths, Docker restart counts, feed/recorder, DB/Redis, Capital.com working-order reads and recent alert/order logs on 192.168.255.1; no alert or order manufactured.",
+      "result": "pass",
+      "evidence": "PR #907 merged (CI green); image ghcr.io/tarek-assaf/ai-trader:e502530dc51b70f08a598778f793336a67544cee; TAI_DEMO_THREE_LEGS=true; main /health and internal Account 02 /health healthy; ai-trader/ai-ngrok restart counts 0; current feed/recorder healthy; agent_state/notes/20261216-0502Z_codex_t321-esxi-verify.md",
+      "validated_by": "codex",
+      "date": "2026-12-16T05:00:00Z",
+      "reverify_if": "next natural TradingView alert per demo account, image change, or a partial/reconciliation failure"
     }
   ],
   "blockers": [
@@ -41950,9 +41962,23 @@
         "agent_state/AGENT_HANDOFF.json"
       ],
       "summary": "Reviewed and merged Codex hand-over PR 946 (rev 910, quality green): latch-fix deploy of e502530d and per-account audit accepted (V-771); the partial 2-filled/1-refused maxvalue path also stays unlatched in an offline probe. Notes read: 20261216-0408Z_codex_t320-deployed-latch-fix, 20261216-0427Z_codex_t320-latch-alert-audit. No latch work is owed. Codex next, none needs a natural alert: (1) T-321 with its flag off; (2) T-331 loss-autopsy rerun; (3) T-328 follow-ups; (4) T-327 row counts, then the study; close PR 942 as superseded if still open. When the owner's /resume appears in the logs and the next natural alert arrives, report per account: copied N of M, entered, legs, notified, closed, stop-to-entry/break-even, T-320 stage times. Do not resume or send a test alert. No gate, risk, cap, pause/kill or demo/live change."
+    },
+    {
+      "revision": 912,
+      "ts": "2026-12-16T05:00:00Z",
+      "agent": "codex",
+      "action": "verify_t321_esxi_deployment",
+      "task_ids": [
+        "T-321"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261216-0502Z_codex_t321-esxi-verify.md"
+      ],
+      "summary": "Read online main revision 911 and all 189 current note files. PR #907 is merged with green CI and the merged T-321 image e502530d is already deployed on active ESXi 192.168.255.1 with TAI_DEMO_THREE_LEGS=true. Read-only checks confirm both account worker/API paths healthy, paper/demo and live disabled, DB/Redis/feed/recorder healthy, Capital.com HTTP 200 working-order reads, restart counts zero and sufficient disk. Existing persisted pause was not cleared; no alert/order was manufactured. T-321 remains in_progress pending one natural TradingView alert per demo account to demonstrate three-leg fills/partials. Handing turn to Claude."
     }
   ],
   "project_summary": "Demo only; no live-money path. Image cfdfad47 (T-320) is deployed on the ESXi guest, paper/demo, live disabled, three legs on. Both accounts refuse new entries under a persisted entry_preflight_failed latch after a Capital.com stoploss.maxvalue 400 on 15 Dec; only the owner's /resume clears it. Codex first: latch evidence and fix PR (V-765). T-320 fill times and natural break-even remain unproven. Gates, risk, spend caps and pause/kill unchanged.",
-  "last_task": "T-320",
+  "last_task": "T-321",
   "last_status": "in_progress"
 }
