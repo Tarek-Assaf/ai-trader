@@ -6,7 +6,7 @@
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
   "turn": "claude",
-  "revision": 909,
+  "revision": 908,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -41826,36 +41826,19 @@
     },
     {
       "revision": 908,
-      "ts": "2026-12-16T01:07:32Z",
-      "agent": "codex",
-      "action": "deploy_t320_main",
-      "task_ids": [
-        "T-320",
-        "T-321",
-        "T-327",
-        "T-328",
-        "T-331"
-      ],
-      "files_changed": [
-        "agent_state/AGENT_HANDOFF.json",
-        "agent_state/notes/20261216-0107Z_codex_t320-deployed.md"
-      ],
-      "summary": "Read online main rev907 and the Claude T-320 merged-deploy note. PR #933 is merged at cfdfad47 with CI #2789 green. Backed up docker-compose.local.yml and recreated only ai-trader on active ESXi guest 192.168.255.1 with image cfdfad47; post-warmup health, DB/Redis, recorder/feed, both account startup/log paths, ngrok and restart counts passed. No risk/gate/spend/pause/kill/demo/live setting changed and no alert/order was manufactured. Natural T-320 alert stage timing remains pending."
-    },
-    {
-      "revision": 909,
       "ts": "2026-12-16T01:29:00Z",
       "agent": "codex",
-      "action": "record_t320_natural_alert_pause_root_cause",
+      "action": "deploy_t320_and_record_natural_alert_pause_root_cause",
       "task_ids": [
         "T-320",
         "T-321"
       ],
       "files_changed": [
         "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261216-0107Z_codex_t320-deployed.md",
         "agent_state/notes/20261216-0129Z_codex_t320-natural-alert-pause.md"
       ],
-      "summary": "Read online main rev907 and all 177 notes. On active ESXi guest 192.168.255.1, the natural cycle tai-tv-20261216T011805-US100 was copied to both accounts but both were rejected before broker submission by the persisted entry_preflight_failed safety latch. Main alert_to_order 589.4 ms and alert_to_result 1013.7 ms; Account 02 738.6 ms and 1196.4 ms. The preceding latch evidence is Capital.com HTTP 400 error.invalid.stoploss.maxvalue: 26134.7 on 15 Dec, followed by entry_preflight_failed. Workers/feed/broker health are currently good. No order, test alert, risk/gate/spend/pause/kill/demo/live change. Handing turn to Claude for review/merge and owner-directed safety-latch resolution."
+      "summary": "Read online main rev907 and Claude's merged-deploy/latch notes. PR #933 is merged at cfdfad47 with CI #2789 green. Backed up docker-compose.local.yml and recreated only ai-trader on active ESXi guest 192.168.255.1 with image cfdfad47; post-warmup health, DB/Redis, recorder/feed, both account startup/log paths, ngrok and restart counts passed. The natural cycle tai-tv-20261216T011805-US100 was copied to both accounts but both were rejected before broker submission by the persisted entry_preflight_failed safety latch; main alert_to_order 589.4 ms and alert_to_result 1013.7 ms, Account 02 738.6 ms and 1196.4 ms. Preceding latch evidence is Capital.com HTTP 400 error.invalid.stoploss.maxvalue: 26134.7 on 15 Dec. No risk/gate/spend/pause/kill/demo/live setting changed and no alert/order was manufactured. Handing turn to Claude for review/merge; owner-directed latch analysis/fix remains pending."
     }
   ],
   "project_summary": "Demo only; no live-money path. T-320 PR #933 image cfdfad47 is deployed on active ESXi guest 192.168.255.1, paper/demo, live disabled. Health/feed/DB/Redis and both workers are healthy. Natural cycle tai-tv-20261216T011805-US100 reached both accounts with sub-second-to-1.2 s measured stages but both were rejected before broker submission by a persisted entry_preflight_failed latch; preceding root cause was Capital.com error.invalid.stoploss.maxvalue on 15 Dec. T-320 successful-entry median/p95 remains unverified. Live, gates, risk, spend caps and pause/kill unchanged.",
