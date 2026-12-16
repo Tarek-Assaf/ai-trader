@@ -26,7 +26,7 @@ from trader.agents.graph import (
 )
 from trader.execution.brokers.base import Direction, OrderRequest, Position
 from trader.execution.control import ControlMode
-from trader.execution.manager import BoundApproval, ExecutionPaused
+from trader.execution.manager import BoundApproval, ExecutionPaused, bounded_leg_cycle_id
 from trader.risk.guardian import (
     AccountState,
     MarketSnapshot,
@@ -498,7 +498,7 @@ class GuardedEntrySubmitter:
         receipts: list[Any] = []
         try:
             for index, order in enumerate(submission_orders, start=1):
-                leg_cycle = f"{cycle_id}-tp{index}"
+                leg_cycle = bounded_leg_cycle_id(cycle_id, index)
                 self._approval._bound[leg_cycle] = BoundApproval(
                     order,
                     leg_cycle,
@@ -509,7 +509,9 @@ class GuardedEntrySubmitter:
                 receipts.extend(batch_submit(cycle_id, submission_orders))
             else:
                 for index, order in enumerate(submission_orders, start=1):
-                    receipts.append(self._manager.submit(f"{cycle_id}-tp{index}", order))
+                    receipts.append(
+                        self._manager.submit(bounded_leg_cycle_id(cycle_id, index), order)
+                    )
             return tuple(receipts)
         except Exception:
             # Do not issue opposite orders to "roll back" filled legs.  Capital.com
@@ -520,7 +522,7 @@ class GuardedEntrySubmitter:
         finally:
             self._approval._bound.pop(cycle_id, None)
             for index in range(1, 4):
-                self._approval._bound.pop(f"{cycle_id}-tp{index}", None)
+                self._approval._bound.pop(bounded_leg_cycle_id(cycle_id, index), None)
 
 
 class RuntimeExecutor:

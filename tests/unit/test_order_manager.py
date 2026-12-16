@@ -9,7 +9,7 @@ import pytest
 from sqlalchemy import create_engine
 
 from trader.core.db import tables
-from trader.execution.brokers.base import Direction, OrderRequest
+from trader.execution.brokers.base import BatchOrderError, Direction, OrderRequest
 from trader.execution.brokers.paper import PaperBroker, PaperExecutionCosts
 from trader.execution.control import (
     CompositeControlSource,
@@ -18,7 +18,12 @@ from trader.execution.control import (
     RedisControlSource,
 )
 from trader.execution.journal import ExecutionJournal
-from trader.execution.manager import BoundApproval, ExecutionPaused, OrderManager
+from trader.execution.manager import (
+    BoundApproval,
+    ExecutionPaused,
+    OrderManager,
+    bounded_leg_cycle_id,
+)
 from trader.risk.guardian import RiskDecision
 
 
@@ -830,6 +835,46 @@ def test_a_broker_refusal_is_recorded_without_pausing_the_bot(tmp_path):
     assert journal.get("cycle-1")["execution_state"] == "rejected"
     assert not manager.paused
     assert alerts[-1] == "order_rejected_by_broker"
+
+
+def test_definite_three_leg_refusal_surfaces_stop_limit_without_latching(tmp_path):
+    manager, broker, journal, _lease, _alerts, order = setup(tmp_path)
+    cycle_id = "tai-tv-20261216T011805-US100-retry"
+    orders = tuple(
+        replace(order, client_order_id=bounded_leg_cycle_id(cycle_id, index))
+        for index in range(1, 4)
+    )
+
+    def refuse_all(candidates):
+        raise BatchOrderError(
+            "three-leg batch has definitely refused leg(s) after one retry",
+            failed_orders=candidates,
+            ambiguous=False,
+            refusal_reason=("the broker refused the order: error.invalid.stoploss.maxvalue: 87.6"),
+        )
+
+    broker.place_orders_batch = refuse_all
+
+    with pytest.raises(ExecutionPaused, match="error.invalid.stoploss.maxvalue: 87.6"):
+        manager.submit_batch(cycle_id, orders)
+
+    assert not manager.paused
+    assert all(
+        journal.get(order.client_order_id)["execution_state"] == "rejected" for order in orders
+    )
+
+
+@pytest.mark.parametrize(
+    "cycle_id",
+    (
+        "tai-tv-20261216T011805-US100-retry",
+        "tai-tv-20261216T011805-GOLD-retry",
+    ),
+)
+def test_retry_leg_ids_are_bounded_and_distinct(cycle_id):
+    ids = tuple(bounded_leg_cycle_id(cycle_id, index) for index in range(1, 4))
+    assert all(len(client_id) <= 36 for client_id in ids)
+    assert len(set(ids)) == 3
 
 
 class NetworkDown(RuntimeError):

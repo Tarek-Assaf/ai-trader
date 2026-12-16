@@ -193,6 +193,32 @@ def test_batch_definite_leg_refusal_retries_once_and_keeps_filled_legs() -> None
     assert not any(name == "close_position" for name, _ in client.calls)
 
 
+def test_batch_retry_client_ids_stay_bounded_for_long_retry_cycle() -> None:
+    client = FakeCapitalClient()
+    broker = CapitalComBroker(client, enable_demo_orders=True)
+    cycle_id = "tai-tv-20261216T011805-US100-retry"
+    orders = tuple(
+        replace(
+            order(),
+            client_order_id=f"{cycle_id[:23]}-{index:08d}-tp{index}",
+        )
+        for index in range(1, 4)
+    )
+    calls: list[str] = []
+
+    def refuse(candidate: OrderRequest):
+        calls.append(candidate.client_order_id)
+        raise OrderRejected("error.invalid.stoploss.maxvalue: 87.6")
+
+    broker.place_order_batch = refuse  # type: ignore[method-assign]
+
+    with pytest.raises(BatchOrderError):
+        broker.place_orders_batch(orders)
+
+    assert calls
+    assert all(len(client_id) <= 36 for client_id in calls)
+
+
 def test_rejected_confirmation_never_claims_open_success() -> None:
     client = FakeCapitalClient()
     client.confirm_reply = {"dealStatus": "REJECTED", "affectedDeals": []}
