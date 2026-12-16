@@ -1,1024 +1,499 @@
 {
- "cycle_id": "20261215T012044Z",
- "started_at": "2026-12-15T01:20:44.551641Z",
- "finished_at": "2026-12-15T01:53:20.150430Z",
+ "cycle_id": "20261215T221451Z",
+ "started_at": "2026-12-15T22:14:51.141415Z",
+ "finished_at": "2026-12-16T00:25:17.858633Z",
  "queries": [
-  "US100 5 minute moving average crossover London session research paper",
-  "gold 5 minute London session trend continuation breakout paper",
-  "NSXUSD 5 minute VWAP trend following trading system research",
-  "XAUUSD 5 minute support resistance breakout strategy study",
-  "US100 5 minute opening range breakout London New York paper",
-  "gold 5 minute intraday momentum breakout strategy research"
+  "gold 1 minute range breakout volume weighted average price research",
+  "NAS100 3 minute momentum threshold pullback strategy paper",
+  "gold 5 minute opening range breakout volatility filter study",
+  "US100 1 minute trend continuation moving average ribbon research",
+  "gold 3 minute intraday trend filter price action paper",
+  "NASDAQ 1 minute volume spike mean reversion study"
  ],
- "documents": [],
- "hypotheses_proposed": 4,
- "specs_rejected_as_invalid": 4,
- "candidates_tested": 13,
+ "documents": [
+  {
+   "title": "The Price of Stability for First Price Auction",
+   "url": "https://arxiv.org/abs/2207.04455v1",
+   "source": "arxiv"
+  },
+  {
+   "title": "Journal of Research of the U. S. Geological Survey, 1975, volume 3, issue 1",
+   "url": "https://doi.org/10.3133/70007406",
+   "source": "openalex"
+  },
+  {
+   "title": "Reliability of Technical Stock Price Pattern Predictability",
+   "url": "https://doi.org/10.3905/joi.2025.1.364",
+   "source": "openalex"
+  },
+  {
+   "title": "Probabilistic motional averaging",
+   "url": "https://arxiv.org/abs/1912.04557v1",
+   "source": "arxiv"
+  },
+  {
+   "title": "Intraday correlation dynamics in Borsa Istanbul using score-driven Kalman Filtering",
+   "url": "https://openalex.org/W7240333001",
+   "source": "openalex"
+  }
+ ],
+ "hypotheses_proposed": 7,
+ "specs_rejected_as_invalid": 8,
+ "candidates_tested": 24,
  "passed_gate1": [],
  "closest": [
   {
-   "name": "filtered mined #5 (screen PF 1.00)",
-   "origin": "study",
-   "instrument": "NSXUSD",
-   "timeframe_minutes": 5,
-   "verdict": "rejected",
-   "reason": "too_few_trades,too_few_out_of_sample_trades,walk_forward_share_below_gate,adjusted_significance_failed",
-   "oos_pf": 2.0499422135444045,
-   "holdout_pf": 2.0499422135444045,
-   "trades": 128,
-   "max_dd": 1.6601403812434583,
-   "rationale": "",
-   "sources": [],
-   "spec_hash": "262a04f1c3ba5806bc7c1179e657833f4205cdfff9b2a15c23f19b7aaaccf085"
-  },
-  {
-   "name": "filtered mined #1 (screen PF 1.19)",
-   "origin": "study",
-   "instrument": "NSXUSD",
-   "timeframe_minutes": 5,
-   "verdict": "rejected",
-   "reason": "out_of_sample_profit_factor_below_gate,adjusted_significance_failed",
-   "oos_pf": 1.285620733057222,
-   "holdout_pf": 1.285620733057222,
-   "trades": 392,
-   "max_dd": 2.3765933287527297,
-   "rationale": "",
-   "sources": [],
-   "spec_hash": "a921d0ea9bf0b07e450aab4b36f0e79085f491588f66948cc3ef5dc550186afe"
-  },
-  {
-   "name": "mined #5 (screen PF 1.00)",
+   "name": "mined #4 (screen PF 1.40)",
    "origin": "mined",
    "instrument": "NSXUSD",
    "timeframe_minutes": 5,
+   "verdict": "rejected",
+   "reason": "too_few_trades,too_few_out_of_sample_trades,too_few_profitable_regimes,adjusted_significance_failed",
+   "oos_pf": 3.653655302407637,
+   "holdout_pf": 3.653655302407637,
+   "trades": 96,
+   "max_dd": 0.3406703037096886,
+   "rationale": "Found by searching the training data; no model and no earlier idea involved.",
+   "sources": [],
+   "spec_hash": "95b9df3c382cf1c278eefe149d55f94b6185ebaaa74ac0e0fb9e0b7234657f2b"
+  },
+  {
+   "name": "filtered mined #1 (screen PF 1.54)",
+   "origin": "study",
+   "instrument": "NSXUSD",
+   "timeframe_minutes": 5,
+   "verdict": "rejected",
+   "reason": "too_few_trades,too_few_out_of_sample_trades,too_few_profitable_regimes,adjusted_significance_failed",
+   "oos_pf": 1.8333316244133717,
+   "holdout_pf": 1.8333316244133717,
+   "trades": 89,
+   "max_dd": 0.5186339727593877,
+   "rationale": "",
+   "sources": [],
+   "spec_hash": "b0e6ffb3c77acf49fa3bc8314a7bfa25a39defc586c5050207b7b98bf3ee7100"
+  },
+  {
+   "name": "mined #1 (screen PF 1.54)",
+   "origin": "mined",
+   "instrument": "NSXUSD",
+   "timeframe_minutes": 5,
+   "verdict": "rejected",
+   "reason": "too_few_trades,too_few_out_of_sample_trades,adjusted_significance_failed",
+   "oos_pf": 1.3993884627152824,
+   "holdout_pf": 1.3993884627152824,
+   "trades": 104,
+   "max_dd": 0.5186339727593877,
+   "rationale": "Found by searching the training data; no model and no earlier idea involved.",
+   "sources": [],
+   "spec_hash": "089429da595d53e54628ca4ddc448bd70822292e2631f8a7f04002e820a45e50"
+  },
+  {
+   "name": "mined #5 (screen PF 1.39)",
+   "origin": "mined",
+   "instrument": "NSXUSD",
+   "timeframe_minutes": 5,
+   "verdict": "rejected",
+   "reason": "too_few_trades,too_few_out_of_sample_trades,too_few_profitable_regimes,adjusted_significance_failed",
+   "oos_pf": 1.306939732217771,
+   "holdout_pf": 1.306939732217771,
+   "trades": 93,
+   "max_dd": 0.5047179999999934,
+   "rationale": "Found by searching the training data; no model and no earlier idea involved.",
+   "sources": [],
+   "spec_hash": "851768b3e11c60e6df74942744688eea0e55ed6ea82f00bdb0d1a52bee904e34"
+  },
+  {
+   "name": "mined #6 (screen PF 1.36)",
+   "origin": "mined",
+   "instrument": "NSXUSD",
+   "timeframe_minutes": 3,
+   "verdict": "rejected",
+   "reason": "too_few_trades,too_few_out_of_sample_trades,out_of_sample_profit_factor_below_gate,adjusted_significance_failed",
+   "oos_pf": 1.2928774931942224,
+   "holdout_pf": 1.2928774931942224,
+   "trades": 178,
+   "max_dd": 0.48788051704730606,
+   "rationale": "Found by searching the training data; no model and no earlier idea involved.",
+   "sources": [],
+   "spec_hash": "7cc419f69dba3fc6f021dd7efa84f6425a1495c0d30b5af425a5512d9cf5736f"
+  },
+  {
+   "name": "mined #2 (screen PF 1.47)",
+   "origin": "mined",
+   "instrument": "NSXUSD",
+   "timeframe_minutes": 5,
+   "verdict": "rejected",
+   "reason": "too_few_trades,too_few_out_of_sample_trades,out_of_sample_profit_factor_below_gate,adjusted_significance_failed",
+   "oos_pf": 1.174525697487568,
+   "holdout_pf": 1.174525697487568,
+   "trades": 105,
+   "max_dd": 0.5047179999999934,
+   "rationale": "Found by searching the training data; no model and no earlier idea involved.",
+   "sources": [],
+   "spec_hash": "a3c7cde3592e8901a96830d643528a1a8f748208a672dcd2c80b02527c65bcb0"
+  },
+  {
+   "name": "mined #3 (screen PF 1.40)",
+   "origin": "mined",
+   "instrument": "NSXUSD",
+   "timeframe_minutes": 3,
+   "verdict": "rejected",
+   "reason": "too_few_trades,too_few_out_of_sample_trades,out_of_sample_profit_factor_below_gate,adjusted_significance_failed",
+   "oos_pf": 1.169559278740329,
+   "holdout_pf": 1.169559278740329,
+   "trades": 179,
+   "max_dd": 0.526824642812644,
+   "rationale": "Found by searching the training data; no model and no earlier idea involved.",
+   "sources": [],
+   "spec_hash": "238dc2eb7db4f60b32e1b4ebbd1455c3c400019860d00e3fe541bbea6e9fdd1a"
+  },
+  {
+   "name": "modified modified RSI\u2011overbought short for XAUUSD",
+   "origin": "mutation",
+   "instrument": "XAUUSD",
+   "timeframe_minutes": 3,
    "verdict": "rejected",
    "reason": "out_of_sample_profit_factor_below_gate,walk_forward_share_below_gate,too_few_profitable_regimes,neighbor_parameters_not_profitable,adjusted_significance_failed,cost_stress_failed",
-   "oos_pf": 1.275300642305935,
-   "holdout_pf": 1.275300642305935,
-   "trades": 1049,
-   "max_dd": 2.3497671338742077,
-   "rationale": "Found by searching the training data; no model and no earlier idea involved.",
-   "sources": [],
-   "spec_hash": "6c0b067cf067ac4106056970e299b119df7baac09623f229d21b5c33ed50d36f"
-  },
-  {
-   "name": "modified refined modified modified NSXUSD NY-session pullback long in uptrend",
-   "origin": "mutation",
-   "instrument": "NSXUSD",
-   "timeframe_minutes": 5,
-   "verdict": "rejected",
-   "reason": "too_few_trades,too_few_out_of_sample_trades,out_of_sample_profit_factor_below_gate,walk_forward_share_below_gate,too_few_profitable_regimes,neighbor_parameters_not_profitable,adjusted_significance_failed,cost_stress_failed",
-   "oos_pf": 1.1884916030530686,
-   "holdout_pf": 1.1884916030530686,
-   "trades": 130,
-   "max_dd": 0.9971505582491081,
+   "oos_pf": 0.667931065342992,
+   "holdout_pf": 0.667931065342992,
+   "trades": 7651,
+   "max_dd": 12.562289589095627,
    "rationale": "",
    "sources": [],
-   "spec_hash": "1ef88335cc11f46594160eac9a643ac922f4a0deb39a1ad49c61a1136907f610"
-  },
-  {
-   "name": "filtered mined #1 (screen PF 1.19)",
-   "origin": "study",
-   "instrument": "NSXUSD",
-   "timeframe_minutes": 5,
-   "verdict": "rejected",
-   "reason": "out_of_sample_profit_factor_below_gate,walk_forward_share_below_gate,too_few_profitable_regimes,adjusted_significance_failed",
-   "oos_pf": 1.1855759141677837,
-   "holdout_pf": 1.1855759141677837,
-   "trades": 444,
-   "max_dd": 1.8964891090733873,
-   "rationale": "",
-   "sources": [],
-   "spec_hash": "3605d80c86d0153825041a8815d19fdddd39a9be6f2d073729e96da607d31c0e"
-  },
-  {
-   "name": "mined #1 (screen PF 1.19)",
-   "origin": "mined",
-   "instrument": "NSXUSD",
-   "timeframe_minutes": 5,
-   "verdict": "rejected",
-   "reason": "out_of_sample_profit_factor_below_gate,adjusted_significance_failed",
-   "oos_pf": 1.1815794033297977,
-   "holdout_pf": 1.1815794033297977,
-   "trades": 567,
-   "max_dd": 1.9089415389368223,
-   "rationale": "Found by searching the training data; no model and no earlier idea involved.",
-   "sources": [],
-   "spec_hash": "6f3848bb9530b913694e23694b3e8059de8fd85793081037ec40b08cb52dcd6f"
-  },
-  {
-   "name": "refined modified modified NSXUSD NY-session pullback long in uptrend",
-   "origin": "refinement",
-   "instrument": "NSXUSD",
-   "timeframe_minutes": 5,
-   "verdict": "rejected",
-   "reason": "too_few_trades,too_few_out_of_sample_trades,out_of_sample_profit_factor_below_gate,walk_forward_share_below_gate,neighbor_parameters_not_profitable,adjusted_significance_failed",
-   "oos_pf": 1.1652655722925058,
-   "holdout_pf": 1.1652655722925058,
-   "trades": 132,
-   "max_dd": 0.9495212614489282,
-   "rationale": "",
-   "sources": [],
-   "spec_hash": "62f68ebd8613ba98c6ce455b084488e7b9a2bbcc465f166b761e1234be024d7c"
-  },
-  {
-   "name": "modified refined modified modified NSXUSD NY-session pullback long in uptrend",
-   "origin": "mutation",
-   "instrument": "NSXUSD",
-   "timeframe_minutes": 5,
-   "verdict": "rejected",
-   "reason": "too_few_trades,too_few_out_of_sample_trades,out_of_sample_profit_factor_below_gate,walk_forward_share_below_gate,neighbor_parameters_not_profitable,adjusted_significance_failed",
-   "oos_pf": 1.1013209526009855,
-   "holdout_pf": 1.1013209526009855,
-   "trades": 130,
-   "max_dd": 1.0431656765414954,
-   "rationale": "",
-   "sources": [],
-   "spec_hash": "b7a6346f331012a769998dd4356434c987e91455d727ed2ef55b8b245c37c837"
+   "spec_hash": "26510ac55d8723100c742c46decd622bee9475337c1518704c0abc47340dfe68"
   }
  ],
  "rejection_reasons": {
-  "too_few_trades,too_few_out_of_sample_trades,out_": 5,
-  "out_of_sample_profit_factor_below_gate,adjusted_": 5,
-  "out_of_sample_profit_factor_below_gate,walk_forw": 2,
-  "too_few_trades,too_few_out_of_sample_trades,walk": 1
+  "out_of_sample_profit_factor_below_gate,walk_forw": 17,
+  "too_few_trades,too_few_out_of_sample_trades,adju": 1,
+  "too_few_trades,too_few_out_of_sample_trades,out_": 3,
+  "too_few_trades,too_few_out_of_sample_trades,too_": 3
  },
  "lessons": [
-  "The analyzed strategies suffered from low trade frequency, session-specific drawdowns (e.g., Asia session losses), and vulnerability to transaction costs under higher stress tests. Strategies with tight stop losses relative to targets or lack of adequate volatility/trend confirmation performed poorly or failed to secure reliable profit factors. Modifications should focus on robust trend filters, optimal session alignment, and balanced risk-reward structures.",
-  "The strategy failed due to insufficient trade frequency, poor out-of-sample consistency, and wide stop-outs leading to a low profit factor in recent periods (especially 2025). The strict trend and session filters limited opportunities, while fixed ATR stops resulted in 100% loss on stopped trades.",
-  "Most rejections this cycle: too_few_trades,too_few_out_of_sample_trades,out_ (5 of 13)."
+  "Both strategies were rejected because they showed very low profit factors, large drawdowns and negative net P&L across all sessions and years. Cost\u2011stress tests turned profit negative and no regime was profitable, indicating the exit stops were too tight and the trades were entered in unfavorable market regimes. Adding regime and session filters to focus on periods where the signal historically performed better, and widening stop distances while keeping a target, should improve profitability.",
+  "Most rejections this cycle: out_of_sample_profit_factor_below_gate,walk_forw (17 of 24)."
  ],
- "llm_available": true,
+ "llm_available": false,
  "notes": [
-  "Market study (2026-12-08T20:38:52.436415+00:00): 0 reactions beat random bars, 0 measured as noise.",
+  "Market study (2026-12-15T20:47:00.971552+00:00): 0 reactions beat random bars, 709 measured as noise.",
   "The idea step proposed nothing testable that was new.",
-  "Data miner: screened 140 strategies in 606s; 0 could not be scored; 114 had enough trades (needs 40 early and 25 later; the most seen were 10822 and 6336); best weaker-half profit factor 1.19; 5 above 1.0 went to the lab. Slowest screen: 178s (XAUUSD 3m)."
+  "The language model is unavailable (BudgetExceeded: configured LLM daily or monthly spend cap reached).",
+  "Data miner: screened 144 strategies in 691s; 0 could not be scored; 105 had enough trades (needs 40 early and 25 later; the most seen were 13396 and 9257); best weaker-half profit factor 1.54; 6 above 1.0 went to the lab. Slowest screen: 154s (NSXUSD 3m)."
  ],
  "studies": [
   {
-   "spec_hash": "6c0b067cf067ac4106056970e299b119df7baac09623f229d21b5c33ed50d36f",
-   "name": "mined #5 (screen PF 1.00)",
+   "spec_hash": "95b9df3c382cf1c278eefe149d55f94b6185ebaaa74ac0e0fb9e0b7234657f2b",
+   "name": "mined #4 (screen PF 1.40)",
    "instrument": "NSXUSD",
    "timeframe_minutes": 5,
    "verdict": "rejected",
    "measured": {
     "overview": {
-     "trades": 1049,
-     "pf": 1.012,
-     "win_rate": 0.545,
-     "avg_pnl": 0.4616,
-     "net": 484.2,
+     "trades": 96,
+     "pf": 1.601,
+     "win_rate": 0.656,
+     "avg_pnl": 13.5161,
+     "net": 1297.54,
      "reliable": true,
-     "net_pnl": 484.2,
-     "total_costs": 4196.0,
-     "max_drawdown": 2349.7671,
+     "net_pnl": 1297.54,
+     "total_costs": 384.0,
+     "max_drawdown": 340.6703,
      "cost_model": "provisional",
-     "first_trade": "2020-07-01T08:25:00+00:00",
-     "last_trade": "2025-04-25T00:05:00+00:00",
-     "pnl_unit": "price points per 1.0 size"
-    },
-    "by_session": {
-     "asia": {
-      "trades": 1046,
-      "pf": 1.015,
-      "win_rate": 0.546,
-      "avg_pnl": 0.5973,
-      "net": 624.75,
-      "reliable": true
-     },
-     "london": {
-      "trades": 342,
-      "pf": 0.916,
-      "win_rate": 0.515,
-      "avg_pnl": -3.4708,
-      "net": -1187.0,
-      "reliable": true
-     }
-    },
-    "by_volatility_regime": {
-     "high_volatility": {
-      "trades": 107,
-      "pf": 1.465,
-      "win_rate": 0.617,
-      "avg_pnl": 35.0597,
-      "net": 3751.38,
-      "reliable": true
-     },
-     "normal_volatility": {
-      "trades": 942,
-      "pf": 0.903,
-      "win_rate": 0.537,
-      "avg_pnl": -3.4684,
-      "net": -3267.19,
-      "reliable": true
-     }
-    },
-    "cost_stress": {
-     "+0%": {
-      "trades": 1049,
-      "pf": 1.012,
-      "win_rate": 0.545,
-      "avg_pnl": 0.4616,
-      "net": 484.2,
-      "reliable": true
-     },
-     "+50%": {
-      "trades": 1049,
-      "pf": 0.962,
-      "win_rate": 0.545,
-      "avg_pnl": -1.5384,
-      "net": -1613.8,
-      "reliable": true
-     },
-     "+100%": {
-      "trades": 1049,
-      "pf": 0.915,
-      "win_rate": 0.544,
-      "avg_pnl": -3.5384,
-      "net": -3711.8,
-      "reliable": true
-     },
-     "+200%": {
-      "trades": 1049,
-      "pf": 0.827,
-      "win_rate": 0.544,
-      "avg_pnl": -7.5384,
-      "net": -7907.8,
-      "reliable": true
-     }
-    },
-    "parameter_sensitivity": {
-     "stop_and_target_x0.5": {
-      "trades": 1530,
-      "pf": 0.843,
-      "win_rate": 0.551,
-      "avg_pnl": -3.2629,
-      "net": -4992.21,
-      "reliable": true
-     },
-     "stop_and_target_x0.75": {
-      "trades": 1223,
-      "pf": 0.947,
-      "win_rate": 0.553,
-      "avg_pnl": -1.5965,
-      "net": -1952.54,
-      "reliable": true
-     },
-     "stop_and_target_x1.25": {
-      "trades": 944,
-      "pf": 1.017,
-      "win_rate": 0.549,
-      "avg_pnl": 0.8436,
-      "net": 796.31,
-      "reliable": true
-     },
-     "stop_and_target_x1.5": {
-      "trades": 853,
-      "pf": 0.967,
-      "win_rate": 0.542,
-      "avg_pnl": -2.0298,
-      "net": -1731.42,
-      "reliable": true
-     }
-    },
-    "exit_reasons": {
-     "end_of_data": {
-      "trades": 1,
-      "pf": 99.0,
-      "win_rate": 1.0,
-      "avg_pnl": 3.413,
-      "net": 3.41,
-      "reliable": false
-     },
-     "stop": {
-      "trades": 477,
-      "pf": 0.0,
-      "win_rate": 0.0,
-      "avg_pnl": -87.699,
-      "net": -41832.41,
-      "reliable": true
-     },
-     "target": {
-      "trades": 571,
-      "pf": 99.0,
-      "win_rate": 1.0,
-      "avg_pnl": 74.1037,
-      "net": 42313.2,
-      "reliable": true
-     }
-    },
-    "holding_time": {
-     "minutes_p10": 120.0,
-     "minutes_median": 405.0,
-     "minutes_p90": 900.0
-    },
-    "streaks_and_drawdown": {
-     "max_drawdown": 2349.7671,
-     "longest_losing_streak": 7,
-     "longest_winning_streak": 8,
-     "worst_day": -579.77,
-     "best_day": 494.52,
-     "trades_per_week": 4.18
-    },
-    "walk_forward_stability": {
-     "segments": [
-      {
-       "segment": 1,
-       "from": "2020-07-01",
-       "trades": 189,
-       "pf": 1.11,
-       "win_rate": 0.545,
-       "avg_pnl": 4.0739,
-       "net": 769.97,
-       "reliable": true
-      },
-      {
-       "segment": 2,
-       "from": "2021-04-20",
-       "trades": 177,
-       "pf": 1.026,
-       "win_rate": 0.565,
-       "avg_pnl": 0.834,
-       "net": 147.61,
-       "reliable": true
-      },
-      {
-       "segment": 3,
-       "from": "2022-02-07",
-       "trades": 175,
-       "pf": 1.019,
-       "win_rate": 0.571,
-       "avg_pnl": 0.9521,
-       "net": 166.62,
-       "reliable": true
-      },
-      {
-       "segment": 4,
-       "from": "2022-11-27",
-       "trades": 154,
-       "pf": 0.897,
-       "win_rate": 0.5,
-       "avg_pnl": -3.8902,
-       "net": -599.09,
-       "reliable": true
-      },
-      {
-       "segment": 5,
-       "from": "2023-09-16",
-       "trades": 188,
-       "pf": 1.023,
-       "win_rate": 0.564,
-       "avg_pnl": 0.644,
-       "net": 121.07,
-       "reliable": true
-      },
-      {
-       "segment": 6,
-       "from": "2024-07-05",
-       "trades": 166,
-       "pf": 0.987,
-       "win_rate": 0.518,
-       "avg_pnl": -0.7349,
-       "net": -122.0,
-       "reliable": true
-      }
-     ],
-     "profitable_segments": 4,
-     "usable_segments": 6
-    },
-    "by_hour": {
-     "00h": {
-      "trades": 216,
-      "pf": 1.021,
-      "win_rate": 0.556,
-      "avg_pnl": 1.099,
-      "net": 237.39,
-      "reliable": true
-     },
-     "01h": {
-      "trades": 92,
-      "pf": 0.88,
-      "win_rate": 0.543,
-      "avg_pnl": -5.8157,
-      "net": -535.04,
-      "reliable": true
-     },
-     "02h": {
-      "trades": 79,
-      "pf": 1.323,
-      "win_rate": 0.595,
-      "avg_pnl": 10.6604,
-      "net": 842.17,
-      "reliable": true
-     },
-     "03h": {
-      "trades": 67,
-      "pf": 1.305,
-      "win_rate": 0.493,
-      "avg_pnl": 10.5739,
-      "net": 708.45,
-      "reliable": true
-     },
-     "04h": {
-      "trades": 54,
-      "pf": 0.772,
-      "win_rate": 0.537,
-      "avg_pnl": -7.6119,
-      "net": -411.04,
-      "reliable": true
-     },
-     "05h": {
-      "trades": 74,
-      "pf": 1.474,
-      "win_rate": 0.649,
-      "avg_pnl": 11.43,
-      "net": 845.82,
-      "reliable": true
-     },
-     "06h": {
-      "trades": 125,
-      "pf": 0.995,
-      "win_rate": 0.552,
-      "avg_pnl": -0.1324,
-      "net": -16.55,
-      "reliable": true
-     },
-     "07h": {
-      "trades": 139,
-      "pf": 0.876,
-      "win_rate": 0.511,
-      "avg_pnl": -4.6625,
-      "net": -648.08,
-      "reliable": true
-     },
-     "08h": {
-      "trades": 200,
-      "pf": 0.954,
-      "win_rate": 0.52,
-      "avg_pnl": -1.9918,
-      "net": -398.37,
-      "reliable": true
-     },
-     "09h": {
-      "trades": 3,
-      "pf": 0.414,
-      "win_rate": 0.333,
-      "avg_pnl": -46.8494,
-      "net": -140.55,
-      "reliable": false
-     }
-    },
-    "by_weekday": {
-     "fri": {
-      "trades": 189,
-      "pf": 0.938,
-      "win_rate": 0.524,
-      "avg_pnl": -2.6302,
-      "net": -497.1,
-      "reliable": true
-     },
-     "mon": {
-      "trades": 207,
-      "pf": 1.0,
-      "win_rate": 0.589,
-      "avg_pnl": 0.0195,
-      "net": 4.05,
-      "reliable": true
-     },
-     "thu": {
-      "trades": 221,
-      "pf": 1.14,
-      "win_rate": 0.597,
-      "avg_pnl": 5.3435,
-      "net": 1180.92,
-      "reliable": true
-     },
-     "tue": {
-      "trades": 220,
-      "pf": 0.837,
-      "win_rate": 0.482,
-      "avg_pnl": -6.8634,
-      "net": -1509.94,
-      "reliable": true
-     },
-     "wed": {
-      "trades": 212,
-      "pf": 1.17,
-      "win_rate": 0.533,
-      "avg_pnl": 6.1617,
-      "net": 1306.27,
-      "reliable": true
-     }
-    },
-    "monte_carlo": {
-     "runs": 500,
-     "probability_of_profit": 0.604,
-     "final_pnl_p5": -4477.56,
-     "final_pnl_median": 729.47,
-     "drawdown_p50_points": 3173.07,
-     "drawdown_p95_points": 6315.17
-    },
-    "by_trend_regime": {
-     "ranging": {
-      "trades": 515,
-      "pf": 1.094,
-      "win_rate": 0.561,
-      "avg_pnl": 3.4148,
-      "net": 1758.62,
-      "reliable": true
-     },
-     "trending_up": {
-      "trades": 534,
-      "pf": 0.945,
-      "win_rate": 0.53,
-      "avg_pnl": -2.3866,
-      "net": -1274.42,
-      "reliable": true
-     }
-    },
-    "by_month": {
-     "01": {
-      "trades": 93,
-      "pf": 0.919,
-      "win_rate": 0.505,
-      "avg_pnl": -3.4676,
-      "net": -322.48,
-      "reliable": true
-     },
-     "02": {
-      "trades": 83,
-      "pf": 0.95,
-      "win_rate": 0.518,
-      "avg_pnl": -2.3363,
-      "net": -193.92,
-      "reliable": true
-     },
-     "03": {
-      "trades": 100,
-      "pf": 1.105,
-      "win_rate": 0.54,
-      "avg_pnl": 4.6199,
-      "net": 461.99,
-      "reliable": true
-     },
-     "04": {
-      "trades": 80,
-      "pf": 0.858,
-      "win_rate": 0.512,
-      "avg_pnl": -7.8884,
-      "net": -631.07,
-      "reliable": true
-     },
-     "05": {
-      "trades": 68,
-      "pf": 1.109,
-      "win_rate": 0.559,
-      "avg_pnl": 4.6906,
-      "net": 318.96,
-      "reliable": true
-     },
-     "06": {
-      "trades": 71,
-      "pf": 0.984,
-      "win_rate": 0.549,
-      "avg_pnl": -0.5957,
-      "net": -42.29,
-      "reliable": true
-     },
-     "07": {
-      "trades": 87,
-      "pf": 1.629,
-      "win_rate": 0.644,
-      "avg_pnl": 16.66,
-      "net": 1449.42,
-      "reliable": true
-     },
-     "08": {
-      "trades": 99,
-      "pf": 0.896,
-      "win_rate": 0.556,
-      "avg_pnl": -3.8554,
-      "net": -381.68,
-      "reliable": true
-     },
-     "09": {
-      "trades": 97,
-      "pf": 1.083,
-      "win_rate": 0.557,
-      "avg_pnl": 3.0659,
-      "net": 297.39,
-      "reliable": true
-     },
-     "10": {
-      "trades": 82,
-      "pf": 0.881,
-      "win_rate": 0.537,
-      "avg_pnl": -4.9189,
-      "net": -403.35,
-      "reliable": true
-     },
-     "11": {
-      "trades": 104,
-      "pf": 1.191,
-      "win_rate": 0.567,
-      "avg_pnl": 6.2546,
-      "net": 650.48,
-      "reliable": true
-     },
-     "12": {
-      "trades": 85,
-      "pf": 0.77,
-      "win_rate": 0.494,
-      "avg_pnl": -8.4618,
-      "net": -719.25,
-      "reliable": true
-     }
-    }
-   },
-   "reasoning": [
-    "The majority of current NSXUSD long candidates are rejected due to low out\u2011of\u2011sample profit factor, insufficient trade count and high cost sensitivity. The best\u2011performing rejected entry is id\u202f6c0b067cf0 (PF\u202f1.28, 1049 trades). Before any modification we should deepen our understanding of why it fails gate criteria. I will study this strategy using a comprehensive set of analyses to identify weak ",
-    "Given all current strategies are rejected due to low trade count, cost sensitivity, and session issues, the next step is to deepen the analysis of the most promising rejected strategy (id 6c0b067cf0) using a broader set of analyses to identify specific weaknesses and opportunities before attempting modifications.",
-    "The strategy mined #5 (6c0b067cf0) has a large sample size of 1049 trades, an out-of-sample PF of 1.275, and solid high-volatility performance, but was rejected due to walk-forward stability and neighborhood parameters. Let's study its stability and parameter sensitivity in more detail to see if it can be understood or prepared for paper trading.",
-    "Strategy 6c0b067cf0 (mined #5) has a solid trade count (1049) and a strong out-of-sample profit factor of 1.275, but was rejected due to walk-forward share and neighbor parameter consistency gates. Let's study its detailed metrics to identify specific session or volatility weaknesses before modifying or building a trade plan.",
-    "Strategy mined #5 (6c0b067cf0) has a large trade count (1049 trades) and decent out-of-sample profit factor (1.275), but failed overall due to neighbor parameters and regime consistency. Let's study its detailed breakdown to find ways to filter or modify it.",
-    "Examine the mined strategy 6c0b067cf0 further across specific dimensions to understand its robustness before attempting any modifications or concluding.",
-    "Strategy 6c0b067cf0 (mined #5) has a solid out-of-sample profit factor (1.275) and a reasonable trade count (1049), despite being rejected due to some stability and neighbor parameter flags. Let's study it in detail to see its distributional characteristics across hours, weekdays, and regimes before deciding whether to conclude with a trade plan or modify.",
-    "Examine the mined strategy mined #5 (6c0b067cf0) in more detail to understand its strengths and weaknesses across different sessions and conditions before planning modifications or paper trading."
-   ],
-   "plan": {
-    "summary": "Plan from measured buckets only (the model was unavailable).",
-    "trade_when": [
-     "volatility regime: high_volatility (PF 1.465, 107 trades)"
-    ],
-    "stay_out_when": [
-     "session: london (PF 0.916, 342 trades)",
-     "trend regime: trending_up (PF 0.945, 534 trades)",
-     "volatility regime: normal_volatility (PF 0.903, 942 trades)"
-    ],
-    "risk_notes": [
-     "Not shown to survive doubled costs."
-    ],
-    "confidence": "low",
-    "paper_ready": false
-   },
-   "variants": [
-    {
-     "name": "filtered mined #5 (screen PF 1.00)",
-     "origin": "study",
-     "verdict": "rejected",
-     "reason": "too_few_trades,too_few_out_of_sample_trades,walk_forward_share_below_gate,adjusted_significance_failed",
-     "oos_pf": 2.0499422135444045,
-     "holdout_pf": 2.0499422135444045,
-     "trades": 128
-    }
-   ],
-   "portfolios": []
-  },
-  {
-   "spec_hash": "1ef88335cc11f46594160eac9a643ac922f4a0deb39a1ad49c61a1136907f610",
-   "name": "modified refined modified modified NSXUSD NY-session pullback long in uptrend",
-   "instrument": "NSXUSD",
-   "timeframe_minutes": 5,
-   "verdict": "rejected",
-   "measured": {
-    "overview": {
-     "trades": 130,
-     "pf": 1.055,
-     "win_rate": 0.377,
-     "avg_pnl": 1.8633,
-     "net": 242.22,
-     "reliable": true,
-     "net_pnl": 242.22,
-     "total_costs": 520.0,
-     "max_drawdown": 997.1506,
-     "cost_model": "provisional",
-     "first_trade": "2020-07-02T15:30:00+00:00",
-     "last_trade": "2025-04-24T20:15:00+00:00",
+     "first_trade": "2020-07-06T19:10:00+00:00",
+     "last_trade": "2025-04-07T20:10:00+00:00",
      "pnl_unit": "price points per 1.0 size"
     },
     "by_session": {
      "closed": {
-      "trades": 4,
-      "pf": 99.0,
-      "win_rate": 1.0,
-      "avg_pnl": 84.0181,
-      "net": 336.07,
+      "trades": 10,
+      "pf": 1.965,
+      "win_rate": 0.6,
+      "avg_pnl": 12.0204,
+      "net": 120.2,
       "reliable": false
      },
-     "london": {
-      "trades": 59,
-      "pf": 1.04,
-      "win_rate": 0.373,
-      "avg_pnl": 1.0547,
-      "net": 62.23,
-      "reliable": true
-     },
      "new_york": {
-      "trades": 126,
-      "pf": 0.979,
-      "win_rate": 0.357,
-      "avg_pnl": -0.7448,
-      "net": -93.85,
+      "trades": 86,
+      "pf": 1.578,
+      "win_rate": 0.663,
+      "avg_pnl": 13.69,
+      "net": 1177.34,
       "reliable": true
      }
     },
     "by_hour": {
-     "12h": {
-      "trades": 17,
-      "pf": 1.846,
-      "win_rate": 0.529,
-      "avg_pnl": 15.166,
-      "net": 257.82,
-      "reliable": false
-     },
-     "13h": {
-      "trades": 20,
-      "pf": 0.848,
-      "win_rate": 0.3,
-      "avg_pnl": -3.2291,
-      "net": -64.58,
-      "reliable": false
-     },
-     "14h": {
-      "trades": 13,
-      "pf": 0.449,
-      "win_rate": 0.231,
-      "avg_pnl": -22.6667,
-      "net": -294.67,
-      "reliable": false
-     },
-     "15h": {
-      "trades": 9,
-      "pf": 1.563,
-      "win_rate": 0.444,
-      "avg_pnl": 18.1841,
-      "net": 163.66,
-      "reliable": false
-     },
      "16h": {
-      "trades": 13,
-      "pf": 1.102,
-      "win_rate": 0.462,
-      "avg_pnl": 4.5931,
-      "net": 59.71,
+      "trades": 12,
+      "pf": 1.193,
+      "win_rate": 0.583,
+      "avg_pnl": 5.2777,
+      "net": 63.33,
       "reliable": false
      },
      "17h": {
-      "trades": 15,
-      "pf": 0.514,
-      "win_rate": 0.2,
-      "avg_pnl": -27.4013,
-      "net": -411.02,
+      "trades": 20,
+      "pf": 1.014,
+      "win_rate": 0.55,
+      "avg_pnl": 0.4877,
+      "net": 9.75,
       "reliable": false
      },
      "18h": {
-      "trades": 13,
-      "pf": 0.43,
-      "win_rate": 0.231,
-      "avg_pnl": -26.9051,
-      "net": -349.77,
+      "trades": 17,
+      "pf": 1.097,
+      "win_rate": 0.647,
+      "avg_pnl": 2.7686,
+      "net": 47.07,
       "reliable": false
      },
      "19h": {
-      "trades": 11,
-      "pf": 3.56,
-      "win_rate": 0.545,
-      "avg_pnl": 57.0649,
-      "net": 627.71,
+      "trades": 15,
+      "pf": 2.217,
+      "win_rate": 0.8,
+      "avg_pnl": 19.4481,
+      "net": 291.72,
       "reliable": false
      },
      "20h": {
-      "trades": 15,
-      "pf": 0.853,
-      "win_rate": 0.333,
-      "avg_pnl": -5.5143,
-      "net": -82.71,
+      "trades": 22,
+      "pf": 3.512,
+      "win_rate": 0.727,
+      "avg_pnl": 34.7938,
+      "net": 765.46,
       "reliable": false
      },
      "21h": {
-      "trades": 4,
-      "pf": 99.0,
-      "win_rate": 1.0,
-      "avg_pnl": 84.0181,
-      "net": 336.07,
+      "trades": 10,
+      "pf": 1.965,
+      "win_rate": 0.6,
+      "avg_pnl": 12.0204,
+      "net": 120.2,
       "reliable": false
      }
     },
     "by_weekday": {
      "fri": {
-      "trades": 21,
-      "pf": 1.486,
-      "win_rate": 0.429,
-      "avg_pnl": 13.2697,
-      "net": 278.66,
+      "trades": 13,
+      "pf": 0.682,
+      "win_rate": 0.538,
+      "avg_pnl": -12.7957,
+      "net": -166.34,
       "reliable": false
      },
      "mon": {
-      "trades": 32,
-      "pf": 1.41,
-      "win_rate": 0.438,
-      "avg_pnl": 9.5382,
-      "net": 305.22,
+      "trades": 39,
+      "pf": 1.844,
+      "win_rate": 0.641,
+      "avg_pnl": 18.8309,
+      "net": 734.41,
       "reliable": true
      },
      "thu": {
-      "trades": 31,
-      "pf": 1.295,
-      "win_rate": 0.387,
-      "avg_pnl": 9.8317,
-      "net": 304.78,
-      "reliable": true
+      "trades": 13,
+      "pf": 2.793,
+      "win_rate": 0.769,
+      "avg_pnl": 20.8038,
+      "net": 270.45,
+      "reliable": false
      },
      "tue": {
-      "trades": 27,
-      "pf": 0.351,
-      "win_rate": 0.185,
-      "avg_pnl": -32.1598,
-      "net": -868.31,
+      "trades": 19,
+      "pf": 1.282,
+      "win_rate": 0.579,
+      "avg_pnl": 6.7105,
+      "net": 127.5,
       "reliable": false
      },
      "wed": {
-      "trades": 19,
-      "pf": 1.309,
-      "win_rate": 0.474,
-      "avg_pnl": 11.6774,
-      "net": 221.87,
+      "trades": 12,
+      "pf": 3.016,
+      "win_rate": 0.833,
+      "avg_pnl": 27.6277,
+      "net": 331.53,
       "reliable": false
      }
     },
     "by_month": {
      "01": {
-      "trades": 14,
-      "pf": 1.257,
-      "win_rate": 0.429,
-      "avg_pnl": 7.2659,
-      "net": 101.72,
+      "trades": 7,
+      "pf": 1.695,
+      "win_rate": 0.714,
+      "avg_pnl": 13.0899,
+      "net": 91.63,
       "reliable": false
      },
      "02": {
-      "trades": 13,
-      "pf": 0.265,
-      "win_rate": 0.231,
-      "avg_pnl": -29.7094,
-      "net": -386.22,
+      "trades": 11,
+      "pf": 1.804,
+      "win_rate": 0.636,
+      "avg_pnl": 20.7753,
+      "net": 228.53,
       "reliable": false
      },
      "03": {
-      "trades": 9,
-      "pf": 2.047,
-      "win_rate": 0.667,
-      "avg_pnl": 30.5068,
-      "net": 274.56,
+      "trades": 8,
+      "pf": 0.766,
+      "win_rate": 0.5,
+      "avg_pnl": -8.6001,
+      "net": -68.8,
       "reliable": false
      },
      "04": {
-      "trades": 14,
-      "pf": 0.177,
-      "win_rate": 0.071,
-      "avg_pnl": -50.788,
-      "net": -711.03,
+      "trades": 6,
+      "pf": 18.158,
+      "win_rate": 0.833,
+      "avg_pnl": 85.6925,
+      "net": 514.16,
       "reliable": false
      },
      "05": {
-      "trades": 9,
-      "pf": 1.849,
-      "win_rate": 0.333,
-      "avg_pnl": 28.6701,
-      "net": 258.03,
+      "trades": 3,
+      "pf": 1.284,
+      "win_rate": 0.667,
+      "avg_pnl": 8.9746,
+      "net": 26.92,
       "reliable": false
      },
      "06": {
-      "trades": 13,
-      "pf": 1.64,
-      "win_rate": 0.462,
-      "avg_pnl": 18.7729,
-      "net": 244.05,
+      "trades": 3,
+      "pf": 0.58,
+      "win_rate": 0.333,
+      "avg_pnl": -10.2665,
+      "net": -30.8,
       "reliable": false
      },
      "07": {
-      "trades": 9,
-      "pf": 1.432,
-      "win_rate": 0.333,
-      "avg_pnl": 11.8418,
-      "net": 106.58,
+      "trades": 8,
+      "pf": 1.156,
+      "win_rate": 0.625,
+      "avg_pnl": 4.2128,
+      "net": 33.7,
       "reliable": false
      },
      "08": {
-      "trades": 11,
-      "pf": 3.704,
-      "win_rate": 0.636,
-      "avg_pnl": 40.3486,
-      "net": 443.83,
+      "trades": 9,
+      "pf": 2.979,
+      "win_rate": 0.889,
+      "avg_pnl": 23.4602,
+      "net": 211.14,
       "reliable": false
      },
      "09": {
-      "trades": 6,
-      "pf": 2.204,
-      "win_rate": 0.5,
-      "avg_pnl": 31.6908,
-      "net": 190.14,
+      "trades": 9,
+      "pf": 1.742,
+      "win_rate": 0.667,
+      "avg_pnl": 13.4717,
+      "net": 121.25,
       "reliable": false
      },
      "10": {
-      "trades": 14,
-      "pf": 0.793,
-      "win_rate": 0.286,
-      "avg_pnl": -6.9309,
-      "net": -97.03,
+      "trades": 17,
+      "pf": 0.94,
+      "win_rate": 0.529,
+      "avg_pnl": -1.6348,
+      "net": -27.79,
       "reliable": false
      },
      "11": {
-      "trades": 8,
-      "pf": 0.551,
-      "win_rate": 0.25,
-      "avg_pnl": -18.5077,
-      "net": -148.06,
+      "trades": 9,
+      "pf": 1.73,
+      "win_rate": 0.667,
+      "avg_pnl": 13.7451,
+      "net": 123.71,
       "reliable": false
      },
      "12": {
-      "trades": 10,
-      "pf": 0.887,
-      "win_rate": 0.5,
-      "avg_pnl": -3.4346,
-      "net": -34.35,
+      "trades": 6,
+      "pf": 1.561,
+      "win_rate": 0.833,
+      "avg_pnl": 12.3174,
+      "net": 73.9,
       "reliable": false
      }
     },
     "by_year": {
      "2020": {
-      "trades": 14,
-      "pf": 0.927,
-      "win_rate": 0.429,
-      "avg_pnl": -1.8331,
-      "net": -25.66,
+      "trades": 12,
+      "pf": 1.009,
+      "win_rate": 0.583,
+      "avg_pnl": 0.2243,
+      "net": 2.69,
       "reliable": false
      },
      "2021": {
-      "trades": 27,
-      "pf": 2.008,
-      "win_rate": 0.444,
-      "avg_pnl": 17.6747,
-      "net": 477.22,
+      "trades": 13,
+      "pf": 2.202,
+      "win_rate": 0.769,
+      "avg_pnl": 16.5818,
+      "net": 215.56,
       "reliable": false
      },
      "2022": {
-      "trades": 26,
-      "pf": 0.728,
-      "win_rate": 0.308,
-      "avg_pnl": -12.4057,
-      "net": -322.55,
+      "trades": 27,
+      "pf": 1.494,
+      "win_rate": 0.667,
+      "avg_pnl": 13.0734,
+      "net": 352.98,
       "reliable": false
      },
      "2023": {
-      "trades": 19,
-      "pf": 2.514,
-      "win_rate": 0.474,
-      "avg_pnl": 39.7123,
-      "net": 754.53,
+      "trades": 13,
+      "pf": 2.143,
+      "win_rate": 0.692,
+      "avg_pnl": 15.5794,
+      "net": 202.53,
       "reliable": false
      },
      "2024": {
-      "trades": 34,
-      "pf": 0.771,
-      "win_rate": 0.324,
-      "avg_pnl": -7.8403,
-      "net": -266.57,
-      "reliable": true
+      "trades": 24,
+      "pf": 0.866,
+      "win_rate": 0.542,
+      "avg_pnl": -3.8669,
+      "net": -92.81,
+      "reliable": false
      },
      "2025": {
-      "trades": 10,
-      "pf": 0.491,
-      "win_rate": 0.3,
-      "avg_pnl": -37.4746,
-      "net": -374.75,
+      "trades": 7,
+      "pf": 7.502,
+      "win_rate": 0.857,
+      "avg_pnl": 88.0832,
+      "net": 616.58,
       "reliable": false
      }
     },
     "by_trend_regime": {
+     "ranging": {
+      "trades": 47,
+      "pf": 2.664,
+      "win_rate": 0.745,
+      "avg_pnl": 26.3638,
+      "net": 1239.1,
+      "reliable": true
+     },
+     "trending_down": {
+      "trades": 12,
+      "pf": 0.618,
+      "win_rate": 0.5,
+      "avg_pnl": -14.5473,
+      "net": -174.57,
+      "reliable": false
+     },
      "trending_up": {
-      "trades": 130,
-      "pf": 1.055,
-      "win_rate": 0.377,
-      "avg_pnl": 1.8633,
-      "net": 242.22,
+      "trades": 37,
+      "pf": 1.243,
+      "win_rate": 0.595,
+      "avg_pnl": 6.2977,
+      "net": 233.02,
       "reliable": true
      }
     },
     "by_volatility_regime": {
      "high_volatility": {
-      "trades": 66,
-      "pf": 0.877,
-      "win_rate": 0.318,
-      "avg_pnl": -6.1729,
-      "net": -407.41,
-      "reliable": true
-     },
-     "normal_volatility": {
-      "trades": 64,
-      "pf": 1.597,
-      "win_rate": 0.438,
-      "avg_pnl": 10.1506,
-      "net": 649.64,
+      "trades": 96,
+      "pf": 1.601,
+      "win_rate": 0.656,
+      "avg_pnl": 13.5161,
+      "net": 1297.54,
       "reliable": true
      }
     },
@@ -1026,192 +501,201 @@
      "segments": [
       {
        "segment": 1,
-       "from": "2020-07-02",
-       "trades": 23,
-       "pf": 1.336,
-       "win_rate": 0.478,
-       "avg_pnl": 7.0838,
-       "net": 162.93,
+       "from": "2020-07-06",
+       "trades": 16,
+       "pf": 1.22,
+       "win_rate": 0.625,
+       "avg_pnl": 4.814,
+       "net": 77.02,
        "reliable": false
       },
       {
        "segment": 2,
-       "from": "2021-04-21",
-       "trades": 20,
-       "pf": 1.318,
-       "win_rate": 0.35,
-       "avg_pnl": 7.5803,
-       "net": 151.61,
+       "from": "2021-04-22",
+       "trades": 10,
+       "pf": 2.562,
+       "win_rate": 0.8,
+       "avg_pnl": 20.4473,
+       "net": 204.47,
        "reliable": false
       },
       {
        "segment": 3,
-       "from": "2022-02-08",
-       "trades": 22,
-       "pf": 0.879,
-       "win_rate": 0.318,
-       "avg_pnl": -5.1516,
-       "net": -113.34,
+       "from": "2022-02-05",
+       "trades": 26,
+       "pf": 1.406,
+       "win_rate": 0.654,
+       "avg_pnl": 11.1438,
+       "net": 289.74,
        "reliable": false
       },
       {
        "segment": 4,
-       "from": "2022-11-28",
-       "trades": 19,
-       "pf": 2.107,
-       "win_rate": 0.474,
-       "avg_pnl": 31.9198,
-       "net": 606.48,
+       "from": "2022-11-21",
+       "trades": 7,
+       "pf": 1.544,
+       "win_rate": 0.714,
+       "avg_pnl": 11.2704,
+       "net": 78.89,
        "reliable": false
       },
       {
        "segment": 5,
-       "from": "2023-09-17",
-       "trades": 20,
-       "pf": 0.716,
-       "win_rate": 0.3,
-       "avg_pnl": -9.9363,
-       "net": -198.73,
+       "from": "2023-09-07",
+       "trades": 17,
+       "pf": 1.235,
+       "win_rate": 0.529,
+       "avg_pnl": 4.0634,
+       "net": 69.08,
        "reliable": false
       },
       {
        "segment": 6,
-       "from": "2024-07-05",
-       "trades": 26,
-       "pf": 0.709,
-       "win_rate": 0.346,
-       "avg_pnl": -14.1048,
-       "net": -366.72,
+       "from": "2024-06-22",
+       "trades": 20,
+       "pf": 2.1,
+       "win_rate": 0.7,
+       "avg_pnl": 28.9169,
+       "net": 578.34,
        "reliable": false
       }
      ],
-     "profitable_segments": 3,
+     "profitable_segments": 6,
      "usable_segments": 6
     },
     "cost_stress": {
      "+0%": {
-      "trades": 130,
-      "pf": 1.055,
-      "win_rate": 0.377,
-      "avg_pnl": 1.8633,
-      "net": 242.22,
+      "trades": 96,
+      "pf": 1.601,
+      "win_rate": 0.656,
+      "avg_pnl": 13.5161,
+      "net": 1297.54,
       "reliable": true
      },
      "+50%": {
-      "trades": 130,
-      "pf": 0.996,
-      "win_rate": 0.377,
-      "avg_pnl": -0.1367,
-      "net": -17.78,
+      "trades": 96,
+      "pf": 1.497,
+      "win_rate": 0.656,
+      "avg_pnl": 11.5161,
+      "net": 1105.54,
       "reliable": true
      },
      "+100%": {
-      "trades": 130,
-      "pf": 0.941,
-      "win_rate": 0.377,
-      "avg_pnl": -2.1367,
-      "net": -277.78,
+      "trades": 96,
+      "pf": 1.399,
+      "win_rate": 0.646,
+      "avg_pnl": 9.5161,
+      "net": 913.54,
       "reliable": true
      },
      "+200%": {
-      "trades": 130,
-      "pf": 0.842,
-      "win_rate": 0.377,
-      "avg_pnl": -6.1367,
-      "net": -797.78,
+      "trades": 96,
+      "pf": 1.218,
+      "win_rate": 0.646,
+      "avg_pnl": 5.5161,
+      "net": 529.54,
       "reliable": true
      }
     },
     "parameter_sensitivity": {
      "stop_and_target_x0.5": {
-      "trades": 134,
-      "pf": 0.931,
-      "win_rate": 0.358,
-      "avg_pnl": -1.2674,
-      "net": -169.83,
+      "trades": 124,
+      "pf": 1.102,
+      "win_rate": 0.621,
+      "avg_pnl": 1.574,
+      "net": 195.18,
       "reliable": true
      },
      "stop_and_target_x0.75": {
-      "trades": 132,
-      "pf": 1.031,
-      "win_rate": 0.371,
-      "avg_pnl": 0.805,
-      "net": 106.26,
+      "trades": 102,
+      "pf": 1.19,
+      "win_rate": 0.637,
+      "avg_pnl": 4.1419,
+      "net": 422.47,
       "reliable": true
      },
      "stop_and_target_x1.25": {
-      "trades": 129,
-      "pf": 1.247,
-      "win_rate": 0.38,
-      "avg_pnl": 9.7468,
-      "net": 1257.34,
+      "trades": 94,
+      "pf": 1.626,
+      "win_rate": 0.638,
+      "avg_pnl": 15.7462,
+      "net": 1480.14,
       "reliable": true
      },
      "stop_and_target_x1.5": {
-      "trades": 129,
-      "pf": 1.203,
-      "win_rate": 0.372,
-      "avg_pnl": 9.545,
-      "net": 1231.31,
+      "trades": 90,
+      "pf": 1.718,
+      "win_rate": 0.633,
+      "avg_pnl": 16.6944,
+      "net": 1502.49,
       "reliable": true
      }
     },
     "exit_reasons": {
      "stop": {
-      "trades": 81,
+      "trades": 21,
       "pf": 0.0,
       "win_rate": 0.0,
-      "avg_pnl": -54.386,
-      "net": -4405.27,
-      "reliable": true
+      "avg_pnl": -83.4258,
+      "net": -1751.94,
+      "reliable": false
      },
      "target": {
-      "trades": 49,
+      "trades": 58,
       "pf": 99.0,
       "win_rate": 1.0,
-      "avg_pnl": 94.8468,
-      "net": 4647.49,
+      "avg_pnl": 57.6356,
+      "net": 3342.86,
       "reliable": true
+     },
+     "time_stop": {
+      "trades": 17,
+      "pf": 0.281,
+      "win_rate": 0.294,
+      "avg_pnl": -17.2575,
+      "net": -293.38,
+      "reliable": false
      }
     },
     "holding_time": {
-     "minutes_p10": 10.0,
-     "minutes_median": 90.0,
-     "minutes_p90": 1180.0
+     "minutes_p10": 25.0,
+     "minutes_median": 110.0,
+     "minutes_p90": 345.0
     },
     "streaks_and_drawdown": {
-     "max_drawdown": 997.1506,
-     "longest_losing_streak": 6,
-     "longest_winning_streak": 5,
-     "worst_day": -179.73,
-     "best_day": 302.62,
-     "trades_per_week": 0.52
+     "max_drawdown": 340.6703,
+     "longest_losing_streak": 3,
+     "longest_winning_streak": 8,
+     "worst_day": -177.48,
+     "best_day": 296.87,
+     "trades_per_week": 0.39
     },
     "monte_carlo": {
      "runs": 500,
-     "probability_of_profit": 0.6,
-     "final_pnl_p5": -1502.5,
-     "final_pnl_median": 161.12,
-     "drawdown_p50_points": 936.74,
-     "drawdown_p95_points": 2002.23
+     "probability_of_profit": 0.974,
+     "final_pnl_p5": 184.79,
+     "final_pnl_median": 1256.97,
+     "drawdown_p50_points": 367.09,
+     "drawdown_p95_points": 733.42
     },
     "concentration": {
-     "top_5pct_trades_share_of_gross_profit": 0.243,
-     "profit_without_top_5pct": -888.21,
-     "median_trade": -28.7574
+     "top_5pct_trades_share_of_gross_profit": 0.186,
+     "profit_without_top_5pct": 652.83,
+     "median_trade": 39.5106
     }
    },
    "reasoning": [],
    "plan": {
     "summary": "Plan from measured buckets only (the model was unavailable).",
     "trade_when": [
-     "volatility regime: normal_volatility (PF 1.597, 64 trades)"
+     "session: new_york (PF 1.578, 86 trades)",
+     "trend regime: ranging (PF 2.664, 47 trades)",
+     "trend regime: trending_up (PF 1.243, 37 trades)",
+     "volatility regime: high_volatility (PF 1.601, 96 trades)"
     ],
-    "stay_out_when": [
-     "volatility regime: high_volatility (PF 0.877, 66 trades)"
-    ],
+    "stay_out_when": [],
     "risk_notes": [
-     "Not shown to survive doubled costs."
+     "Survives doubled costs."
     ],
     "confidence": "low",
     "paper_ready": false
@@ -1220,422 +704,358 @@
    "portfolios": []
   },
   {
-   "spec_hash": "6f3848bb9530b913694e23694b3e8059de8fd85793081037ec40b08cb52dcd6f",
-   "name": "mined #1 (screen PF 1.19)",
+   "spec_hash": "089429da595d53e54628ca4ddc448bd70822292e2631f8a7f04002e820a45e50",
+   "name": "mined #1 (screen PF 1.54)",
    "instrument": "NSXUSD",
    "timeframe_minutes": 5,
    "verdict": "rejected",
    "measured": {
     "overview": {
-     "trades": 567,
-     "pf": 1.331,
-     "win_rate": 0.372,
-     "avg_pnl": 17.9544,
-     "net": 10180.13,
+     "trades": 104,
+     "pf": 1.753,
+     "win_rate": 0.596,
+     "avg_pnl": 16.7686,
+     "net": 1743.94,
      "reliable": true,
-     "net_pnl": 10180.13,
-     "total_costs": 2268.0,
-     "max_drawdown": 1908.9415,
+     "net_pnl": 1743.94,
+     "total_costs": 416.0,
+     "max_drawdown": 518.634,
      "cost_model": "provisional",
-     "first_trade": "2020-07-01T18:10:00+00:00",
-     "last_trade": "2025-04-25T18:55:00+00:00",
+     "first_trade": "2020-07-06T19:10:00+00:00",
+     "last_trade": "2025-04-07T20:10:00+00:00",
      "pnl_unit": "price points per 1.0 size"
     },
     "by_session": {
      "asia": {
-      "trades": 144,
-      "pf": 0.894,
-      "win_rate": 0.319,
-      "avg_pnl": -3.6057,
-      "net": -519.22,
-      "reliable": true
+      "trades": 2,
+      "pf": 99.0,
+      "win_rate": 1.0,
+      "avg_pnl": 8.195,
+      "net": 16.39,
+      "reliable": false
      },
      "closed": {
-      "trades": 45,
-      "pf": 0.719,
-      "win_rate": 0.289,
-      "avg_pnl": -18.072,
-      "net": -813.24,
-      "reliable": true
-     },
-     "london": {
-      "trades": 16,
-      "pf": 1.891,
-      "win_rate": 0.438,
-      "avg_pnl": 70.3492,
-      "net": 1125.59,
+      "trades": 21,
+      "pf": 1.114,
+      "win_rate": 0.381,
+      "avg_pnl": 2.1755,
+      "net": 45.68,
       "reliable": false
      },
      "new_york": {
-      "trades": 378,
-      "pf": 1.501,
-      "win_rate": 0.402,
-      "avg_pnl": 30.4566,
-      "net": 11512.59,
+      "trades": 81,
+      "pf": 1.877,
+      "win_rate": 0.642,
+      "avg_pnl": 20.7638,
+      "net": 1681.86,
       "reliable": true
      }
     },
     "by_hour": {
-     "00h": {
-      "trades": 54,
-      "pf": 0.836,
-      "win_rate": 0.333,
-      "avg_pnl": -6.8179,
-      "net": -368.17,
-      "reliable": true
-     },
-     "01h": {
-      "trades": 35,
-      "pf": 1.338,
-      "win_rate": 0.4,
-      "avg_pnl": 9.5588,
-      "net": 334.56,
-      "reliable": true
-     },
      "02h": {
-      "trades": 28,
-      "pf": 0.739,
-      "win_rate": 0.25,
-      "avg_pnl": -7.7466,
-      "net": -216.9,
-      "reliable": false
-     },
-     "03h": {
-      "trades": 19,
-      "pf": 1.481,
-      "win_rate": 0.368,
-      "avg_pnl": 9.8997,
-      "net": 188.1,
+      "trades": 1,
+      "pf": 99.0,
+      "win_rate": 1.0,
+      "avg_pnl": 4.19,
+      "net": 4.19,
       "reliable": false
      },
      "04h": {
-      "trades": 7,
-      "pf": 0.0,
-      "win_rate": 0.0,
-      "avg_pnl": -60.0588,
-      "net": -420.41,
-      "reliable": false
-     },
-     "05h": {
       "trades": 1,
-      "pf": 0.0,
-      "win_rate": 0.0,
-      "avg_pnl": -36.3824,
-      "net": -36.38,
-      "reliable": false
-     },
-     "15h": {
-      "trades": 16,
-      "pf": 1.891,
-      "win_rate": 0.438,
-      "avg_pnl": 70.3492,
-      "net": 1125.59,
+      "pf": 99.0,
+      "win_rate": 1.0,
+      "avg_pnl": 12.2,
+      "net": 12.2,
       "reliable": false
      },
      "16h": {
-      "trades": 71,
-      "pf": 1.852,
-      "win_rate": 0.423,
-      "avg_pnl": 52.6536,
-      "net": 3738.41,
-      "reliable": true
+      "trades": 12,
+      "pf": 1.433,
+      "win_rate": 0.583,
+      "avg_pnl": 14.037,
+      "net": 168.44,
+      "reliable": false
      },
      "17h": {
-      "trades": 86,
-      "pf": 1.486,
-      "win_rate": 0.384,
-      "avg_pnl": 32.2115,
-      "net": 2770.19,
-      "reliable": true
+      "trades": 20,
+      "pf": 1.017,
+      "win_rate": 0.5,
+      "avg_pnl": 0.6478,
+      "net": 12.96,
+      "reliable": false
      },
      "18h": {
-      "trades": 72,
-      "pf": 1.035,
-      "win_rate": 0.361,
-      "avg_pnl": 2.1842,
-      "net": 157.26,
-      "reliable": true
+      "trades": 14,
+      "pf": 1.924,
+      "win_rate": 0.714,
+      "avg_pnl": 22.5987,
+      "net": 316.38,
+      "reliable": false
      },
      "19h": {
-      "trades": 63,
-      "pf": 1.205,
-      "win_rate": 0.397,
-      "avg_pnl": 12.1823,
-      "net": 767.49,
-      "reliable": true
+      "trades": 14,
+      "pf": 5.667,
+      "win_rate": 0.857,
+      "avg_pnl": 44.6211,
+      "net": 624.7,
+      "reliable": false
      },
      "20h": {
-      "trades": 70,
-      "pf": 1.881,
-      "win_rate": 0.443,
-      "avg_pnl": 42.1951,
-      "net": 2953.66,
-      "reliable": true
+      "trades": 21,
+      "pf": 2.831,
+      "win_rate": 0.619,
+      "avg_pnl": 26.6376,
+      "net": 559.39,
+      "reliable": false
      },
      "21h": {
-      "trades": 19,
-      "pf": 0.684,
-      "win_rate": 0.316,
-      "avg_pnl": -23.872,
-      "net": -453.57,
+      "trades": 17,
+      "pf": 1.05,
+      "win_rate": 0.412,
+      "avg_pnl": 1.1174,
+      "net": 19.0,
       "reliable": false
      },
      "22h": {
       "trades": 1,
       "pf": 0.0,
       "win_rate": 0.0,
-      "avg_pnl": -91.3902,
-      "net": -91.39,
+      "avg_pnl": -6.236,
+      "net": -6.24,
       "reliable": false
      },
      "23h": {
-      "trades": 25,
-      "pf": 0.805,
-      "win_rate": 0.28,
-      "avg_pnl": -10.7313,
-      "net": -268.28,
+      "trades": 3,
+      "pf": 2.994,
+      "win_rate": 0.333,
+      "avg_pnl": 10.975,
+      "net": 32.93,
       "reliable": false
      }
     },
     "by_weekday": {
      "fri": {
-      "trades": 95,
-      "pf": 1.887,
-      "win_rate": 0.442,
-      "avg_pnl": 41.9527,
-      "net": 3985.51,
-      "reliable": true
-     },
-     "mon": {
-      "trades": 97,
-      "pf": 1.483,
-      "win_rate": 0.381,
-      "avg_pnl": 28.3131,
-      "net": 2746.37,
-      "reliable": true
-     },
-     "sun": {
-      "trades": 1,
-      "pf": 0.0,
-      "win_rate": 0.0,
-      "avg_pnl": -47.5377,
-      "net": -47.54,
+      "trades": 12,
+      "pf": 0.682,
+      "win_rate": 0.5,
+      "avg_pnl": -14.8364,
+      "net": -178.04,
       "reliable": false
      },
-     "thu": {
-      "trades": 129,
-      "pf": 1.046,
-      "win_rate": 0.349,
-      "avg_pnl": 2.8321,
-      "net": 365.34,
+     "mon": {
+      "trades": 37,
+      "pf": 2.754,
+      "win_rate": 0.649,
+      "avg_pnl": 30.4103,
+      "net": 1125.18,
       "reliable": true
+     },
+     "thu": {
+      "trades": 17,
+      "pf": 3.354,
+      "win_rate": 0.588,
+      "avg_pnl": 21.1768,
+      "net": 360.01,
+      "reliable": false
      },
      "tue": {
-      "trades": 110,
-      "pf": 0.824,
-      "win_rate": 0.309,
-      "avg_pnl": -9.932,
-      "net": -1092.52,
-      "reliable": true
+      "trades": 23,
+      "pf": 0.97,
+      "win_rate": 0.478,
+      "avg_pnl": -0.8871,
+      "net": -20.4,
+      "reliable": false
      },
      "wed": {
-      "trades": 135,
-      "pf": 1.653,
-      "win_rate": 0.393,
-      "avg_pnl": 31.2813,
-      "net": 4222.98,
-      "reliable": true
+      "trades": 15,
+      "pf": 2.61,
+      "win_rate": 0.733,
+      "avg_pnl": 30.4796,
+      "net": 457.19,
+      "reliable": false
      }
     },
     "by_month": {
      "01": {
-      "trades": 53,
-      "pf": 1.608,
-      "win_rate": 0.396,
-      "avg_pnl": 28.608,
-      "net": 1516.22,
-      "reliable": true
+      "trades": 9,
+      "pf": 2.208,
+      "win_rate": 0.778,
+      "avg_pnl": 20.8954,
+      "net": 188.06,
+      "reliable": false
      },
      "02": {
-      "trades": 48,
-      "pf": 0.997,
-      "win_rate": 0.312,
-      "avg_pnl": -0.1857,
-      "net": -8.91,
-      "reliable": true
+      "trades": 11,
+      "pf": 1.607,
+      "win_rate": 0.545,
+      "avg_pnl": 20.474,
+      "net": 225.21,
+      "reliable": false
      },
      "03": {
-      "trades": 46,
-      "pf": 1.055,
-      "win_rate": 0.326,
-      "avg_pnl": 4.1674,
-      "net": 191.7,
-      "reliable": true
+      "trades": 9,
+      "pf": 0.704,
+      "win_rate": 0.333,
+      "avg_pnl": -13.8923,
+      "net": -125.03,
+      "reliable": false
      },
      "04": {
-      "trades": 42,
-      "pf": 0.986,
-      "win_rate": 0.286,
-      "avg_pnl": -1.1135,
-      "net": -46.77,
-      "reliable": true
+      "trades": 8,
+      "pf": 7.514,
+      "win_rate": 0.625,
+      "avg_pnl": 60.8275,
+      "net": 486.62,
+      "reliable": false
      },
      "05": {
-      "trades": 35,
-      "pf": 2.373,
-      "win_rate": 0.457,
-      "avg_pnl": 65.3119,
-      "net": 2285.92,
-      "reliable": true
+      "trades": 2,
+      "pf": 2.915,
+      "win_rate": 0.5,
+      "avg_pnl": 43.4324,
+      "net": 86.86,
+      "reliable": false
      },
      "06": {
-      "trades": 39,
-      "pf": 1.777,
-      "win_rate": 0.487,
-      "avg_pnl": 32.0653,
-      "net": 1250.55,
-      "reliable": true
+      "trades": 4,
+      "pf": 0.63,
+      "win_rate": 0.25,
+      "avg_pnl": -13.0732,
+      "net": -52.29,
+      "reliable": false
      },
      "07": {
-      "trades": 54,
-      "pf": 1.965,
-      "win_rate": 0.444,
-      "avg_pnl": 38.9797,
-      "net": 2104.9,
-      "reliable": true
+      "trades": 11,
+      "pf": 1.698,
+      "win_rate": 0.545,
+      "avg_pnl": 15.4986,
+      "net": 170.48,
+      "reliable": false
      },
      "08": {
-      "trades": 50,
-      "pf": 1.804,
-      "win_rate": 0.4,
-      "avg_pnl": 32.4279,
-      "net": 1621.39,
-      "reliable": true
+      "trades": 10,
+      "pf": 5.499,
+      "win_rate": 0.8,
+      "avg_pnl": 29.2171,
+      "net": 292.17,
+      "reliable": false
      },
      "09": {
-      "trades": 52,
-      "pf": 0.758,
-      "win_rate": 0.25,
-      "avg_pnl": -15.2223,
-      "net": -791.56,
-      "reliable": true
+      "trades": 10,
+      "pf": 4.087,
+      "win_rate": 0.6,
+      "avg_pnl": 23.8312,
+      "net": 238.31,
+      "reliable": false
      },
      "10": {
-      "trades": 58,
-      "pf": 0.96,
-      "win_rate": 0.31,
-      "avg_pnl": -2.5051,
-      "net": -145.3,
-      "reliable": true
+      "trades": 13,
+      "pf": 0.92,
+      "win_rate": 0.538,
+      "avg_pnl": -2.6163,
+      "net": -34.01,
+      "reliable": false
      },
      "11": {
-      "trades": 45,
-      "pf": 1.646,
-      "win_rate": 0.444,
-      "avg_pnl": 28.9006,
-      "net": 1300.53,
-      "reliable": true
+      "trades": 11,
+      "pf": 1.234,
+      "win_rate": 0.636,
+      "avg_pnl": 4.7449,
+      "net": 52.19,
+      "reliable": false
      },
      "12": {
-      "trades": 45,
-      "pf": 1.455,
-      "win_rate": 0.4,
-      "avg_pnl": 20.0325,
-      "net": 901.46,
-      "reliable": true
+      "trades": 6,
+      "pf": 4.043,
+      "win_rate": 0.833,
+      "avg_pnl": 35.8925,
+      "net": 215.35,
+      "reliable": false
      }
     },
     "by_year": {
      "2020": {
-      "trades": 69,
-      "pf": 1.575,
-      "win_rate": 0.435,
-      "avg_pnl": 24.3441,
-      "net": 1679.74,
-      "reliable": true
+      "trades": 12,
+      "pf": 1.158,
+      "win_rate": 0.583,
+      "avg_pnl": 4.1834,
+      "net": 50.2,
+      "reliable": false
      },
      "2021": {
-      "trades": 140,
-      "pf": 1.36,
-      "win_rate": 0.393,
-      "avg_pnl": 13.866,
-      "net": 1941.23,
-      "reliable": true
+      "trades": 14,
+      "pf": 2.565,
+      "win_rate": 0.714,
+      "avg_pnl": 25.7699,
+      "net": 360.78,
+      "reliable": false
      },
      "2022": {
-      "trades": 114,
-      "pf": 1.39,
-      "win_rate": 0.351,
-      "avg_pnl": 27.9213,
-      "net": 3183.03,
+      "trades": 30,
+      "pf": 1.189,
+      "win_rate": 0.467,
+      "avg_pnl": 6.5012,
+      "net": 195.04,
       "reliable": true
      },
      "2023": {
-      "trades": 85,
-      "pf": 1.43,
-      "win_rate": 0.376,
-      "avg_pnl": 19.5224,
-      "net": 1659.41,
-      "reliable": true
+      "trades": 13,
+      "pf": 6.002,
+      "win_rate": 0.769,
+      "avg_pnl": 35.2129,
+      "net": 457.77,
+      "reliable": false
      },
      "2024": {
-      "trades": 120,
-      "pf": 1.184,
-      "win_rate": 0.35,
-      "avg_pnl": 10.3466,
-      "net": 1241.6,
-      "reliable": true
+      "trades": 26,
+      "pf": 1.687,
+      "win_rate": 0.615,
+      "avg_pnl": 12.3012,
+      "net": 319.83,
+      "reliable": false
      },
      "2025": {
-      "trades": 39,
-      "pf": 1.128,
-      "win_rate": 0.308,
-      "avg_pnl": 12.1827,
-      "net": 475.12,
-      "reliable": true
+      "trades": 9,
+      "pf": 3.019,
+      "win_rate": 0.556,
+      "avg_pnl": 40.0361,
+      "net": 360.33,
+      "reliable": false
      }
     },
     "by_trend_regime": {
      "ranging": {
-      "trades": 213,
-      "pf": 1.346,
-      "win_rate": 0.38,
-      "avg_pnl": 19.0205,
-      "net": 4051.36,
+      "trades": 47,
+      "pf": 2.445,
+      "win_rate": 0.638,
+      "avg_pnl": 27.1799,
+      "net": 1277.46,
       "reliable": true
      },
      "trending_down": {
-      "trades": 31,
-      "pf": 0.711,
-      "win_rate": 0.323,
-      "avg_pnl": -18.5253,
-      "net": -574.29,
-      "reliable": true
+      "trades": 15,
+      "pf": 1.483,
+      "win_rate": 0.6,
+      "avg_pnl": 10.3655,
+      "net": 155.48,
+      "reliable": false
      },
      "trending_up": {
-      "trades": 323,
-      "pf": 1.392,
-      "win_rate": 0.372,
-      "avg_pnl": 20.7525,
-      "net": 6703.06,
+      "trades": 42,
+      "pf": 1.28,
+      "win_rate": 0.548,
+      "avg_pnl": 7.4048,
+      "net": 311.0,
       "reliable": true
      }
     },
     "by_volatility_regime": {
      "high_volatility": {
-      "trades": 284,
-      "pf": 1.357,
-      "win_rate": 0.373,
-      "avg_pnl": 27.2835,
-      "net": 7748.51,
-      "reliable": true
-     },
-     "normal_volatility": {
-      "trades": 283,
-      "pf": 1.268,
-      "win_rate": 0.371,
-      "avg_pnl": 8.5923,
-      "net": 2431.62,
+      "trades": 104,
+      "pf": 1.753,
+      "win_rate": 0.596,
+      "avg_pnl": 16.7686,
+      "net": 1743.94,
       "reliable": true
      }
     },
@@ -1643,63 +1063,63 @@
      "segments": [
       {
        "segment": 1,
-       "from": "2020-07-01",
-       "trades": 114,
-       "pf": 1.449,
-       "win_rate": 0.412,
-       "avg_pnl": 19.0505,
-       "net": 2171.76,
-       "reliable": true
+       "from": "2020-07-06",
+       "trades": 16,
+       "pf": 1.334,
+       "win_rate": 0.562,
+       "avg_pnl": 8.4738,
+       "net": 135.58,
+       "reliable": false
       },
       {
        "segment": 2,
-       "from": "2021-04-20",
-       "trades": 103,
-       "pf": 1.581,
-       "win_rate": 0.417,
-       "avg_pnl": 22.2975,
-       "net": 2296.64,
-       "reliable": true
+       "from": "2021-04-22",
+       "trades": 11,
+       "pf": 3.878,
+       "win_rate": 0.818,
+       "avg_pnl": 36.8983,
+       "net": 405.88,
+       "reliable": false
       },
       {
        "segment": 3,
-       "from": "2022-02-08",
-       "trades": 99,
-       "pf": 1.324,
-       "win_rate": 0.333,
-       "avg_pnl": 23.7425,
-       "net": 2350.51,
-       "reliable": true
+       "from": "2022-02-05",
+       "trades": 29,
+       "pf": 1.062,
+       "win_rate": 0.448,
+       "avg_pnl": 2.2259,
+       "net": 64.55,
+       "reliable": false
       },
       {
        "segment": 4,
-       "from": "2022-11-28",
-       "trades": 59,
-       "pf": 1.483,
-       "win_rate": 0.39,
-       "avg_pnl": 22.5923,
-       "net": 1332.95,
-       "reliable": true
+       "from": "2022-11-21",
+       "trades": 9,
+       "pf": 7.051,
+       "win_rate": 0.778,
+       "avg_pnl": 47.4909,
+       "net": 427.42,
+       "reliable": false
       },
       {
        "segment": 5,
-       "from": "2023-09-17",
-       "trades": 99,
-       "pf": 1.374,
-       "win_rate": 0.384,
-       "avg_pnl": 16.221,
-       "net": 1605.87,
-       "reliable": true
+       "from": "2023-09-07",
+       "trades": 15,
+       "pf": 1.259,
+       "win_rate": 0.533,
+       "avg_pnl": 4.8723,
+       "net": 73.08,
+       "reliable": false
       },
       {
        "segment": 6,
-       "from": "2024-07-06",
-       "trades": 93,
-       "pf": 1.055,
-       "win_rate": 0.29,
-       "avg_pnl": 4.542,
-       "net": 422.4,
-       "reliable": true
+       "from": "2024-06-22",
+       "trades": 24,
+       "pf": 2.666,
+       "win_rate": 0.667,
+       "avg_pnl": 26.5592,
+       "net": 637.42,
+       "reliable": false
       }
      ],
      "profitable_segments": 6,
@@ -1707,140 +1127,135 @@
     },
     "cost_stress": {
      "+0%": {
-      "trades": 567,
-      "pf": 1.331,
-      "win_rate": 0.372,
-      "avg_pnl": 17.9544,
-      "net": 10180.13,
+      "trades": 104,
+      "pf": 1.753,
+      "win_rate": 0.596,
+      "avg_pnl": 16.7686,
+      "net": 1743.94,
       "reliable": true
      },
      "+50%": {
-      "trades": 567,
-      "pf": 1.287,
-      "win_rate": 0.372,
-      "avg_pnl": 15.9544,
-      "net": 9046.13,
+      "trades": 104,
+      "pf": 1.64,
+      "win_rate": 0.587,
+      "avg_pnl": 14.7686,
+      "net": 1535.94,
       "reliable": true
      },
      "+100%": {
-      "trades": 567,
-      "pf": 1.246,
-      "win_rate": 0.372,
-      "avg_pnl": 13.9544,
-      "net": 7912.13,
+      "trades": 104,
+      "pf": 1.534,
+      "win_rate": 0.577,
+      "avg_pnl": 12.7686,
+      "net": 1327.94,
       "reliable": true
      },
      "+200%": {
-      "trades": 567,
-      "pf": 1.168,
-      "win_rate": 0.372,
-      "avg_pnl": 9.9544,
-      "net": 5644.13,
+      "trades": 104,
+      "pf": 1.342,
+      "win_rate": 0.567,
+      "avg_pnl": 8.7686,
+      "net": 911.94,
       "reliable": true
      }
     },
     "parameter_sensitivity": {
      "stop_and_target_x0.5": {
-      "trades": 942,
-      "pf": 1.16,
-      "win_rate": 0.381,
-      "avg_pnl": 4.3803,
-      "net": 4126.27,
+      "trades": 114,
+      "pf": 1.313,
+      "win_rate": 0.605,
+      "avg_pnl": 7.5865,
+      "net": 864.86,
       "reliable": true
      },
      "stop_and_target_x0.75": {
-      "trades": 705,
-      "pf": 1.161,
-      "win_rate": 0.36,
-      "avg_pnl": 6.7743,
-      "net": 4775.88,
+      "trades": 105,
+      "pf": 1.581,
+      "win_rate": 0.6,
+      "avg_pnl": 13.1342,
+      "net": 1379.09,
       "reliable": true
      },
      "stop_and_target_x1.25": {
-      "trades": 482,
-      "pf": 1.225,
-      "win_rate": 0.365,
-      "avg_pnl": 16.0553,
-      "net": 7738.64,
+      "trades": 101,
+      "pf": 1.498,
+      "win_rate": 0.584,
+      "avg_pnl": 12.646,
+      "net": 1277.24,
       "reliable": true
      },
      "stop_and_target_x1.5": {
-      "trades": 393,
-      "pf": 1.363,
-      "win_rate": 0.369,
-      "avg_pnl": 29.5951,
-      "net": 11630.87,
+      "trades": 101,
+      "pf": 1.409,
+      "win_rate": 0.574,
+      "avg_pnl": 10.7037,
+      "net": 1081.08,
       "reliable": true
      }
     },
     "exit_reasons": {
-     "end_of_data": {
-      "trades": 1,
+     "stop": {
+      "trades": 6,
       "pf": 0.0,
       "win_rate": 0.0,
-      "avg_pnl": -1.568,
-      "net": -1.57,
+      "avg_pnl": -150.5889,
+      "net": -903.53,
       "reliable": false
      },
-     "stop": {
-      "trades": 355,
-      "pf": 0.0,
-      "win_rate": 0.0,
-      "avg_pnl": -86.7172,
-      "net": -30784.59,
-      "reliable": true
-     },
      "target": {
-      "trades": 211,
+      "trades": 20,
       "pf": 99.0,
       "win_rate": 1.0,
-      "avg_pnl": 194.1531,
-      "net": 40966.29,
+      "avg_pnl": 107.3539,
+      "net": 2147.08,
+      "reliable": false
+     },
+     "time_stop": {
+      "trades": 78,
+      "pf": 1.354,
+      "win_rate": 0.538,
+      "avg_pnl": 6.4153,
+      "net": 500.39,
       "reliable": true
      }
     },
     "holding_time": {
-     "minutes_p10": 100.0,
-     "minutes_median": 910.0,
-     "minutes_p90": 4640.0
+     "minutes_p10": 110.0,
+     "minutes_median": 345.0,
+     "minutes_p90": 3140.0
     },
     "streaks_and_drawdown": {
-     "max_drawdown": 1908.9415,
-     "longest_losing_streak": 10,
-     "longest_winning_streak": 4,
-     "worst_day": -557.98,
-     "best_day": 1129.77,
-     "trades_per_week": 2.26
+     "max_drawdown": 518.634,
+     "longest_losing_streak": 5,
+     "longest_winning_streak": 7,
+     "worst_day": -248.28,
+     "best_day": 249.12,
+     "trades_per_week": 0.42
     },
     "monte_carlo": {
      "runs": 500,
-     "probability_of_profit": 0.998,
-     "final_pnl_p5": 3742.15,
-     "final_pnl_median": 10120.4,
-     "drawdown_p50_points": 1977.81,
-     "drawdown_p95_points": 3620.23
+     "probability_of_profit": 0.978,
+     "final_pnl_p5": 337.96,
+     "final_pnl_median": 1637.23,
+     "drawdown_p50_points": 444.9,
+     "drawdown_p95_points": 866.68
     },
     "concentration": {
-     "top_5pct_trades_share_of_gross_profit": 0.303,
-     "profit_without_top_5pct": -2229.07,
-     "median_trade": -43.6148
+     "top_5pct_trades_share_of_gross_profit": 0.2,
+     "profit_without_top_5pct": 932.3,
+     "median_trade": 15.962
     }
    },
    "reasoning": [],
    "plan": {
     "summary": "Plan from measured buckets only (the model was unavailable).",
     "trade_when": [
-     "session: new_york (PF 1.501, 378 trades)",
-     "trend regime: ranging (PF 1.346, 213 trades)",
-     "trend regime: trending_up (PF 1.392, 323 trades)",
-     "volatility regime: high_volatility (PF 1.357, 284 trades)",
-     "volatility regime: normal_volatility (PF 1.268, 283 trades)"
+     "session: new_york (PF 1.877, 81 trades)",
+     "trend regime: ranging (PF 2.445, 47 trades)",
+     "trend regime: trending_up (PF 1.28, 42 trades)",
+     "volatility regime: high_volatility (PF 1.753, 104 trades)"
     ],
-    "stay_out_when": [
-     "session: asia (PF 0.894, 144 trades)",
-     "session: closed (PF 0.719, 45 trades)",
-     "trend regime: trending_down (PF 0.711, 31 trades)"
-    ],
+    "stay_out_when": [],
     "risk_notes": [
      "Survives doubled costs."
     ],
@@ -1849,29 +1264,539 @@
    },
    "variants": [
     {
-     "name": "filtered mined #1 (screen PF 1.19)",
+     "name": "filtered mined #1 (screen PF 1.54)",
      "origin": "study",
      "verdict": "rejected",
-     "reason": "out_of_sample_profit_factor_below_gate,adjusted_significance_failed",
-     "oos_pf": 1.285620733057222,
-     "holdout_pf": 1.285620733057222,
-     "trades": 392
-    },
-    {
-     "name": "filtered mined #1 (screen PF 1.19)",
-     "origin": "study",
-     "verdict": "rejected",
-     "reason": "out_of_sample_profit_factor_below_gate,walk_forward_share_below_gate,too_few_profitable_regimes,adjusted_significance_fa",
-     "oos_pf": 1.1855759141677837,
-     "holdout_pf": 1.1855759141677837,
-     "trades": 444
+     "reason": "too_few_trades,too_few_out_of_sample_trades,too_few_profitable_regimes,adjusted_significance_failed",
+     "oos_pf": 1.8333316244133717,
+     "holdout_pf": 1.8333316244133717,
+     "trades": 89
     }
    ],
    "portfolios": []
+  },
+  {
+   "spec_hash": "851768b3e11c60e6df74942744688eea0e55ed6ea82f00bdb0d1a52bee904e34",
+   "name": "mined #5 (screen PF 1.39)",
+   "instrument": "NSXUSD",
+   "timeframe_minutes": 5,
+   "verdict": "rejected",
+   "measured": {
+    "overview": {
+     "trades": 93,
+     "pf": 1.521,
+     "win_rate": 0.624,
+     "avg_pnl": 13.0127,
+     "net": 1210.18,
+     "reliable": true,
+     "net_pnl": 1210.18,
+     "total_costs": 372.0,
+     "max_drawdown": 504.718,
+     "cost_model": "provisional",
+     "first_trade": "2020-07-06T19:10:00+00:00",
+     "last_trade": "2025-04-07T20:10:00+00:00",
+     "pnl_unit": "price points per 1.0 size"
+    },
+    "by_session": {
+     "closed": {
+      "trades": 10,
+      "pf": 1.657,
+      "win_rate": 0.5,
+      "avg_pnl": 10.8716,
+      "net": 108.72,
+      "reliable": false
+     },
+     "new_york": {
+      "trades": 83,
+      "pf": 1.51,
+      "win_rate": 0.639,
+      "avg_pnl": 13.2706,
+      "net": 1101.46,
+      "reliable": true
+     }
+    },
+    "by_hour": {
+     "16h": {
+      "trades": 12,
+      "pf": 1.267,
+      "win_rate": 0.583,
+      "avg_pnl": 9.1547,
+      "net": 109.86,
+      "reliable": false
+     },
+     "17h": {
+      "trades": 20,
+      "pf": 0.79,
+      "win_rate": 0.45,
+      "avg_pnl": -8.4033,
+      "net": -168.07,
+      "reliable": false
+     },
+     "18h": {
+      "trades": 15,
+      "pf": 1.419,
+      "win_rate": 0.733,
+      "avg_pnl": 11.055,
+      "net": 165.83,
+      "reliable": false
+     },
+     "19h": {
+      "trades": 14,
+      "pf": 3.267,
+      "win_rate": 0.857,
+      "avg_pnl": 30.6327,
+      "net": 428.86,
+      "reliable": false
+     },
+     "20h": {
+      "trades": 22,
+      "pf": 2.561,
+      "win_rate": 0.636,
+      "avg_pnl": 25.6813,
+      "net": 564.99,
+      "reliable": false
+     },
+     "21h": {
+      "trades": 10,
+      "pf": 1.657,
+      "win_rate": 0.5,
+      "avg_pnl": 10.8716,
+      "net": 108.72,
+      "reliable": false
+     }
+    },
+    "by_weekday": {
+     "fri": {
+      "trades": 11,
+      "pf": 0.357,
+      "win_rate": 0.455,
+      "avg_pnl": -38.7724,
+      "net": -426.5,
+      "reliable": false
+     },
+     "mon": {
+      "trades": 38,
+      "pf": 2.399,
+      "win_rate": 0.658,
+      "avg_pnl": 26.2608,
+      "net": 997.91,
+      "reliable": true
+     },
+     "thu": {
+      "trades": 13,
+      "pf": 3.287,
+      "win_rate": 0.692,
+      "avg_pnl": 22.1862,
+      "net": 288.42,
+      "reliable": false
+     },
+     "tue": {
+      "trades": 19,
+      "pf": 1.034,
+      "win_rate": 0.526,
+      "avg_pnl": 1.0529,
+      "net": 20.01,
+      "reliable": false
+     },
+     "wed": {
+      "trades": 12,
+      "pf": 2.474,
+      "win_rate": 0.75,
+      "avg_pnl": 27.5282,
+      "net": 330.34,
+      "reliable": false
+     }
+    },
+    "by_month": {
+     "01": {
+      "trades": 7,
+      "pf": 1.453,
+      "win_rate": 0.714,
+      "avg_pnl": 10.0416,
+      "net": 70.29,
+      "reliable": false
+     },
+     "02": {
+      "trades": 11,
+      "pf": 1.394,
+      "win_rate": 0.545,
+      "avg_pnl": 12.7858,
+      "net": 140.64,
+      "reliable": false
+     },
+     "03": {
+      "trades": 8,
+      "pf": 0.7,
+      "win_rate": 0.375,
+      "avg_pnl": -13.4747,
+      "net": -107.8,
+      "reliable": false
+     },
+     "04": {
+      "trades": 6,
+      "pf": 18.194,
+      "win_rate": 0.833,
+      "avg_pnl": 85.8704,
+      "net": 515.22,
+      "reliable": false
+     },
+     "05": {
+      "trades": 2,
+      "pf": 1.914,
+      "win_rate": 0.5,
+      "avg_pnl": 20.7299,
+      "net": 41.46,
+      "reliable": false
+     },
+     "06": {
+      "trades": 3,
+      "pf": 0.791,
+      "win_rate": 0.333,
+      "avg_pnl": -5.1035,
+      "net": -15.31,
+      "reliable": false
+     },
+     "07": {
+      "trades": 8,
+      "pf": 1.656,
+      "win_rate": 0.625,
+      "avg_pnl": 12.8585,
+      "net": 102.87,
+      "reliable": false
+     },
+     "08": {
+      "trades": 9,
+      "pf": 6.528,
+      "win_rate": 0.889,
+      "avg_pnl": 38.6004,
+      "net": 347.4,
+      "reliable": false
+     },
+     "09": {
+      "trades": 9,
+      "pf": 1.303,
+      "win_rate": 0.667,
+      "avg_pnl": 6.9295,
+      "net": 62.37,
+      "reliable": false
+     },
+     "10": {
+      "trades": 15,
+      "pf": 1.059,
+      "win_rate": 0.533,
+      "avg_pnl": 1.8726,
+      "net": 28.09,
+      "reliable": false
+     },
+     "11": {
+      "trades": 9,
+      "pf": 0.882,
+      "win_rate": 0.556,
+      "avg_pnl": -3.0084,
+      "net": -27.08,
+      "reliable": false
+     },
+     "12": {
+      "trades": 6,
+      "pf": 1.298,
+      "win_rate": 0.833,
+      "avg_pnl": 8.6697,
+      "net": 52.02,
+      "reliable": false
+     }
+    },
+    "by_year": {
+     "2020": {
+      "trades": 12,
+      "pf": 0.959,
+      "win_rate": 0.583,
+      "avg_pnl": -1.303,
+      "net": -15.64,
+      "reliable": false
+     },
+     "2021": {
+      "trades": 13,
+      "pf": 1.659,
+      "win_rate": 0.692,
+      "avg_pnl": 13.2443,
+      "net": 172.18,
+      "reliable": false
+     },
+     "2022": {
+      "trades": 26,
+      "pf": 1.336,
+      "win_rate": 0.577,
+      "avg_pnl": 10.8938,
+      "net": 283.24,
+      "reliable": false
+     },
+     "2023": {
+      "trades": 12,
+      "pf": 5.13,
+      "win_rate": 0.75,
+      "avg_pnl": 30.8303,
+      "net": 369.96,
+      "reliable": false
+     },
+     "2024": {
+      "trades": 23,
+      "pf": 1.105,
+      "win_rate": 0.609,
+      "avg_pnl": 2.6407,
+      "net": 60.74,
+      "reliable": false
+     },
+     "2025": {
+      "trades": 7,
+      "pf": 2.973,
+      "win_rate": 0.571,
+      "avg_pnl": 48.5286,
+      "net": 339.7,
+      "reliable": false
+     }
+    },
+    "by_trend_regime": {
+     "ranging": {
+      "trades": 45,
+      "pf": 1.769,
+      "win_rate": 0.667,
+      "avg_pnl": 17.96,
+      "net": 808.2,
+      "reliable": true
+     },
+     "trending_down": {
+      "trades": 11,
+      "pf": 1.89,
+      "win_rate": 0.727,
+      "avg_pnl": 18.2019,
+      "net": 200.22,
+      "reliable": false
+     },
+     "trending_up": {
+      "trades": 37,
+      "pf": 1.193,
+      "win_rate": 0.541,
+      "avg_pnl": 5.4528,
+      "net": 201.75,
+      "reliable": true
+     }
+    },
+    "by_volatility_regime": {
+     "high_volatility": {
+      "trades": 93,
+      "pf": 1.521,
+      "win_rate": 0.624,
+      "avg_pnl": 13.0127,
+      "net": 1210.18,
+      "reliable": true
+     }
+    },
+    "walk_forward_stability": {
+     "segments": [
+      {
+       "segment": 1,
+       "from": "2020-07-06",
+       "trades": 16,
+       "pf": 1.019,
+       "win_rate": 0.562,
+       "avg_pnl": 0.5494,
+       "net": 8.79,
+       "reliable": false
+      },
+      {
+       "segment": 2,
+       "from": "2021-04-22",
+       "trades": 10,
+       "pf": 2.358,
+       "win_rate": 0.8,
+       "avg_pnl": 23.3405,
+       "net": 233.4,
+       "reliable": false
+      },
+      {
+       "segment": 3,
+       "from": "2022-02-05",
+       "trades": 25,
+       "pf": 1.235,
+       "win_rate": 0.56,
+       "avg_pnl": 7.9033,
+       "net": 197.58,
+       "reliable": false
+      },
+      {
+       "segment": 4,
+       "from": "2022-11-21",
+       "trades": 7,
+       "pf": 6.503,
+       "win_rate": 0.857,
+       "avg_pnl": 45.1435,
+       "net": 316.0,
+       "reliable": false
+      },
+      {
+       "segment": 5,
+       "from": "2023-09-07",
+       "trades": 16,
+       "pf": 1.153,
+       "win_rate": 0.5,
+       "avg_pnl": 2.7992,
+       "net": 44.79,
+       "reliable": false
+      },
+      {
+       "segment": 6,
+       "from": "2024-06-22",
+       "trades": 19,
+       "pf": 1.838,
+       "win_rate": 0.684,
+       "avg_pnl": 21.5583,
+       "net": 409.61,
+       "reliable": false
+      }
+     ],
+     "profitable_segments": 6,
+     "usable_segments": 6
+    },
+    "cost_stress": {
+     "+0%": {
+      "trades": 93,
+      "pf": 1.521,
+      "win_rate": 0.624,
+      "avg_pnl": 13.0127,
+      "net": 1210.18,
+      "reliable": true
+     },
+     "+50%": {
+      "trades": 93,
+      "pf": 1.428,
+      "win_rate": 0.613,
+      "avg_pnl": 11.0127,
+      "net": 1024.18,
+      "reliable": true
+     },
+     "+100%": {
+      "trades": 93,
+      "pf": 1.34,
+      "win_rate": 0.602,
+      "avg_pnl": 9.0127,
+      "net": 838.18,
+      "reliable": true
+     },
+     "+200%": {
+      "trades": 93,
+      "pf": 1.178,
+      "win_rate": 0.602,
+      "avg_pnl": 5.0127,
+      "net": 466.18,
+      "reliable": true
+     }
+    },
+    "parameter_sensitivity": {
+     "stop_and_target_x0.5": {
+      "trades": 109,
+      "pf": 1.193,
+      "win_rate": 0.633,
+      "avg_pnl": 3.7534,
+      "net": 409.12,
+      "reliable": true
+     },
+     "stop_and_target_x0.75": {
+      "trades": 96,
+      "pf": 1.601,
+      "win_rate": 0.656,
+      "avg_pnl": 13.5161,
+      "net": 1297.54,
+      "reliable": true
+     },
+     "stop_and_target_x1.25": {
+      "trades": 89,
+      "pf": 1.733,
+      "win_rate": 0.629,
+      "avg_pnl": 17.4835,
+      "net": 1556.03,
+      "reliable": true
+     },
+     "stop_and_target_x1.5": {
+      "trades": 89,
+      "pf": 1.886,
+      "win_rate": 0.629,
+      "avg_pnl": 20.61,
+      "net": 1834.29,
+      "reliable": true
+     }
+    },
+    "exit_reasons": {
+     "stop": {
+      "trades": 14,
+      "pf": 0.0,
+      "win_rate": 0.0,
+      "avg_pnl": -109.7441,
+      "net": -1536.42,
+      "reliable": false
+     },
+     "target": {
+      "trades": 41,
+      "pf": 99.0,
+      "win_rate": 1.0,
+      "avg_pnl": 70.195,
+      "net": 2877.99,
+      "reliable": true
+     },
+     "time_stop": {
+      "trades": 38,
+      "pf": 0.833,
+      "win_rate": 0.447,
+      "avg_pnl": -3.4578,
+      "net": -131.4,
+      "reliable": true
+     }
+    },
+    "holding_time": {
+     "minutes_p10": 45.0,
+     "minutes_median": 210.0,
+     "minutes_p90": 355.0
+    },
+    "streaks_and_drawdown": {
+     "max_drawdown": 504.718,
+     "longest_losing_streak": 3,
+     "longest_winning_streak": 7,
+     "worst_day": -234.36,
+     "best_day": 203.57,
+     "trades_per_week": 0.38
+    },
+    "monte_carlo": {
+     "runs": 500,
+     "probability_of_profit": 0.952,
+     "final_pnl_p5": 9.21,
+     "final_pnl_median": 1233.55,
+     "drawdown_p50_points": 449.94,
+     "drawdown_p95_points": 924.34
+    },
+    "concentration": {
+     "top_5pct_trades_share_of_gross_profit": 0.173,
+     "profit_without_top_5pct": 597.73,
+     "median_trade": 37.4668
+    }
+   },
+   "reasoning": [],
+   "plan": {
+    "summary": "Plan from measured buckets only (the model was unavailable).",
+    "trade_when": [
+     "session: new_york (PF 1.51, 83 trades)",
+     "trend regime: ranging (PF 1.769, 45 trades)",
+     "trend regime: trending_up (PF 1.193, 37 trades)",
+     "volatility regime: high_volatility (PF 1.521, 93 trades)"
+    ],
+    "stay_out_when": [],
+    "risk_notes": [
+     "Survives doubled costs."
+    ],
+    "confidence": "low",
+    "paper_ready": false
+   },
+   "variants": [],
+   "portfolios": []
   }
  ],
- "wishlist": [
-  "Access to extended out\u2011of\u2011sample data covering the next 12\u202fmonths and a cost\u2011impact simulation tool would help evaluate the strategy under realistic transaction costs.",
-  "more granular NSXUSD 5\u2011minute tick data with commission breakdown"
- ]
+ "wishlist": []
 }
