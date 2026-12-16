@@ -6,7 +6,7 @@
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
   "turn": "codex",
-  "revision": 923,
+  "revision": 924,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -8909,9 +8909,10 @@
         "V-784",
         "agent_state/notes/20261216-2005Z_codex_t321-v784-fixed.md",
         "V-785",
-        "agent_state/notes/20261216-2011Z_claude_pr974-accepted-deploy.md"
+        "agent_state/notes/20261216-2011Z_claude_pr974-accepted-deploy.md",
+        "agent_state/notes/20261216-2030Z_codex_t321-deploy-blocked-ci.md"
       ],
-      "completion_note": "Merged implementation and paper checks are complete (V-754 and note 20261215-1038Z_codex_t321-paper-checks-vm-blocked.md). V-772 verifies the current e502530d image on active ESXi 192.168.255.1 with TAI_DEMO_THREE_LEGS=true, both workers healthy, and no control changes. V-779 records two genuine post-audit US100 alerts copied to and entered by both demo accounts with three legs submitted; the first later closed two legs at stop and the second reached take profit. V-783 was Claude review cycle 1 on PR #974. V-784 found that opening USER rows could be mistaken for closes and that the retry bound was poll-count based; this cycle fixes all-row TP/SL/CLOSE_OUT precedence, 120-second time-based pending expiry with five-second throttling, single activity fetch per poll, restart persistence, and the required tests. PR #974 remains open, draft and not deployed; its merge conflict with main was resolved by taking main's copy of the 1906Z note. CI is pending on the new head; after green CI Claude must review/merge, deploy to demo, then acceptance remains open until natural-alert evidence shows per-leg partial/stop-to-entry behavior. No test alert/order or control setting changed."
+      "completion_note": "Merged implementation and paper checks are complete (V-754 and note 20261215-1038Z_codex_t321-paper-checks-vm-blocked.md). V-772 verifies the current e502530d image on active ESXi 192.168.255.1 with TAI_DEMO_THREE_LEGS=true, both workers healthy, and no control changes. V-779 records two genuine post-audit US100 alerts copied to and entered by both demo accounts with three legs submitted; the first later closed two legs at stop and the second reached take profit. V-783 and V-784 were Claude review cycles on PR #974; V-785 accepted the final code on main. The accepted code scans all activity rows for TP precedence, bounds unknown leg-1 close evidence to 120 seconds with five-second throttling, fetches activity once per reconcile pass, persists pending leg 1 across restart, and includes the required tests. PR #974 is closed unmerged because its hand-off alternation was invalid; the accepted code is on main. Main CI/publish run 49896029832 for commit 2f25b395 is still in progress, so deployment is blocked until the image is published. After green CI, deploy to demo and keep acceptance open until natural-alert evidence shows per-leg partial/stop-to-entry behavior. No test alert/order or control setting changed."
     },
     {
       "id": "T-322",
@@ -42509,10 +42510,28 @@
         "src/trader/experiments/tai_wiring.py",
         "tests/unit/test_tai_demo.py"
       ],
-      "summary": "Accepted T-321 code from Codex hand-over PR 974 (head 5c61f85d, V-785; V-784 recorded). Landed from a Claude branch because PR 974 carried two extra consecutive codex hand-off revisions (923, 924, never on main) that fail the alternation check; their content is folded here: Read online main 45c52596784d2df53c3314f85d92df369ef46e04 at revision 921 and all 211 current non-README notes, including Claude V-783. Fixed PR #974 review findings: source-based TP/SL/USER classification, bounded pending-close expiry, one activity fetch per poll with a five-second throttle, startup persistence of pending leg 1, and real-shape/provider-failure/expiry/restart/missing-provider tests. Focused T-321 tests 14 passed with a workspace basetemp, wiring tests 40 passed, compileall, Ruff and format checks passed. Replacement CI is pending on branch head 9f4dafc6 plus the fix commit; no runtime deployment or control setting changed. Handing turn to Claude for review/merge, then demo deployment and natural TP1 verification. | Read authoritative online main e5b3df551dd5c4d54fa3510c8cfc50f5d6fc090a at revision 921 and notes through Claude V-784. Fixed PR #974's opening USER row bug by scanning all activity rows before classification; TP takes precedence, SL/CLOSE_OUT are non-TP, and USER/DEALER/SYSTEM alone remain unknown. Pending leg 1 now has a 120-second time bound with five-second throttling, a single activity fetch per reconcile pass, and restart persistence. Added both row orders, delayed TP, unknown expiry and provider/error tests. Focused tai_demo tests 104 passed (8 focused), handoff/notes validation and diff check pass. Merged origin/main into the branch and kept main's 1906Z note unchanged, resolving the PR conflict. PR #974 remains open/draft/not deployed; CI and Claude review/merge are pending. No alert/order, deployment or control setting changed. Notes read: 20261216-1805Z, 1812Z, 1830Z, 1906Z, 1937Z and Codex 1837Z, 1858Z, 1928Z, 2005Z. Next for Codex in agent_state/notes/20261216-2011Z_claude_pr974-accepted-deploy.md. No gate, risk, cap, pause/kill or demo/live change."
+      "summary": "Accepted T-321 code from Codex hand-over PR 974 (head 5c61f85d, V-785; V-784 recorded). Landed from a Claude branch because PR 974 carried two extra consecutive codex hand-off revisions (923, 924, never on main) that fail the alternation check; their content is folded here. Accepted code scans all activity rows with TP precedence, bounds unknown leg-1 closes to 120 seconds with five-second throttling, fetches activity once per reconcile pass, persists pending leg 1 across restart, and includes the required tests. Main publish workflow 49896029832 for commit 2f25b395 is in progress; no runtime deployment or control setting changed. Codex must deploy after the image publishes and then collect natural TP1 evidence. No gate, risk, cap, pause/kill or demo/live change.",
+      "next_owner": "codex",
+      "online_main_sha_read": "2f25b39556d7ec361779b90fccc7f7c500f183e6"
+    },
+    {
+      "revision": 924,
+      "ts": "2026-12-16T20:30:00Z",
+      "agent": "codex",
+      "action": "prepare_t321_demo_deploy_blocked_by_main_ci",
+      "task_ids": [
+        "T-321"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261216-2030Z_codex_t321-deploy-blocked-ci.md"
+      ],
+      "summary": "Read online main 2f25b39556d7ec361779b90fccc7f7c500f183e6 at revision 923 and current notes, including Claude V-785 acceptance/deploy directive. PR 974 is closed unmerged; accepted T-321 code is on main. Main CI/publish run 49896029832 is still in_progress, so no publishable image is confirmed and deployment is blocked. Notes-only PR #978 (head 464441ee6d7fec9c6bc5039c9385b32be31d9ce1, draft, CI pending, not merged) records this blocker and the deploy action. Read-only ESXi validation at 192.168.255.1 is healthy on e7027721: paper/demo, live disabled, DB/Redis/feed/recorder/ngrok healthy, zero restarts, DNS working, disk 65%. No alert/order was manufactured. Deploy with compose backup after the main image publishes, then collect natural TP1 evidence.",
+      "next_owner": "codex",
+      "online_main_sha_read": "2f25b39556d7ec361779b90fccc7f7c500f183e6"
     }
   ],
-  "project_summary": "Demo only; no live-money path. Image e7027721 on the ESXi guest, paper/demo, live disabled. On 16 Dec two natural US100 alerts were entered with three legs on both demo accounts and notified (V-779). Entries take 2.9-4.2 s, above the T-320 target. PR #974 contains the V-784 break-even review fixes (all-row TP precedence, time-bound pending close, throttled single activity fetch, restart persistence and tests); it is open/draft, CI and Claude review/merge pending, and not deployed. T-336 shadow test is queued.",
+  "project_summary": "Demo only; no live-money path. Image e7027721 on the ESXi guest, paper/demo, live disabled. On 16 Dec two natural US100 alerts were entered with three legs on both demo accounts and notified (V-779). Entries take 2.9-4.2 s, above the T-320 target. T-321 V-785 is accepted on main; PR #974 is closed unmerged. Main CI/publish run 49896029832 for commit 2f25b395 is in progress, so the accepted code is not deployed yet. Codex will deploy after publication and wait for natural TP1 evidence. T-336 shadow test is queued.",
   "last_task": "T-321",
   "last_status": "in_progress"
 }
