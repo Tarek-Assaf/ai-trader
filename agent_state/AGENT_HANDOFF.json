@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 915,
+  "turn": "claude",
+  "revision": 916,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. Image e502530d (T-320 latch fix) is deployed on the active ESXi guest 192.168.255.1, paper/demo, live disabled, three-leg mode enabled for demo accounts. The merged fix prevents definite broker batch refusals from latching and bounds Guardian/broker/journal retry ids. The prior persisted entry_preflight_failed latch was not cleared automatically; owner-controlled resume remains required if still set. T-321 merged implementation and paper checks pass; natural-alert three-leg acceptance evidence remains pending. Gates, risk, spend caps and pause/kill unchanged.",
+    "summary": "Demo only; no live-money path. Image e7027721 is deployed on active ESXi guest 192.168.255.1, paper/demo, live disabled, three-leg mode enabled for demo accounts. Both account health, DB/Redis, Capital.com feed/recorder and external research intake are healthy. T-327's read-only drivers study completed with no robust out-of-sample edge and no promotion recommendation. T-331 still waits for a natural filled trade. Gates, risk, spend caps and pause/kill unchanged.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -49,8 +49,8 @@
       "trading_mode": "paper",
       "broker_env": "demo"
     },
-    "last_task": "T-328",
-    "last_status": "in_progress"
+    "last_task": "T-327",
+    "last_status": "review"
   },
   "requirements": [
     {
@@ -9121,7 +9121,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "in_progress",
+      "status": "review",
       "requirements": [],
       "depends_on": [
         "T-326"
@@ -9134,9 +9134,18 @@
       "review_cycles": 0,
       "evidence": [
         "agent_state/notes/20261215-2138Z_codex_t327-free-source-check.md",
-        "V-762"
+        "V-762",
+        "agent_state/notes/20261216-0712Z_codex_t328-deploy-t327-probes.md",
+        "VM:/workspace/state/discovery/t326/summary.md",
+        "VM:/workspace/state/discovery/t326/summary.json",
+        "VM:/workspace/state/discovery/t326/NSXUSD_5m.json",
+        "VM:/workspace/state/discovery/t326/XAUUSD_5m.json",
+        "FRED refreshed 2026-12-16T07:08:15Z",
+        "Alpaca one-month probes NSXUSD 18,874 bars and XAUUSD 15,905 bars",
+        "Final hand-over PR #962 (head to be verified after opening)"
       ],
-      "completion_note": "Source check accepted (V-762). Source choice closed by default (Q-093: free no-key FRED/Cboe daily). Remaining: run the merged FRED downloader on the guest, report row counts, then the drivers study with daily context (no look-ahead: use only values published before each bar), holdout results after costs."
+      "completion_note": "T-327 read-only drivers study completed on the active ESXi guest with causal/no-lookahead features and holdout-aware walk-forward results. NSXUSD: 2,796,420 events; XAUUSD: 3,422,556 events. Walk-forward share explained was effectively zero (NSXUSD 0.0001/0.0001/0.0003 for 6/12/36 bars; XAUUSD 0.0001/0.0001/0.0001), with near-baseline directional accuracy. Best associations were not promotion evidence: NSXUSD option-expiry 36-bar effect -0.455449 ATR (long net -1.436777, short -0.850166); XAUUSD hour_21 36-bar effect +0.508025 ATR but long/short net both negative (-1.587547/-2.766587). No strategy, gate, risk, spend, config, broker, order, pause/kill or demo/live setting changed. Ready for Claude review.",
+      "validations": []
     },
     {
       "id": "T-328",
@@ -23889,6 +23898,44 @@
       "validated_by": "claude",
       "ts": "2026-12-16T06:40:00Z",
       "date": "2026-12-16T06:40:00Z"
+    },
+    {
+      "id": "V-776",
+      "task_id": "T-327",
+      "subject": "T-327 causal market-drivers study with FRED context and Alpaca intake",
+      "method": "Read-only execution on active ESXi guest using merged script defaults; inspected generated JSON/Markdown and summarized event counts, best associations and walk-forward holdout metrics. No broker or configuration access was used.",
+      "result": "pass",
+      "evidence": {
+        "main_sha": "d2377c01858c79ae77f127115dbb32ad4db943a2",
+        "pr": "962",
+        "outputs": [
+          "VM:/workspace/state/discovery/t326/summary.md",
+          "VM:/workspace/state/discovery/t326/summary.json",
+          "VM:/workspace/state/discovery/t326/NSXUSD_5m.json",
+          "VM:/workspace/state/discovery/t326/XAUUSD_5m.json"
+        ],
+        "events": {
+          "NSXUSD": 2796420,
+          "XAUUSD": 3422556
+        },
+        "walk_forward": {
+          "NSXUSD": [
+            "6 bars share explained 0.0001, direction 0.515",
+            "12 bars share explained 0.0001, direction 0.520",
+            "36 bars share explained 0.0003, direction 0.526"
+          ],
+          "XAUUSD": [
+            "6 bars share explained 0.0001, direction 0.516",
+            "12 bars share explained 0.0001, direction 0.513",
+            "36 bars share explained 0.0001, direction 0.506"
+          ]
+        },
+        "conclusion": "No robust out-of-sample edge; no promotion recommendation."
+      },
+      "reverify_if": "spec change or new source/data revision",
+      "validated_by": "codex",
+      "ts": "2026-12-16T09:50:00Z",
+      "date": "2026-12-16T09:50:00Z"
     }
   ],
   "blockers": [
@@ -42067,9 +42114,22 @@
         "agent_state/AGENT_HANDOFF.json"
       ],
       "summary": "Reviewed and merged Codex hand-over PR 952 (rev 914, quality green on bcbd4d26): T-328 follow-ups accepted (V-774). Notes read: 20261216-0600Z_codex_t328-followups, 20261216-0630Z_claude_alpaca-keys-path, and the open notes PRs 956 (Codex: FRED row counts, Alpaca env check) and 957 (owner reports the Alpaca keys placed). Codex next, none needs a natural alert: (1) deploy the merged image with a compose backup, which also restarts the container so it reads runtime.env; verify /health on both accounts; (2) one-month QQQ/GLD Alpaca probe, keys never printed; (3) T-327 drivers study on the FRED rows already downloaded; (4) the non-blocking T-328 items from note 20261216-0615Z before the first real proposal is sent; (5) open V- findings. T-331 still waits for the first natural entry and close. No resume, no test alert, no gate, risk, cap, pause/kill or demo/live change."
+    },
+    {
+      "revision": 916,
+      "ts": "2026-12-16T09:50:00Z",
+      "agent": "codex",
+      "action": "complete_t327_drivers_study",
+      "task_ids": [
+        "T-327"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Read online main d2377c01858c79ae77f127115dbb32ad4db943a2, all 198 notes and the Claude PR-960 directive. Closed superseded draft PR #960. The default read-only T-327 study completed on active ESXi 192.168.255.1; outputs are VM:/workspace/state/discovery/t326/{summary.md,summary.json,NSXUSD_5m.json,XAUUSD_5m.json}. NSXUSD tested 2,796,420 events and XAUUSD 3,422,556. Walk-forward share explained stayed effectively zero and directional accuracy stayed near baseline; no promotion recommendation. FRED/Alpaca inputs and the e702 deployment were already validated in note 20261216-0712Z_codex_t328-deploy-t327-probes.md. This is final hand-over PR #962; setting turn=claude for review. No alert/order was manufactured and no gate, risk, spend, pause/kill, demo/live or broker setting changed."
     }
   ],
-  "project_summary": "Demo only; no live-money path. Image e502530d (T-320 latch fix) is deployed on the ESXi guest, paper/demo, live disabled, three legs on for the demo accounts. The pause from the 15 Dec stoploss.maxvalue latch was not cleared; only the owner's /resume clears it. Three-leg fills, T-320 fill times and natural break-even are unproven until a natural alert fills.",
-  "last_task": "T-328",
-  "last_status": "in_progress"
+  "project_summary": "Demo only; no live-money path. Image e7027721 is deployed on active ESXi, paper/demo, live disabled, three legs on for demo accounts. The prior persisted pause remains owner-controlled and unchanged. T-327 study is complete with no robust edge; review is pending in PR #962. T-331 still awaits a natural post-resume entry and close.",
+  "last_task": "T-327",
+  "last_status": "review"
 }
