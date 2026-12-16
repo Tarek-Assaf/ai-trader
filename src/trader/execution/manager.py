@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import logging
 import threading
 import time
@@ -53,6 +54,16 @@ _TRANSIENT_ATTEMPTS = 3
 _TRANSIENT_RETRY_SECONDS = 2.0
 _UNREACHABLE_RETRY_SECONDS = 15.0
 _ACTIVITY_WINDOW = timedelta(hours=23)
+
+
+def bounded_leg_cycle_id(cycle_id: str, leg: int) -> str:
+    """Return a deterministic journal-safe id for a three-leg cycle."""
+    suffix = f"-tp{leg}"
+    if len(cycle_id) + len(suffix) <= 36:
+        return f"{cycle_id}{suffix}"
+    digest = hashlib.sha256(cycle_id.encode("utf-8")).hexdigest()[:8]
+    prefix_length = 36 - len(suffix) - len(digest) - 1
+    return f"{cycle_id[:prefix_length]}-{digest}{suffix}"
 
 
 class ExecutionPaused(RuntimeError):
@@ -1079,7 +1090,7 @@ class OrderManager:
                     batch_place = candidate_batch_place
                 if callable(batch_place):
                     for index, order in enumerate(orders, start=1):
-                        leg_cycle = f"{cycle_id}-tp{index}"
+                        leg_cycle = bounded_leg_cycle_id(cycle_id, index)
                         self._order_without_server_side_stop = order.stop_level is None
                         try:
                             self._execution_lease.check()
@@ -1191,6 +1202,11 @@ class OrderManager:
                         )
                     except Exception:
                         pass
+                    if not exc.receipts:
+                        # Every leg was definitely refused. Surface the broker's
+                        # sanitized code to Tai's one bounded stop-limit retry;
+                        # do not latch the execution service for a known refusal.
+                        raise ExecutionPaused(exc.refusal_reason or str(exc)) from None
                     self.reconcile()
                     receipt_by_id = {receipt.client_order_id: receipt for receipt in exc.receipts}
                     return tuple(receipt_by_id.get(order.client_order_id) for order in orders)

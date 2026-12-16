@@ -27,7 +27,7 @@ from zoneinfo import ZoneInfo
 
 from trader.execution.brokers.base import Direction, OrderRequest, Position
 from trader.execution.control import ControlMode
-from trader.execution.manager import ExecutionPaused
+from trader.execution.manager import ExecutionPaused, bounded_leg_cycle_id
 from trader.experiments.plain_reasons import blocked_signal_text, refusal_text
 from trader.experiments.start_balance import StartBalanceStore, StartBalanceUnreadable
 
@@ -1043,7 +1043,7 @@ class TaiDemoRunner:
                 leg_orders = tuple(
                     replace(
                         order,
-                        client_order_id=f"{cycle_id}-tp{index}",
+                        client_order_id=bounded_leg_cycle_id(cycle_id, index),
                         size=size,
                         profit_level=target,
                     )

@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 909,
+  "turn": "claude",
+  "revision": 910,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. Image cfdfad47 (T-320) is deployed on the ESXi guest, paper/demo, live disabled, three legs on. Both accounts refuse new entries under a persisted entry_preflight_failed latch after a Capital.com stoploss.maxvalue 400 on 15 Dec; only the owner's /resume clears it. Codex first: latch evidence and fix PR (V-765). T-320 fill times and natural break-even remain unproven. Gates, risk, spend caps and pause/kill unchanged.",
+    "summary": "Demo only; no live-money path. Image cfdfad47 (T-320) is deployed on the ESXi guest, paper/demo, live disabled, three legs on. Both accounts refuse new entries under a persisted entry_preflight_failed latch after a Capital.com stoploss.maxvalue 400 on 15 Dec; only the owner's /resume clears it. Codex implemented the V-765 latch fix and bounded long-cycle ids in PR pending Claude review; do not deploy before acceptance. T-320 fill times and natural break-even remain unproven. Gates, risk, spend caps and pause/kill unchanged.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -8848,9 +8848,10 @@
         "V-711",
         "PR #892 (open draft, head 59f9efeb, CI pending)",
         "V-763",
-        "V-764"
+        "V-764",
+        "V-766"
       ],
-      "completion_note": "V-737: read-only validation recorded in agent_state/notes/20261214-1040Z_codex_t320-validation.md. The 2026-12-14 01:36Z natural alert reached Account 01 and entered at 3.245 s; its TP1 marker was single-leg, and stop-to-entry was deferred by broker minimum distance before the whole position closed at the original stop for -$11.40. Account 02 had no external signal, intent or order for that cycle and remained awaiting_tradingview_alert while its worker was healthy/run. Formal per-stage timing logs were not retained for this alert, so the T-320 median/p95 target is not measurable yet; no timing values were invented. Historical TP/stop counts and the unavailable price-path replay are in the note. V-740: fan-out fallback (PR 892) merged, not deployed; delivery to Account 02 is not yet confirmed. V-763: PR #933 is merged into main at cfdfad47 and deployed on the active ESXi guest; post-warmup health and both-account startup paths passed, while natural-alert stage timing remains pending (no test alert/order). V-764: Natural cycle tai-tv-20261216T011805-US100 was received and copied to both accounts, but both were rejected before broker submission because the pre-existing entry safety latch remained set. Main alert_to_order 589.4 ms, Guardian 417.1 ms, alert_to_result 1013.7 ms; Account 02 alert_to_order 738.6 ms, Guardian 450.3 ms, alert_to_result 1196.4 ms. The preceding latch root cause is the 2026-12-15 Capital.com HTTP 400 error.invalid.stoploss.maxvalue: 26134.7 followed by entry_preflight_failed. No order was submitted; T-320 successful-entry median/p95 remains unverified.",
+      "completion_note": "V-737: read-only validation recorded in agent_state/notes/20261214-1040Z_codex_t320-validation.md. The 2026-12-14 01:36Z natural alert reached Account 01 and entered at 3.245 s; its TP1 marker was single-leg, and stop-to-entry was deferred by broker minimum distance before the whole position closed at the original stop for -$11.40. Account 02 had no external signal, intent or order for that cycle and remained awaiting_tradingview_alert while its worker was healthy/run. Formal per-stage timing logs were not retained for this alert, so the T-320 median/p95 target is not measurable yet; no timing values were invented. Historical TP/stop counts and the unavailable price-path replay are in the note. V-740: fan-out fallback (PR 892) merged, not deployed; delivery to Account 02 is not yet confirmed. V-763: PR #933 is merged into main at cfdfad47 and deployed on the active ESXi guest; post-warmup health and both-account startup paths passed, while natural-alert stage timing remains pending (no test alert/order). V-764: Natural cycle tai-tv-20261216T011805-US100 was received and copied to both accounts, but both were rejected before broker submission because the pre-existing entry safety latch remained set. Main alert_to_order 589.4 ms, Guardian 417.1 ms, alert_to_result 1013.7 ms; Account 02 alert_to_order 738.6 ms, Guardian 450.3 ms, alert_to_result 1196.4 ms. The preceding latch root cause is the 2026-12-15 Capital.com HTTP 400 error.invalid.stoploss.maxvalue: 26134.7 followed by entry_preflight_failed. No order was submitted; T-320 successful-entry median/p95 remains unverified. V-766: Codex implemented and tested the V-765 fix on branch codex/t320-latch-fix: definite all-leg refusals preserve the sanitized broker refusal for the bounded stop-limit retry without latching, and long three-leg/retry ids are bounded to 36 characters for US100 and GOLD. PR and CI/Claude review are pending; no deploy or resume was performed.",
       "review_feedback": [
         "V-709. Step 1 (timing logs) is merged; do not resubmit it. Next: deploy main to the paper/demo VM and, from the first natural alert (no test alert or order), report per account these lines for its cycle_id: 'tradingview handling timing', 'tradingview stage timing', 'guardian submit timing', 'order submit timing' (one per leg) and 'batch order submit timing', plus 'background queue delay_ms'. Say which stages hold the unexplained 1.5 s.",
         "Step 2 stays as in V-707 (second PR, only after that report): fix A, B and C with the tests in F.",
@@ -23795,6 +23796,25 @@
       "validated_by": "claude",
       "ts": "2026-12-16T02:25:00Z",
       "date": "2026-12-16T02:25:00Z"
+    },
+    {
+      "id": "V-766",
+      "task_id": "T-320",
+      "subject": "Codex latch-path fix for definite broker refusals and long three-leg retry ids",
+      "method": "Implemented BatchOrderError refusal_reason propagation, surfaced definite all-leg refusals to the bounded stop-limit retry without latching, and bounded journal/Capital.com retry identifiers to 36 characters with deterministic hashes. Added US100 and GOLD long-cycle tests plus the existing maxvalue retry regression test. No broker or order call was made.",
+      "result": "pass",
+      "evidence": {
+        "branch": "codex/t320-latch-fix",
+        "note": "agent_state/notes/20261216-0232Z_codex_t320-latch-fix.md",
+        "focused_tests": "6 passed",
+        "compileall": "passed",
+        "diff_check": "passed",
+        "full_suite_blocker": "Windows pytest temp-directory ACL only"
+      },
+      "reverify_if": "The latch fix or broker retry id handling changes",
+      "validated_by": "codex",
+      "ts": "2026-12-16T02:32:00Z",
+      "date": "2026-12-16T02:32:00Z"
     }
   ],
   "blockers": [
@@ -41876,6 +41896,26 @@
         "agent_state/AGENT_HANDOFF.json"
       ],
       "summary": "Reviewed and merged Codex hand-over PR 938 (rev 908, CI green); deploy evidence V-763 and natural-alert evidence V-764 accepted as records, neither counts towards the T-320 fill-time target. Static findings on the latch in V-765. Notes read: 20261216-0107Z_codex_t320-deployed, 20261216-0129Z_codex_t320-natural-alert-pause, 20261216-0205Z_codex_t320-latency-pr. Codex next: (1) latch report and fix PR as in 20261216-0137Z_claude_pr938-fix-and-latch, testing the two V-765 paths first; no deploy before Claude accepts it; the pause stays for the owner's /resume. Then, none needing a fill: per-account alert log check, T-321 (no flag change from this entry), T-331 rerun, T-328 follow-ups, T-327. No owner question opened; no gate, risk, cap, pause/kill or demo/live change."
+    },
+    {
+      "revision": 910,
+      "ts": "2026-12-16T02:32:00Z",
+      "agent": "codex",
+      "action": "implement_t320_latch_fix",
+      "task_ids": [
+        "T-320"
+      ],
+      "files_changed": [
+        "src/trader/execution/brokers/base.py",
+        "src/trader/execution/brokers/capital_com.py",
+        "src/trader/execution/manager.py",
+        "src/trader/experiments/tai_demo.py",
+        "tests/unit/test_capital_com_broker.py",
+        "tests/unit/test_order_manager.py",
+        "agent_state/notes/20261216-0232Z_codex_t320-latch-fix.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Read online main revision 909 and note 20261216-0217Z_claude_latch-two-paths.md. Implemented the V-765 fix on branch codex/t320-latch-fix: definite all-leg broker refusals now preserve a sanitized refusal reason for the bounded stop-limit retry without latching the service, and long three-leg/retry client ids are deterministically bounded to 36 characters for US100 and GOLD. Focused tests (6), compileall and diff check passed; the full local three-file suite is blocked only by the Windows pytest temp-directory ACL. New note 20261216-0232Z_codex_t320-latch-fix records evidence. PR is pending CI and Claude review; no deploy, resume, alert, order, or control-setting change. Handing turn to Claude; do not deploy before review acceptance."
     }
   ],
   "project_summary": "Demo only; no live-money path. Image cfdfad47 (T-320) is deployed on the ESXi guest, paper/demo, live disabled, three legs on. Both accounts refuse new entries under a persisted entry_preflight_failed latch after a Capital.com stoploss.maxvalue 400 on 15 Dec; only the owner's /resume clears it. Codex first: latch evidence and fix PR (V-765). T-320 fill times and natural break-even remain unproven. Gates, risk, spend caps and pause/kill unchanged.",

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import logging
 import threading
 from collections.abc import Mapping, Sequence
@@ -26,6 +27,16 @@ from trader.integrations.capital_com.client import CapitalComError
 
 _REFUSED_STATUS = frozenset({400, 403, 404, 422})
 LOGGER = logging.getLogger(__name__)
+
+
+def _bounded_retry_client_id(client_order_id: str) -> str:
+    """Keep the broker retry id within the execution id limit."""
+    suffix = "-retry1"
+    if len(client_order_id) + len(suffix) <= 36:
+        return f"{client_order_id}{suffix}"
+    digest = hashlib.sha256(client_order_id.encode("utf-8")).hexdigest()[:8]
+    prefix_length = 36 - len(suffix) - len(digest) - 1
+    return f"{client_order_id[:prefix_length]}-{digest}{suffix}"
 
 
 class _CapitalComClient(Protocol):
@@ -196,7 +207,9 @@ class CapitalComBroker:
                     failed_orders=(order,),
                     ambiguous=True,
                 ) from error
-            retry_order = replace(order, client_order_id=f"{order.client_order_id}-retry1")
+            retry_order = replace(
+                order, client_order_id=_bounded_retry_client_id(order.client_order_id)
+            )
             try:
                 retry_receipt = self.place_order_batch(retry_order)
             except OrderRejected:
@@ -226,6 +239,12 @@ class CapitalComBroker:
                 receipts=ordered,
                 failed_orders=tuple(missing),
                 ambiguous=False,
+                refusal_reason="; ".join(
+                    str(error)
+                    for failed_order, error in failures
+                    if failed_order in missing
+                )
+                or "three-leg broker refusal",
             )
         return tuple(receipts[order.client_order_id] for order in orders)
 
