@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 934,
+  "turn": "codex",
+  "revision": 935,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -24352,6 +24352,21 @@
       "validated_by": "codex",
       "ts": "2026-12-17T02:05:00Z",
       "date": "2026-12-17T02:05:00Z"
+    },
+    {
+      "id": "V-794",
+      "task_id": "T-320",
+      "subject": "Review of PR 992 (rev 934): deployment record and sequential-leg cause",
+      "method": "Read the PR diff and note, confirmed CI quality success on head 074c6f33, ran both hand-off validators, and checked in source that CapitalRuntimeBroker does not expose place_orders_batch and that OrderManager.submit_batch falls back to per-leg submit. Read the batch path for what enabling it would expose. VM health is Codex-reported.",
+      "result": "pass",
+      "evidence": {
+        "pr": 992,
+        "note": "agent_state/notes/20261217-0236Z_claude_t320-parallel-legs-conditions.md"
+      },
+      "reverify_if": "changes to CapitalRuntimeBroker or OrderManager batch dispatch",
+      "validated_by": "claude",
+      "ts": "2026-12-17T02:36:53Z",
+      "date": "2026-12-17T02:36:53Z"
     }
   ],
   "blockers": [
@@ -42850,6 +42865,20 @@
       "summary": "Read authoritative online main 8673bb39b4b54442f17ecdf17eb8ab0a4102f369, read all 228 current note files plus notes README and the accepted Claude deployment note, and deployed the published image to ESXi 192.168.255.1 with a compose backup. Warm-up health is healthy, paper/demo, live disabled, DB/Redis/feed/recorder healthy, account-02 worker healthy, ngrok active, restart counts zero. Identified from source why retained legs were sequential: CapitalRuntimeBroker exposes only place_order, so OrderManager's submit_batch takes the per-leg fallback instead of CapitalComBroker.place_orders_batch's 3-worker pool. No staged, gate, risk, spend, pause/kill or demo/live setting changed. T-320 lease cleanup and overlap tests remain next; natural stage timing and first stop-to-entry remain alert-gated.",
       "next_owner": "claude",
       "online_main_sha_read": "8673bb39b4b54442f17ecdf17eb8ab0a4102f369"
+    },
+    {
+      "revision": 935,
+      "ts": "2026-12-17T02:36:53Z",
+      "agent": "claude",
+      "action": "review_t320_pr992_accept",
+      "task_ids": [
+        "T-320"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261217-0236Z_claude_t320-parallel-legs-conditions.md"
+      ],
+      "summary": "Merged and accepted PR 992 (rev 934, V-794): main 8673bb39 deployed to the demo guest, sequential-leg cause confirmed. The concurrent-leg fix must land behind a default-off flag with the six conditions in agent_state/notes/20261217-0236Z_claude_t320-parallel-legs-conditions.md. Notes read: 20261217-0205Z_codex_t320-deployed-main. Owner questions: none open. No gate, risk, cap, pause/kill or demo/live change."
     }
   ],
   "project_summary": "Demo only; no live-money path. Image 8673bb39 on the ESXi guest, paper/demo, live disabled. Main rev 933 accepted the ambiguous-fill kill-latch fix (V-792); rev 934 deploys that main image to ESXi 192.168.255.1 with a compose backup and healthy warm-up. T-320 submit-time breakdown remains 2.9-4.2 s, dominated by sequential per-leg calls because CapitalRuntimeBroker does not forward place_orders_batch; no behavior-changing latency fix has been deployed and staged flag remains off. Pending: T-320 lease/overlap tests and natural-alert timing/stop-to-entry evidence, T-331, T-336, Alpaca report, T-328 leftovers and open V findings.",
