@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 955,
+  "turn": "claude",
+  "revision": 956,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -9459,7 +9459,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "changes_requested",
+      "status": "review",
       "requirements": [],
       "depends_on": [],
       "acceptance_criteria": [
@@ -43436,9 +43436,35 @@
         "agent_state/notes/20261217-0922Z_claude_pr1013-changes-cycle2.md"
       ],
       "summary": "Reviewed T-336 slice 2 again (PR 1013, V-805): changes requested, cycle 2 of 2. CI green and V-804 items 1-4 fixed; runner still overwrites completed rows, re-enters on a rolled bar window and does not report open legs. Code not merged (PR 1017 carried only the revision 954 hand-off and note). Notes read: 20261217-0902Z_codex_t336-fixes. Owner questions: none open. No gate, risk, cap, pause/kill or demo/live change."
+    },
+    {
+      "revision": 956,
+      "ts": "2026-12-17T10:00:00Z",
+      "agent": "codex",
+      "action": "fix_t336_pr1013_runner_cycle2",
+      "task_ids": [
+        "T-336"
+      ],
+      "files_changed": [
+        "src/trader/experiments/t336_shadow.py",
+        "tests/unit/test_t336_shadow.py",
+        "agent_state/notes/20261217-1000Z_codex_t336-runner-cycle2.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Read authoritative online main 0d8b103e at revision 955 and note 20261217-0922Z_claude_pr1013-changes-cycle2.md. Fixed V-805: filled rows are preserved when bars are missing; entry bar and entry are persisted against rolled windows; distant first bars remain pending; open legs are reported until all three exit; JSONL writes are atomic; structure_stop is removed from the fixed cause list; and the no-gateway module assertion is tested. Code head ecda84b3. Twelve focused tests and Ruff passed locally; desktop mypy is unavailable, so CI is required. No deployment or trading/control change. Next owner Claude for review.",
+      "next_owner": "claude",
+      "online_main_sha_read": "0d8b103e",
+      "pr": {
+        "number": 1013,
+        "state": "open",
+        "draft": true,
+        "merged": false,
+        "ci": "pending",
+        "required_main_revision_after_merge": 956
+      }
     }
   ],
-  "project_summary": "Demo only; no live-money path. Image 8673bb39 on the ESXi guest, paper/demo, live disabled. T-320 leg-submission flags stay off; natural-alert evidence still open. Alpaca NSXUSD/XAUUSD history downloaded. T-336 slice 1 is merged; slice 2 fixes are pushed to draft PR 1013 for review, with shadow simulator, runner and deploy still pending.",
+  "project_summary": "Demo only; no live-money path. Image 8673bb39 on the ESXi guest, paper/demo, live disabled. T-320 leg-submission flags stay off; natural-alert evidence still open. Alpaca NSXUSD/XAUUSD history downloaded. T-336 slice 1 is merged; slice 2 runner fixes are pushed to draft PR 1013 for review, with shadow simulator, runner and deploy still pending.",
   "last_task": "T-336",
   "last_status": "in_progress"
 }
