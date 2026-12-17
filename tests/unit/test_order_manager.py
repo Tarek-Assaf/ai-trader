@@ -600,6 +600,63 @@ def test_kill_during_order_closes_new_fill_before_returning(tmp_path):
     assert journal.is_killed()
 
 
+def test_kill_latched_when_ambiguous_single_order_flattens_recovered_fill(tmp_path):
+    redis = Redis()
+    writer = RedisControlSource(redis)
+    source = CompositeControlSource((FlagFileControlSource(tmp_path / "control"), writer))
+    manager, broker, journal, _lease, _alerts, order = setup(
+        tmp_path, control_source=source, control_writer=writer
+    )
+    original_place = broker.place_order
+
+    def accepted_then_lost(request):
+        original_place(request)
+        writer.set(ControlMode.KILL)
+        raise TimeoutError("reply lost after acceptance")
+
+    broker.place_order = accepted_then_lost
+    with pytest.raises(ExecutionPaused, match="order outcome requires reconciliation"):
+        manager.submit(
+            "cycle-ambiguous-kill", replace(order, client_order_id="cycle-ambiguous-kill")
+        )
+
+    assert broker.get_positions() == ()
+    assert journal.is_killed()
+
+
+def test_kill_latched_when_ambiguous_staged_leg_flattens_recovered_fill(tmp_path):
+    redis = Redis()
+    writer = RedisControlSource(redis)
+    source = CompositeControlSource((FlagFileControlSource(tmp_path / "control"), writer))
+    manager, broker, journal, _lease, _alerts, order = setup(
+        tmp_path, control_source=source, control_writer=writer
+    )
+    manager._staged_leg_submission = True
+    original_place = broker.place_order
+
+    def accepted_then_lost(request):
+        original_place(request)
+        writer.set(ControlMode.KILL)
+        raise TimeoutError("reply lost after acceptance")
+
+    broker.place_order_batch = accepted_then_lost
+    cycle_id = "tai-tv-staged-kill-US100"
+    orders = tuple(
+        replace(
+            order,
+            client_order_id=bounded_leg_cycle_id(cycle_id, index),
+            profit_level=Decimal(str(103 + index)),
+        )
+        for index in range(1, 4)
+    )
+
+    with pytest.raises(ExecutionPaused, match="order outcome requires reconciliation"):
+        manager.submit_batch(cycle_id, orders)
+
+    assert broker.get_positions() == ()
+    assert journal.is_killed()
+
+
 def test_kill_is_checked_after_approval_and_before_order_call(tmp_path):
     redis = Redis()
     writer = RedisControlSource(redis)

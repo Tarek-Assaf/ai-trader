@@ -1121,6 +1121,13 @@ class OrderManager:
                         self.reconcile()
                     except Exception:
                         pass
+                # A kill may have latched while the broker call was in
+                # flight.  Re-read controls before returning the ambiguous
+                # outcome so the accepted position is flattened immediately.
+                try:
+                    self._apply_controls()
+                except Exception:
+                    LOGGER.exception("control check after ambiguous order failed")
                 raise ExecutionPaused(
                     "order outcome requires reconciliation; do not retry"
                 ) from None
@@ -1243,6 +1250,10 @@ class OrderManager:
                     self.reconcile()
                 except Exception:
                     pass
+                try:
+                    self._apply_controls()
+                except Exception:
+                    LOGGER.exception("control check after ambiguous staged leg failed")
                 raise ExecutionPaused(
                     "order outcome requires reconciliation; do not retry"
                 ) from exc
@@ -1318,6 +1329,10 @@ class OrderManager:
                     self.reconcile()
                 except Exception:
                     pass
+                try:
+                    self._apply_controls()
+                except Exception:
+                    LOGGER.exception("control check after ambiguous staged sibling failed")
                 raise ExecutionPaused(
                     "order outcome requires reconciliation; do not retry"
                 ) from ambiguous[0][2]
@@ -1572,6 +1587,10 @@ class OrderManager:
                     self.reconcile()
                 except Exception:
                     pass
+                try:
+                    self._apply_controls()
+                except Exception:
+                    LOGGER.exception("control check after ambiguous batch failed")
                 raise ExecutionPaused(
                     "order outcome requires reconciliation; do not retry"
                 ) from None
@@ -1587,6 +1606,10 @@ class OrderManager:
                         self.reconcile()
                     except Exception:
                         pass
+                    try:
+                        self._apply_controls()
+                    except Exception:
+                        LOGGER.exception("control check after ambiguous batch exception failed")
                     raise ExecutionPaused(
                         "order outcome requires reconciliation; do not retry"
                     ) from None
