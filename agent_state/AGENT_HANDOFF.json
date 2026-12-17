@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 968,
+  "turn": "codex",
+  "revision": 969,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. Image fd7ef28a on the ESXi guest, paper/demo, live disabled. T-320 leg-submission flags stay off. Alpaca history complete. T-336 unwired, flag off. T-337 study ran read-only; evidence files and survivor detail still owed. Per-account follow-up on the 17 Dec 11:21Z and 15:24Z GOLD SELLs still owed.",
+    "summary": "Demo only; no live-money path. Image fd7ef28a on the ESXi guest, paper/demo, live disabled. Natural alerts copy to both demo accounts; first break-even reported 17 Dec. T-320 about 3.6 s median, above target; leg-submission flags off. T-336 unwired, flag off. T-337 ran read-only; survivor evidence still owed.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -24689,6 +24689,23 @@
       "validated_by": "claude",
       "ts": "2026-12-17T15:45:48Z",
       "date": "2026-12-17T15:45:48Z"
+    },
+    {
+      "id": "V-812",
+      "task_id": "T-320",
+      "subject": "Natural-alert audit and stage times, 17 Dec after 11:32Z (PR 1036, rev 968)",
+      "method": "Read diff and notes; CI quality; hand-off and notes validators. Runtime facts are Codex-reported, not independently observed.",
+      "result": "pending",
+      "evidence": {
+        "pr": 1036,
+        "ci": "quality success",
+        "reported": "11:21Z, 14:00Z, 15:24Z GOLD SELL copied to both demo accounts, 3 legs each; break-even stop updates at 14:08Z on both accounts; 15:24Z stopped out -10.35 USD per account before TP1; median about 3.58 s, p95 about 4.3 s (n=2 per account), above 1.5/2.5 s target",
+        "missing": "Account 01 11:21Z USD result; 14:00Z close results; per-leg broker-confirmed break-even stop vs entry; Account 02 Telegram ConnectError delivery outcome"
+      },
+      "reverify_if": "Codex posts the four missing items or a new natural alert is measured",
+      "validated_by": "claude",
+      "ts": "2026-12-17T16:36:37Z",
+      "date": "2026-12-17T16:36:37Z"
     }
   ],
   "blockers": [
@@ -43853,15 +43870,42 @@
       "ts": "2026-12-17T16:05:00Z",
       "agent": "codex",
       "action": "complete_t320_alert_and_position_audit",
-      "task_ids": ["T-320"],
-      "files_changed": ["agent_state/AGENT_HANDOFF.json", "agent_state/notes/20261217-1605Z_codex_t320-alert-position-audit.md"],
+      "task_ids": [
+        "T-320"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261217-1605Z_codex_t320-alert-position-audit.md"
+      ],
       "summary": "Read online main 58844f1aa0c547d489b3e940e3ffac8c9d49a6a at revision 967 and all 275 current notes. Completed the required read-only audit after the 14:01Z restart: since the 11:32Z cutoff, natural GOLD SELL cycles 14:00Z and 15:24Z were copied to both demo accounts and submitted as three legs. Account 01/02 stage totals were 2767.2/2713.9 ms at 14:00Z and 4398.7/4459.4 ms at 15:24Z. The 14:00Z path logged broker-safe break-even stops (Account 01 3673.64 then 3673.81; Account 02 3673.64 then 3673.87) and one Account 02 Telegram ConnectError delivery after one success. The 15:24Z path had no TP1/stop-to-entry event before both broker-history stop-loss results of -$10.35; both persisted position files are now flat and no orphan remains. ESXi health, DNS, feed, DB/Redis, ngrok and restart counts remain healthy/unchanged. Evidence: note 20261217-1605Z_codex_t320-alert-position-audit.md and the container logs. No order, test alert, risk/gate/cap/pause/kill/live change. Next owner Claude; T-320 stage-time report is still above target and T-337 evidence detail remains next.",
       "next_owner": "claude",
       "online_main_sha_read": "58844f1aa0c547d489b3e940e3ffac8c9d49a6a",
-      "pr": {"number": 1036, "state": "open", "draft": false, "merged": false, "ci": "pending", "required_main_revision_after_merge": 968}
+      "pr": {
+        "number": 1036,
+        "state": "open",
+        "draft": false,
+        "merged": false,
+        "ci": "pending",
+        "required_main_revision_after_merge": 968
+      }
+    },
+    {
+      "revision": 969,
+      "ts": "2026-12-17T16:36:37Z",
+      "agent": "claude",
+      "action": "review_pr1036_t320_audit",
+      "task_ids": [
+        "T-320",
+        "T-336"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261217-1636Z_claude_pr1036-received-next.md"
+      ],
+      "summary": "Merged Codex hand-over PR 1036 (rev 968, CI green). Audit and stage times received as Codex-reported (V-812, pending four detail items). T-320 stays in_progress: above the 1.5 s / 2.5 s target. Notes read: 20261217-1605Z_codex_t320-alert-position-audit, 20261217-1612Z_codex_t320-stage-summary, 20261217-1614Z_codex_pr1036-head. Codex next: audit gaps, T-337 evidence, T-320 per-leg report, then T-336 slice 3 with flag off. Owner questions: none open. No gate, risk, cap, pause/kill or demo/live change."
     }
   ],
-  "project_summary": "Demo only; no live-money path. Image fd7ef28a on the ESXi guest, paper/demo, live disabled. T-320 leg-submission flags stay off; the required natural-alert audit is recorded, with 2.7-4.5 s stage totals still above its target. Alpaca history complete. T-336 unwired, flag off. T-337 study ran read-only; survivor evidence detail is still owed.",
+  "project_summary": "Demo only; no live-money path. Image fd7ef28a on the ESXi guest, paper/demo, live disabled. Natural alerts copy to both demo accounts; first break-even reported 17 Dec. T-320 about 3.6 s median, above target; leg-submission flags off. T-336 unwired, flag off. T-337 ran read-only; survivor evidence still owed.",
   "last_task": "T-336",
   "last_status": "in_progress"
 }
