@@ -43,6 +43,8 @@ class EnvironmentSettings(BaseSettings):
     # Tai demo wiring when broker_env=demo, trading_mode=paper, and live trading
     # is disabled; it never weakens live-order safety controls.
     tai_demo_bypass_guardian: bool = False
+    # T-320 staged demo-only path; keep the measured sequential path by default.
+    execution_staged_leg_submission: bool = False
     # Owner decision 2026-11-30: when TradingView drives the entry, the risk-percent cap and the
     # daily/weekly loss limits do not stop the trade (demo/paper only; ignored for any other
     # environment).  Kill, pause, stop and target requirements and broker rules still apply.
