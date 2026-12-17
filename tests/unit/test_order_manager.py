@@ -858,6 +858,9 @@ def test_definite_three_leg_refusal_surfaces_stop_limit_without_latching(tmp_pat
     with pytest.raises(ExecutionPaused, match="error.invalid.stoploss.maxvalue: 87.6"):
         manager.submit_batch(cycle_id, orders)
 
+    assert all(
+        journal.get(order.client_order_id)["execution_state"] == "rejected" for order in orders
+    )
     assert not manager.paused
 
 
@@ -918,6 +921,63 @@ def test_staged_three_leg_rejected_first_leg_does_not_send_siblings(tmp_path):
     assert journal.get(orders[0].client_order_id)["execution_state"] == "rejected"
     assert journal.get(orders[1].client_order_id) is None
     assert journal.get(orders[2].client_order_id) is None
+
+
+def test_staged_batch_checks_pnl_before_reserving_leg_one(tmp_path):
+    state = {"fail": False}
+
+    def refuse_pnl(_positions):
+        if state["fail"]:
+            raise RuntimeError("pnl snapshot unavailable")
+
+    manager, broker, journal, _lease, alerts, order = setup(tmp_path, pnl=refuse_pnl)
+    manager._staged_leg_submission = True
+    state["fail"] = True
+    cycle_id = "tai-tv-staged-pnl-US100"
+    orders = tuple(
+        replace(
+            order,
+            client_order_id=bounded_leg_cycle_id(cycle_id, index),
+            profit_level=Decimal(str(103 + index)),
+        )
+        for index in range(1, 4)
+    )
+
+    with pytest.raises(ExecutionPaused):
+        manager.submit_batch(cycle_id, orders)
+
+    assert broker.calls == 0
+    assert alerts[-1] == "broker_reconciliation_failed"
+    assert all(journal.get(candidate.client_order_id) is None for candidate in orders)
+
+
+def test_staged_sibling_definite_refusal_is_retried_once(tmp_path):
+    manager, broker, _journal, _lease, _alerts, order = setup(tmp_path)
+    manager._staged_leg_submission = True
+    calls: dict[str, int] = {}
+    original = broker.place_order
+
+    def place(candidate):
+        calls[candidate.client_order_id] = calls.get(candidate.client_order_id, 0) + 1
+        if candidate.client_order_id.endswith("-tp2") and calls[candidate.client_order_id] == 1:
+            raise OrderRejected("temporary_refusal")
+        return original(candidate)
+
+    broker.place_order_batch = place
+    cycle_id = "tai-tv-staged-retry-US100"
+    orders = tuple(
+        replace(
+            order,
+            client_order_id=bounded_leg_cycle_id(cycle_id, index),
+            profit_level=Decimal(str(103 + index)),
+        )
+        for index in range(1, 4)
+    )
+
+    assert all(manager.submit_batch(cycle_id, orders))
+    assert calls[orders[0].client_order_id] == 1
+    assert sum(calls.values()) == 4
+    assert calls[orders[2].client_order_id] == 1
 
 
 @pytest.mark.parametrize(

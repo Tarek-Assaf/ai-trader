@@ -9,7 +9,7 @@ import time
 from collections.abc import Callable, Iterator, Mapping, Sequence
 from concurrent.futures import Future, ThreadPoolExecutor
 from contextlib import contextmanager
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime, timedelta
 from typing import Protocol
 
@@ -147,6 +147,7 @@ class OrderManager:
         self._entry_reconcile_executor: ThreadPoolExecutor | None = None
         self._entry_reconcile_future: Future[bool] | None = None
         self._entry_reconcile_generation: int | None = None
+        self._entry_reconcile_cycle_id: str | None = None
 
     @property
     def paused(self) -> bool:
@@ -222,6 +223,9 @@ class OrderManager:
             self._entry_reconcile_executor.shutdown(wait=False, cancel_futures=True)
             self._entry_reconcile_executor = None
         with self._mutex:
+            self._entry_reconcile_future = None
+            self._entry_reconcile_generation = None
+            self._entry_reconcile_cycle_id = None
             self._started = False
             self._paused = True
             for lease in (self._execution_lease, self._guardian_lease):
@@ -518,10 +522,11 @@ class OrderManager:
                 )
             generation = self._activity_generation_snapshot()
             self._entry_reconcile_generation = generation
+            self._entry_reconcile_cycle_id = cycle_id
             self._entry_reconcile_future = self._entry_reconcile_executor.submit(self.reconcile)
             LOGGER.info("entry reconcile started cycle_id=%s", cycle_id)
 
-    def _await_entry_reconcile(self) -> bool:
+    def _await_entry_reconcile(self, cycle_id: str | None = None) -> bool:
         """Wait for an overlapped snapshot and reject it if broker activity raced it."""
 
         if not self._staged_leg_submission:
@@ -529,7 +534,15 @@ class OrderManager:
         with self._mutex:
             future = self._entry_reconcile_future
             generation = self._entry_reconcile_generation
+            future_cycle_id = self._entry_reconcile_cycle_id
         if future is None:
+            # A signal can arrive before the optional overlap is started.  Do
+            # not treat that as a free pass: run the same fresh-snapshot path
+            # used by a normal entry.
+            if self._reconcile_needed() and not self.reconcile():
+                if self._unreachable_retry_at is not None:
+                    raise BrokerUnreachable("broker unreachable; entry skipped")
+                return False
             return True
         try:
             healthy = bool(future.result())
@@ -540,14 +553,27 @@ class OrderManager:
             if self._entry_reconcile_future is future:
                 self._entry_reconcile_future = None
                 self._entry_reconcile_generation = None
+                self._entry_reconcile_cycle_id = None
         if not healthy:
+            if self._unreachable_retry_at is not None:
+                raise BrokerUnreachable("broker unreachable; entry skipped")
             return False
+        if cycle_id is not None and future_cycle_id != cycle_id:
+            # A snapshot from an older alert cannot authorize this one.  Drain
+            # it, then take a fresh synchronous snapshot for this cycle.
+            fresh = self.reconcile()
+            if not fresh and self._unreachable_retry_at is not None:
+                raise BrokerUnreachable("broker unreachable; entry skipped")
+            return fresh
         with self._activity_lock:
             raced = generation is not None and self._activity_generation != generation
         if raced:
             # A close/stop/order happened while the snapshot was in flight; a
             # fresh synchronous reconcile is mandatory before any leg is sent.
-            return self.reconcile()
+            fresh = self.reconcile()
+            if not fresh and self._unreachable_retry_at is not None:
+                raise BrokerUnreachable("broker unreachable; entry skipped")
+            return fresh
         return True
 
     def _run_post_submit_verification(self) -> None:
@@ -957,7 +983,7 @@ class OrderManager:
         return "entries are paused"
 
     def submit(self, cycle_id: str, order: OrderRequest) -> OrderReceipt | None:
-        if not self._await_entry_reconcile():
+        if not self._await_entry_reconcile(cycle_id):
             raise ExecutionPaused("broker state mismatch")
         with self._submission_lock():
             submit_started = time.perf_counter()
@@ -1125,13 +1151,34 @@ class OrderManager:
         self._guardian_lease.check()
         return reserved
 
-    def _place_batch_leg(self, cycle_id: str, order: OrderRequest) -> OrderReceipt:
+    def _place_batch_leg(
+        self, cycle_id: str, order: OrderRequest, *, retry_refusal: bool = False
+    ) -> OrderReceipt:
         """Place and validate one already-reserved leg without a second reconcile."""
 
         place = getattr(self._broker, "place_order_batch", None)
         if not callable(place):
             place = self._broker.place_order
-        receipt = place(order)
+        attempts = 2 if retry_refusal else 1
+        for attempt in range(attempts):
+            try:
+                wire_order = (
+                    order
+                    if attempt == 0
+                    else replace(
+                        order,
+                        client_order_id=bounded_leg_cycle_id(order.client_order_id, 99),
+                    )
+                )
+                receipt = place(wire_order)
+                if wire_order is not order:
+                    receipt = replace(receipt, client_order_id=order.client_order_id)
+                break
+            except OrderRejected:
+                if attempt + 1 >= attempts:
+                    raise
+                self._execution_lease.check()
+                self._guardian_lease.check()
         if (
             receipt.client_order_id != order.client_order_id
             or receipt.deal_id != receipt.position.deal_id
@@ -1143,6 +1190,24 @@ class OrderManager:
             raise ValueError("broker receipt mismatch")
         self._journal.mark(cycle_id, "submitted", deal_id=receipt.deal_id)
         return receipt
+
+    def _reject_reserved_legs(
+        self,
+        cycle_id: str,
+        prepared: Sequence[tuple[int, OrderRequest]],
+        reason: str,
+    ) -> None:
+        """Close reservations for staged legs that were never sent."""
+
+        for index, _order in prepared:
+            leg_cycle = bounded_leg_cycle_id(cycle_id, index)
+            record = self._journal.get(leg_cycle)
+            if record is not None and record.get("execution_state") == "reserved":
+                self._journal.mark(
+                    leg_cycle,
+                    "rejected",
+                    resolution_reason=reason,
+                )
 
     def _submit_staged_batch(
         self,
@@ -1191,6 +1256,11 @@ class OrderManager:
                     if self._prepare_batch_leg(bounded_leg_cycle_id(cycle_id, index), order):
                         prepared.append((index, order))
             except Exception:
+                self._reject_reserved_legs(
+                    cycle_id,
+                    tuple(enumerate(orders[1:], start=2)),
+                    "staged sibling preflight failed",
+                )
                 self._pause("entry_preflight_failed")
                 try:
                     self.reconcile()
@@ -1201,6 +1271,9 @@ class OrderManager:
             self._execution_lease.check()
             self._guardian_lease.check()
             if self._apply_controls() is not ControlMode.RUN:
+                self._reject_reserved_legs(
+                    cycle_id, prepared, "control activated before broker submission"
+                )
                 raise ExecutionPaused("control activated before broker submission")
             with ThreadPoolExecutor(max_workers=2, thread_name_prefix="staged-leg") as pool:
                 siblings_started = time.perf_counter()
@@ -1209,6 +1282,7 @@ class OrderManager:
                         self._place_batch_leg,
                         bounded_leg_cycle_id(cycle_id, index),
                         order,
+                        retry_refusal=True,
                     )
                     for index, order in prepared
                 }
@@ -1232,6 +1306,12 @@ class OrderManager:
                         )
                         ambiguous.append((index, order, exc))
                 siblings_finished = time.perf_counter()
+            mode = self._apply_controls()
+            if mode is not ControlMode.RUN:
+                self._reject_reserved_legs(
+                    cycle_id, prepared, "control activated during staged batch submission"
+                )
+                raise ExecutionPaused("control activated during staged batch submission")
             if ambiguous:
                 self._pause("order_outcome_ambiguous")
                 try:
@@ -1248,6 +1328,16 @@ class OrderManager:
                     f"filled={sum(receipt is not None for receipt in receipts)} "
                     f"missing={missing}"
                 )
+                filled = tuple(receipt for receipt in receipts if receipt is not None)
+                if filled:
+                    self.note_broker_activity()
+                    self._has_submitted_entry = True
+                    self._positions = tuple(
+                        position
+                        for position in self._positions
+                        if position.deal_id not in {receipt.deal_id for receipt in filled}
+                    ) + tuple(receipt.position for receipt in filled)
+                    self._schedule_post_submit_verification()
                 self.reconcile()
                 return tuple(receipts)
             self.note_broker_activity()
@@ -1285,7 +1375,7 @@ class OrderManager:
         """
         if len(orders) != 3:
             raise ExecutionPaused("batch submission requires exactly three orders")
-        if not self._await_entry_reconcile():
+        if not self._await_entry_reconcile(cycle_id):
             raise ExecutionPaused("broker state mismatch")
         with self._submission_lock():
             if self._batch_submission:
@@ -1299,6 +1389,14 @@ class OrderManager:
                     raise BrokerUnreachable("broker unreachable; entry skipped")
                 raise ExecutionPaused(self._latched_pause_reason())
             if self._staged_leg_submission:
+                try:
+                    # The overlapped reconcile is only a broker-state snapshot;
+                    # P&L is evaluated on the valid snapshot immediately before
+                    # reserving or sending leg 1.
+                    self._check_pnl(self._positions)
+                except Exception:
+                    self._pause("entry_preflight_failed")
+                    raise ExecutionPaused("entry preflight failed") from None
                 return self._submit_staged_batch(
                     cycle_id,
                     orders,
