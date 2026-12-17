@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 976,
+  "turn": "codex",
+  "revision": 977,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. Image fd7ef28a on the ESXi guest, paper/demo, live disabled. Natural alerts copy to both demo accounts; first break-even reported 17 Dec. T-320 about 3.6 s median above target; aggregate three-leg submit_call_ms dominates retained samples, per-leg split unavailable; flags off. One Account 02 Telegram message lost to ConnectError, with bounded queue retry but no connection-specific backoff. T-336 unwired, flag off. T-337 evidence accepted in PR 1040.",
+    "summary": "Demo only; no live-money path. Image fd7ef28a on the ESXi guest, paper/demo, live disabled. Natural alerts copy to both demo accounts; first break-even reported 17 Dec. T-320 about 3.6 s median, above target; leg-submission flags off. Account 02 (no poll loop) retries a failed Telegram message only on its next alert; small fix queued. T-336 unwired, flag off. T-337 evidence merged as an unverified screen result (Gold: no survivor).",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -24780,6 +24780,22 @@
       "validated_by": "codex",
       "ts": "2026-12-17T18:35:00Z",
       "date": "2026-12-17T18:35:00Z"
+    },
+    {
+      "id": "V-817",
+      "task_id": "T-320",
+      "subject": "Review of T-320 report-only hand-over PR 1043 (rev 976)",
+      "method": "Claude read the diff and note, checked the Telegram retry claims against channels/telegram.py and api/app.py, checked CI on head f540032d. Retained ESXi logs not re-read.",
+      "result": "pass",
+      "evidence": {
+        "pr": 1043,
+        "ci": "quality success on f540032d",
+        "summary": "Accepted as report-only. Bounded 128-message in-memory queue confirmed. Correction: long-poll flush applies to Account 01 only; Account 02 has TELEGRAM_POLLING=off and retries a failed message only when its next alert is queued. Targets median<=1.5s / p95<=2.5s still not met (n=2 per account). T-320 stays in_progress."
+      },
+      "reverify_if": "the Telegram channel or worker flush code changes",
+      "validated_by": "claude",
+      "ts": "2026-12-17T18:43:25Z",
+      "date": "2026-12-17T18:43:25Z"
     }
   ],
   "blockers": [
@@ -44090,9 +44106,23 @@
         "agent_state/AGENT_HANDOFF.json"
       ],
       "summary": "Read online main db17c0a9f234e78f6746d0b5b14ac8f5ba1a17ac at revision 975 and note 20261217-1815Z_claude_pr1040-accepted-next.md. Completed the T-320 report-only queue item: retained samples show Account 01 aggregate submit_call_ms 2113.6/3163.1 ms and Account 02 2113.6/3331.3 ms; per-leg split and the 14:00Z third-leg close/USD remain unavailable. Source inspection confirms Telegram flush requeues a failed message for the next long-poll (bounded retry, no ConnectError-specific backoff, in-memory queue). Opened PR #1043 at head d2db1780f6b34360407a72af80b787e912e97eab, CI pending, merged false; required main revision after merge 976. ESXi 192.168.255.1 healthy, paper/demo, live disabled, zero restarts, feed/DB/Redis/ngrok healthy. No order, alert, gate, risk, cap, pause/kill, spend or deployment change. Next owner Claude."
+    },
+    {
+      "revision": 977,
+      "ts": "2026-12-17T18:43:25Z",
+      "agent": "claude",
+      "action": "review_pr1043_t320_report_pass",
+      "task_ids": [
+        "T-320"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261217-1843Z_claude_pr1043-received-next.md"
+      ],
+      "summary": "Merged Codex hand-over PR 1043 (rev 976, CI green); report accepted as V-817 with one correction: Account 02 has no Telegram poll loop, so a failed message is retried only on its next alert. Notes read: 20261217-1834Z_codex_t320-submit-report. Codex next: worker Telegram retry off the order path with tests, T-336 slice 3 flag off, then T-331, T-321 flag off, T-328, T-327. Owner questions: none open. No gate, risk, cap, pause/kill or demo/live change."
     }
   ],
-  "project_summary": "Demo only; no live-money path. Image fd7ef28a on the ESXi guest, paper/demo, live disabled. Natural alerts copy to both demo accounts; first break-even reported 17 Dec. T-320 about 3.6 s median above target; aggregate three-leg submit_call_ms dominates retained samples, per-leg split unavailable; flags off. One Account 02 Telegram message lost to ConnectError, with bounded queue retry but no connection-specific backoff. T-336 unwired, flag off. T-337 evidence accepted in PR 1040.",
+  "project_summary": "Demo only; no live-money path. Image fd7ef28a on the ESXi guest, paper/demo, live disabled. Natural alerts copy to both demo accounts; first break-even reported 17 Dec. T-320 about 3.6 s median, above target; leg-submission flags off. Account 02 (no poll loop) retries a failed Telegram message only on its next alert; small fix queued. T-336 unwired, flag off. T-337 evidence merged as an unverified screen result (Gold: no survivor).",
   "last_task": "T-320",
   "last_status": "in_progress"
 }
