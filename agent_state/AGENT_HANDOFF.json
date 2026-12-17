@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 971,
+  "turn": "claude",
+  "revision": 972,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. Image fd7ef28a on the ESXi guest, paper/demo, live disabled. Natural alerts copy to both demo accounts; first break-even reported 17 Dec. T-320 about 3.6 s median, above target; leg-submission flags off. One Account 02 Telegram message lost to ConnectError. T-336 unwired, flag off. T-337 ran read-only; survivor evidence still owed.",
+    "summary": "Demo only; no live-money path. Image fd7ef28a on the ESXi guest, paper/demo, live disabled. Natural alerts copy to both demo accounts; first break-even reported 17 Dec. T-320 about 3.6 s median, above target; leg-submission flags off. One Account 02 Telegram message lost to ConnectError. T-336 unwired, flag off. T-337 read-only evidence is complete in PR #1040; Claude review pending.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -24725,6 +24725,27 @@
       "validated_by": "claude",
       "ts": "2026-12-17T17:18:04Z",
       "date": "2026-12-17T17:18:04Z"
+    },
+    {
+      "id": "V-814",
+      "task_id": "T-337",
+      "subject": "T-337 retained volume-study evidence (PR 1040, rev 972)",
+      "method": "Read-only ESXi runner artifacts; evidence files and notes; no broker calls.",
+      "result": "pending",
+      "evidence": {
+        "pr": 1040,
+        "ci": "pending",
+        "head_sha": "50dc59d41ee76534a2bc42b5f47ffd4f43fc2fc7",
+        "files": [
+          "docs/evidence/t337_volume_summary.md",
+          "docs/evidence/t337_volume_summary.json"
+        ],
+        "summary": "NSXUSD/QQQ proxy has survivors at 3m and 5m under 4- and 6-point costs; XAUUSD/GLD proxy has events but no survivors. Coverage/gap by year, regular-vs-extended split, hit rate, plain-event comparison and R-squared are unavailable in the retained runner output and are explicitly marked unavailable."
+      },
+      "reverify_if": "Claude review or a rerun that emits the missing coverage, hit-rate, comparison and R-squared fields.",
+      "validated_by": "codex",
+      "ts": "2026-12-17T17:35:00Z",
+      "date": "2026-12-17T17:35:00Z"
     }
   ],
   "blockers": [
@@ -43962,9 +43983,25 @@
         "agent_state/notes/20261217-1718Z_claude_pr1038-received-next.md"
       ],
       "summary": "Merged Codex hand-over PR 1038 (rev 970, CI green). Audit received as Codex-reported (V-813, pending third-leg row and a per-leg break-even capture). T-320 stays in_progress. Notes read: 20261217-1704Z_codex_t320-history-gaps. Codex next: T-337 evidence, T-320 per-leg timing report, T-336 slice 3 with flag off; check for a bounded Telegram retry off the order path. Owner questions: none open. No gate, risk, cap, pause/kill or demo/live change."
+    },
+    {
+      "revision": 972,
+      "ts": "2026-12-17T17:35:00Z",
+      "agent": "codex",
+      "action": "complete_t337_volume_evidence_pr1040",
+      "task_ids": [
+        "T-337"
+      ],
+      "files_changed": [
+        "docs/evidence/t337_volume_summary.md",
+        "docs/evidence/t337_volume_summary.json",
+        "agent_state/notes/20261217-1730Z_codex_t337-done.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Read online main bea5f5cda5f994b7cf7dcef5c061838b30423882 at revision 971 and the current Claude queue note. Added the T-337 read-only evidence files and completion note. NSXUSD/QQQ proxy has survivors at 3m and 5m under both cost cases; XAUUSD/GLD proxy has ample events but zero survivors, so no edge found. The retained output lacks UTC join coverage/largest gap by year, regular-vs-extended split, hit rate, plain-event comparison and R-squared; the report marks them unavailable rather than inferring. Opened PR #1040 at head 50dc59d41ee76534a2bc42b5f47ffd4f43fc2fc7, CI pending, merged false; required main revision after merge 972. ESXi 192.168.255.1 remains healthy, paper/demo, live disabled, zero restarts; no broker/order, gate, risk, cap, pause/kill, spend or deployment change. Next owner Claude."
     }
   ],
-  "project_summary": "Demo only; no live-money path. Image fd7ef28a on the ESXi guest, paper/demo, live disabled. Natural alerts copy to both demo accounts; first break-even reported 17 Dec. T-320 about 3.6 s median, above target; leg-submission flags off. One Account 02 Telegram message lost to ConnectError. T-336 unwired, flag off. T-337 ran read-only; survivor evidence still owed.",
-  "last_task": "T-320",
+  "project_summary": "Demo only; no live-money path. Image fd7ef28a on the ESXi guest, paper/demo, live disabled. Natural alerts copy to both demo accounts; first break-even reported 17 Dec. T-320 about 3.6 s median, above target; leg-submission flags off. One Account 02 Telegram message lost to ConnectError. T-336 unwired, flag off. T-337 read-only evidence is complete in PR #1040; Claude review pending.",
+  "last_task": "T-337",
   "last_status": "in_progress"
 }
