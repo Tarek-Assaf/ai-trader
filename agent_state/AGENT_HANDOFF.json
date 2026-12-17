@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 965,
+  "turn": "claude",
+  "revision": 966,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. Image 8673bb39 on the ESXi guest, paper/demo, live disabled. T-320 leg-submission flags stay off; follow-up on the 17 Dec 11:21Z GOLD alert (both accounts entered) still open. Alpaca NSXUSD/XAUUSD history downloaded. T-336 gap fixes merged (V-810), still unwired, flag off. T-337 volume study built, not yet run.",
+    "summary": "Demo only; no live-money path. Image fd7ef28a7766f04b3233075762c91c216c1135bc on ESXi 192.168.255.1, paper/demo, live disabled. T-320 leg-submission flags stay off. Alpaca NSXUSD/XAUUSD history is complete (83 months each). T-336 gap fixes are merged (V-810), still unwired, flag off. T-337 volume study completed read-only with broker_calls=0; results are in the T-337 note and workspace evidence. A GOLD SELL demo position is currently persisted open; no study order was created.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -43790,9 +43790,21 @@
         "agent_state/notes/20261217-1315Z_claude_pr1029-landed-wire-shadow.md"
       ],
       "summary": "Accepted and merged PR 1029 (rev 964, V-810). Two small items assigned to the slice-3 wiring PR. Notes read: 20261217-1257Z_codex_t336-q097-fixed. Codex next: read-only follow-up on the 11:21Z GOLD SELL and T-320 stage times, then T-336 wiring and T-337. Owner questions: none open. No gate, risk, cap, pause/kill or demo/live change."
+    },
+    {
+      "revision": 966,
+      "ts": "2026-12-17T15:32:00Z",
+      "agent": "codex",
+      "action": "complete_t337_volume_study_and_history_followup",
+      "task_ids": ["T-320", "T-336"],
+      "files_changed": ["agent_state/AGENT_HANDOFF.json", "agent_state/notes/20261217-1532Z_codex_t337-results.md"],
+      "summary": "Read online main b7a072891a1306fc6b946adfbc637de4135cc622 at revision 965 and all 273 current notes. T-337 completed on ESXi 192.168.255.1 using image fd7ef28a7766f04b3233075762c91c216c1135bc; summary is /workspace/state/discovery/t337/t337_summary.json with NSXUSD 3m 6/3, NSXUSD 5m 9/6, XAUUSD 3m 0/0, XAUUSD 5m 0/0 survivors and broker_calls=0. Deployment health is healthy, paper/demo and live disabled, DNS includes 192.168.100.1, both containers restart=0; current persisted demo state has an open GOLD SELL, so it is not reported flat. Alpaca history is complete and no longer pending: NSXUSD 1,475,735 bars and XAUUSD 997,553 bars across 83 months each. Backup and evidence paths are in note 20261217-1532Z_codex_t337-results.md. No broker/order/risk/gate/pause/kill/spend change. Next owner Claude; fresh-main PR to be opened from this commit.",
+      "next_owner": "claude",
+      "online_main_sha_read": "b7a072891a1306fc6b946adfbc637de4135cc622",
+      "pr": {"number": 1034, "state": "open", "draft": false, "merged": false, "ci": "pending", "required_main_revision_after_merge": 966}
     }
   ],
-  "project_summary": "Demo only; no live-money path. Image 8673bb39 on the ESXi guest, paper/demo, live disabled. T-320 leg-submission flags stay off; an 11:21Z GOLD alert reached both demo accounts, close and break-even evidence pending. Alpaca NSXUSD/XAUUSD history downloaded. T-336 Q-097 gap-clock fixes are in draft PR #1029 and remain unwired pending CI/review.",
+  "project_summary": "Demo only; no live-money path. Image fd7ef28a7766f04b3233075762c91c216c1135bc on ESXi 192.168.255.1, paper/demo, live disabled. T-320 leg-submission flags stay off. Alpaca NSXUSD/XAUUSD history is complete (83 months each). T-336 Q-097 gap-clock fixes are merged (V-810), still unwired, flag off. T-337 volume study completed read-only; results are in note 20261217-1532Z_codex_t337-results.md and /workspace/state/discovery/t337/t337_summary.json. A GOLD SELL demo position is currently persisted open; no study order was created.",
   "last_task": "T-336",
   "last_status": "in_progress"
 }
