@@ -44,12 +44,15 @@ class CapitalRuntimeBroker:
         fields: CapitalAccountFieldMap,
         *,
         contract_size: Callable[[str], Decimal],
+        concurrent_leg_submission: bool = False,
     ) -> None:
         fields.require_verified()
         self._client = client
         self._fields = fields
         self._contract_size = contract_size
         self._broker = CapitalComBroker(client, enable_demo_orders=True)
+        self._batch_submission_enabled = concurrent_leg_submission
+        self._batch_retry_guard: Callable[[], None] | None = None
         self._cash_flow_lock = RLock()
         self._cash_flow_records: dict[str, tuple[datetime, Decimal]] = {}
         self._cash_flow_from: datetime | None = None
@@ -210,6 +213,29 @@ class CapitalRuntimeBroker:
     def place_order(self) -> Callable[[OrderRequest], OrderReceipt]:
         """Expose the inner broker's method; only the OrderManager may call it."""
         return self._broker.place_order
+
+    @property
+    def batch_submission_enabled(self) -> bool:
+        """Whether the runtime may opt into concurrent three-leg submission.
+
+        The method is always exposed for an explicit paper/demo experiment, but
+        the manager must keep using its established sequential path by default.
+        """
+
+        return self._batch_submission_enabled
+
+    def set_batch_retry_guard(self, guard: Callable[[], None] | None) -> None:
+        """Install the manager's control check for a bounded broker retry."""
+
+        self._batch_retry_guard = guard
+
+    def place_orders_batch(self, orders: Sequence[OrderRequest]) -> Sequence[OrderReceipt]:
+        """Delegate the opt-in concurrent batch to Capital.com."""
+
+        return self._broker.place_orders_batch(
+            orders,
+            before_retry=self._batch_retry_guard,
+        )
 
     def modify_position(
         self, deal_id: str, *, stop_level: Decimal, profit_level: Decimal | None = None

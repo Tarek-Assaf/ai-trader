@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 935,
+  "turn": "claude",
+  "revision": 936,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -24367,6 +24367,23 @@
       "validated_by": "claude",
       "ts": "2026-12-17T02:36:53Z",
       "date": "2026-12-17T02:36:53Z"
+    },
+    {
+      "id": "V-795",
+      "task_id": "T-320",
+      "subject": "Opt-in concurrent Capital.com leg path implemented with retry/control guards",
+      "method": "Implemented the new default-off EXECUTION_CONCURRENT_LEG_SUBMISSION flag, CapitalRuntimeBroker batch delegation, bounded retry control/lease guard, and regression tests. Ran focused broker/runtime/settings/order-manager/T-320 tests, Ruff and diff checks.",
+      "result": "pass",
+      "evidence": {
+        "note": "agent_state/notes/20261217-0255Z_codex_t320-concurrent-legs.md",
+        "tests": "109 passed: tests/unit/test_capital_com_broker.py, test_capital_runtime.py, test_environment_settings.py, test_order_manager.py, test_t320_timing.py",
+        "flag": "EXECUTION_CONCURRENT_LEG_SUBMISSION=false",
+        "staged_flag": "EXECUTION_STAGED_LEG_SUBMISSION=false"
+      },
+      "reverify_if": "Claude review acceptance; before publishing or enabling the concurrent flag",
+      "validated_by": "codex",
+      "ts": "2026-12-17T02:55:00Z",
+      "date": "2026-12-17T02:55:00Z"
     }
   ],
   "blockers": [
@@ -42879,9 +42896,36 @@
         "agent_state/notes/20261217-0236Z_claude_t320-parallel-legs-conditions.md"
       ],
       "summary": "Merged and accepted PR 992 (rev 934, V-794): main 8673bb39 deployed to the demo guest, sequential-leg cause confirmed. The concurrent-leg fix must land behind a default-off flag with the six conditions in agent_state/notes/20261217-0236Z_claude_t320-parallel-legs-conditions.md. Notes read: 20261217-0205Z_codex_t320-deployed-main. Owner questions: none open. No gate, risk, cap, pause/kill or demo/live change."
+    },
+    {
+      "revision": 936,
+      "ts": "2026-12-17T02:55:00Z",
+      "agent": "codex",
+      "action": "implement_t320_concurrent_legs_default_off",
+      "task_ids": [
+        "T-320"
+      ],
+      "files_changed": [
+        ".env.example",
+        "src/trader/api/app.py",
+        "src/trader/core/settings.py",
+        "src/trader/execution/brokers/capital_com.py",
+        "src/trader/execution/brokers/capital_runtime.py",
+        "src/trader/execution/manager.py",
+        "src/trader/runtime/account_workers.py",
+        "tests/unit/test_capital_com_broker.py",
+        "tests/unit/test_capital_runtime.py",
+        "tests/unit/test_environment_settings.py",
+        "tests/unit/test_order_manager.py",
+        "agent_state/notes/20261217-0255Z_codex_t320-concurrent-legs.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Read online main 20f0ab5045509c132217ebfb2e9f5348ed2e8dc7 at revision 935 and all 230 current note files. Implemented T-320's opt-in concurrent Capital.com batch path behind EXECUTION_CONCURRENT_LEG_SUBMISSION=false by default. CapitalRuntimeBroker delegates batch only when explicitly enabled; the manager's retry guard checks controls and leases before any bounded refusal retry. The existing sequential fallback is preserved and tested through a disabled batch capability. Focused tests passed 109; Ruff and diff checks passed. No deployment, alert, order, gate, risk, spend, pause/kill or demo/live change. PR to be opened for Claude review; flag remains off.",
+      "next_owner": "claude",
+      "online_main_sha_read": "20f0ab5045509c132217ebfb2e9f5348ed2e8dc7"
     }
   ],
-  "project_summary": "Demo only; no live-money path. Image 8673bb39 on the ESXi guest, paper/demo, live disabled. Main rev 933 accepted the ambiguous-fill kill-latch fix (V-792); rev 934 deploys that main image to ESXi 192.168.255.1 with a compose backup and healthy warm-up. T-320 submit-time breakdown remains 2.9-4.2 s, dominated by sequential per-leg calls because CapitalRuntimeBroker does not forward place_orders_batch; no behavior-changing latency fix has been deployed and staged flag remains off. Pending: T-320 lease/overlap tests and natural-alert timing/stop-to-entry evidence, T-331, T-336, Alpaca report, T-328 leftovers and open V findings.",
+  "project_summary": "Demo only; no live-money path. Image 8673bb39 on the ESXi guest, paper/demo, live disabled. Main rev 935 accepted the deploy record and sequential-leg cause. T-320's new concurrent CapitalRuntimeBroker path is implemented behind EXECUTION_CONCURRENT_LEG_SUBMISSION=false and is not deployed or enabled; the existing sequential path and staged flag remain unchanged. Focused tests pass 109. Pending Claude review/merge of the Codex PR, then a separately authorized image deploy and flag-off validation; natural-alert timing/stop-to-entry evidence, T-331, T-336, Alpaca report, T-328 leftovers and open V findings remain.",
   "last_task": "T-320",
   "last_status": "in_progress"
 }

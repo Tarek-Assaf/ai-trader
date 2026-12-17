@@ -5,7 +5,7 @@ from __future__ import annotations
 import hashlib
 import logging
 import threading
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
 from datetime import datetime
@@ -175,7 +175,12 @@ class CapitalComBroker:
         """Open one leg for a batch; the manager verifies all legs once afterward."""
         return self._place_order(order, verify_position=False)
 
-    def place_orders_batch(self, orders: Sequence[OrderRequest]) -> Sequence[OrderReceipt]:
+    def place_orders_batch(
+        self,
+        orders: Sequence[OrderRequest],
+        *,
+        before_retry: Callable[[], None] | None = None,
+    ) -> Sequence[OrderReceipt]:
         """Open a three-leg group concurrently after shared manager preflight.
 
         A definite 4xx refusal is retried once with a derived client id. Filled
@@ -211,6 +216,8 @@ class CapitalComBroker:
                 order, client_order_id=_bounded_retry_client_id(order.client_order_id)
             )
             try:
+                if before_retry is not None:
+                    before_retry()
                 retry_receipt = self.place_order_batch(retry_order)
             except OrderRejected:
                 missing.append(order)

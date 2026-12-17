@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from typing import Any
@@ -137,8 +138,24 @@ def _order(size: str = "0.004") -> OrderRequest:
     )
 
 
-def _runtime(client: FakeCapital) -> CapitalRuntimeBroker:
-    return CapitalRuntimeBroker(client, FIELDS, contract_size=lambda _epic: Decimal("1"))
+def _runtime(client: FakeCapital, *, concurrent: bool = False) -> CapitalRuntimeBroker:
+    return CapitalRuntimeBroker(
+        client,
+        FIELDS,
+        contract_size=lambda _epic: Decimal("1"),
+        concurrent_leg_submission=concurrent,
+    )
+
+
+def test_runtime_batch_is_disabled_by_default_and_explicitly_delegates() -> None:
+    client = FakeCapital()
+    runtime = _runtime(client)
+    assert runtime.batch_submission_enabled is False
+    orders = tuple(replace(_order(), client_order_id=f"cycle-1-tp{index}") for index in range(1, 4))
+    assert len(runtime.place_orders_batch(orders)) == 3
+
+    enabled = _runtime(FakeCapital(), concurrent=True)
+    assert enabled.batch_submission_enabled is True
 
 
 def test_runtime_cash_flow_uses_only_deposits_and_withdrawals() -> None:

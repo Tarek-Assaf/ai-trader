@@ -1158,6 +1158,14 @@ class OrderManager:
         self._guardian_lease.check()
         return reserved
 
+    def _require_batch_retry_controls(self) -> None:
+        """Keep a bounded broker retry behind the live control and lease checks."""
+
+        if self._apply_controls() is not ControlMode.RUN or self._paused:
+            raise ExecutionPaused("control activated before broker retry")
+        self._execution_lease.check()
+        self._guardian_lease.check()
+
     def _place_batch_leg(
         self, cycle_id: str, order: OrderRequest, *, retry_refusal: bool = False
     ) -> OrderReceipt:
@@ -1442,7 +1450,8 @@ class OrderManager:
             broker_started = False
             try:
                 candidate_batch_place = getattr(self._broker, "place_orders_batch", None)
-                if callable(candidate_batch_place):
+                batch_enabled = getattr(self._broker, "batch_submission_enabled", True)
+                if callable(candidate_batch_place) and batch_enabled:
                     batch_place = candidate_batch_place
                 if callable(batch_place):
                     for index, order in enumerate(orders, start=1):
@@ -1479,7 +1488,14 @@ class OrderManager:
                         raise ExecutionPaused("control activated before broker submission")
                     broker_started = True
                     broker_call_started = time.perf_counter()
-                    batch_receipts = tuple(batch_place(tuple(order for _, order in prepared)))
+                    set_retry_guard = getattr(self._broker, "set_batch_retry_guard", None)
+                    if callable(set_retry_guard):
+                        set_retry_guard(lambda: self._require_batch_retry_controls())
+                    try:
+                        batch_receipts = tuple(batch_place(tuple(order for _, order in prepared)))
+                    finally:
+                        if callable(set_retry_guard):
+                            set_retry_guard(None)
                     broker_call_ms = (time.perf_counter() - broker_call_started) * 1000
                     if len(batch_receipts) != len(prepared):
                         raise ValueError("broker batch receipt count mismatch")
