@@ -240,15 +240,17 @@ class T336ShadowBook:
                 try:
                     row = json.loads(line)
                     signal = self._signals.get(str(row["signal_id"]))
+                    if signal is None:
+                        continue
                     shadows.append(
                         ShadowTrade(
                             trade_id=str(row["signal_id"]),
                             epic=str(row["epic"]),
-                            direction=signal["direction"] if signal is not None else "",
+                            direction=signal["direction"],
                             opened_at=datetime.fromisoformat(str(row["entry_bar_at"])),
                             entry=Decimal(str(row["entry"])),
                             stop=Decimal(str(row["stop"])),
-                            targets=signal["targets"] if signal is not None else (),
+                            targets=signal["targets"],
                             pnl=Decimal(str(row.get("total_pnl", "0"))),
                         )
                     )
