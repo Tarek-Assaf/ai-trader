@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
-from typing import Literal
+from typing import Literal, NotRequired, TypedDict
 
 MatchKind = Literal["matched", "alert_only", "shadow_only"]
 CAUSES = frozenset(
@@ -59,6 +59,18 @@ class AlertTrade:
     account: str | None = None
 
 
+class ShadowSignal(TypedDict):
+    signal_id: str
+    epic: str
+    direction: str
+    signal_at: datetime
+    stop: Decimal
+    targets: tuple[Decimal, Decimal, Decimal]
+    size: Decimal
+    cost_per_unit: NotRequired[Decimal]
+    tick_size: NotRequired[Decimal]
+
+
 @dataclass(frozen=True, slots=True)
 class TradeMatch:
     kind: MatchKind
@@ -67,6 +79,7 @@ class TradeMatch:
     entry_difference: Decimal | None = None
     stop_difference: Decimal | None = None
     cause: str | None = None
+    unmatched_reason: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -76,6 +89,7 @@ class ShadowBar:
     high: Decimal
     low: Decimal
     spread: Decimal = Decimal("0")
+    tick_size: Decimal = Decimal("0")
 
 
 @dataclass(frozen=True, slots=True)
@@ -105,6 +119,7 @@ def simulate_shadow_trade(
     size: Decimal,
     bars: Sequence[ShadowBar],
     cost_per_unit: Decimal = Decimal("0"),
+    tick_size: Decimal | None = None,
 ) -> ShadowSimulation:
     """Simulate one three-leg trade from the next closed-bar open.
 
@@ -115,15 +130,22 @@ def simulate_shadow_trade(
 
     if direction not in {"BUY", "SELL"} or size <= 0:
         raise ValueError("direction must be BUY or SELL and size must be positive")
-    entry_bar = next((bar for bar in bars if bar.opened_at > signal_at), None)
+    entry_bar = next((bar for bar in bars if bar.opened_at >= signal_at), None)
     if entry_bar is None:
         raise ValueError("no next bar is available for the shadow entry")
     sign = Decimal("1") if direction == "BUY" else Decimal("-1")
     entry = entry_bar.open + sign * entry_bar.spread
     split = (Decimal("0.4"), Decimal("0.3"), Decimal("0.3"))
     remaining_stop = stop
+    buffer = tick_size if tick_size is not None else entry_bar.tick_size
+    if buffer < 0:
+        raise ValueError("tick_size must be non-negative")
+    move_stop_on_next_bar = False
     results: list[ShadowLegResult] = []
     for bar in bars[bars.index(entry_bar) :]:
+        if move_stop_on_next_bar:
+            remaining_stop = entry - buffer if direction == "BUY" else entry + buffer
+            move_stop_on_next_bar = False
         active = [index for index in range(3) if index + 1 not in {leg.target for leg in results}]
         for index in active:
             target = targets[index]
@@ -143,7 +165,7 @@ def simulate_shadow_trade(
                 ShadowLegResult(index + 1, leg_size, exit_price, reason, bar.opened_at, pnl)
             )
             if index == 0 and reason == "tp1":
-                remaining_stop = entry
+                move_stop_on_next_bar = True
     return ShadowSimulation(
         entry=entry,
         stop=stop,
@@ -153,50 +175,70 @@ def simulate_shadow_trade(
 
 
 def run_shadow_book(
-    signals: Iterable[Mapping[str, object]],
+    signals: Iterable[ShadowSignal],
     bars_by_epic: Mapping[str, Sequence[ShadowBar]],
     output: str | Path,
 ) -> tuple[ShadowSimulation, ...]:
-    """Run file-only shadow simulations; no gateway or broker is accepted."""
+    """Run idempotent, file-only shadow simulations; no gateway is accepted."""
 
     simulations: list[ShadowSimulation] = []
     destination = Path(output)
     destination.parent.mkdir(parents=True, exist_ok=True)
-    with destination.open("w", encoding="utf-8") as stream:
-        for signal in signals:
-            epic = str(signal["epic"])
+    rows: dict[str, dict[str, object]] = {}
+    if destination.exists():
+        for line in destination.read_text(encoding="utf-8").splitlines():
+            if not line.strip():
+                continue
+            row = json.loads(line)
+            row_id = str(row.get("signal_id", f"legacy-{len(rows)}"))
+            rows[row_id] = row
+    for signal in signals:
+        signal_id = signal["signal_id"]
+        epic = str(signal["epic"])
+        try:
             simulation = simulate_shadow_trade(
-                direction=str(signal["direction"]),
+                direction=signal["direction"],
                 signal_at=signal["signal_at"],
                 stop=signal["stop"],
-                targets=tuple(signal["targets"]),
+                targets=signal["targets"],
                 size=signal["size"],
                 bars=bars_by_epic[epic],
                 cost_per_unit=signal.get("cost_per_unit", Decimal("0")),
+                tick_size=signal.get("tick_size"),
             )
-            simulations.append(simulation)
-            stream.write(
-                json.dumps(
-                    {
-                        "epic": epic,
-                        "entry": str(simulation.entry),
-                        "stop": str(simulation.stop),
-                        "total_pnl": str(simulation.total_pnl),
-                        "legs": [
-                            {
-                                "target": leg.target,
-                                "size": str(leg.size),
-                                "exit": str(leg.exit_price),
-                                "reason": leg.exit_reason,
-                                "at": leg.exited_at.isoformat(),
-                                "pnl": str(leg.pnl),
-                            }
-                            for leg in simulation.legs
-                        ],
-                    }
-                )
-                + "\n"
-            )
+        except ValueError as exc:
+            if str(exc) != "no next bar is available for the shadow entry":
+                raise
+            rows[signal_id] = {
+                "signal_id": signal_id,
+                "epic": epic,
+                "status": "pending",
+                "reason": "next_bar_not_closed",
+            }
+            continue
+        simulations.append(simulation)
+        rows[signal_id] = {
+            "signal_id": signal_id,
+            "epic": epic,
+            "status": "complete",
+            "entry": str(simulation.entry),
+            "stop": str(simulation.stop),
+            "total_pnl": str(simulation.total_pnl),
+            "legs": [
+                {
+                    "target": leg.target,
+                    "size": str(leg.size),
+                    "exit": str(leg.exit_price),
+                    "reason": leg.exit_reason,
+                    "at": leg.exited_at.isoformat(),
+                    "pnl": str(leg.pnl),
+                }
+                for leg in simulation.legs
+            ],
+        }
+    with destination.open("w", encoding="utf-8") as stream:
+        for row in rows.values():
+            stream.write(json.dumps(row) + "\n")
     return tuple(simulations)
 
 
@@ -250,10 +292,22 @@ def match_trades(
     for alert_index, alert in enumerate(alert_rows):
         if alert_index not in assigned_alerts:
             matches.append(
-                TradeMatch("alert_only", None, alert.trade_id, cause="no_shadow_within_bar")
+                TradeMatch(
+                    "alert_only",
+                    None,
+                    alert.trade_id,
+                    cause="other",
+                    unmatched_reason="no_shadow_within_bar",
+                )
             )
     matches.extend(
-        TradeMatch("shadow_only", shadow_rows[index].trade_id, None, cause="no_alert_within_bar")
+        TradeMatch(
+            "shadow_only",
+            shadow_rows[index].trade_id,
+            None,
+            cause="other",
+            unmatched_reason="no_alert_within_bar",
+        )
         for index in sorted(unused, key=lambda item: shadow_rows[item].opened_at)
     )
     return tuple(matches)

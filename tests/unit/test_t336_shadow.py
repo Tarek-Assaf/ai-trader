@@ -1,5 +1,6 @@
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
+from inspect import signature
 
 from trader.experiments.t336_shadow import (
     CAUSES,
@@ -56,6 +57,8 @@ def test_matcher_reports_alert_only_and_daily_card(tmp_path) -> None:
     start = datetime(2026, 12, 17, 7, 0, tzinfo=UTC)
     matches = match_trades([], [_alert("a1", start)])
     assert matches[0].kind == "alert_only"
+    assert matches[0].cause == "other"
+    assert matches[0].unmatched_reason == "no_shadow_within_bar"
     assert daily_card(matches) == {
         "matched": 0,
         "alert_only": 1,
@@ -125,8 +128,10 @@ def test_cause_is_from_fixed_spec_list() -> None:
 def test_shadow_simulator_and_runner_are_file_only(tmp_path) -> None:
     signal_at = datetime(2026, 12, 17, 7, 0, tzinfo=UTC)
     bars = [
-        ShadowBar(signal_at + timedelta(minutes=3), Decimal("101"), Decimal("106"), Decimal("102")),
-        ShadowBar(signal_at + timedelta(minutes=6), Decimal("106"), Decimal("111"), Decimal("104")),
+        ShadowBar(
+            signal_at, Decimal("101"), Decimal("106"), Decimal("99"), tick_size=Decimal("0.1")
+        ),
+        ShadowBar(signal_at + timedelta(minutes=3), Decimal("106"), Decimal("111"), Decimal("104")),
         ShadowBar(signal_at + timedelta(minutes=9), Decimal("111"), Decimal("116"), Decimal("109")),
     ]
     simulation = simulate_shadow_trade(
@@ -144,10 +149,12 @@ def test_shadow_simulator_and_runner_are_file_only(tmp_path) -> None:
         Decimal("0.3"),
     ]
     assert [leg.exit_reason for leg in simulation.legs] == ["tp1", "tp2", "tp3"]
+    assert simulation.legs[1].exited_at == signal_at + timedelta(minutes=3)
     output = tmp_path / "shadow.jsonl"
     run_shadow_book(
         [
             {
+                "signal_id": "sig-1",
                 "epic": "US100",
                 "direction": "BUY",
                 "signal_at": signal_at,
@@ -160,3 +167,63 @@ def test_shadow_simulator_and_runner_are_file_only(tmp_path) -> None:
         output,
     )
     assert output.read_text(encoding="utf-8").count("\n") == 1
+    run_shadow_book(
+        [
+            {
+                "signal_id": "sig-1",
+                "epic": "US100",
+                "direction": "BUY",
+                "signal_at": signal_at,
+                "stop": Decimal("95"),
+                "targets": (Decimal("105"), Decimal("110"), Decimal("115")),
+                "size": Decimal("1"),
+            }
+        ],
+        {"US100": bars},
+        output,
+    )
+    assert output.read_text(encoding="utf-8").count("\n") == 1
+
+
+def test_pending_signal_preserves_prior_rows(tmp_path) -> None:
+    start = datetime(2026, 12, 17, 7, 0, tzinfo=UTC)
+    output = tmp_path / "shadow.jsonl"
+    signal = {
+        "signal_id": "sig-pending",
+        "epic": "US100",
+        "direction": "BUY",
+        "signal_at": start,
+        "stop": Decimal("95"),
+        "targets": (Decimal("105"), Decimal("110"), Decimal("115")),
+        "size": Decimal("1"),
+    }
+    run_shadow_book([signal], {"US100": []}, output)
+    run_shadow_book(
+        [
+            {
+                **signal,
+                "signal_id": "sig-complete",
+            }
+        ],
+        {
+            "US100": [
+                ShadowBar(
+                    start,
+                    Decimal("101"),
+                    Decimal("106"),
+                    Decimal("100"),
+                )
+            ]
+        },
+        output,
+    )
+    rows = [
+        __import__("json").loads(line) for line in output.read_text(encoding="utf-8").splitlines()
+    ]
+    assert [row["signal_id"] for row in rows] == ["sig-pending", "sig-complete"]
+    assert rows[0]["status"] == "pending"
+
+
+def test_no_gateway_handle_in_shadow_interfaces() -> None:
+    assert "gateway" not in signature(run_shadow_book).parameters
+    assert "gateway" not in signature(simulate_shadow_trade).parameters
