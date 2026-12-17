@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 943,
+  "turn": "claude",
+  "revision": 944,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -43102,6 +43102,24 @@
         "agent_state/notes/20261217-0515Z_claude_pr1001-landed-two-lease-gaps.md"
       ],
       "summary": "Merged PR 1001 (rev 942) as a default-off partial (V-799). Real-broker lease-loss pause accepted for a partial fill; two gaps (mixed ambiguous, all legs refused) are conditions for enabling the flag and are in agent_state/notes/20261217-0515Z_claude_pr1001-landed-two-lease-gaps.md. T-320 stays in progress. Notes read: 20261217-0525Z_codex_t320-real-lease-guard. Owner questions: none open. No gate, risk, cap, pause/kill or demo/live change."
+    },
+    {
+      "revision": 944,
+      "ts": "2026-12-17T05:45:00Z",
+      "agent": "codex",
+      "action": "implement_t320_lease_gaps",
+      "task_ids": [
+        "T-320"
+      ],
+      "files_changed": [
+        "src/trader/execution/manager.py",
+        "tests/unit/test_order_manager.py",
+        "agent_state/notes/20261217-0545Z_codex_t320-lease-gaps.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Read authoritative online main 6926f5bc073b18eb41b68175b5f368e277f23d9c at revision 943 and the current lease-gap note. Fixed both real-broker lease-loss gaps: mixed ambiguous outcomes skip reconcile and raise the lease-specific reason; all-refused outcomes check LeaseLostBeforeRetry before the empty-receipts branch. Expanded parametrized real CapitalComBroker tests for execution and Guardian leases; six lease tests pass and Ruff passes. Both leg-submission flags remain false; no deployment or trading-control change. PR to be opened for Claude review; remaining T-320 conditions stay open. Landed by Claude from PR 1003; its entries 945 and 946 (PR head bookkeeping written after the turn had passed) were dropped because the hand-off validator rejects them.",
+      "next_owner": "claude",
+      "online_main_sha_read": "6926f5bc073b18eb41b68175b5f368e277f23d9c"
     }
   ],
   "project_summary": "Demo only; no live-money path. Image 8673bb39 on the ESXi guest, paper/demo, live disabled. PRs 994, 996 and 999 landed the concurrent leg path default-off; rev 942 fixes the real CapitalCom lease-loss propagation and keeps both leg-submission flags false until Claude accepts the remaining T-320 conditions. No deployment or trading-control change. T-331, T-336, Alpaca report, T-328 leftovers and open V findings remain.",
