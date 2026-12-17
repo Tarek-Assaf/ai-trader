@@ -16,6 +16,8 @@ from pathlib import Path
 from tempfile import NamedTemporaryFile
 from typing import Literal, NotRequired, TypedDict
 
+from trader.data.market_hours import MarketHours
+
 MatchKind = Literal["matched", "alert_only", "shadow_only"]
 CAUSES = frozenset(
     {
@@ -212,10 +214,45 @@ def simulate_shadow_trade(
     )
 
 
+def _has_bar_gap(
+    prior: datetime,
+    current: datetime,
+    market_hours: MarketHours | None,
+) -> bool:
+    """Return whether a missing interval crossed an open market session."""
+
+    interval = timedelta(minutes=3)
+    if current - prior <= interval:
+        return False
+    if market_hours is None:
+        return True
+    probe = prior + interval
+    try:
+        return market_hours.next_open(probe) < current
+    except ValueError:
+        return False
+
+
+def _contiguous_prefix(
+    bars: Sequence[ShadowBar],
+    market_hours: MarketHours | None,
+) -> tuple[tuple[ShadowBar, ...], bool]:
+    """Keep bars through the first real gap, allowing scheduled closures."""
+
+    if not bars:
+        return (), False
+    for index, (prior, current) in enumerate(zip(bars, bars[1:], strict=False), start=1):
+        if _has_bar_gap(prior.opened_at, current.opened_at, market_hours):
+            return tuple(bars[:index]), True
+    return tuple(bars), False
+
+
 def run_shadow_book(
     signals: Iterable[ShadowSignal],
     bars_by_epic: Mapping[str, Sequence[ShadowBar]],
     output: str | Path,
+    *,
+    market_hours_by_epic: Mapping[str, MarketHours] | None = None,
 ) -> tuple[ShadowSimulation, ...]:
     """Run idempotent, file-only shadow simulations; no gateway is accepted."""
 
@@ -242,18 +279,16 @@ def run_shadow_book(
             stored_last_at = existing.get("last_bar_at")
             if not isinstance(stored_entry_at, str) or not isinstance(stored_last_at, str):
                 continue
-            entry_bar_at = datetime.fromisoformat(stored_entry_at)
             last_bar_at = datetime.fromisoformat(stored_last_at)
-            if not any(bar.opened_at == entry_bar_at for bar in bars):
-                continue
             new_bars = tuple(bar for bar in bars if bar.opened_at > last_bar_at)
             if not new_bars:
                 continue
-            if new_bars[0].opened_at - last_bar_at > timedelta(minutes=3):
+            market_hours = (market_hours_by_epic or {}).get(epic)
+            if _has_bar_gap(last_bar_at, new_bars[0].opened_at, market_hours):
                 existing["reason"] = "bar_gap"
                 continue
             if any(
-                current.opened_at - prior.opened_at > timedelta(minutes=3)
+                _has_bar_gap(prior.opened_at, current.opened_at, market_hours)
                 for prior, current in zip(new_bars, new_bars[1:], strict=False)
             ):
                 existing["reason"] = "bar_gap"
@@ -274,7 +309,9 @@ def run_shadow_book(
                 if isinstance(leg, dict)
             )
             active_stop = Decimal(str(existing.get("active_stop", existing["stop"])))
-            tick_size = signal.get("tick_size") or Decimal("0")
+            tick_size = Decimal(
+                str(existing.get("tick_size", signal.get("tick_size") or new_bars[0].tick_size))
+            )
             updated_legs, active_stop, pending, updated_last = _process_shadow_bars(
                 direction=signal["direction"],
                 entry=Decimal(str(existing["entry"])),
@@ -297,6 +334,7 @@ def run_shadow_book(
                     "last_bar_at": updated_last.isoformat() if updated_last else stored_last_at,
                     "active_stop": str(active_stop),
                     "breakeven_pending": pending,
+                    "tick_size": str(tick_size),
                     "total_pnl": str(sum((leg.pnl for leg in updated_legs), Decimal("0"))),
                     "legs": [
                         {
@@ -311,6 +349,7 @@ def run_shadow_book(
                     ],
                 }
             )
+            existing.pop("reason", None)
             continue
         entry_bar = next((bar for bar in bars if bar.opened_at >= signal["signal_at"]), None)
         if entry_bar is None:
@@ -332,13 +371,17 @@ def run_shadow_book(
                 }
             continue
         try:
+            market_hours = (market_hours_by_epic or {}).get(epic)
+            simulation_bars, gap_detected = _contiguous_prefix(
+                bars[bars.index(entry_bar) :], market_hours
+            )
             simulation = simulate_shadow_trade(
                 direction=signal["direction"],
                 signal_at=signal["signal_at"],
                 stop=signal["stop"],
                 targets=signal["targets"],
                 size=signal["size"],
-                bars=bars,
+                bars=simulation_bars,
                 cost_per_unit=signal.get("cost_per_unit", Decimal("0")),
                 tick_size=signal.get("tick_size"),
             )
@@ -370,6 +413,7 @@ def run_shadow_book(
             if simulation.last_bar_at
             else entry_bar.opened_at.isoformat(),
             "breakeven_pending": simulation.breakeven_pending,
+            "tick_size": str(signal.get("tick_size") or entry_bar.tick_size),
             "total_pnl": str(simulation.total_pnl),
             "legs": [
                 {
@@ -383,6 +427,8 @@ def run_shadow_book(
                 for leg in simulation.legs
             ],
         }
+        if gap_detected:
+            rows[signal_id]["reason"] = "bar_gap"
     with NamedTemporaryFile("w", encoding="utf-8", dir=destination.parent, delete=False) as temp:
         for row in rows.values():
             temp.write(json.dumps(row) + "\n")
