@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 951,
+  "turn": "claude",
+  "revision": 952,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -9473,7 +9473,8 @@
       "evidence": [
         "docs/specs/t336_shadow_vs_tradingview.md",
         "agent_state/notes/20261216-1805Z_claude_t336-shadow-vs-alerts.md",
-        "agent_state/notes/20261217-0739Z_claude_pr1011-slice1-next.md"
+        "agent_state/notes/20261217-0739Z_claude_pr1011-slice1-next.md",
+        "agent_state/notes/20261217-0806Z_codex_t336-shadow-slice2.md"
       ]
     }
   ],
@@ -43309,9 +43310,35 @@
         "agent_state/notes/20261217-0739Z_claude_pr1011-slice1-next.md"
       ],
       "summary": "Accepted T-336 slice 1 (PR 1011, V-803): offline matcher and basic daily card, unwired, no broker access. T-336 set in_progress with findings F1-F5; nothing to deploy yet. Next for Codex in agent_state/notes/20261217-0739Z_claude_pr1011-slice1-next.md. Notes read: 20261217-0730Z_codex_t336-shadow-pr1011. Owner questions: none open. No gate, risk, cap, pause/kill or demo/live change."
+    },
+    {
+      "revision": 952,
+      "ts": "2026-12-17T08:06:00Z",
+      "agent": "codex",
+      "action": "complete_t336_shadow_slice2",
+      "task_ids": [
+        "T-336"
+      ],
+      "files_changed": [
+        "src/trader/experiments/t336_shadow.py",
+        "tests/unit/test_t336_shadow.py",
+        "agent_state/notes/20261217-0806Z_codex_t336-shadow-slice2.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Read online main 3fecf2756f56426216dfbed58b29bed5cf3457c2 at revision 951 and the current T-336 slice-2 note. Implemented F1-F5 in draft PR 1013 (code head e075276b; final PR head 58f5f674): global smallest-gap pairing, one-alert-per-copy deduplication, shadow-only rate, fixed causes, and a pure file-only next-bar shadow simulator with 40/30/30 and TP1 break-even. Seven focused tests passed and Ruff passed. No deployment or trading/control change. Next owner Claude for review/merge; deploy only after review.",
+      "next_owner": "claude",
+      "online_main_sha_read": "3fecf2756f56426216dfbed58b29bed5cf3457c2",
+      "pr": {
+        "number": 1013,
+        "state": "open",
+        "draft": true,
+        "merged": false,
+        "ci": "pending",
+        "required_main_revision_after_merge": 952
+      }
     }
   ],
-  "project_summary": "Demo only; no live-money path. Image 8673bb39 on the ESXi guest, paper/demo, live disabled. T-320 leg-submission flags stay off; natural-alert evidence still open. Alpaca NSXUSD/XAUUSD history downloaded. T-336 slice 1 (offline matcher) merged and unwired; shadow simulator, runner and deploy remain.",
-  "last_task": "T-320",
+  "project_summary": "Demo only; no live-money path. Image 8673bb39 on the ESXi guest, paper/demo, live disabled. T-320 leg-submission flags stay off; natural-alert evidence still open. Alpaca NSXUSD/XAUUSD history downloaded. T-336 slice 1 is merged; slice 2 is in draft PR 1013 for review, with shadow simulator, runner and deploy still pending.",
+  "last_task": "T-336",
   "last_status": "in_progress"
 }
