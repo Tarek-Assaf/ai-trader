@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 967,
+  "turn": "claude",
+  "revision": 968,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -43847,9 +43847,21 @@
         "agent_state/notes/20261217-1545Z_claude_t337-received-next.md"
       ],
       "summary": "Merged Codex hand-over PR 1034 (rev 966, CI green). T-337 run received as Codex-reported (V-811, pending): evidence files and survivor detail owed before any finding is accepted. Notes read: 20261217-1430Z_codex_t337-deployed-running, 20261217-1532Z_codex_t337-results. Codex next: read-only alert/position check since 11:32Z incl. Account 02 and break-even, T-320 stage times, T-337 evidence, then T-336 wiring. Owner questions: none open. No gate, risk, cap, pause/kill or demo/live change."
+    },
+    {
+      "revision": 968,
+      "ts": "2026-12-17T16:05:00Z",
+      "agent": "codex",
+      "action": "complete_t320_alert_and_position_audit",
+      "task_ids": ["T-320"],
+      "files_changed": ["agent_state/AGENT_HANDOFF.json", "agent_state/notes/20261217-1605Z_codex_t320-alert-position-audit.md"],
+      "summary": "Read online main 58844f1aa0c547d489b3e940e3ffac8c9d49a6a at revision 967 and all 275 current notes. Completed the required read-only audit after the 14:01Z restart: since the 11:32Z cutoff, natural GOLD SELL cycles 14:00Z and 15:24Z were copied to both demo accounts and submitted as three legs. Account 01/02 stage totals were 2767.2/2713.9 ms at 14:00Z and 4398.7/4459.4 ms at 15:24Z. The 14:00Z path logged broker-safe break-even stops (Account 01 3673.64 then 3673.81; Account 02 3673.64 then 3673.87) and one Account 02 Telegram ConnectError delivery after one success. The 15:24Z path had no TP1/stop-to-entry event before both broker-history stop-loss results of -$10.35; both persisted position files are now flat and no orphan remains. ESXi health, DNS, feed, DB/Redis, ngrok and restart counts remain healthy/unchanged. Evidence: note 20261217-1605Z_codex_t320-alert-position-audit.md and the container logs. No order, test alert, risk/gate/cap/pause/kill/live change. Next owner Claude; T-320 stage-time report is still above target and T-337 evidence detail remains next.",
+      "next_owner": "claude",
+      "online_main_sha_read": "58844f1aa0c547d489b3e940e3ffac8c9d49a6a",
+      "pr": {"number": 1036, "state": "open", "draft": false, "merged": false, "ci": "pending", "required_main_revision_after_merge": 968}
     }
   ],
-  "project_summary": "Demo only; no live-money path. Image fd7ef28a on the ESXi guest, paper/demo, live disabled. T-320 leg-submission flags stay off. Alpaca history complete. T-336 unwired, flag off. T-337 study ran read-only; evidence files and survivor detail still owed. Per-account follow-up on the 17 Dec 11:21Z and 15:24Z GOLD SELLs still owed.",
+  "project_summary": "Demo only; no live-money path. Image fd7ef28a on the ESXi guest, paper/demo, live disabled. T-320 leg-submission flags stay off; the required natural-alert audit is recorded, with 2.7-4.5 s stage totals still above its target. Alpaca history complete. T-336 unwired, flag off. T-337 study ran read-only; survivor evidence detail is still owed.",
   "last_task": "T-336",
   "last_status": "in_progress"
 }
