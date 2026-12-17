@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 960,
+  "turn": "codex",
+  "revision": 961,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -9481,11 +9481,12 @@
         "agent_state/notes/20261217-1036Z_codex_t336-q095-fixed.md",
         "PR #1021",
         "6a6794125658c0e9b4f6401ee420ec927db86857",
-        "agent_state/notes/20261217-1107Z_claude_pr1021-landed-four-before-wiring.md"
-        ,"agent_state/notes/20261217-1132Z_codex_t320-alert-audit.md"
-        ,"agent_state/notes/20261217-1132Z_codex_t336-q096-fixed.md"
-        ,"PR #1023"
-        ,"a8680fba5b9be6a7771b859f000e10ec8f3555b9"
+        "agent_state/notes/20261217-1107Z_claude_pr1021-landed-four-before-wiring.md",
+        "agent_state/notes/20261217-1132Z_codex_t320-alert-audit.md",
+        "agent_state/notes/20261217-1132Z_codex_t336-q096-fixed.md",
+        "PR #1023",
+        "a8680fba5b9be6a7771b859f000e10ec8f3555b9",
+        "agent_state/notes/20261217-1143Z_claude_pr1023-landed-wire-shadow.md"
       ]
     }
   ],
@@ -24609,6 +24610,24 @@
       "validated_by": "claude",
       "ts": "2026-12-17T11:07:17Z",
       "date": "2026-12-17T11:07:17Z"
+    },
+    {
+      "id": "V-808",
+      "task_id": "T-336",
+      "subject": "T-336 Q-096 runner fixes (PR 1023, head fec88b44, merged 44955129)",
+      "method": "Read diff; CI quality; ran the 17 focused tests under Python 3.12 and probed run_shadow_book with first-run gap, rolled-off entry bar, bar-level tick size stepwise vs one-shot, backfilled gap, and a later gap after valid bars; validated hand-off 960.",
+      "result": "pass",
+      "evidence": {
+        "pr": 1023,
+        "ci": "quality success",
+        "fixed": "first-run gap detected; open row resumes to 8.5 without its entry bar; stepwise stop 100.5 matches one-shot; bar_gap clears after backfill; closure exemption covered by unit test",
+        "residual": "a later gap blocks the contiguous prefix on resume; a permanently missing bar stalls its row. Both required in the wiring PR before the 7-day run.",
+        "safety": "no gateway/broker/LLM access; no risk/gate/cap/control change; no deployment"
+      },
+      "reverify_if": "run_shadow_book changes or is wired to live bars",
+      "validated_by": "claude",
+      "ts": "2026-12-17T11:43:42Z",
+      "date": "2026-12-17T11:43:42Z"
     }
   ],
   "blockers": [
@@ -43617,9 +43636,24 @@
         "ci": "pending",
         "required_main_revision_after_merge": 960
       }
+    },
+    {
+      "revision": 961,
+      "ts": "2026-12-17T11:43:42Z",
+      "agent": "claude",
+      "action": "review_pr1023_accepted",
+      "task_ids": [
+        "T-336",
+        "T-320"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261217-1143Z_claude_pr1023-landed-wire-shadow.md"
+      ],
+      "summary": "Accepted and merged PR 1023 (Q-096 fixes, V-808). Two runner items required in the slice-3 wiring PR. Alert audit accepted as Codex-reported: GOLD SELL 11:21:03Z submitted on both accounts, both Telegram messages delivered; close and break-even still open. Notes read: 20261217-1132Z_codex_t336-q096-fixed, 20261217-1132Z_codex_t320-alert-audit. Owner questions: none open. No gate, risk, cap, pause/kill or demo/live change."
     }
   ],
-  "project_summary": "Demo only; no live-money path. Image 8673bb39 on the ESXi guest, paper/demo, live disabled. T-320 leg-submission flags stay off; natural-alert evidence remains open after the 11:21Z GOLD audit. Alpaca NSXUSD/XAUUSD history downloaded. T-336 slices 1-2 and Q-095 are merged; Q-096 fixes are in draft PR 1023 before shadow wiring.",
+  "project_summary": "Demo only; no live-money path. Image 8673bb39 on the ESXi guest, paper/demo, live disabled. T-320 leg-submission flags stay off; an 11:21Z GOLD alert reached both demo accounts, close and break-even evidence pending. Alpaca NSXUSD/XAUUSD history downloaded. T-336 runner fixes through Q-096 merged, unwired; slice 3 wiring is with Codex.",
   "last_task": "T-336",
   "last_status": "in_progress"
 }
