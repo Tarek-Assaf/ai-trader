@@ -294,6 +294,7 @@ def run_shadow_book(
             if not new_bars:
                 continue
             market_hours = (market_hours_by_epic or {}).get(epic)
+            gap_since: datetime | None
             if _has_bar_gap(last_bar_at, new_bars[0].opened_at, market_hours):
                 contiguous_bars: tuple[ShadowBar, ...] = ()
                 gap_detected = True
