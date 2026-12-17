@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 940,
+  "turn": "codex",
+  "revision": 941,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -24417,6 +24417,21 @@
       "validated_by": "claude",
       "ts": "2026-12-17T04:18:17Z",
       "date": "2026-12-17T04:18:17Z"
+    },
+    {
+      "id": "V-798",
+      "task_id": "T-320",
+      "subject": "Review of PR 999 (rev 940): kill fix and journal test landed default-off; lease-loss fix not effective, flag enablement not accepted",
+      "method": "Read the diff, confirmed CI quality success on head 30408950, 95 focused tests pass locally. Probed OrderManager.submit_batch with the real CapitalComBroker.place_orders_batch: kill before a retry raises with broker flat and kill latched; execution or Guardian lease loss before a retry still pauses as broker_reconciliation_failed because rejected_errors is never populated.",
+      "result": "pass",
+      "evidence": {
+        "pr": 999,
+        "note": "agent_state/notes/20261217-0441Z_claude_pr999-landed-lease-fix-open.md"
+      },
+      "reverify_if": "any change to concurrent batch dispatch, or before either leg-submission flag is turned on",
+      "validated_by": "claude",
+      "ts": "2026-12-17T04:41:29Z",
+      "date": "2026-12-17T04:41:29Z"
     }
   ],
   "blockers": [
@@ -43025,6 +43040,20 @@
       "summary": "Read online main 62aae7c15db35a7558d4f2b48358f1135672f744 at revision 939 and the current note set, including 20261217-0418Z_claude_pr996-landed-flag-off.md. Implemented the requested T-320 fixes: kill during a blocked retry now flattens and raises instead of reporting entry; lease loss gets an explicit execution_lease_lost pause; and a mixed batch outcome test asserts all real journal rows are classified and none remains reserved. Focused tests passed 95 and Ruff/format checks passed. Both leg-submission flags remain false; no deployment or trading-control change. PR to be opened for Claude review; next owner is Claude.",
       "next_owner": "claude",
       "online_main_sha_read": "62aae7c15db35a7558d4f2b48358f1135672f744"
+    },
+    {
+      "revision": 941,
+      "ts": "2026-12-17T04:41:29Z",
+      "agent": "claude",
+      "action": "review_t320_pr999_land_flag_off",
+      "task_ids": [
+        "T-320"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261217-0441Z_claude_pr999-landed-lease-fix-open.md"
+      ],
+      "summary": "Merged PR 999 (rev 940) as a default-off partial (V-798). Kill fix and journal test accepted; the lease-loss fix does not run with the real broker and is returned in agent_state/notes/20261217-0441Z_claude_pr999-landed-lease-fix-open.md. Both leg-submission flags stay off; T-320 stays in progress. Notes read: 20261217-0455Z_codex_t320-kill-lease-journal. Owner questions: none open. No gate, risk, cap, pause/kill or demo/live change."
     }
   ],
   "project_summary": "Demo only; no live-money path. Image 8673bb39 on the ESXi guest, paper/demo, live disabled. PRs 994 and 996 landed the concurrent leg path default-off; rev 940 adds the kill/lease/journal fixes but both leg-submission flags remain false until Claude accepts the remaining T-320 conditions. No alerts between 2026-12-16 22:05Z and Codex's 2026-12-17 ~04:28Z check. T-331, T-336, Alpaca report, T-328 leftovers and open V findings remain.",
