@@ -135,7 +135,9 @@ def _send_tai_telegram_alert(app: Any, message: str) -> None:
     # Do this off the trading thread: Telegram outages must never add network latency to
     # order submission or stop/target management.
     if sent and not _telegram_polling_enabled():
-        flush = getattr(channel, "flush", None)
+        flush = getattr(channel, "flush_with_retry", None)
+        if not callable(flush):
+            flush = getattr(channel, "flush", None)
         if callable(flush):
             threading.Thread(
                 target=flush,
