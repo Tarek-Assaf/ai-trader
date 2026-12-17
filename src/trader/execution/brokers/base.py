@@ -43,11 +43,25 @@ class BatchOrderError(BrokerError):
         failed_orders: Sequence[OrderRequest] = (),
         ambiguous: bool,
         refusal_reason: str | None = None,
+        ambiguous_orders: Sequence[OrderRequest] | None = None,
+        rejected_orders: Sequence[OrderRequest] | None = None,
     ) -> None:
         self.receipts = tuple(receipts)
         self.failed_orders = tuple(failed_orders)
         self.ambiguous = ambiguous
         self.refusal_reason = refusal_reason
+        # A mixed result can contain both a definitely refused leg and a leg
+        # whose outcome may have reached the broker.  Keep both classifications
+        # so the manager can close every reserved journal row without treating
+        # a known refusal as ambiguous.
+        self.ambiguous_orders = tuple(
+            self.failed_orders if ambiguous_orders is None and ambiguous else ambiguous_orders or ()
+        )
+        self.rejected_orders = tuple(
+            self.failed_orders
+            if rejected_orders is None and not ambiguous
+            else rejected_orders or ()
+        )
         super().__init__(message)
 
 

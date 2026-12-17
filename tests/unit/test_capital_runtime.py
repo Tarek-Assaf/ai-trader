@@ -147,12 +147,13 @@ def _runtime(client: FakeCapital, *, concurrent: bool = False) -> CapitalRuntime
     )
 
 
-def test_runtime_batch_is_disabled_by_default_and_explicitly_delegates() -> None:
+def test_runtime_batch_is_disabled_by_default_and_refuses_direct_calls() -> None:
     client = FakeCapital()
     runtime = _runtime(client)
     assert runtime.batch_submission_enabled is False
     orders = tuple(replace(_order(), client_order_id=f"cycle-1-tp{index}") for index in range(1, 4))
-    assert len(runtime.place_orders_batch(orders)) == 3
+    with pytest.raises(BrokerError, match="concurrent batch submission is disabled"):
+        runtime.place_orders_batch(orders)
 
     enabled = _runtime(FakeCapital(), concurrent=True)
     assert enabled.batch_submission_enabled is True

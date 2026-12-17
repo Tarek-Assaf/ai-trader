@@ -215,8 +215,38 @@ def test_batch_retry_guard_runs_before_a_refused_leg_is_retried() -> None:
         broker.place_orders_batch(orders, before_retry=stop_retry)
 
     assert checks == 1
-    assert raised.value.ambiguous is True
+    assert raised.value.ambiguous is False
     assert [candidate.client_order_id for candidate in raised.value.failed_orders] == ["local-002"]
+    assert [candidate.client_order_id for candidate in raised.value.rejected_orders] == [
+        "local-002"
+    ]
+
+
+def test_batch_classifies_mixed_ambiguous_and_refused_legs() -> None:
+    client = FakeCapitalClient()
+    broker = CapitalComBroker(client, enable_demo_orders=True)
+    orders = tuple(replace(order(), client_order_id=f"local-00{index}") for index in range(1, 4))
+    original = broker.place_order_batch
+
+    def mixed(candidate: OrderRequest):
+        if candidate.client_order_id in {"local-002", "local-002-retry1"}:
+            raise OrderRejected("invalid stop")
+        if candidate.client_order_id == "local-003":
+            raise TimeoutError("reply lost")
+        return original(candidate)
+
+    broker.place_order_batch = mixed  # type: ignore[method-assign]
+    with pytest.raises(BatchOrderError) as raised:
+        broker.place_orders_batch(orders)
+
+    error = raised.value
+    assert error.ambiguous is True
+    assert [candidate.client_order_id for candidate in error.rejected_orders] == ["local-002"]
+    assert [candidate.client_order_id for candidate in error.ambiguous_orders] == ["local-003"]
+    assert {candidate.client_order_id for candidate in error.failed_orders} == {
+        "local-002",
+        "local-003",
+    }
 
 
 def test_batch_retry_client_ids_stay_bounded_for_long_retry_cycle() -> None:

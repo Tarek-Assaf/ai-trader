@@ -231,7 +231,8 @@ class CapitalRuntimeBroker:
 
     def place_orders_batch(self, orders: Sequence[OrderRequest]) -> Sequence[OrderReceipt]:
         """Delegate the opt-in concurrent batch to Capital.com."""
-
+        if not self._batch_submission_enabled:
+            raise BrokerError("concurrent batch submission is disabled")
         return self._broker.place_orders_batch(
             orders,
             before_retry=self._batch_retry_guard,

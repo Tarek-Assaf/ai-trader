@@ -203,31 +203,31 @@ class CapitalComBroker:
                 except Exception as exc:  # noqa: BLE001 - classify below
                     failures.append((order, exc))
 
-        missing: list[OrderRequest] = []
+        missing: list[tuple[OrderRequest, Exception]] = []
+        ambiguous: list[tuple[OrderRequest, Exception]] = []
         for order, error in failures:
             if not isinstance(error, OrderRejected):
-                raise BatchOrderError(
-                    "three-leg broker outcome is ambiguous",
-                    receipts=tuple(receipts.values()),
-                    failed_orders=(order,),
-                    ambiguous=True,
-                ) from error
+                ambiguous.append((order, error))
+                continue
             retry_order = replace(
                 order, client_order_id=_bounded_retry_client_id(order.client_order_id)
             )
             try:
                 if before_retry is not None:
                     before_retry()
+            except Exception as guard_error:  # noqa: BLE001 - guard is fail-closed
+                # A control/lease guard runs before the retry request.  If it
+                # blocks the retry, no second request was sent and the original
+                # refusal remains a definite rejection.
+                missing.append((order, guard_error))
+                continue
+            try:
                 retry_receipt = self.place_order_batch(retry_order)
-            except OrderRejected:
-                missing.append(order)
+            except OrderRejected as retry_error:
+                missing.append((order, retry_error))
             except Exception as retry_error:  # noqa: BLE001 - retry may be ambiguous
-                raise BatchOrderError(
-                    "three-leg retry outcome is ambiguous",
-                    receipts=tuple(receipts.values()),
-                    failed_orders=(order,),
-                    ambiguous=True,
-                ) from retry_error
+                # Any failure after the retry request may have reached the broker.
+                ambiguous.append((order, retry_error))
             else:
                 # Keep the logical leg id for the manager/journal while the broker
                 # idempotency set retains the derived retry id used on the wire.
@@ -235,19 +235,26 @@ class CapitalComBroker:
                     retry_receipt, client_order_id=order.client_order_id
                 )
 
-        if missing:
+        if missing or ambiguous:
             ordered = tuple(
                 receipts[order.client_order_id]
                 for order in orders
                 if order.client_order_id in receipts
             )
+            failed = tuple(order for order, _error in (*missing, *ambiguous))
+            rejected = tuple(order for order, _error in missing)
+            uncertain = tuple(order for order, _error in ambiguous)
             raise BatchOrderError(
-                "three-leg batch has definitely refused leg(s) after one retry",
+                "three-leg batch has refused and/or ambiguous leg(s) after one retry",
                 receipts=ordered,
-                failed_orders=tuple(missing),
-                ambiguous=False,
+                failed_orders=failed,
+                ambiguous=bool(uncertain),
+                ambiguous_orders=uncertain,
+                rejected_orders=rejected,
                 refusal_reason="; ".join(
-                    str(error) for failed_order, error in failures if failed_order in missing
+                    str(error)
+                    for failed_order, error in (*missing, *ambiguous)
+                    if failed_order in failed
                 )
                 or "three-leg broker refusal",
             )
