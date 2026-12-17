@@ -1454,8 +1454,10 @@ class OrderManager:
                 if callable(candidate_batch_place) and batch_enabled:
                     batch_place = candidate_batch_place
                 if callable(batch_place):
+                    leg_by_client_id: dict[str, str] = {}
                     for index, order in enumerate(orders, start=1):
                         leg_cycle = bounded_leg_cycle_id(cycle_id, index)
+                        leg_by_client_id[order.client_order_id] = leg_cycle
                         self._order_without_server_side_stop = order.stop_level is None
                         try:
                             self._execution_lease.check()
@@ -1558,12 +1560,14 @@ class OrderManager:
                 if not exc.ambiguous:
                     for receipt in exc.receipts:
                         self._journal.mark(
-                            receipt.client_order_id, "submitted", deal_id=receipt.deal_id
+                            leg_by_client_id.get(receipt.client_order_id, receipt.client_order_id),
+                            "submitted",
+                            deal_id=receipt.deal_id,
                         )
                     missing_ids = tuple(order.client_order_id for order in exc.failed_orders)
-                    for order in exc.failed_orders:
+                    for order in exc.rejected_orders:
                         self._journal.mark(
-                            order.client_order_id,
+                            leg_by_client_id.get(order.client_order_id, order.client_order_id),
                             "rejected",
                             resolution_reason="three-leg leg refused after one bounded retry",
                         )
@@ -1585,15 +1589,26 @@ class OrderManager:
                 for receipt in exc.receipts:
                     try:
                         self._journal.mark(
-                            receipt.client_order_id, "submitted", deal_id=receipt.deal_id
+                            leg_by_client_id.get(receipt.client_order_id, receipt.client_order_id),
+                            "submitted",
+                            deal_id=receipt.deal_id,
                         )
                     except Exception:
                         pass
                 self._pause("order_outcome_ambiguous")
-                for order in exc.failed_orders:
+                for order in exc.rejected_orders:
                     try:
                         self._journal.mark(
-                            order.client_order_id,
+                            leg_by_client_id.get(order.client_order_id, order.client_order_id),
+                            "rejected",
+                            resolution_reason="three-leg leg refused after one bounded retry",
+                        )
+                    except Exception:
+                        pass
+                for order in exc.ambiguous_orders:
+                    try:
+                        self._journal.mark(
+                            leg_by_client_id.get(order.client_order_id, order.client_order_id),
                             "ambiguous",
                             resolution_reason="three-leg broker outcome is ambiguous",
                         )

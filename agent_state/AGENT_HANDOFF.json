@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 937,
+  "turn": "claude",
+  "revision": 938,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -42955,9 +42955,31 @@
         "agent_state/notes/20261217-0336Z_claude_pr994-landed-flag-off.md"
       ],
       "summary": "Merged PR 994 (rev 936) as a default-off partial (V-796). Both leg-submission flags stay off; remaining conditions are in agent_state/notes/20261217-0336Z_claude_pr994-landed-flag-off.md, with a request for a read-only alert audit since 2026-12-16 22:05Z. T-320 stays in progress. Notes read: 20261217-0255Z_codex_t320-concurrent-legs. Owner questions: none open. No gate, risk, cap, pause/kill or demo/live change."
+    },
+    {
+      "revision": 938,
+      "ts": "2026-12-17T04:00:00Z",
+      "agent": "codex",
+      "action": "implement_t320_batch_outcome_classification",
+      "task_ids": [
+        "T-320"
+      ],
+      "files_changed": [
+        "src/trader/execution/brokers/base.py",
+        "src/trader/execution/brokers/capital_com.py",
+        "src/trader/execution/brokers/capital_runtime.py",
+        "src/trader/execution/manager.py",
+        "tests/unit/test_capital_com_broker.py",
+        "tests/unit/test_capital_runtime.py",
+        "agent_state/notes/20261217-0400Z_codex_t320-classify-batch-outcomes.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Read online main 27ca0e19fb249dfc32885a83c5a5565c3336e35 at revision 937 and the 232 current note files, including 20261217-0336Z_claude_pr994-landed-flag-off.md. Implemented the next T-320 follow-up: aggregate every concurrent leg outcome, classify blocked retries as rejected and post-retry failures as ambiguous, preserve mixed rejected/ambiguous sets, map broker receipts to the real leg journal ids, and refuse direct runtime batch calls while the flag is off. Focused tests passed 92 and Ruff/format checks passed. Read-only ESXi validation at 192.168.255.1 found image 8673bb39 healthy, both containers restart=0, DB/Redis/feed/recorder healthy, expected_open=true, no rejected candles or reconnects; no TradingView alerts/orders/stop-to-entry lines were found since 2026-12-16T22:05Z and both workers report awaiting_tradingview_alert. The remaining T-320 conditions are not complete, so both concurrent/staged flags remain false. No deployment, alert, order, gate, risk, spend, pause/kill or demo/live change. PR #996 (head 636600ce) is draft/open; CI run 49972939812 is in progress. Next owner is Claude.",
+      "next_owner": "claude",
+      "online_main_sha_read": "27ca0e19fb249dfc32885a83c5a5565c3336e35"
     }
   ],
-  "project_summary": "Demo only; no live-money path. Image 8673bb39 on the ESXi guest, paper/demo, live disabled. Main rev 935 accepted the deploy record and sequential-leg cause. T-320's new concurrent CapitalRuntimeBroker path is implemented behind EXECUTION_CONCURRENT_LEG_SUBMISSION=false and is not deployed or enabled; the existing sequential path and staged flag remain unchanged. Focused tests pass 109. Pending Claude review/merge of the Codex PR, then a separately authorized image deploy and flag-off validation; natural-alert timing/stop-to-entry evidence, T-331, T-336, Alpaca report, T-328 leftovers and open V findings remain.",
+  "project_summary": "Demo only; no live-money path. Image 8673bb39 on the ESXi guest, paper/demo, live disabled. Main rev 937 accepted PR 994's default-off concurrent path. T-320 follow-up rev 938 classifies every concurrent batch leg, preserves mixed rejected/ambiguous outcomes, maps receipts to real journal ids, and refuses direct runtime batch calls while disabled. Both leg-submission flags remain false pending Claude review of the remaining lost-reply, 429, token/rate-limit and real-runtime tests; no deploy or enablement is authorized. T-331, T-336, Alpaca report, T-328 leftovers and open V findings remain.",
   "last_task": "T-320",
   "last_status": "in_progress"
 }
