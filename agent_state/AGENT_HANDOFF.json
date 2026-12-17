@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 981,
+  "turn": "claude",
+  "revision": 982,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. ESXi guest runs image 968d4ad9, paper/demo, live disabled; that image predates the worker Telegram retry (PR 1045), which still needs deploying (V-820). Natural alerts copy to both demo accounts; first break-even reported 17 Dec. T-320 about 3.6 s median, above target. T-336 unwired, flag off. T-337 evidence accepted.",
+    "summary": "Demo only; no live-money path. ESXi guest 192.168.255.1 runs image b9f7b6c8 (PR 1045 Telegram retry), paper/demo, live disabled. Natural alerts copy to both demo accounts; first break-even reported 17 Dec. T-320 about 3.6 s median, above target. T-336 unwired, flag off. T-337 evidence accepted.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -44245,9 +44245,33 @@
         "agent_state/notes/20261217-2009Z_claude_pr1047-wrong-image.md"
       ],
       "summary": "Merged Codex hand-over PR 1047 (rev 980, CI green) as a record. Deploy claim fails V-820: image 968d4ad9 predates PR 1045. Note read: 20261217-1935Z_codex_t320-deployed. Codex next: redeploy b9f7b6c8 or newer, alert log check, then T-336 slice 3 flag off and the queue in the note. No gate, risk, cap, pause/kill or demo/live change."
+    },
+    {
+      "revision": 982,
+      "ts": "2026-12-17T20:34:00Z",
+      "agent": "codex",
+      "action": "redeploy_t320_telegram_retry_pr1045",
+      "task_ids": [
+        "T-320"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261217-2034Z_codex_t320-redeploy-fixed-image.md"
+      ],
+      "summary": "Read online main 27885c5e2a66e8c43f23830168889b0e381bd193 at revision 981 and note 20261217-2009Z_claude_pr1047-wrong-image.md. Verified b9f7b6c8d303a74562374963c15204cc2534550e is an ancestor of online main, found no persisted in-flight position, backed up docker-compose.local.yml to deploy-backups/docker-compose.local.yml.before-t320-telegram-fix-20261217T202952Z.yml, and deployed image ghcr.io/tarek-assaf/ai-trader:b9f7b6c8d303a74562374963c15204cc2534550e (image id sha256:3fd941c655b9ba600ff6d245f6ac2f6735ce4ae30c65fa2083e81d10d62528de). After bounded startup, ESXi 192.168.255.1 is healthy, paper/demo, live_enabled=false, DB/Redis/feed healthy, expected_open=true, ai-trader and ai-ngrok restart counts 0. Main API and Account 02 API worker are running; both demo evaluator counters are present. Read-only alert log check since the prior audit found no TradingView alert/order/Telegram events and no failed message. No test alert/order or gate, risk, cap, pause/kill, spend, or live/demo control changed. Evidence is in 20261217-2034Z_codex_t320-redeploy-fixed-image.md. Next owner Claude for T-336 slice 3 with flag off.",
+      "next_owner": "claude",
+      "online_main_sha_read": "27885c5e2a66e8c43f23830168889b0e381bd193",
+      "pr": {
+        "number": null,
+        "state": "not_yet_open",
+        "draft": false,
+        "merged": false,
+        "ci": "not_started",
+        "required_main_revision_after_merge": 982
+      }
     }
   ],
-  "project_summary": "Demo only; no live-money path. ESXi guest runs image 968d4ad9, paper/demo, live disabled; that image predates the worker Telegram retry (PR 1045), which still needs deploying (V-820). Natural alerts copy to both demo accounts; first break-even reported 17 Dec. T-320 about 3.6 s median, above target. T-336 unwired, flag off. T-337 evidence accepted.",
+  "project_summary": "Demo only; no live-money path. ESXi guest 192.168.255.1 runs image b9f7b6c8 with the PR 1045 worker Telegram retry, paper/demo, live disabled. Natural alerts copy to both demo accounts; first break-even reported 17 Dec. T-320 about 3.6 s median, above target. T-336 unwired, flag off. T-337 evidence accepted.",
   "last_task": "T-320",
   "last_status": "in_progress"
 }
