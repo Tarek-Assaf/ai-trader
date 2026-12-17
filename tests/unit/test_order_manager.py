@@ -9,7 +9,7 @@ import pytest
 from sqlalchemy import create_engine
 
 from trader.core.db import tables
-from trader.execution.brokers.base import BatchOrderError, Direction, OrderRequest
+from trader.execution.brokers.base import BatchOrderError, Direction, OrderRejected, OrderRequest
 from trader.execution.brokers.paper import PaperBroker, PaperExecutionCosts
 from trader.execution.control import (
     CompositeControlSource,
@@ -858,10 +858,126 @@ def test_definite_three_leg_refusal_surfaces_stop_limit_without_latching(tmp_pat
     with pytest.raises(ExecutionPaused, match="error.invalid.stoploss.maxvalue: 87.6"):
         manager.submit_batch(cycle_id, orders)
 
-    assert not manager.paused
     assert all(
         journal.get(order.client_order_id)["execution_state"] == "rejected" for order in orders
     )
+    assert not manager.paused
+
+
+def test_staged_three_leg_submission_sends_leg_one_before_parallel_siblings(tmp_path):
+    manager, broker, _journal, _lease, _alerts, order = setup(tmp_path)
+    manager._staged_leg_submission = True
+    calls: list[str] = []
+    original = broker.place_order
+
+    def place(candidate):
+        calls.append(candidate.client_order_id)
+        return original(candidate)
+
+    broker.place_order_batch = place
+    cycle_id = "tai-tv-staged-US100"
+    orders = tuple(
+        replace(
+            order,
+            client_order_id=bounded_leg_cycle_id(cycle_id, index),
+            profit_level=Decimal(str(103 + index)),
+        )
+        for index in range(1, 4)
+    )
+
+    receipts = manager.submit_batch(cycle_id, orders)
+
+    assert all(receipts)
+    assert calls[0] == orders[0].client_order_id
+    assert set(calls[1:]) == {orders[1].client_order_id, orders[2].client_order_id}
+
+
+def test_staged_three_leg_rejected_first_leg_does_not_send_siblings(tmp_path):
+    manager, broker, journal, _lease, _alerts, order = setup(tmp_path)
+    manager._staged_leg_submission = True
+    calls: list[str] = []
+
+    def place(candidate):
+        calls.append(candidate.client_order_id)
+        if candidate.client_order_id.endswith("-tp1"):
+            raise OrderRejected("stop_rejected")
+        return broker.place_order(candidate)
+
+    broker.place_order_batch = place
+    cycle_id = "tai-tv-staged-rejected-US100"
+    orders = tuple(
+        replace(
+            order,
+            client_order_id=bounded_leg_cycle_id(cycle_id, index),
+            profit_level=Decimal(str(103 + index)),
+        )
+        for index in range(1, 4)
+    )
+
+    with pytest.raises(ExecutionPaused, match="stop_rejected"):
+        manager.submit_batch(cycle_id, orders)
+
+    assert calls == [orders[0].client_order_id]
+    assert journal.get(orders[0].client_order_id)["execution_state"] == "rejected"
+    assert journal.get(orders[1].client_order_id) is None
+    assert journal.get(orders[2].client_order_id) is None
+
+
+def test_staged_batch_checks_pnl_before_reserving_leg_one(tmp_path):
+    state = {"fail": False}
+
+    def refuse_pnl(_positions):
+        if state["fail"]:
+            raise RuntimeError("pnl snapshot unavailable")
+
+    manager, broker, journal, _lease, alerts, order = setup(tmp_path, pnl=refuse_pnl)
+    manager._staged_leg_submission = True
+    state["fail"] = True
+    cycle_id = "tai-tv-staged-pnl-US100"
+    orders = tuple(
+        replace(
+            order,
+            client_order_id=bounded_leg_cycle_id(cycle_id, index),
+            profit_level=Decimal(str(103 + index)),
+        )
+        for index in range(1, 4)
+    )
+
+    with pytest.raises(ExecutionPaused):
+        manager.submit_batch(cycle_id, orders)
+
+    assert broker.calls == 0
+    assert alerts[-1] == "broker_reconciliation_failed"
+    assert all(journal.get(candidate.client_order_id) is None for candidate in orders)
+
+
+def test_staged_sibling_definite_refusal_is_retried_once(tmp_path):
+    manager, broker, _journal, _lease, _alerts, order = setup(tmp_path)
+    manager._staged_leg_submission = True
+    calls: dict[str, int] = {}
+    original = broker.place_order
+
+    def place(candidate):
+        calls[candidate.client_order_id] = calls.get(candidate.client_order_id, 0) + 1
+        if candidate.client_order_id.endswith("-tp2") and calls[candidate.client_order_id] == 1:
+            raise OrderRejected("temporary_refusal")
+        return original(candidate)
+
+    broker.place_order_batch = place
+    cycle_id = "tai-tv-staged-retry-US100"
+    orders = tuple(
+        replace(
+            order,
+            client_order_id=bounded_leg_cycle_id(cycle_id, index),
+            profit_level=Decimal(str(103 + index)),
+        )
+        for index in range(1, 4)
+    )
+
+    assert all(manager.submit_batch(cycle_id, orders))
+    assert calls[orders[0].client_order_id] == 1
+    assert sum(calls.values()) == 4
+    assert calls[orders[2].client_order_id] == 1
 
 
 @pytest.mark.parametrize(
@@ -996,3 +1112,71 @@ def test_an_entry_during_a_network_outage_is_skipped_without_a_latched_preflight
         manager.submit("cycle-1", order)
     assert broker.calls == 0
     assert journal.pause_reason() == "broker_unreachable"
+
+
+def _staged_orders(order, cycle_id):
+    return tuple(
+        replace(
+            order,
+            client_order_id=bounded_leg_cycle_id(cycle_id, index),
+            profit_level=Decimal(str(103 + index)),
+        )
+        for index in range(1, 4)
+    )
+
+
+def test_staged_batch_checks_pnl_even_with_a_healthy_overlapped_snapshot(tmp_path):
+    state = {"fail": False}
+
+    def pnl(_positions):
+        if state["fail"]:
+            raise RuntimeError("loss limit")
+
+    manager, broker, _journal, _lease, _alerts, order = setup(tmp_path, pnl=pnl)
+    manager._staged_leg_submission = True
+    cycle_id = "tai-tv-staged-pnl-future-US100"
+    manager.start_entry_reconcile(cycle_id)
+    assert manager._entry_reconcile_future.result()
+    state["fail"] = True
+
+    with pytest.raises(ExecutionPaused):
+        manager.submit_batch(cycle_id, _staged_orders(order, cycle_id))
+
+    assert broker.calls == 0
+
+
+@pytest.mark.parametrize("earlier_cycle", [None, "tai-tv-earlier-US100"])
+def test_staged_batch_needs_a_reconcile_for_this_cycle(tmp_path, earlier_cycle):
+    manager, broker, _journal, _lease, _alerts, order = setup(tmp_path)
+    manager._staged_leg_submission = True
+    if earlier_cycle is not None:
+        manager.start_entry_reconcile(earlier_cycle)
+        assert manager._entry_reconcile_future.result()
+    manager.reconcile = lambda: False
+    cycle_id = "tai-tv-staged-unreconciled-US100"
+
+    with pytest.raises(ExecutionPaused):
+        manager.submit_batch(cycle_id, _staged_orders(order, cycle_id))
+
+    assert broker.calls == 0
+
+
+@pytest.mark.parametrize("leg", [1, 2, 3])
+def test_staged_batch_flattens_when_kill_latches_during_a_leg(tmp_path, leg):
+    manager, broker, journal, _lease, _alerts, order = setup(tmp_path)
+    manager._staged_leg_submission = True
+    cycle_id = "tai-tv-staged-kill-US100"
+    orders = _staged_orders(order, cycle_id)
+    original = broker.place_order
+
+    def place(candidate):
+        if candidate.client_order_id == orders[leg - 1].client_order_id:
+            journal.save_kill("external_kill")
+        return original(candidate)
+
+    broker.place_order_batch = place
+
+    with pytest.raises(ExecutionPaused, match="control activated"):
+        manager.submit_batch(cycle_id, orders)
+
+    assert broker.get_positions() == ()

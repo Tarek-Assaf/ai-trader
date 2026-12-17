@@ -724,6 +724,9 @@ class TaiDemoRunner:
             cycle_id = f"tai-tv-{now.strftime('%Y%m%dT%H%M%S')}-{epic}"
             if epic is None:
                 return self._outcome(cycle_id, "REJECTED", "no_epic_yet")
+            start_reconcile = getattr(self._orders, "start_entry_reconcile", None)
+            if callable(start_reconcile):
+                start_reconcile(cycle_id)
             mode = self._control.read()
             if mode is ControlMode.KILL:
                 self._flatten(cycle_id)
