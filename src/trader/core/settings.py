@@ -39,6 +39,9 @@ class EnvironmentSettings(BaseSettings):
     # mutation rather than three independent open/confirm requests.  Three-leg
     # entry remains an explicit paper/demo opt-in for controlled experiments.
     tai_demo_three_legs: bool = False
+    # T-336 shadow comparison is file-only and disabled until the owner accepts
+    # the wiring review; it never reaches the broker or demo order manager.
+    t336_shadow_enabled: bool = False
     # Explicit owner-directed sizing experiment.  This is only accepted by the
     # Tai demo wiring when broker_env=demo, trading_mode=paper, and live trading
     # is disabled; it never weakens live-order safety controls.

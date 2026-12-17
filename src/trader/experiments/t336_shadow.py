@@ -116,6 +116,144 @@ class ShadowSimulation:
     breakeven_pending: bool = False
 
 
+class T336ShadowBook:
+    """File-only shadow book fed by closed native bars.
+
+    The book deliberately owns no broker, order manager, or account client.  It
+    can therefore be constructed beside the guarded Tai runner without creating
+    an execution path.  ``enabled`` is controlled by the caller; the default
+    wiring leaves it off until the owner accepts the review.
+    """
+
+    def __init__(
+        self,
+        *,
+        epic: str,
+        output_dir: str | Path,
+        signal_provider: object,
+        size: Decimal,
+        cost_per_unit: Decimal = Decimal("0"),
+        tick_size: Decimal = Decimal("0"),
+        market_hours: MarketHours | None = None,
+    ) -> None:
+        if not epic.strip() or size <= 0:
+            raise ValueError("epic and a positive shadow size are required")
+        self.epic = epic.strip()
+        self.signal_provider = signal_provider
+        self.size = size
+        self.cost_per_unit = cost_per_unit
+        self.tick_size = tick_size
+        self.market_hours = market_hours
+        root = Path(output_dir)
+        root.mkdir(parents=True, exist_ok=True)
+        safe_epic = self.epic.replace("/", "_")
+        self.output = root / f"{safe_epic}.jsonl"
+        self.daily_card_path = root / f"{safe_epic}_daily.md"
+        self._bars: list[ShadowBar] = []
+        self._signals: dict[str, ShadowSignal] = {}
+        self._alerts: list[AlertTrade] = []
+
+    @property
+    def bars(self) -> tuple[ShadowBar, ...]:
+        return tuple(self._bars)
+
+    @property
+    def signals(self) -> tuple[ShadowSignal, ...]:
+        return tuple(self._signals.values())
+
+    def record_alert(self, trade: AlertTrade) -> None:
+        """Record an already-journaled alert result; never submit or reconcile it."""
+
+        self._alerts.append(trade)
+        self._write_card()
+
+    def on_signal(self, signal: object, bar: object) -> None:
+        """Record a native signal observed by the guarded runner."""
+
+        direction = getattr(getattr(signal, "direction", None), "value", None)
+        if direction not in {"BUY", "SELL"}:
+            return
+        targets = tuple(getattr(signal, "targets", ()) or ())
+        levels = tuple(targets) if len(targets) == 3 else tuple(signal.levels())
+        signal_at = getattr(bar, "at") + timedelta(minutes=3)
+        signal_id = f"{self.epic}:{signal_at.isoformat()}:{direction}"
+        self._signals.setdefault(
+            signal_id,
+            {
+                "signal_id": signal_id,
+                "epic": self.epic,
+                "direction": direction,
+                "signal_at": signal_at,
+                "stop": getattr(signal, "stop"),
+                "targets": levels,
+                "size": self.size,
+                "cost_per_unit": self.cost_per_unit,
+                "tick_size": self.tick_size,
+            },
+        )
+        self._run()
+
+    def on_bar(self, bar: object) -> None:
+        """Append one closed 3-minute bar and advance existing shadow rows."""
+
+        if not bool(getattr(bar, "closed", True)):
+            return
+        stamp = getattr(bar, "at")
+        if self._bars and stamp <= self._bars[-1].opened_at:
+            return
+        self._bars.append(
+            ShadowBar(
+                opened_at=stamp,
+                open=getattr(bar, "open"),
+                high=getattr(bar, "high"),
+                low=getattr(bar, "low"),
+                spread=Decimal("0"),
+                tick_size=self.tick_size,
+            )
+        )
+        provider = self.signal_provider
+        if callable(provider):
+            signal = provider(bar)
+            if signal is not None:
+                self.on_signal(signal, bar)
+        self._run()
+
+    def _run(self) -> None:
+        run_shadow_book(
+            self._signals.values(),
+            {self.epic: tuple(self._bars)},
+            self.output,
+            market_hours_by_epic={self.epic: self.market_hours}
+            if self.market_hours is not None
+            else None,
+        )
+        self._write_card()
+
+    def _write_card(self) -> None:
+        shadows: list[ShadowTrade] = []
+        if self.output.exists():
+            for line in self.output.read_text(encoding="utf-8").splitlines():
+                try:
+                    row = json.loads(line)
+                    shadows.append(
+                        ShadowTrade(
+                            trade_id=str(row["signal_id"]),
+                            epic=str(row["epic"]),
+                            direction=str(self._signals.get(str(row["signal_id"]), {}).get("direction", "")),
+                            opened_at=datetime.fromisoformat(str(row["entry_bar_at"])),
+                            entry=Decimal(str(row["entry"])),
+                            stop=Decimal(str(row["stop"])),
+                            targets=tuple(
+                                self._signals.get(str(row["signal_id"]), {}).get("targets", ())
+                            ),
+                            pnl=Decimal(str(row.get("total_pnl", "0"))),
+                        )
+                    )
+                except (KeyError, TypeError, ValueError, json.JSONDecodeError):
+                    continue
+        write_daily_card(self.daily_card_path, match_trades(shadows, self._alerts))
+
+
 def _process_shadow_bars(
     *,
     direction: str,
@@ -449,6 +587,16 @@ def run_shadow_book(
                 str(row.get("pending_since", signal["signal_at"].isoformat()))
             )
             market_hours = (market_hours_by_epic or {}).get(epic)
+            # A signal immediately before a scheduled break/close can have its
+            # next bar arrive more than one 3-minute interval later without any
+            # missing feed data. Keep it pending with a truthful reason instead
+            # of eventually misclassifying the scheduled closure as ``data_gap``.
+            if market_hours is not None and not market_hours.is_open(
+                signal["signal_at"] + timedelta(minutes=3)
+            ):
+                row["reason"] = "market_closed"
+                rows[signal_id] = row
+                continue
             newest_bar_at = bars[-1].opened_at
             if _open_duration(pending_since, newest_bar_at, market_hours) >= data_gap_wait:
                 row.update(

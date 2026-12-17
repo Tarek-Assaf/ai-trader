@@ -447,6 +447,39 @@ def test_runner_closes_entry_bar_missing_after_bounded_wait(tmp_path) -> None:
     assert row["reason"] == "data_gap"
 
 
+def test_runner_marks_scheduled_close_without_feed_fault(tmp_path) -> None:
+    start = datetime(2026, 12, 17, 4, 57, tzinfo=UTC)
+    signal = {
+        "signal_id": "sig-market-close",
+        "epic": "US100",
+        "direction": "BUY",
+        "signal_at": start,
+        "stop": Decimal("95"),
+        "targets": (Decimal("105"), Decimal("110"), Decimal("115")),
+        "size": Decimal("1"),
+    }
+    schedule = MarketHours(
+        zone=ZoneInfo("UTC"),
+        weekly={day: ((0, 300), (360, 1440)) for day in range(5)} | {5: (), 6: ()},
+    )
+    output = tmp_path / "market-close.jsonl"
+    first = ShadowBar(start + timedelta(minutes=9), Decimal("101"), Decimal("104"), Decimal("100"))
+    run_shadow_book([signal], {"US100": [first]}, output, market_hours_by_epic={"US100": schedule})
+    row = json.loads(output.read_text(encoding="utf-8"))
+    assert row["status"] == "pending"
+    assert row["reason"] == "market_closed"
+    later = ShadowBar(start + timedelta(hours=1, minutes=9), Decimal("101"), Decimal("104"), Decimal("100"))
+    run_shadow_book(
+        [signal],
+        {"US100": [first, later]},
+        output,
+        market_hours_by_epic={"US100": schedule},
+    )
+    row = json.loads(output.read_text(encoding="utf-8"))
+    assert row["status"] == "pending"
+    assert row["reason"] == "market_closed"
+
+
 def test_runner_data_gap_wait_counts_open_time_only(tmp_path) -> None:
     start = datetime(2026, 12, 17, 4, 57, tzinfo=UTC)
     signal = {
@@ -465,18 +498,26 @@ def test_runner_data_gap_wait_counts_open_time_only(tmp_path) -> None:
     output = tmp_path / "session-gap.jsonl"
     first = ShadowBar(start, Decimal("101"), Decimal("104"), Decimal("100"))
     run_shadow_book([signal], {"US100": [first]}, output, market_hours_by_epic={"US100": schedule})
-    later = ShadowBar(
-        start + timedelta(hours=1, minutes=9), Decimal("101"), Decimal("104"), Decimal("100")
-    )
+    later = ShadowBar(start + timedelta(hours=1, minutes=15), Decimal("101"), Decimal("104"), Decimal("100"))
     run_shadow_book(
         [signal],
         {"US100": [first, later]},
         output,
         market_hours_by_epic={"US100": schedule},
-        data_gap_wait=timedelta(minutes=4),
+    )
+    row = json.loads(output.read_text(encoding="utf-8"))
+    assert row["status"] == "open"
+    assert row["reason"] == "bar_gap"
+    latest = ShadowBar(start + timedelta(hours=1, minutes=18), Decimal("101"), Decimal("104"), Decimal("100"))
+    run_shadow_book(
+        [signal],
+        {"US100": [first, later, latest]},
+        output,
+        market_hours_by_epic={"US100": schedule},
     )
     row = json.loads(output.read_text(encoding="utf-8"))
     assert row["status"] == "data_gap"
+    assert row["data_gap_at"] == latest.opened_at.isoformat()
 
 
 def test_daily_card_counts_data_gaps_outside_match_rate() -> None:

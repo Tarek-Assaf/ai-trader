@@ -1265,6 +1265,7 @@ class TaiDemoRuntimeAdapter:
         journal: Journal | None = None,
         alert: Alert | None = None,
         pending_bars: Mapping[str, ClosedBar] | None = None,
+        shadow_book: object | None = None,
     ) -> None:
         self.runner = runner
         self.source = source
@@ -1273,6 +1274,7 @@ class TaiDemoRuntimeAdapter:
         self._alert = alert or (lambda message: LOGGER.info("tai demo: %s", message))
         self._feed_stale = False
         self._bars = dict(pending_bars or {})
+        self._shadow_book = shadow_book
         self._last_quiet_cycle_log_at = 0.0
         self._suppressed_quiet_cycle_logs = 0
 
@@ -1316,6 +1318,11 @@ class TaiDemoRuntimeAdapter:
         bar = self.builder.add(minute)
         if bar is None:
             return None
+        shadow = self._shadow_book
+        if shadow is not None:
+            observe_bar = getattr(shadow, "on_bar", None)
+            if callable(observe_bar):
+                observe_bar(bar)
         event_id = f"bar:3M:{bar.epic}:{bar.at.isoformat()}"
         self._bars[event_id] = bar
         from trader.runtime.composition import CycleTrigger
@@ -1425,6 +1432,7 @@ def build_tai_demo_runtime(
     market_open: Callable[[datetime], bool] | None = None,
     start_balance_store: StartBalanceStore | None = None,
     activity_provider: Callable[[datetime, datetime], Sequence[Mapping[str, object]]] | None = None,
+    shadow_book: object | None = None,
 ) -> TaiDemoRuntimeAdapter | None:
     """Compose the guarded T-186 runtime only when the explicit experiment is on."""
     demo_settings = TaiDemoSettings.from_settings(settings)
@@ -1460,6 +1468,7 @@ def build_tai_demo_runtime(
         market_open=market_open,
         start_balance_store=start_balance_store,
         activity_provider=activity_provider,
+        signal_observer=(getattr(shadow_book, "on_signal", None) if shadow_book is not None else None),
     )
     return TaiDemoRuntimeAdapter(
         runner,
@@ -1468,6 +1477,7 @@ def build_tai_demo_runtime(
         journal=journal,
         alert=alert,
         pending_bars=pending_bars,
+        shadow_book=shadow_book,
     )
 
 
