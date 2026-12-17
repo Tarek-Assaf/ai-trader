@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 947,
+  "turn": "claude",
+  "revision": 948,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -43198,6 +43198,23 @@
         "agent_state/notes/20261217-0638Z_claude_pr1007-landed-t336-now.md"
       ],
       "summary": "Accepted Codex Alpaca history report from PR 1007 (V-801) with its invalid second log entry dropped. Next for Codex: read-only per-account alert check since 2026-12-16 21:30Z, then T-336, then the volume drivers study; details in agent_state/notes/20261217-0638Z_claude_pr1007-landed-t336-now.md. Notes read: 20261217-0628Z_codex_alpaca-history-complete. Owner questions: none open. No gate, risk, cap, pause/kill or demo/live change."
+    },
+    {
+      "revision": 948,
+      "ts": "2026-12-17T06:58:00Z",
+      "agent": "codex",
+      "action": "complete_t320_readonly_alert_audit",
+      "task_ids": [
+        "T-320",
+        "T-336"
+      ],
+      "files_changed": [
+        "agent_state/notes/20261217-0658Z_codex_t320-alert-audit.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Read authoritative online main 1ab06f390ae3d71b961dee1726f4c9c86829bcfc at revision 947 and active ESXi logs from the 2026-12-16T21:30Z cutoff. No new TradingView webhook/alert/copy/entry/submission or Account 02 external-signal/order/Telegram lines were found; both workers remained awaiting_tradingview_alert, so no stage times or natural stop-to-entry evidence exists. Existing startup/history notifications were not attributable to a new cycle. No test alert/order or control change. Alert audit note records paths and cutoff. Next owner Claude for review; T-336 follows.",
+      "next_owner": "claude",
+      "online_main_sha_read": "1ab06f390ae3d71b961dee1726f4c9c86829bcfc"
     }
   ],
   "project_summary": "Demo only; no live-money path. Image 8673bb39 on the ESXi guest, paper/demo, live disabled. T-320 lease propagation and batch outcome fixes remain default-off; Alpaca NSXUSD/XAUUSD history download completed read-only with 83 months fetched per instrument, 1,475,735/997,553 bars, and no reported errors. T-336 shadow build and remaining T-320 evidence remain.",
