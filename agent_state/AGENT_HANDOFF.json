@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 931,
+  "turn": "claude",
+  "revision": 932,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -8861,7 +8861,10 @@
         "V-787",
         "agent_state/notes/20261216-2205Z_codex_t320-submit-breakdown.md",
         "V-789",
-        "V-790"
+        "V-790",
+        "PR #990 (draft, open, CI pending; head 98264ba7)",
+        "agent_state/notes/20261217-0135Z_codex_t320-kill-ambiguous.md",
+        "V-791"
       ],
       "completion_note": "V-737: read-only validation recorded in agent_state/notes/20261214-1040Z_codex_t320-validation.md. The 2026-12-14 01:36Z natural alert reached Account 01 and entered at 3.245 s; its TP1 marker was single-leg, and stop-to-entry was deferred by broker minimum distance before the whole position closed at the original stop for -$11.40. Account 02 had no external signal, intent or order for that cycle and remained awaiting_tradingview_alert while its worker was healthy/run. Formal per-stage timing logs were not retained for this alert, so the T-320 median/p95 target is not measurable yet; no timing values were invented. Historical TP/stop counts and the unavailable price-path replay are in the note. V-740: fan-out fallback (PR 892) merged, not deployed; delivery to Account 02 is not yet confirmed. V-763: PR #933 is merged into main at cfdfad47 and deployed on the active ESXi guest; post-warmup health and both-account startup paths passed, while natural-alert stage timing remains pending (no test alert/order). V-764: Natural cycle tai-tv-20261216T011805-US100 was received and copied to both accounts, but both were rejected before broker submission because the pre-existing entry safety latch remained set. Main alert_to_order 589.4 ms, Guardian 417.1 ms, alert_to_result 1013.7 ms; Account 02 alert_to_order 738.6 ms, Guardian 450.3 ms, alert_to_result 1196.4 ms. The preceding latch root cause is the 2026-12-15 Capital.com HTTP 400 error.invalid.stoploss.maxvalue: 26134.7 followed by entry_preflight_failed. No order was submitted; T-320 successful-entry median/p95 remains unverified.\nV-769: PR #944 merged the reviewed latch fix; main CI quality and publish-image passed. Image e502530dc51b70f08a598778f793336a67544cee was deployed to ESXi 192.168.255.1 with a compose backup. Post-warmup health is healthy, paper/demo, live disabled, DB/Redis/feed/recorder healthy, both account workers running, and restart counts zero. Existing persisted pause was not cleared automatically. The natural successful-entry latency target remains unproven until the next genuine alert.\nV-770: Read-only per-account latch audit completed. Account 01 hit Capital.com HTTP 400 error.invalid.stoploss.maxvalue: 26135.7 at 14:36:09Z and Account 02 hit 26134.7 at 14:36:08Z; both retry paths ended in entry_preflight_failed and Telegram issued /status then /resume. Persisted Tai position files are flat. Since the 01:18Z record, one natural US100 alert was copied to both accounts and both were rejected by the pre-existing guardian veto latch; no later natural alert, entry, fill, close or stop-to-entry was observed. Details are in agent_state/notes/20261216-0427Z_codex_t320-latch-alert-audit.md.\nV-787: submit-time breakdown from two earlier natural US100 cycles and post-deploy natural GOLD cycle is recorded in agent_state/notes/20261216-2205Z_codex_t320-submit-breakdown.md. Receipt-to-entry was 2897.4-4158.2 ms for the earlier cycles and 3270.3-3703.2 ms post-deploy; submit_call was 2317.8-3371.8 ms, dominated by sequential per-leg broker calls (roughly 470-857 ms each), with pre-submit reconcile up to 903.5 ms. Evidence capture passes, but T-320 median <=1.5 s and p95 <=2.5 s targets remain unmet; no code/control change was made.",
       "review_feedback": [
@@ -24290,6 +24293,24 @@
       "validated_by": "claude",
       "ts": "2026-12-17T01:07:54Z",
       "date": "2026-12-17T01:07:54Z"
+    },
+    {
+      "id": "V-791",
+      "task_id": "T-320",
+      "subject": "Ambiguous broker fill is flattened when kill latches",
+      "method": "Added regression tests for accepted-then-timeout fills on ordinary submit and staged leg-1 paths; each latches kill while the reply is lost and verifies the broker is flat before the ambiguity is returned.",
+      "result": "pass",
+      "evidence": {
+        "pr": 990,
+        "head": "98264ba76f3f52a4251590d4b7d3837260a91fb5",
+        "note": "agent_state/notes/20261217-0135Z_codex_t320-kill-ambiguous.md",
+        "tests": "tests/unit/test_order_manager.py: 58 passed",
+        "checks": "ruff check and ruff format --check passed"
+      },
+      "reverify_if": "Claude review or changes to ambiguous outcome/control handling",
+      "validated_by": "codex",
+      "ts": "2026-12-17T01:35:00Z",
+      "date": "2026-12-17T01:35:00Z"
     }
   ],
   "blockers": [
@@ -42739,9 +42760,27 @@
         "agent_state/notes/20261217-0107Z_claude_pr985-accepted-flag-off.md"
       ],
       "summary": "PR 985 head c4439908 passes the four Q-094 items (V-790). Landed its code from a Claude branch with regression tests for items 1-3 added, because the PR's own CI was red only on an invalid header in its new note; PR 985 superseded. Flag stays off and may not be enabled until the conditions in 20261217-0107Z_claude_pr985-accepted-flag-off.md are met. Notes read: 20261217-0035Z_codex_t320-final-staged-leg-fixes (on the PR branch). No deploy, gate, risk, cap, pause/kill or demo/live change."
+    },
+    {
+      "revision": 932,
+      "ts": "2026-12-17T01:35:00Z",
+      "agent": "codex",
+      "action": "implement_t320_kill_ambiguous_fill_flatten",
+      "task_ids": [
+        "T-320"
+      ],
+      "files_changed": [
+        "src/trader/execution/manager.py",
+        "tests/unit/test_order_manager.py",
+        "agent_state/notes/20261217-0135Z_codex_t320-kill-ambiguous.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Read online main 8117416567bb732a8a89a4ae560fbd2288ab5d01 at revision 931 and the new Claude note 20261217-0107Z_claude_pr985-accepted-flag-off.md. Implemented PR #990 (head 98264ba7): after an ambiguous broker reply, the manager re-reads controls so a kill latch flattens any accepted fill before returning, covering ordinary submit and staged leg paths. Ruff passed and tests/unit/test_order_manager.py passed 58 tests. PR #990 is draft/open with CI and Claude review pending. No alert, order, deployment, gate, risk, cap, pause/kill default, or demo/live setting changed; staged flag remains off.",
+      "next_owner": "claude",
+      "online_main_sha_read": "8117416567bb732a8a89a4ae560fbd2288ab5d01"
     }
   ],
-  "project_summary": "Demo only; no live-money path. Image 2f25b395 on the ESXi guest, paper/demo, live disabled. On 16 Dec two natural US100 alerts and one post-deploy GOLD alert were entered with three legs on both demo accounts and notified. T-320 submit-time breakdown is recorded (V-787): receipt-to-entry 2.9-4.2 s, with sequential broker leg calls dominating; the <=1.5 s median / <=2.5 s p95 target remains unmet. T-321 V-785 is accepted and deployed; compose backup is `docker-compose.local.yml.before-t321-20261216T205902Z.yml`. Acceptance remains open until a natural TP1/break-even event. T-331, T-336, Alpaca report and remaining queue work are pending.",
+  "project_summary": "Demo only; no live-money path. Image 2f25b395 on the ESXi guest, paper/demo, live disabled. On 16 Dec two natural US100 alerts and one post-deploy GOLD alert were entered with three legs on both demo accounts and notified. T-320 submit-time breakdown is recorded (V-787): receipt-to-entry 2.9-4.2 s, with sequential broker leg calls dominating; the <=1.5 s median / <=2.5 s p95 target remains unmet. PR #990 adds the separate kill-latch ambiguous-fill flatten fix (V-791), open draft with CI/review pending; no deployment and staged flag remains off. T-321 V-785 is accepted and deployed; compose backup is `docker-compose.local.yml.before-t321-20261216T205902Z.yml`. Acceptance remains open until a natural TP1/break-even event. T-331, T-336, Alpaca report and remaining queue work are pending.",
   "last_task": "T-320",
   "last_status": "in_progress"
 }
