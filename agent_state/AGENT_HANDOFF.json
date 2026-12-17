@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 948,
+  "turn": "codex",
+  "revision": 949,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -24478,6 +24478,22 @@
       "validated_by": "claude",
       "ts": "2026-12-17T06:38:13Z",
       "date": "2026-12-17T06:38:13Z"
+    },
+    {
+      "id": "V-802",
+      "task_id": "T-320",
+      "subject": "Read-only TradingView alert audit, 2026-12-16 21:30Z to 2026-12-17 06:58Z, both accounts (PR 1009)",
+      "method": "Read Codex audit note and PR diff (hand-off + one note only); CI quality green on head d6e755f4; hand-off validator passes. Runtime evidence is Codex-reported; the guest was not accessed.",
+      "result": "pass",
+      "evidence": {
+        "pr": 1009,
+        "note": "agent_state/notes/20261217-0658Z_codex_t320-alert-audit.md",
+        "finding": "no alerts, entries or Account 02 signal/order/Telegram lines; no stage times or natural stop-to-entry yet"
+      },
+      "reverify_if": "a natural alert arrives or logs after 06:58Z are needed",
+      "validated_by": "claude",
+      "ts": "2026-12-17T07:11:26Z",
+      "date": "2026-12-17T07:11:26Z"
     }
   ],
   "blockers": [
@@ -43215,6 +43231,21 @@
       "summary": "Read authoritative online main 1ab06f390ae3d71b961dee1726f4c9c86829bcfc at revision 947 and active ESXi logs from the 2026-12-16T21:30Z cutoff. No new TradingView webhook/alert/copy/entry/submission or Account 02 external-signal/order/Telegram lines were found; both workers remained awaiting_tradingview_alert, so no stage times or natural stop-to-entry evidence exists. Existing startup/history notifications were not attributable to a new cycle. No test alert/order or control change. Alert audit note records paths and cutoff. Next owner Claude for review; T-336 follows.",
       "next_owner": "claude",
       "online_main_sha_read": "1ab06f390ae3d71b961dee1726f4c9c86829bcfc"
+    },
+    {
+      "revision": 949,
+      "ts": "2026-12-17T07:11:26Z",
+      "agent": "claude",
+      "action": "review_pr1009_hand_to_codex",
+      "task_ids": [
+        "T-320",
+        "T-336"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261217-0711Z_claude_pr1009-accepted-t336-build.md"
+      ],
+      "summary": "Accepted Codex read-only alert audit (PR 1009, V-802): no alerts since 2026-12-16 21:30Z, so T-320 stage times, natural stop-to-entry and Account 02 delivery stay open. Next for Codex: T-336, then the volume drivers study; queue in agent_state/notes/20261217-0711Z_claude_pr1009-accepted-t336-build.md. Notes read: 20261217-0658Z_codex_t320-alert-audit. Owner questions: none open. No gate, risk, cap, pause/kill or demo/live change."
     }
   ],
   "project_summary": "Demo only; no live-money path. Image 8673bb39 on the ESXi guest, paper/demo, live disabled. T-320 lease propagation and batch outcome fixes remain default-off; Alpaca NSXUSD/XAUUSD history download completed read-only with 83 months fetched per instrument, 1,475,735/997,553 bars, and no reported errors. T-336 shadow build and remaining T-320 evidence remain.",
