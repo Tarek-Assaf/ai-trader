@@ -2,8 +2,10 @@ import json
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from inspect import signature
+from zoneinfo import ZoneInfo
 
 import trader.experiments.t336_shadow as shadow_module
+from trader.data.market_hours import MarketHours
 from trader.experiments.t336_shadow import (
     CAUSES,
     AlertTrade,
@@ -335,6 +337,114 @@ def test_runner_reports_bar_gap_without_re_simulating_open_row(tmp_path) -> None
     assert second["reason"] == "bar_gap"
     assert second["legs"] == first["legs"]
     assert second["last_bar_at"] == first["last_bar_at"]
+
+
+def test_runner_detects_gap_on_initial_window(tmp_path) -> None:
+    start = datetime(2026, 12, 17, 7, 0, tzinfo=UTC)
+    signal = {
+        "signal_id": "sig-initial-gap",
+        "epic": "US100",
+        "direction": "BUY",
+        "signal_at": start,
+        "stop": Decimal("95"),
+        "targets": (Decimal("105"), Decimal("110"), Decimal("115")),
+        "size": Decimal("1"),
+    }
+    output = tmp_path / "initial-gap.jsonl"
+    run_shadow_book(
+        [signal],
+        {
+            "US100": [
+                ShadowBar(start, Decimal("101"), Decimal("106"), Decimal("100")),
+                ShadowBar(
+                    start + timedelta(minutes=9), Decimal("100"), Decimal("100"), Decimal("90")
+                ),
+            ]
+        },
+        output,
+    )
+    row = json.loads(output.read_text(encoding="utf-8"))
+    assert row["status"] == "open"
+    assert row["reason"] == "bar_gap"
+    assert row["total_pnl"] == "1.6"
+
+
+def test_runner_resumes_without_entry_bar_and_preserves_tick_size(tmp_path) -> None:
+    start = datetime(2026, 12, 17, 7, 0, tzinfo=UTC)
+    signal = {
+        "signal_id": "sig-resume",
+        "epic": "US100",
+        "direction": "BUY",
+        "signal_at": start,
+        "stop": Decimal("95"),
+        "targets": (Decimal("105"), Decimal("110"), Decimal("115")),
+        "size": Decimal("1"),
+    }
+    output = tmp_path / "resume.jsonl"
+    first_bar = ShadowBar(
+        start,
+        Decimal("101"),
+        Decimal("106"),
+        Decimal("100"),
+        tick_size=Decimal("0.5"),
+    )
+    run_shadow_book([signal], {"US100": [first_bar]}, output)
+    first = json.loads(output.read_text(encoding="utf-8"))
+    assert first["tick_size"] == "0.5"
+    run_shadow_book(
+        [signal],
+        {
+            "US100": [
+                ShadowBar(
+                    start + timedelta(minutes=3), Decimal("106"), Decimal("111"), Decimal("100.6")
+                ),
+                ShadowBar(
+                    start + timedelta(minutes=6), Decimal("111"), Decimal("116"), Decimal("109")
+                ),
+            ]
+        },
+        output,
+    )
+    second = json.loads(output.read_text(encoding="utf-8"))
+    assert second["status"] == "complete"
+    assert second["legs"][-1]["reason"] == "tp3"
+
+
+def test_market_calendar_closure_is_not_a_bar_gap(tmp_path) -> None:
+    start = datetime(2026, 12, 17, 6, 57, tzinfo=UTC)
+    signal = {
+        "signal_id": "sig-break",
+        "epic": "US100",
+        "direction": "BUY",
+        "signal_at": start,
+        "stop": Decimal("95"),
+        "targets": (Decimal("105"), Decimal("110"), Decimal("115")),
+        "size": Decimal("1"),
+    }
+    schedule = MarketHours(
+        zone=ZoneInfo("UTC"),
+        weekly={day: ((0, 420), (480, 1440)) for day in range(5)} | {5: (), 6: ()},
+    )
+    output = tmp_path / "break.jsonl"
+    run_shadow_book(
+        [signal],
+        {
+            "US100": [
+                ShadowBar(start, Decimal("101"), Decimal("106"), Decimal("100")),
+                ShadowBar(
+                    start + timedelta(hours=1, minutes=3),
+                    Decimal("106"),
+                    Decimal("111"),
+                    Decimal("104"),
+                ),
+            ]
+        },
+        output,
+        market_hours_by_epic={"US100": schedule},
+    )
+    row = json.loads(output.read_text(encoding="utf-8"))
+    assert row["status"] == "open"
+    assert "reason" not in row
 
 
 def test_runner_reports_open_legs_until_all_targets_exit(tmp_path) -> None:
