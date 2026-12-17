@@ -2,6 +2,8 @@
 
 ## Verdict
 
+**Status: unverified screen result.** UTC alignment of the two sources, session-matched controls and the unconditional-short comparison have not been checked. Nothing here is to be enabled or proposed for trading.
+
 The volume-conditioned study produced runner-screen survivors for NSXUSD (QQQ proxy for Capital.com US100) at both 3-minute and 5-minute resolutions. The runner's stored screen used a 3/4-positive-years threshold; the spec requires 4/4. After applying the spec rule, the qualifying counts are **1/1 at 3m** and **3/1 at 5m** (4-point / 6-point costs). XAUUSD (GLD proxy for Capital.com Gold) had ample events but no qualifying row: **no edge found**, not “not testable.” The retained result artifact does not expose the required UTC join coverage by year, largest gap, hit rate, plain-event comparison, or R², so those fields are reported as unavailable rather than inferred.
 
 This is a read-only research result. It did not change gates, risk, spend caps, pause/kill settings, broker controls, or deployment. No broker calls or orders were made. The inputs are Alpaca ETF proxies joined to the HistData price lake; they are not Capital.com prices.
@@ -15,7 +17,7 @@ This is a read-only research result. It did not change gates, risk, spend caps, 
 | XAUUSD (GLD → Gold) | 3m | 1.6 / 2.4 | 2,026,317 | 48 each | screen 0 / 0; spec 0 / 0 |
 | XAUUSD (GLD → Gold) | 5m | 1.6 / 2.4 | 1,205,992 | 48 each | screen 0 / 0; spec 0 / 0 |
 
-The study uses 2020–2023 selection and a sealed 2024–2025 holdout. The stored `survives` rows are **runner-screen survivors** (at least 40 events, positive mean, and 3/4 positive years because the deployed runner has `MIN_POSITIVE_YEARS = 3`). The spec-qualified subset is the rows with 4/4 positive years. `selection_mean_atr` and `holdout_mean_atr` are ATR units after the actual listed cost; `z` is the stored same-session random-bar z score with the study’s multiple-test adjustment. Gold costs are 1.6/2.4 points, not 4/6.
+The study uses 2020–2023 selection and a sealed 2024–2025 holdout. The stored `survives` rows are **runner-screen survivors** (at least 40 events, positive mean, and 3/4 positive years because the deployed runner has `MIN_POSITIVE_YEARS = 3`). The spec-qualified subset is the rows with 4/4 positive years. `selection_mean_atr` and `holdout_mean_atr` are ATR units after the actual listed cost; `z` is the stored random-bar z score. The runner pools its control bars over all sessions (`evaluate()` ignores `_sess`), so it is **not** a same-session z score and must not be quoted as one until the runner is fixed and rerun. Gold costs are 1.6/2.4 points, not 4/6.
 
 ## Runner-screen survivors in the retained artifact
 
@@ -45,7 +47,7 @@ The table below intentionally includes the stored 3/4 screen rows so the runner 
 | NSXUSD | 5m | 6 | ema9_vwap_cross_volume / short | 36 / 180 | 216 | 1.4155 | 5.4486 | 4/4 | 114 | 0.8169 |
 | NSXUSD | 5m | 6 | spike_fade / short | 12 / 60 | 3912 | 0.1960 | 13.2616 | 3/4 | 1994 | 0.2590 |
 | NSXUSD | 5m | 6 | spike_fade / short | 36 / 180 | 2521 | 0.3759 | 8.2535 | 3/4 | 1316 | 0.1544 |
-| NSXUSD | 5m | 6 | spike_follow / short | 12 / 60 | 4207 | 0.2726 | 3/4 | 2149 | 0.5916 |
+| NSXUSD | 5m | 6 | spike_follow / short | 12 / 60 | 4207 | 0.2726 | 15.4763 | 3/4 | 2149 | 0.5916 |
 | NSXUSD | 5m | 6 | spike_follow / short | 36 / 180 | 2723 | 0.5692 | 10.5799 | 3/4 | 1417 | 0.6380 |
 
 ## Required fields not present in the retained output
