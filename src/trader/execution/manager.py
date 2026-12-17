@@ -70,6 +70,14 @@ class ExecutionPaused(RuntimeError):
     """No entry is allowed until reconciliation and explicit recovery succeed."""
 
 
+class LeaseLostBeforeRetry(ExecutionPaused):
+    """A retry guard observed a specific lease loss before sending the retry."""
+
+    def __init__(self, lease: str) -> None:
+        self.lease = lease
+        super().__init__(f"{lease} lease lost before broker retry")
+
+
 class BrokerUnreachable(ExecutionPaused):
     """The broker could not be reached; entries wait and the pause clears itself."""
 
@@ -1166,11 +1174,11 @@ class OrderManager:
         try:
             self._execution_lease.check()
         except Exception as exc:
-            raise ExecutionPaused("execution lease lost before broker retry") from exc
+            raise LeaseLostBeforeRetry("execution") from exc
         try:
             self._guardian_lease.check()
         except Exception as exc:
-            raise ExecutionPaused("guardian lease lost before broker retry") from exc
+            raise LeaseLostBeforeRetry("guardian") from exc
 
     def _place_batch_leg(
         self, cycle_id: str, order: OrderRequest, *, retry_refusal: bool = False
@@ -1592,14 +1600,18 @@ class OrderManager:
                     mode = self._apply_controls()
                     if mode is ControlMode.KILL or self._journal.is_killed():
                         raise ExecutionPaused("kill activated during batch submission") from None
-                    if any(
-                        "execution lease lost before broker retry" in str(error)
-                        for error in exc.rejected_errors
-                    ):
-                        self._pause("execution_lease_lost")
-                        raise ExecutionPaused(
-                            "execution lease lost during batch submission"
-                        ) from None
+                    lease_error = next(
+                        (
+                            error
+                            for error in exc.rejected_errors
+                            if isinstance(error, LeaseLostBeforeRetry)
+                        ),
+                        None,
+                    )
+                    if lease_error is not None:
+                        reason = f"{lease_error.lease}_lease_lost"
+                        self._pause(reason)
+                        raise ExecutionPaused(f"{reason} during batch submission") from None
                     self.reconcile()
                     receipt_by_id = {receipt.client_order_id: receipt for receipt in exc.receipts}
                     return tuple(receipt_by_id.get(order.client_order_id) for order in orders)
@@ -1612,7 +1624,19 @@ class OrderManager:
                         )
                     except Exception:
                         pass
-                self._pause("order_outcome_ambiguous")
+                lease_error = next(
+                    (
+                        error
+                        for error in exc.rejected_errors
+                        if isinstance(error, LeaseLostBeforeRetry)
+                    ),
+                    None,
+                )
+                self._pause(
+                    f"{lease_error.lease}_lease_lost"
+                    if lease_error is not None
+                    else "order_outcome_ambiguous"
+                )
                 for order in exc.rejected_orders:
                     try:
                         self._journal.mark(
