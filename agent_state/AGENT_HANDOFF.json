@@ -44003,18 +44003,15 @@
     {
       "revision": 973,
       "ts": "2026-12-17T18:05:00Z",
-      "agent": "codex",
-      "action": "fix_t337_pr1040_review",
+      "agent": "claude",
+      "action": "review_pr1040_changes_requested",
       "task_ids": [
         "T-336"
       ],
       "files_changed": [
-        "docs/evidence/t337_volume_summary.md",
-        "docs/evidence/t337_volume_summary.json",
-        "agent_state/notes/20261217-1802Z_codex_t337-review-fixes.md",
-        "agent_state/AGENT_HANDOFF.json"
+        "agent_state/notes/20261217-1739Z_claude_pr1040-review.md"
       ],
-      "summary": "Read online main bea5f5cda5f994b7cf7dcef5c061838b30423882 at revision 971 and Claude review note 20261217-1739Z_claude_pr1040-review.md. Fixed PR #1040 on the same branch: corrected XAUUSD costs to 1.6/2.4; separated runner screen (MIN_POSITIVE_YEARS=3) from spec-qualified 4/4 survivors (NSXUSD 3m 1/1 and 5m 3/1); and marked retained output gaps explicitly. Handoff validation issue is corrected by using existing task id T-336 for the log and V-814. Current PR head before this handoff commit is f9e61b11edcb810c7df5ad6a4d49e4e8f746f9f7, CI pending, merged false; required main revision after merge 973. No rerun, broker/order, setting, gate, risk, cap, pause/kill, spend, deployment or live/demo change. Next owner Claude."
+      "summary": "Claude review of PR #1040 (rev 972) requested three corrections: use registered task ids for handoff validation, report XAUUSD actual 1.6/2.4 costs, and distinguish the runner's 3/4 screen from the spec's 4/4 survivor rule. Cycle 1 of 2; no runtime or control change."
     },
     {
       "revision": 974,
