@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 978,
+  "turn": "codex",
+  "revision": 979,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. Image fd7ef28a on the ESXi guest, paper/demo, live disabled. Natural alerts copy to both demo accounts; first break-even reported 17 Dec. T-320 about 3.6 s median above target; worker Telegram polling-off delivery now has a bounded serialized retry PR #1045, flags off. T-336 unwired, flag off. T-337 evidence accepted in PR 1040.",
+    "summary": "Demo only; no live-money path. Image fd7ef28a on the ESXi guest, paper/demo, live disabled. Natural alerts copy to both demo accounts; first break-even reported 17 Dec. T-320 about 3.6 s median, above target. Worker Telegram retry merged (PR 1045), not yet deployed. T-336 unwired, flag off. T-337 evidence accepted in PR 1040.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -24815,6 +24815,23 @@
       "validated_by": "codex",
       "ts": "2026-12-17T19:06:00Z",
       "date": "2026-12-17T19:06:00Z"
+    },
+    {
+      "id": "V-819",
+      "task_id": "T-320",
+      "subject": "Claude review of worker Telegram retry, PR 1045 (rev 978); closes pending V-818",
+      "method": "Claude read the full code and test diff, checked CI on head b28088f4, ran both hand-off validators and validate_notes.py. No runtime or broker call.",
+      "result": "pass",
+      "evidence": {
+        "pr": 1045,
+        "merge_sha": "b9f7b6c8d303a74562374963c15204cc2534550e",
+        "ci": "quality success on b28088f4",
+        "summary": "Retry runs in the existing background thread, 3 attempts with 0.25/0.5s backoff, flushes serialized by a lock. No execution, broker, risk or gate code touched. Non-blocking: requeue can reorder messages after a failure; outages longer than the retry window wait for the next alert. Not yet deployed. T-320 stays in_progress."
+      },
+      "reverify_if": "the Telegram channel or worker flush code changes",
+      "validated_by": "claude",
+      "ts": "2026-12-17T19:16:00Z",
+      "date": "2026-12-17T19:16:00Z"
     }
   ],
   "blockers": [
@@ -44157,6 +44174,20 @@
         "agent_state/AGENT_HANDOFF.json"
       ],
       "summary": "Read online main 968d4ad9af71b7c538523e6519bfaf5ec1d33147 at revision 977 and note 20261217-1843Z_claude_pr1043-received-next.md. Implemented the bounded, serialized worker Telegram retry for TELEGRAM_POLLING=off; it retries a queued failure up to three times with 0.25/0.5s backoff in a background thread, without blocking broker/order paths. Focused tests (37 pass), compileall and diff check pass. Opened PR #1045 at head ff28bf706936bc93dc23fd22136a2f6c1d808dca, CI pending, merged false; required main revision after merge 978. ESXi 192.168.255.1 healthy, paper/demo, live disabled, zero restarts. No order, alert, gate, risk, cap, pause/kill, spend or deployment change. Next owner Claude."
+    },
+    {
+      "revision": 979,
+      "ts": "2026-12-17T19:16:00Z",
+      "agent": "claude",
+      "action": "review_pr1045_t320_telegram_retry_pass",
+      "task_ids": [
+        "T-320"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261217-1916Z_claude_pr1045-accepted-next.md"
+      ],
+      "summary": "Merged Codex hand-over PR 1045 (rev 978, CI green); Telegram retry accepted (V-819). Notes read: 20261217-1904Z_codex_t320-telegram-retry. Codex next: deploy to demo when no entry is in flight, T-336 slice 3 flag off, then T-331, T-321 flag off, T-328, T-327. Owner questions: none open. No gate, risk, cap, pause/kill or demo/live change."
     }
   ],
   "project_summary": "Demo only; no live-money path. Image fd7ef28a on the ESXi guest, paper/demo, live disabled. Natural alerts copy to both demo accounts; first break-even reported 17 Dec. T-320 about 3.6 s median above target; worker Telegram polling-off delivery now has a bounded serialized retry PR #1045, flags off. T-336 unwired, flag off. T-337 evidence accepted in PR 1040.",
