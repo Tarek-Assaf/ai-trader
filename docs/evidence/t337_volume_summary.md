@@ -2,7 +2,7 @@
 
 ## Verdict
 
-The volume-conditioned study produces reproducible NSXUSD (QQQ proxy for Capital.com US100) survivors at both 3-minute and 5-minute resolutions under 4-point and 6-point ATR-cost assumptions. XAUUSD (GLD proxy for Capital.com Gold) has no survivor: it had ample events, but no candidate met the required positive-mean and four-positive-years rule. This is **no edge found**, not “not testable.” The retained result artifact does not expose the required UTC join coverage by year, largest gap, hit rate, plain-event comparison, or R², so those fields are reported as unavailable rather than inferred.
+The volume-conditioned study produced runner-screen survivors for NSXUSD (QQQ proxy for Capital.com US100) at both 3-minute and 5-minute resolutions. The runner's stored screen used a 3/4-positive-years threshold; the spec requires 4/4. After applying the spec rule, the qualifying counts are **1/1 at 3m** and **3/1 at 5m** (4-point / 6-point costs). XAUUSD (GLD proxy for Capital.com Gold) had ample events but no qualifying row: **no edge found**, not “not testable.” The retained result artifact does not expose the required UTC join coverage by year, largest gap, hit rate, plain-event comparison, or R², so those fields are reported as unavailable rather than inferred.
 
 This is a read-only research result. It did not change gates, risk, spend caps, pause/kill settings, broker controls, or deployment. No broker calls or orders were made. The inputs are Alpaca ETF proxies joined to the HistData price lake; they are not Capital.com prices.
 
@@ -10,14 +10,16 @@ This is a read-only research result. It did not change gates, risk, spend caps, 
 
 | Proxy | Resolution | Cost cases | Joined bars | Candidate rows | Survivors (4-point / 6-point) |
 |---|---:|---|---:|---:|---:|
-| NSXUSD (QQQ → US100) | 3m | 4 / 6 | 1,695,990 | 48 each | 6 / 3 |
-| NSXUSD (QQQ → US100) | 5m | 4 / 6 | 991,429 | 48 each | 9 / 6 |
-| XAUUSD (GLD → Gold) | 3m | 4 / 6 | 2,026,317 | 48 each | 0 / 0 |
-| XAUUSD (GLD → Gold) | 5m | 4 / 6 | 1,205,992 | 48 each | 0 / 0 |
+| NSXUSD (QQQ → US100) | 3m | 4 / 6 | 1,695,990 | 48 each | screen 6 / 3; spec 1 / 1 |
+| NSXUSD (QQQ → US100) | 5m | 4 / 6 | 991,429 | 48 each | screen 9 / 6; spec 3 / 1 |
+| XAUUSD (GLD → Gold) | 3m | 1.6 / 2.4 | 2,026,317 | 48 each | screen 0 / 0; spec 0 / 0 |
+| XAUUSD (GLD → Gold) | 5m | 1.6 / 2.4 | 1,205,992 | 48 each | screen 0 / 0; spec 0 / 0 |
 
-The study uses 2020–2023 selection and a sealed 2024–2025 holdout. A survivor has at least 40 events, positive mean move, and 4/4 positive years in the retained artifact. `selection_mean_atr` and `holdout_mean_atr` are ATR units after the listed cost; `z` is the stored same-session random-bar z score with the study’s multiple-test adjustment.
+The study uses 2020–2023 selection and a sealed 2024–2025 holdout. The stored `survives` rows are **runner-screen survivors** (at least 40 events, positive mean, and 3/4 positive years because the deployed runner has `MIN_POSITIVE_YEARS = 3`). The spec-qualified subset is the rows with 4/4 positive years. `selection_mean_atr` and `holdout_mean_atr` are ATR units after the actual listed cost; `z` is the stored same-session random-bar z score with the study’s multiple-test adjustment. Gold costs are 1.6/2.4 points, not 4/6.
 
-## Survivors in the retained artifact
+## Runner-screen survivors in the retained artifact
+
+The table below intentionally includes the stored 3/4 screen rows so the runner output is auditable. Only rows marked **4/4** are spec-qualified survivors; 3/4 rows are screen-only and must not be promoted.
 
 | Proxy | TF | Cost | Definition / side | Horizon (bars / min) | Selection events | Mean ATR | z | Positive years | Holdout events | Holdout mean ATR |
 |---|---:|---:|---|---:|---:|---:|---:|---:|---:|---:|
@@ -51,6 +53,6 @@ The study uses 2020–2023 selection and a sealed 2024–2025 holdout. A survivo
 - UTC join coverage and largest gap by instrument/year: **unavailable**; the artifact stores only total joined-bar counts.
 - Regular-hours vs extended-session split: **unavailable**.
 - Hit rate, event-without-volume comparison, and next-move R²: **unavailable**.
-- XAUUSD: **no edge found** (events were present, but 0/48 rows survived at each cost/resolution), not “not testable.”
+- XAUUSD: **no edge found** (events were present, but 0/48 rows survived at each actual cost/resolution), not “not testable.”
 
 These are evidence gaps in the runner output, not assumptions about the market. No deployment or setting change is justified by this report.
