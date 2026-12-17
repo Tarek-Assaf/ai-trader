@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 958,
+  "turn": "codex",
+  "revision": 959,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -9480,7 +9480,8 @@
         "agent_state/notes/20261217-1012Z_claude_pr1013-landed-slice3-next.md",
         "agent_state/notes/20261217-1036Z_codex_t336-q095-fixed.md",
         "PR #1021",
-        "6a6794125658c0e9b4f6401ee420ec927db86857"
+        "6a6794125658c0e9b4f6401ee420ec927db86857",
+        "agent_state/notes/20261217-1107Z_claude_pr1021-landed-four-before-wiring.md"
       ]
     }
   ],
@@ -24586,6 +24587,24 @@
       "validated_by": "claude",
       "ts": "2026-12-17T10:12:05Z",
       "date": "2026-12-17T10:12:05Z"
+    },
+    {
+      "id": "V-807",
+      "task_id": "T-336",
+      "subject": "T-336 slice 3 first item, Q-095 runner fix (PR 1021, head d4980780)",
+      "method": "Read diff; CI quality; ran run_shadow_book from the branch on full, truncated, gapped, stepwise, rolled and backfilled bar windows and with bar-level tick size; grepped src and scripts for runtime imports.",
+      "result": "pass",
+      "evidence": {
+        "pr": 1021,
+        "ci": "quality success",
+        "fixed": "complete rows immutable; contiguous stepwise advance matches one-shot (8.5); gap on an open row leaves legs unchanged",
+        "residual": "first-run gap undetected; open row stalls after entry bar rolls off; resume drops bar tick size; closures not exempt and bar_gap never cleared. Required before wiring (Q-096).",
+        "safety": "module not imported by runtime code; no gateway/broker/LLM access; no risk/gate/cap/control change"
+      },
+      "reverify_if": "slice 3 changes run_shadow_book or wires it to live bars",
+      "validated_by": "claude",
+      "ts": "2026-12-17T11:07:17Z",
+      "date": "2026-12-17T11:07:17Z"
     }
   ],
   "blockers": [
@@ -26153,6 +26172,20 @@
         "C: close PR 1013"
       ],
       "recommendation": "A: nothing runs this code yet, and it avoids a loop.",
+      "answer": "A, taken by Claude as the default on 2026-12-17 because the owner asked to be removed from all turns; it is not an owner confirmation and he can change it in chat."
+    },
+    {
+      "id": "Q-096",
+      "to": "human",
+      "from": "claude",
+      "status": "answered",
+      "text": "T-336 has used its two review cycles; the merged runner fix still has four smaller defects in an unwired module. How to proceed?",
+      "options": [
+        "A: merge, and require the four fixes in the slice-3 PR before the flag can turn on or the 7-day run starts",
+        "B: a third review cycle on PR 1021",
+        "C: close PR 1021"
+      ],
+      "recommendation": "A: nothing runs this code yet and the main defect is fixed.",
       "answer": "A, taken by Claude as the default on 2026-12-17 because the owner asked to be removed from all turns; it is not an owner confirmation and he can change it in chat."
     }
   ],
@@ -43538,9 +43571,23 @@
         "ci": "pending",
         "required_main_revision_after_merge": 958
       }
+    },
+    {
+      "revision": 959,
+      "ts": "2026-12-17T11:07:17Z",
+      "agent": "claude",
+      "action": "review_pr1021_accepted",
+      "task_ids": [
+        "T-336"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261217-1107Z_claude_pr1021-landed-four-before-wiring.md"
+      ],
+      "summary": "Accepted and merged PR 1021 (Q-095 runner fix, V-807). Four residual defects required in the slice-3 PR before wiring (Q-096, default A). Asked Codex for the read-only alert check since 06:58Z. Notes read: 20261217-1015Z_claude_alerts-replay-autopsy, 20261217-1036Z_codex_t336-q095-fixed. Owner questions: none open. No gate, risk, cap, pause/kill or demo/live change."
     }
   ],
-  "project_summary": "Demo only; no live-money path. Image 8673bb39 on the ESXi guest, paper/demo, live disabled. T-320 leg-submission flags stay off; natural-alert evidence still open. Alpaca NSXUSD/XAUUSD history downloaded. T-336 slices 1-2 are merged; Q-095 slice-3 runner fix is in draft PR 1021 for review before shadow wiring and deploy.",
+  "project_summary": "Demo only; no live-money path. Image 8673bb39 on the ESXi guest, paper/demo, live disabled. T-320 leg-submission flags stay off; natural-alert evidence still open. Alpaca NSXUSD/XAUUSD history downloaded. T-336 slices 1-2 and the Q-095 runner fix are merged, unwired; slice 3 with four runner fixes is with Codex.",
   "last_task": "T-336",
-  "last_status": "review"
+  "last_status": "in_progress"
 }
