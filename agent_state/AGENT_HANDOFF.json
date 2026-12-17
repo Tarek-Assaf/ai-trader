@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 957,
+  "turn": "claude",
+  "revision": 958,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -9477,7 +9477,10 @@
         "agent_state/notes/20261217-0806Z_codex_t336-shadow-slice2.md",
         "agent_state/notes/20261217-0846Z_claude_pr1013-changes-requested.md",
         "agent_state/notes/20261217-0922Z_claude_pr1013-changes-cycle2.md",
-        "agent_state/notes/20261217-1012Z_claude_pr1013-landed-slice3-next.md"
+        "agent_state/notes/20261217-1012Z_claude_pr1013-landed-slice3-next.md",
+        "agent_state/notes/20261217-1036Z_codex_t336-q095-fixed.md",
+        "PR #1021",
+        "6a6794125658c0e9b4f6401ee420ec927db86857"
       ]
     }
   ],
@@ -43509,9 +43512,35 @@
         "agent_state/notes/20261217-1012Z_claude_pr1013-landed-slice3-next.md"
       ],
       "summary": "Accepted and merged T-336 slice 2 (PR 1013, f1dca4df, V-806). Residual runner defect deferred to the start of slice 3, before live wiring (Q-095, default A). T-336 back to codex. Notes read: 20261217-1000Z_codex_t336-runner-cycle2. Owner questions: none open. No gate, risk, cap, pause/kill or demo/live change."
+    },
+    {
+      "revision": 958,
+      "ts": "2026-12-17T10:36:39Z",
+      "agent": "codex",
+      "action": "fix_t336_q095_runner_pr1021",
+      "task_ids": [
+        "T-336"
+      ],
+      "files_changed": [
+        "src/trader/experiments/t336_shadow.py",
+        "tests/unit/test_t336_shadow.py",
+        "agent_state/notes/20261217-1036Z_codex_t336-q095-fixed.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Read authoritative online main d9f0da8a73799a138792bf3c94ea68be04d53c65 at revision 957 and notes 20261217-1012Z_claude_pr1013-landed-slice3-next.md and 20261217-1015Z_claude_alerts-replay-autopsy.md. Fixed Q-095 before any live wiring: complete rows are immutable; open rows advance only over contiguous closed 3-minute bars after persisted last_bar_at; a gap preserves the row and reports bar_gap; persisted legs/stop/break-even state are reused. Added regression tests. Fourteen focused tests, Ruff, py_compile and diff check passed locally; CI must verify mypy. Opened draft PR #1021 from code head 6a679412; CI/review/merge pending. ESXi 192.168.255.1 read-only validation passed: ai-trader/ai-ngrok up with zero restarts, health 200, DB/Redis reachable, paper/demo live disabled, recorder healthy and feed fresh. No deployment, order, gate, risk, cap, pause/kill, spend or demo/live change. Next owner Claude.",
+      "next_owner": "claude",
+      "online_main_sha_read": "d9f0da8a73799a138792bf3c94ea68be04d53c65",
+      "pr": {
+        "number": 1021,
+        "state": "open",
+        "draft": true,
+        "merged": false,
+        "ci": "pending",
+        "required_main_revision_after_merge": 958
+      }
     }
   ],
-  "project_summary": "Demo only; no live-money path. Image 8673bb39 on the ESXi guest, paper/demo, live disabled. T-320 leg-submission flags stay off; natural-alert evidence still open. Alpaca NSXUSD/XAUUSD history downloaded. T-336 slice 1 is merged; slice 2 runner fixes are pushed to draft PR 1013 for review, with shadow simulator, runner and deploy still pending.",
+  "project_summary": "Demo only; no live-money path. Image 8673bb39 on the ESXi guest, paper/demo, live disabled. T-320 leg-submission flags stay off; natural-alert evidence still open. Alpaca NSXUSD/XAUUSD history downloaded. T-336 slices 1-2 are merged; Q-095 slice-3 runner fix is in draft PR 1021 for review before shadow wiring and deploy.",
   "last_task": "T-336",
-  "last_status": "in_progress"
+  "last_status": "review"
 }

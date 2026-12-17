@@ -268,6 +268,75 @@ def test_runner_preserves_filled_row_when_bars_roll_forward(tmp_path) -> None:
     assert second["entry_bar_at"] == first["entry_bar_at"]
 
 
+def test_runner_keeps_complete_row_immutable_when_bars_roll_forward(tmp_path) -> None:
+    start = datetime(2026, 12, 17, 7, 0, tzinfo=UTC)
+    signal = {
+        "signal_id": "sig-complete-stable",
+        "epic": "US100",
+        "direction": "BUY",
+        "signal_at": start,
+        "stop": Decimal("95"),
+        "targets": (Decimal("105"), Decimal("110"), Decimal("115")),
+        "size": Decimal("1"),
+    }
+    output = tmp_path / "complete-stable.jsonl"
+    initial_bars = [
+        ShadowBar(start, Decimal("101"), Decimal("106"), Decimal("100")),
+        ShadowBar(start + timedelta(minutes=3), Decimal("106"), Decimal("111"), Decimal("104")),
+        ShadowBar(start + timedelta(minutes=6), Decimal("111"), Decimal("116"), Decimal("109")),
+    ]
+    run_shadow_book([signal], {"US100": initial_bars}, output)
+    first = json.loads(output.read_text(encoding="utf-8"))
+    assert first["status"] == "complete"
+    run_shadow_book(
+        [signal],
+        {
+            "US100": [
+                *initial_bars,
+                ShadowBar(start + timedelta(hours=5), Decimal("90"), Decimal("91"), Decimal("89")),
+            ]
+        },
+        output,
+    )
+    second = json.loads(output.read_text(encoding="utf-8"))
+    assert second == first
+
+
+def test_runner_reports_bar_gap_without_re_simulating_open_row(tmp_path) -> None:
+    start = datetime(2026, 12, 17, 7, 0, tzinfo=UTC)
+    signal = {
+        "signal_id": "sig-gap",
+        "epic": "US100",
+        "direction": "BUY",
+        "signal_at": start,
+        "stop": Decimal("95"),
+        "targets": (Decimal("105"), Decimal("110"), Decimal("115")),
+        "size": Decimal("1"),
+    }
+    output = tmp_path / "gap.jsonl"
+    first_bar = ShadowBar(start, Decimal("101"), Decimal("106"), Decimal("100"))
+    run_shadow_book([signal], {"US100": [first_bar]}, output)
+    first = json.loads(output.read_text(encoding="utf-8"))
+    assert first["status"] == "open"
+    run_shadow_book(
+        [signal],
+        {
+            "US100": [
+                first_bar,
+                ShadowBar(
+                    start + timedelta(minutes=9), Decimal("90"), Decimal("91"), Decimal("89")
+                ),
+            ]
+        },
+        output,
+    )
+    second = json.loads(output.read_text(encoding="utf-8"))
+    assert second["status"] == "open"
+    assert second["reason"] == "bar_gap"
+    assert second["legs"] == first["legs"]
+    assert second["last_bar_at"] == first["last_bar_at"]
+
+
 def test_runner_reports_open_legs_until_all_targets_exit(tmp_path) -> None:
     start = datetime(2026, 12, 17, 7, 0, tzinfo=UTC)
     signal = {
