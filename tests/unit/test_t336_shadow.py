@@ -435,9 +435,7 @@ def test_runner_closes_entry_bar_missing_after_bounded_wait(tmp_path) -> None:
         "size": Decimal("1"),
     }
     output = tmp_path / "entry-gap.jsonl"
-    first = ShadowBar(
-        start + timedelta(minutes=9), Decimal("101"), Decimal("104"), Decimal("100")
-    )
+    first = ShadowBar(start + timedelta(minutes=9), Decimal("101"), Decimal("104"), Decimal("100"))
     run_shadow_book([signal], {"US100": [first]}, output)
     row = json.loads(output.read_text(encoding="utf-8"))
     assert row["status"] == "pending"
