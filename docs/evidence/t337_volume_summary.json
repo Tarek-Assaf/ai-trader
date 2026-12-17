@@ -1,0 +1,51 @@
+{
+  "task": "T-337",
+  "status": "read_only_complete_with_output_gaps",
+  "runner_screen_min_positive_years": 3,
+  "spec_min_positive_years": 4,
+  "verdict": {
+    "NSXUSD": "runner-screen survivors exist at 3m and 5m; spec-qualified counts are 1/1 at 3m and 3/1 at 5m (4-point/6-point costs)",
+    "XAUUSD": "no edge found in the retained candidate grid; events were present but no row survived",
+    "not_testable_fields": ["utc_join_coverage_by_year", "largest_gap_by_year", "regular_vs_extended_split", "hit_rate", "plain_event_comparison", "next_move_r_squared"],
+    "gold_cost_points": [1.6, 2.4]
+  },
+  "proxy_note": "NSXUSD is the QQQ ETF proxy for Capital.com US100; XAUUSD is the GLD ETF proxy for Capital.com Gold. These are not Capital.com prices.",
+  "selection_period": "2020-2023",
+  "holdout_period": "2024-2025",
+  "broker_calls": 0,
+  "settings_changed": false,
+  "runs": [
+    {"instrument":"NSXUSD","proxy":"QQQ","timeframe_minutes":3,"joined_bars":1695990,"candidate_rows":48,"cost_points":{"4":{"screen_survivor_count":6,"spec_qualified_count":1},"6":{"screen_survivor_count":3,"spec_qualified_count":1}},"survivors":[
+      {"cost":4,"definition":"ema9_vwap_cross_volume","side":"short","horizon_bars":12,"minutes_after":36,"selection_events":373,"selection_mean_atr":0.2785,"z":4.5224,"years_positive":"3/4","holdout_events":180,"holdout_mean_atr":0.4889},
+      {"cost":4,"definition":"ema9_vwap_cross_volume","side":"short","horizon_bars":36,"minutes_after":108,"selection_events":344,"selection_mean_atr":1.5501,"z":7.0493,"years_positive":"4/4","holdout_events":171,"holdout_mean_atr":1.1699},
+      {"cost":4,"definition":"spike_fade","side":"short","horizon_bars":12,"minutes_after":36,"selection_events":7982,"selection_mean_atr":0.0156,"z":12.3427,"years_positive":"3/4","holdout_events":3998,"holdout_mean_atr":0.0156},
+      {"cost":4,"definition":"spike_follow","side":"short","horizon_bars":12,"minutes_after":36,"selection_events":8208,"selection_mean_atr":0.0308,"z":13.0196,"years_positive":"3/4","holdout_events":4077,"holdout_mean_atr":0.2017},
+      {"cost":4,"definition":"spike_follow","side":"short","horizon_bars":36,"minutes_after":108,"selection_events":6891,"selection_mean_atr":0.3702,"z":12.6872,"years_positive":"3/4","holdout_events":3492,"holdout_mean_atr":0.85},
+      {"cost":4,"definition":"vwap_cross_volume","side":"short","horizon_bars":36,"minutes_after":108,"selection_events":850,"selection_mean_atr":0.4808,"z":5.0767,"years_positive":"3/4","holdout_events":408,"holdout_mean_atr":0.4896},
+      {"cost":6,"definition":"ema9_vwap_cross_volume","side":"short","horizon_bars":12,"minutes_after":36,"selection_events":373,"selection_mean_atr":0.1543,"z":4.7333,"years_positive":"3/4","holdout_events":180,"holdout_mean_atr":0.3897},
+      {"cost":6,"definition":"ema9_vwap_cross_volume","side":"short","horizon_bars":36,"minutes_after":108,"selection_events":344,"selection_mean_atr":1.4256,"z":7.1416,"years_positive":"4/4","holdout_events":171,"holdout_mean_atr":1.0705},
+      {"cost":6,"definition":"vwap_cross_volume","side":"short","horizon_bars":36,"minutes_after":108,"selection_events":850,"selection_mean_atr":0.355,"z":5.2219,"years_positive":"3/4","holdout_events":408,"holdout_mean_atr":0.3872}
+    ]},
+    {"instrument":"NSXUSD","proxy":"QQQ","timeframe_minutes":5,"joined_bars":991429,"candidate_rows":48,"cost_points":{"4":{"screen_survivor_count":9,"spec_qualified_count":3},"6":{"screen_survivor_count":6,"spec_qualified_count":1}},"survivors":[
+      {"cost":4,"definition":"ema9_vwap_cross_volume","side":"short","horizon_bars":6,"minutes_after":30,"selection_events":281,"selection_mean_atr":0.2204,"z":4.2824,"years_positive":"3/4","holdout_events":144,"holdout_mean_atr":0.5643},
+      {"cost":4,"definition":"ema9_vwap_cross_volume","side":"short","horizon_bars":12,"minutes_after":60,"selection_events":268,"selection_mean_atr":0.8574,"z":6.5717,"years_positive":"3/4","holdout_events":143,"holdout_mean_atr":1.1433},
+      {"cost":4,"definition":"ema9_vwap_cross_volume","side":"short","horizon_bars":36,"minutes_after":180,"selection_events":216,"selection_mean_atr":1.5039,"z":5.3911,"years_positive":"4/4","holdout_events":114,"holdout_mean_atr":0.8853},
+      {"cost":4,"definition":"spike_fade","side":"short","horizon_bars":12,"minutes_after":60,"selection_events":3912,"selection_mean_atr":0.2856,"z":12.6641,"years_positive":"3/4","holdout_events":1994,"holdout_mean_atr":0.3302},
+      {"cost":4,"definition":"spike_fade","side":"short","horizon_bars":36,"minutes_after":180,"selection_events":2521,"selection_mean_atr":0.4599,"z":8.0058,"years_positive":"3/4","holdout_events":1316,"holdout_mean_atr":0.2222},
+      {"cost":4,"definition":"spike_follow","side":"short","horizon_bars":12,"minutes_after":60,"selection_events":4207,"selection_mean_atr":0.3612,"z":14.839,"years_positive":"4/4","holdout_events":2149,"holdout_mean_atr":0.661},
+      {"cost":4,"definition":"spike_follow","side":"short","horizon_bars":36,"minutes_after":180,"selection_events":2723,"selection_mean_atr":0.6528,"z":10.3195,"years_positive":"4/4","holdout_events":1417,"holdout_mean_atr":0.7033},
+      {"cost":4,"definition":"vwap_cross_thin","side":"long","horizon_bars":12,"minutes_after":60,"selection_events":1620,"selection_mean_atr":0.1437,"z":4.5194,"years_positive":"3/4","holdout_events":840,"holdout_mean_atr":0.034},
+      {"cost":4,"definition":"vwap_cross_volume","side":"short","horizon_bars":12,"minutes_after":60,"selection_events":624,"selection_mean_atr":0.4616,"z":6.5873,"years_positive":"3/4","holdout_events":294,"holdout_mean_atr":0.7545},
+      {"cost":6,"definition":"ema9_vwap_cross_volume","side":"short","horizon_bars":12,"minutes_after":60,"selection_events":268,"selection_mean_atr":0.7684,"z":6.7238,"years_positive":"3/4","holdout_events":143,"holdout_mean_atr":1.0692},
+      {"cost":6,"definition":"ema9_vwap_cross_volume","side":"short","horizon_bars":36,"minutes_after":180,"selection_events":216,"selection_mean_atr":1.4155,"z":5.4486,"years_positive":"4/4","holdout_events":114,"holdout_mean_atr":0.8169},
+      {"cost":6,"definition":"spike_fade","side":"short","horizon_bars":12,"minutes_after":60,"selection_events":3912,"selection_mean_atr":0.196,"z":13.2616,"years_positive":"3/4","holdout_events":1994,"holdout_mean_atr":0.259},
+      {"cost":6,"definition":"spike_fade","side":"short","horizon_bars":36,"minutes_after":180,"selection_events":2521,"selection_mean_atr":0.3759,"z":8.2535,"years_positive":"3/4","holdout_events":1316,"holdout_mean_atr":0.1544},
+      {"cost":6,"definition":"spike_follow","side":"short","horizon_bars":12,"minutes_after":60,"selection_events":4207,"selection_mean_atr":0.2726,"z":15.4763,"years_positive":"3/4","holdout_events":2149,"holdout_mean_atr":0.5916},
+      {"cost":6,"definition":"spike_follow","side":"short","horizon_bars":36,"minutes_after":180,"selection_events":2723,"selection_mean_atr":0.5692,"z":10.5799,"years_positive":"3/4","holdout_events":1417,"holdout_mean_atr":0.638}
+    ]},
+    {"instrument":"XAUUSD","proxy":"GLD","timeframe_minutes":3,"joined_bars":2026317,"candidate_rows":48,"cost_points":{"1.6":{"screen_survivor_count":0,"spec_qualified_count":0},"2.4":{"screen_survivor_count":0,"spec_qualified_count":0}},"survivors":[]},
+    {"instrument":"XAUUSD","proxy":"GLD","timeframe_minutes":5,"joined_bars":1205992,"candidate_rows":48,"cost_points":{"1.6":{"screen_survivor_count":0,"spec_qualified_count":0},"2.4":{"screen_survivor_count":0,"spec_qualified_count":0}},"survivors":[]}
+  ]
+  ,"data_gaps":["utc_join_coverage_by_year","largest_gap_by_year","regular_vs_extended_split","hit_rate","plain_event_comparison","next_move_r_squared"],
+  "spec_rule_note":"The retained runner used MIN_POSITIVE_YEARS=3. Rows with years_positive=3/4 are screen-only; only years_positive=4/4 are spec-qualified."
+}
