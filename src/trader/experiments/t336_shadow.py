@@ -109,6 +109,58 @@ class ShadowSimulation:
     stop: Decimal
     legs: tuple[ShadowLegResult, ...]
     total_pnl: Decimal
+    active_stop: Decimal | None = None
+    last_bar_at: datetime | None = None
+    breakeven_pending: bool = False
+
+
+def _process_shadow_bars(
+    *,
+    direction: str,
+    entry: Decimal,
+    stop: Decimal,
+    targets: tuple[Decimal, Decimal, Decimal],
+    size: Decimal,
+    bars: Sequence[ShadowBar],
+    cost_per_unit: Decimal,
+    tick_size: Decimal,
+    legs: Sequence[ShadowLegResult] = (),
+    breakeven_pending: bool = False,
+) -> tuple[tuple[ShadowLegResult, ...], Decimal, bool, datetime | None]:
+    sign = Decimal("1") if direction == "BUY" else Decimal("-1")
+    remaining_stop = stop
+    move_stop_on_next_bar = breakeven_pending
+    results = list(legs)
+    for bar in bars:
+        if move_stop_on_next_bar:
+            remaining_stop = entry - tick_size if direction == "BUY" else entry + tick_size
+            move_stop_on_next_bar = False
+        active = [index for index in range(3) if index + 1 not in {leg.target for leg in results}]
+        for index in active:
+            target = targets[index]
+            stop_hit = (
+                bar.low <= remaining_stop if direction == "BUY" else bar.high >= remaining_stop
+            )
+            target_hit = bar.high >= target if direction == "BUY" else bar.low <= target
+            if stop_hit:
+                exit_price, reason = remaining_stop, "stop"
+            elif target_hit:
+                exit_price, reason = target, f"tp{index + 1}"
+            else:
+                continue
+            leg_size = size * (Decimal("0.4"), Decimal("0.3"), Decimal("0.3"))[index]
+            pnl = sign * (exit_price - entry) * leg_size - cost_per_unit * leg_size
+            results.append(
+                ShadowLegResult(index + 1, leg_size, exit_price, reason, bar.opened_at, pnl)
+            )
+            if index == 0 and reason == "tp1":
+                move_stop_on_next_bar = True
+    return (
+        tuple(results),
+        remaining_stop,
+        move_stop_on_next_bar,
+        (bars[-1].opened_at if bars else None),
+    )
 
 
 def simulate_shadow_trade(
@@ -136,42 +188,27 @@ def simulate_shadow_trade(
         raise ValueError("no next bar is available for the shadow entry")
     sign = Decimal("1") if direction == "BUY" else Decimal("-1")
     entry = entry_bar.open + sign * entry_bar.spread
-    split = (Decimal("0.4"), Decimal("0.3"), Decimal("0.3"))
-    remaining_stop = stop
     buffer = tick_size if tick_size is not None else entry_bar.tick_size
     if buffer < 0:
         raise ValueError("tick_size must be non-negative")
-    move_stop_on_next_bar = False
-    results: list[ShadowLegResult] = []
-    for bar in bars[bars.index(entry_bar) :]:
-        if move_stop_on_next_bar:
-            remaining_stop = entry - buffer if direction == "BUY" else entry + buffer
-            move_stop_on_next_bar = False
-        active = [index for index in range(3) if index + 1 not in {leg.target for leg in results}]
-        for index in active:
-            target = targets[index]
-            stop_hit = (
-                bar.low <= remaining_stop if direction == "BUY" else bar.high >= remaining_stop
-            )
-            target_hit = bar.high >= target if direction == "BUY" else bar.low <= target
-            if stop_hit:
-                exit_price, reason = remaining_stop, "stop"
-            elif target_hit:
-                exit_price, reason = target, f"tp{index + 1}"
-            else:
-                continue
-            leg_size = size * split[index]
-            pnl = sign * (exit_price - entry) * leg_size - cost_per_unit * leg_size
-            results.append(
-                ShadowLegResult(index + 1, leg_size, exit_price, reason, bar.opened_at, pnl)
-            )
-            if index == 0 and reason == "tp1":
-                move_stop_on_next_bar = True
+    results, active_stop, move_stop_on_next_bar, last_bar_at = _process_shadow_bars(
+        direction=direction,
+        entry=entry,
+        stop=stop,
+        targets=targets,
+        size=size,
+        bars=bars[bars.index(entry_bar) :],
+        cost_per_unit=cost_per_unit,
+        tick_size=buffer,
+    )
     return ShadowSimulation(
         entry=entry,
         stop=stop,
-        legs=tuple(results),
+        legs=results,
         total_pnl=sum((leg.pnl for leg in results), Decimal("0")),
+        active_stop=active_stop,
+        last_bar_at=last_bar_at,
+        breakeven_pending=move_stop_on_next_bar,
     )
 
 
@@ -198,42 +235,106 @@ def run_shadow_book(
         epic = str(signal["epic"])
         existing = rows.get(signal_id)
         bars = tuple(sorted(bars_by_epic[epic], key=lambda bar: bar.opened_at))
-        if existing and existing.get("status") in {"open", "complete"}:
+        if existing and existing.get("status") == "complete":
+            continue
+        if existing and existing.get("status") == "open":
             stored_entry_at = existing.get("entry_bar_at")
-            if not isinstance(stored_entry_at, str):
+            stored_last_at = existing.get("last_bar_at")
+            if not isinstance(stored_entry_at, str) or not isinstance(stored_last_at, str):
                 continue
             entry_bar_at = datetime.fromisoformat(stored_entry_at)
+            last_bar_at = datetime.fromisoformat(stored_last_at)
             if not any(bar.opened_at == entry_bar_at for bar in bars):
                 continue
-            signal_at = entry_bar_at
-        else:
-            entry_bar = next(
-                (bar for bar in bars if bar.opened_at >= signal["signal_at"]),
-                None,
+            new_bars = tuple(bar for bar in bars if bar.opened_at > last_bar_at)
+            if not new_bars:
+                continue
+            if new_bars[0].opened_at - last_bar_at > timedelta(minutes=3):
+                existing["reason"] = "bar_gap"
+                continue
+            if any(
+                current.opened_at - prior.opened_at > timedelta(minutes=3)
+                for prior, current in zip(new_bars, new_bars[1:], strict=False)
+            ):
+                existing["reason"] = "bar_gap"
+                continue
+            raw_legs = existing.get("legs")
+            if not isinstance(raw_legs, list):
+                continue
+            legs = tuple(
+                ShadowLegResult(
+                    target=int(leg["target"]),
+                    size=Decimal(str(leg["size"])),
+                    exit_price=Decimal(str(leg["exit"])),
+                    exit_reason=str(leg["reason"]),
+                    exited_at=datetime.fromisoformat(str(leg["at"])),
+                    pnl=Decimal(str(leg["pnl"])),
+                )
+                for leg in raw_legs
+                if isinstance(leg, dict)
             )
-            if entry_bar is None:
-                if existing is None:
-                    rows[signal_id] = {
-                        "signal_id": signal_id,
-                        "epic": epic,
-                        "status": "pending",
-                        "reason": "next_bar_not_closed",
-                    }
-                continue
-            if entry_bar.opened_at - signal["signal_at"] > timedelta(minutes=3):
-                if existing is None:
-                    rows[signal_id] = {
-                        "signal_id": signal_id,
-                        "epic": epic,
-                        "status": "pending",
-                        "reason": "entry_bar_missing",
-                    }
-                continue
-            signal_at = signal["signal_at"]
+            active_stop = Decimal(str(existing.get("active_stop", existing["stop"])))
+            tick_size = signal.get("tick_size") or Decimal("0")
+            updated_legs, active_stop, pending, updated_last = _process_shadow_bars(
+                direction=signal["direction"],
+                entry=Decimal(str(existing["entry"])),
+                stop=active_stop,
+                targets=signal["targets"],
+                size=signal["size"],
+                bars=new_bars,
+                cost_per_unit=signal.get("cost_per_unit") or Decimal("0"),
+                tick_size=tick_size,
+                legs=legs,
+                breakeven_pending=bool(existing.get("breakeven_pending", False)),
+            )
+            open_legs = [
+                index for index in range(1, 4) if index not in {leg.target for leg in updated_legs}
+            ]
+            existing.update(
+                {
+                    "status": "complete" if not open_legs else "open",
+                    "open_legs": open_legs,
+                    "last_bar_at": updated_last.isoformat() if updated_last else stored_last_at,
+                    "active_stop": str(active_stop),
+                    "breakeven_pending": pending,
+                    "total_pnl": str(sum((leg.pnl for leg in updated_legs), Decimal("0"))),
+                    "legs": [
+                        {
+                            "target": leg.target,
+                            "size": str(leg.size),
+                            "exit": str(leg.exit_price),
+                            "reason": leg.exit_reason,
+                            "at": leg.exited_at.isoformat(),
+                            "pnl": str(leg.pnl),
+                        }
+                        for leg in updated_legs
+                    ],
+                }
+            )
+            continue
+        entry_bar = next((bar for bar in bars if bar.opened_at >= signal["signal_at"]), None)
+        if entry_bar is None:
+            if existing is None:
+                rows[signal_id] = {
+                    "signal_id": signal_id,
+                    "epic": epic,
+                    "status": "pending",
+                    "reason": "next_bar_not_closed",
+                }
+            continue
+        if entry_bar.opened_at - signal["signal_at"] > timedelta(minutes=3):
+            if existing is None:
+                rows[signal_id] = {
+                    "signal_id": signal_id,
+                    "epic": epic,
+                    "status": "pending",
+                    "reason": "entry_bar_missing",
+                }
+            continue
         try:
             simulation = simulate_shadow_trade(
                 direction=signal["direction"],
-                signal_at=signal_at,
+                signal_at=signal["signal_at"],
                 stop=signal["stop"],
                 targets=signal["targets"],
                 size=signal["size"],
@@ -261,9 +362,14 @@ def run_shadow_book(
             "epic": epic,
             "status": "complete" if not open_legs else "open",
             "open_legs": open_legs,
-            "entry_bar_at": signal_at.isoformat(),
+            "entry_bar_at": entry_bar.opened_at.isoformat(),
             "entry": str(simulation.entry),
             "stop": str(simulation.stop),
+            "active_stop": str(simulation.active_stop or simulation.stop),
+            "last_bar_at": simulation.last_bar_at.isoformat()
+            if simulation.last_bar_at
+            else entry_bar.opened_at.isoformat(),
+            "breakeven_pending": simulation.breakeven_pending,
             "total_pnl": str(simulation.total_pnl),
             "legs": [
                 {
