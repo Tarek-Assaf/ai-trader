@@ -67,6 +67,7 @@ def test_matcher_reports_alert_only_and_daily_card(tmp_path) -> None:
         "matched": 0,
         "alert_only": 1,
         "shadow_only": 0,
+        "data_gap": 0,
         "match_rate": 0.0,
     }
 
@@ -304,7 +305,7 @@ def test_runner_keeps_complete_row_immutable_when_bars_roll_forward(tmp_path) ->
     assert second == first
 
 
-def test_runner_reports_bar_gap_without_re_simulating_open_row(tmp_path) -> None:
+def test_runner_advances_valid_prefix_before_later_gap(tmp_path) -> None:
     start = datetime(2026, 12, 17, 7, 0, tzinfo=UTC)
     signal = {
         "signal_id": "sig-gap",
@@ -326,7 +327,10 @@ def test_runner_reports_bar_gap_without_re_simulating_open_row(tmp_path) -> None
             "US100": [
                 first_bar,
                 ShadowBar(
-                    start + timedelta(minutes=9), Decimal("90"), Decimal("91"), Decimal("89")
+                    start + timedelta(minutes=3), Decimal("106"), Decimal("111"), Decimal("104")
+                ),
+                ShadowBar(
+                    start + timedelta(minutes=12), Decimal("90"), Decimal("91"), Decimal("89")
                 ),
             ]
         },
@@ -335,8 +339,70 @@ def test_runner_reports_bar_gap_without_re_simulating_open_row(tmp_path) -> None
     second = json.loads(output.read_text(encoding="utf-8"))
     assert second["status"] == "open"
     assert second["reason"] == "bar_gap"
-    assert second["legs"] == first["legs"]
-    assert second["last_bar_at"] == first["last_bar_at"]
+    assert [leg["reason"] for leg in second["legs"]] == ["tp1", "tp2"]
+    assert second["last_bar_at"] == (start + timedelta(minutes=3)).isoformat()
+
+
+def test_runner_closes_unfilled_gap_after_bounded_wait(tmp_path) -> None:
+    start = datetime(2026, 12, 17, 7, 0, tzinfo=UTC)
+    signal = {
+        "signal_id": "sig-data-gap",
+        "epic": "US100",
+        "direction": "BUY",
+        "signal_at": start,
+        "stop": Decimal("95"),
+        "targets": (Decimal("105"), Decimal("110"), Decimal("115")),
+        "size": Decimal("1"),
+    }
+    output = tmp_path / "data-gap.jsonl"
+    first_bar = ShadowBar(start, Decimal("101"), Decimal("106"), Decimal("100"))
+    run_shadow_book([signal], {"US100": [first_bar]}, output)
+    run_shadow_book(
+        [signal],
+        {
+            "US100": [
+                first_bar,
+                ShadowBar(
+                    start + timedelta(minutes=3), Decimal("106"), Decimal("111"), Decimal("104")
+                ),
+                ShadowBar(
+                    start + timedelta(minutes=21), Decimal("111"), Decimal("111"), Decimal("109")
+                ),
+            ]
+        },
+        output,
+    )
+    row = json.loads(output.read_text(encoding="utf-8"))
+    assert row["status"] == "data_gap"
+    assert row["reason"] == "data_gap"
+    assert row["data_gap_at"] == (start + timedelta(minutes=21)).isoformat()
+    run_shadow_book(
+        [signal],
+        {
+            "US100": [
+                first_bar,
+                ShadowBar(
+                    start + timedelta(minutes=3), Decimal("106"), Decimal("111"), Decimal("104")
+                ),
+            ]
+        },
+        output,
+    )
+    assert json.loads(output.read_text(encoding="utf-8")) == row
+
+
+def test_daily_card_counts_data_gaps_outside_match_rate() -> None:
+    matches = (
+        TradeMatch("matched", "s1", "a1"),
+        TradeMatch("data_gap", "s2", None, cause="other"),
+    )
+    assert daily_card(matches) == {
+        "matched": 1,
+        "alert_only": 0,
+        "shadow_only": 0,
+        "data_gap": 1,
+        "match_rate": 1.0,
+    }
 
 
 def test_runner_detects_gap_on_initial_window(tmp_path) -> None:
