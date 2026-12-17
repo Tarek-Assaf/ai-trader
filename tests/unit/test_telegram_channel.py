@@ -242,6 +242,29 @@ def test_alert_limiter_and_delivery_retry() -> None:
     assert transport.messages[-1][1] == "broker down"
 
 
+def test_worker_flush_with_retry_delivers_after_transient_failure() -> None:
+    class FlakyTransport(FakeTransport):
+        def __init__(self) -> None:
+            super().__init__()
+            self.calls = 0
+
+        def send_message(self, chat_id: str, text: str, *, reply_markup=None) -> None:
+            self.calls += 1
+            if self.calls == 1:
+                raise RuntimeError("ConnectError")
+            super().send_message(chat_id, text, reply_markup=reply_markup)
+
+    transport = FlakyTransport()
+    channel, _ = make_channel(transport)
+    assert channel.send_alert(Alert("cycle", "entry"))
+    sleeps: list[float] = []
+
+    assert channel.flush_with_retry(attempts=3, backoff_seconds=(0.25,), sleep=sleeps.append)
+    assert transport.calls == 2
+    assert [item[1] for item in transport.messages] == ["entry"]
+    assert sleeps == [0.25]
+
+
 def test_transport_sanitizes_token_errors_and_logs(monkeypatch, caplog) -> None:
     token = "123:secret-token"
 

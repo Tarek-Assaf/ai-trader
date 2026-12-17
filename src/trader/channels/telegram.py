@@ -334,6 +334,9 @@ class TelegramChannel:
         self._queue: deque[tuple[str, str, Mapping[str, Any] | None]] = deque(maxlen=max_queue)
         self._offset: int | None = None
         self._lock = Lock()
+        # Worker accounts do not run the Telegram polling loop. Serialize their
+        # background flushes so concurrent alerts cannot reorder or double-send.
+        self._flush_lock = Lock()
 
     @classmethod
     def from_owner_ids(
@@ -519,19 +522,54 @@ class TelegramChannel:
 
     def flush(self) -> None:
         """Retry queued outbound messages once; failures remain queued."""
-        with self._lock:
-            pending = list(self._queue)
-            self._queue.clear()
-        for chat_id, text, markup in pending:
-            try:
-                self._transport.send_message(chat_id, text, reply_markup=markup)
-            except Exception:
-                with self._lock:
-                    self._queue.append((chat_id, text, markup))
-                LOGGER.warning("telegram delivery failed", extra={"chat_hash": self._hash(chat_id)})
-                self._log_trade_delivery(chat_id, text, "failed")
-            else:
-                self._log_trade_delivery(chat_id, text, "delivered")
+        with self._flush_lock:
+            with self._lock:
+                pending = list(self._queue)
+                self._queue.clear()
+            for chat_id, text, markup in pending:
+                try:
+                    self._transport.send_message(chat_id, text, reply_markup=markup)
+                except Exception:
+                    with self._lock:
+                        self._queue.append((chat_id, text, markup))
+                    LOGGER.warning(
+                        "telegram delivery failed", extra={"chat_hash": self._hash(chat_id)}
+                    )
+                    self._log_trade_delivery(chat_id, text, "failed")
+                else:
+                    self._log_trade_delivery(chat_id, text, "delivered")
+
+    def flush_with_retry(
+        self,
+        *,
+        attempts: int = 3,
+        backoff_seconds: Sequence[float] = (0.25, 0.5),
+        sleep: Callable[[float], None] = time.sleep,
+    ) -> bool:
+        """Drain worker alerts with a small off-order-path retry budget.
+
+        Account workers have polling disabled, so a transient Telegram
+        ``ConnectError`` otherwise leaves a message queued until the next alert.
+        Each attempt drains at most the current queue, and ``flush`` serializes
+        concurrent workers. The method never touches execution or broker state.
+        """
+        if attempts <= 0:
+            raise ValueError("attempts must be positive")
+        for attempt in range(attempts):
+            self.flush()
+            with self._lock:
+                pending = bool(self._queue)
+            if not pending:
+                return True
+            if attempt + 1 < attempts:
+                delay = (
+                    backoff_seconds[min(attempt, len(backoff_seconds) - 1)]
+                    if backoff_seconds
+                    else 0.0
+                )
+                if delay > 0:
+                    sleep(delay)
+        return False
 
     def _log_trade_delivery(self, chat_id: str, text: str, status: str) -> None:
         """Record which account's trade entry message reached a chat; never the text."""
