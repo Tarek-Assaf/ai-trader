@@ -1585,6 +1585,18 @@ class OrderManager:
                             "rejected",
                             resolution_reason="three-leg leg refused after one bounded retry",
                         )
+                    lease_error = next(
+                        (
+                            error
+                            for error in exc.rejected_errors
+                            if isinstance(error, LeaseLostBeforeRetry)
+                        ),
+                        None,
+                    )
+                    if lease_error is not None:
+                        reason = f"{lease_error.lease}_lease_lost"
+                        self._pause(reason)
+                        raise ExecutionPaused(f"{reason} during batch submission") from None
                     try:
                         self._alert(
                             f"three_leg_partial_submission cycle_id={cycle_id} "
@@ -1600,18 +1612,6 @@ class OrderManager:
                     mode = self._apply_controls()
                     if mode is ControlMode.KILL or self._journal.is_killed():
                         raise ExecutionPaused("kill activated during batch submission") from None
-                    lease_error = next(
-                        (
-                            error
-                            for error in exc.rejected_errors
-                            if isinstance(error, LeaseLostBeforeRetry)
-                        ),
-                        None,
-                    )
-                    if lease_error is not None:
-                        reason = f"{lease_error.lease}_lease_lost"
-                        self._pause(reason)
-                        raise ExecutionPaused(f"{reason} during batch submission") from None
                     self.reconcile()
                     receipt_by_id = {receipt.client_order_id: receipt for receipt in exc.receipts}
                     return tuple(receipt_by_id.get(order.client_order_id) for order in orders)
@@ -1655,14 +1655,19 @@ class OrderManager:
                         )
                     except Exception:
                         pass
-                try:
-                    self.reconcile()
-                except Exception:
-                    pass
+                if lease_error is None:
+                    try:
+                        self.reconcile()
+                    except Exception:
+                        pass
                 try:
                     self._apply_controls()
                 except Exception:
                     LOGGER.exception("control check after ambiguous batch failed")
+                if lease_error is not None:
+                    raise ExecutionPaused(
+                        f"{lease_error.lease}_lease_lost during batch submission"
+                    ) from None
                 raise ExecutionPaused(
                     "order outcome requires reconciliation; do not retry"
                 ) from None
