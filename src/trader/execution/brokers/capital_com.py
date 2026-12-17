@@ -142,6 +142,12 @@ class CapitalComBroker:
         self._enable_demo_orders = enable_demo_orders
         self._write_lock = threading.Lock()
         self._used_order_ids: set[str] = set()
+        self._batch_retry_guard: Callable[[], None] | None = None
+
+    def set_batch_retry_guard(self, guard: Callable[[], None] | None) -> None:
+        """Install the manager's control/lease check for a bounded retry."""
+
+        self._batch_retry_guard = guard
 
     def get_positions(self) -> Sequence[Position]:
         return tuple(_position(item) for item in self._client.get_positions())
@@ -188,6 +194,8 @@ class CapitalComBroker:
         transport or confirmation ambiguity is returned as an ambiguous batch so
         the execution manager can pause and reconcile without retrying it.
         """
+        if before_retry is None:
+            before_retry = self._batch_retry_guard
         if len(orders) != 3:
             raise ValueError("Capital.com batch requires exactly three orders")
         receipts: dict[str, OrderReceipt] = {}
@@ -251,6 +259,7 @@ class CapitalComBroker:
                 ambiguous=bool(uncertain),
                 ambiguous_orders=uncertain,
                 rejected_orders=rejected,
+                rejected_errors=tuple(error for _order, error in missing),
                 refusal_reason="; ".join(
                     str(error)
                     for failed_order, error in (*missing, *ambiguous)

@@ -10,6 +10,7 @@ from sqlalchemy import create_engine
 
 from trader.core.db import tables
 from trader.execution.brokers.base import BatchOrderError, Direction, OrderRejected, OrderRequest
+from trader.execution.brokers.capital_com import CapitalComBroker
 from trader.execution.brokers.paper import PaperBroker, PaperExecutionCosts
 from trader.execution.control import (
     CompositeControlSource,
@@ -21,6 +22,7 @@ from trader.execution.journal import ExecutionJournal
 from trader.execution.manager import (
     BoundApproval,
     ExecutionPaused,
+    LeaseLostBeforeRetry,
     OrderManager,
     bounded_leg_cycle_id,
 )
@@ -971,17 +973,61 @@ def test_batch_retry_lease_loss_has_explicit_pause_reason(tmp_path):
             receipts=receipts,
             failed_orders=(rejected,),
             rejected_orders=(rejected,),
-            rejected_errors=(ExecutionPaused("execution lease lost before broker retry"),),
+            rejected_errors=(LeaseLostBeforeRetry("execution"),),
             ambiguous=False,
             refusal_reason="execution lease lost before retry",
         )
 
     broker.batch_submission_enabled = True
     broker.place_orders_batch = lease_lost_batch
-    with pytest.raises(ExecutionPaused, match="execution lease lost"):
+    with pytest.raises(ExecutionPaused, match="execution_lease_lost"):
         manager.submit_batch(cycle_id, orders)
 
     assert journal.pause_reason() == "execution_lease_lost"
+    assert all(
+        journal.get(candidate.client_order_id)["execution_state"] != "reserved"
+        for candidate in orders
+    )
+
+
+@pytest.mark.parametrize(
+    ("lease_attr", "pause_reason"),
+    (("_execution_lease", "execution_lease_lost"), ("_guardian_lease", "guardian_lease_lost")),
+)
+def test_real_capital_batch_retry_lease_loss_pauses_and_clears_reserved_rows(
+    tmp_path, lease_attr, pause_reason
+):
+    from test_capital_com_broker import FakeCapitalClient
+
+    manager, paper, journal, _lease, _alerts, order = setup(tmp_path)
+    capital = CapitalComBroker(FakeCapitalClient(), enable_demo_orders=True)
+    cycle_id = "tai-tv-real-lease-before-retry-US100"
+    orders = tuple(
+        replace(order, client_order_id=bounded_leg_cycle_id(cycle_id, index))
+        for index in range(1, 4)
+    )
+    lease = getattr(manager, lease_attr)
+    original = paper.place_order
+
+    def stub_leg(candidate):
+        if candidate.client_order_id == orders[1].client_order_id:
+            lease.fail = True
+            raise OrderRejected("temporary_refusal")
+        if candidate.client_order_id.endswith("-retry1"):
+            raise AssertionError("lease guard must block before a retry request")
+        return original(candidate)
+
+    capital.place_order_batch = stub_leg
+    manager._broker = capital
+    manager._entry_reconcile_required = False
+    manager._has_submitted_entry = True
+    manager._activity_since_reconcile = False
+    manager._last_reconcile = datetime.now(UTC)
+
+    with pytest.raises(ExecutionPaused, match="lease_lost"):
+        manager.submit_batch(cycle_id, orders)
+
+    assert journal.pause_reason() == pause_reason
     assert all(
         journal.get(candidate.client_order_id)["execution_state"] != "reserved"
         for candidate in orders
