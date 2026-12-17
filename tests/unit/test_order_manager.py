@@ -921,6 +921,103 @@ def test_definite_three_leg_refusal_surfaces_stop_limit_without_latching(tmp_pat
     assert not manager.paused
 
 
+def test_batch_kill_during_blocked_retry_flattens_and_does_not_report_entry(tmp_path):
+    manager, broker, journal, _lease, _alerts, order = setup(tmp_path)
+    cycle_id = "tai-tv-kill-before-retry-US100"
+    orders = tuple(
+        replace(order, client_order_id=bounded_leg_cycle_id(cycle_id, index))
+        for index in range(1, 4)
+    )
+
+    def blocked_batch(candidates):
+        receipts = (broker.place_order(candidates[0]), broker.place_order(candidates[2]))
+        journal.save_kill("test_kill_before_retry")
+        raise BatchOrderError(
+            "three-leg batch has definitely refused leg(s) after one retry",
+            receipts=receipts,
+            failed_orders=(candidates[1],),
+            rejected_orders=(candidates[1],),
+            rejected_errors=(ExecutionPaused("control activated before broker retry"),),
+            ambiguous=False,
+            refusal_reason="retry blocked by kill",
+        )
+
+    broker.batch_submission_enabled = True
+    broker.place_orders_batch = blocked_batch
+    with pytest.raises(ExecutionPaused, match="kill activated"):
+        manager.submit_batch(cycle_id, orders)
+
+    assert journal.is_killed()
+    assert broker.get_positions() == ()
+    assert all(
+        journal.get(candidate.client_order_id)["execution_state"] != "reserved"
+        for candidate in orders
+    )
+
+
+def test_batch_retry_lease_loss_has_explicit_pause_reason(tmp_path):
+    manager, broker, journal, _lease, _alerts, order = setup(tmp_path)
+    cycle_id = "tai-tv-lease-before-retry-US100"
+    orders = tuple(
+        replace(order, client_order_id=bounded_leg_cycle_id(cycle_id, index))
+        for index in range(1, 4)
+    )
+    rejected = orders[1]
+
+    def lease_lost_batch(candidates):
+        receipts = (broker.place_order(candidates[0]), broker.place_order(candidates[2]))
+        raise BatchOrderError(
+            "three-leg batch has definitely refused leg(s) after one retry",
+            receipts=receipts,
+            failed_orders=(rejected,),
+            rejected_orders=(rejected,),
+            rejected_errors=(ExecutionPaused("execution lease lost before broker retry"),),
+            ambiguous=False,
+            refusal_reason="execution lease lost before retry",
+        )
+
+    broker.batch_submission_enabled = True
+    broker.place_orders_batch = lease_lost_batch
+    with pytest.raises(ExecutionPaused, match="execution lease lost"):
+        manager.submit_batch(cycle_id, orders)
+
+    assert journal.pause_reason() == "execution_lease_lost"
+    assert all(
+        journal.get(candidate.client_order_id)["execution_state"] != "reserved"
+        for candidate in orders
+    )
+
+
+def test_batch_mixed_outcomes_classify_every_real_leg_row(tmp_path):
+    manager, broker, journal, _lease, _alerts, order = setup(tmp_path)
+    cycle_id = "tai-tv-mixed-outcome-US100"
+    orders = tuple(
+        replace(order, client_order_id=bounded_leg_cycle_id(cycle_id, index))
+        for index in range(1, 4)
+    )
+
+    def mixed_batch(candidates):
+        receipts = (broker.place_order(candidates[0]),)
+        raise BatchOrderError(
+            "three-leg batch has refused and/or ambiguous leg(s) after one retry",
+            receipts=receipts,
+            failed_orders=(orders[1], orders[2]),
+            rejected_orders=(orders[1],),
+            ambiguous_orders=(orders[2],),
+            rejected_errors=(OrderRejected("invalid stop"),),
+            ambiguous=True,
+        )
+
+    broker.batch_submission_enabled = True
+    broker.place_orders_batch = mixed_batch
+    with pytest.raises(ExecutionPaused, match="requires reconciliation"):
+        manager.submit_batch(cycle_id, orders)
+
+    assert journal.get(orders[0].client_order_id)["execution_state"] == "submitted"
+    assert journal.get(orders[1].client_order_id)["execution_state"] == "rejected"
+    assert journal.get(orders[2].client_order_id)["execution_state"] == "ambiguous"
+
+
 def test_staged_three_leg_submission_sends_leg_one_before_parallel_siblings(tmp_path):
     manager, broker, _journal, _lease, _alerts, order = setup(tmp_path)
     manager._staged_leg_submission = True
