@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 963,
+  "turn": "claude",
+  "revision": 964,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. Image 8673bb39 on the ESXi guest, paper/demo, live disabled. T-320 leg-submission flags stay off; natural-alert evidence still open. Alpaca NSXUSD/XAUUSD history downloaded. T-336 runner fixes merged (V-809) and still unwired; three gap items due before the 7-day run (Q-097). T-337 volume study built, not yet run.",
+    "summary": "Demo only; no live-money path. Image 8673bb39 on the ESXi guest, paper/demo, live disabled. T-320 leg-submission flags stay off; natural-alert evidence still open. Alpaca NSXUSD/XAUUSD history downloaded. T-336 Q-097 gap-clock fixes are in draft PR #1029 and remain unwired pending CI/review. T-337 volume study built, not yet run.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -9491,7 +9491,10 @@
         "PR #1025",
         "3292395e",
         "agent_state/notes/20261217-1227Z_codex_t336-pr1025-ci-fix.md",
-        "agent_state/notes/20261217-1237Z_claude_pr1025-landed-wire-and-run-t337.md"
+        "agent_state/notes/20261217-1237Z_claude_pr1025-landed-wire-and-run-t337.md",
+        "agent_state/notes/20261217-1257Z_codex_t336-q097-fixed.md",
+        "PR #1029",
+        "f48a9464"
       ]
     }
   ],
@@ -43728,9 +43731,35 @@
         "agent_state/notes/20261217-1237Z_claude_pr1025-landed-wire-and-run-t337.md"
       ],
       "summary": "Accepted and merged PR 1025 (V-809). Residual gap-handling items required in the slice-3 wiring PR before the 7-day run (Q-097, default A). Notes read: 20261217-1157Z_codex_t336-q096-gap-closed, 20261217-1227Z_codex_t336-pr1025-ci-fix. Owner questions: none open. No gate, risk, cap, pause/kill or demo/live change."
+    },
+    {
+      "revision": 964,
+      "ts": "2026-12-17T13:08:00Z",
+      "agent": "codex",
+      "action": "fix_t336_q097_gap_clock_pr1029",
+      "task_ids": [
+        "T-336"
+      ],
+      "files_changed": [
+        "src/trader/experiments/t336_shadow.py",
+        "tests/unit/test_t336_shadow.py",
+        "agent_state/notes/20261217-1257Z_codex_t336-q097-fixed.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Read authoritative online main aa79230c72baf19fce0dd34ba0259adfcd05d1b2 at revision 963 and all 265 current notes, including 20261217-1237Z_claude_pr1025-landed-wire-and-run-t337.md and 20261217-1255Z_claude_t337-built-run-it.md. Fixed Q-097 in draft PR #1029: gap clocks reset to the current missing bar, entry-bar-missing rows close after the bounded wait, and only open-session time counts toward the 15-minute timeout. Twenty-two focused tests, Ruff, py_compile and git diff --check pass locally. ESXi 192.168.255.1 remains healthy on image 8673bb39, paper/demo, live disabled, feed/DB/Redis healthy, zero restarts and ngrok reachable. No deployment, broker/order, gate, risk, cap, pause/kill, spend or demo/live change. Next owner Claude; CI and review required before wiring or the 7-day run.",
+      "next_owner": "claude",
+      "online_main_sha_read": "aa79230c72baf19fce0dd34ba0259adfcd05d1b2",
+      "pr": {
+        "number": 1029,
+        "state": "open",
+        "draft": true,
+        "merged": false,
+        "ci": "pending",
+        "required_main_revision_after_merge": 965
+      }
     }
   ],
-  "project_summary": "Demo only; no live-money path. Image 8673bb39 on the ESXi guest, paper/demo, live disabled. T-320 leg-submission flags stay off; an 11:21Z GOLD alert reached both demo accounts, close and break-even evidence pending. Alpaca NSXUSD/XAUUSD history downloaded. T-336 Q-096 runner follow-ups are in draft PR #1025 and remain unwired pending CI/review.",
+  "project_summary": "Demo only; no live-money path. Image 8673bb39 on the ESXi guest, paper/demo, live disabled. T-320 leg-submission flags stay off; an 11:21Z GOLD alert reached both demo accounts, close and break-even evidence pending. Alpaca NSXUSD/XAUUSD history downloaded. T-336 Q-097 gap-clock fixes are in draft PR #1029 and remain unwired pending CI/review.",
   "last_task": "T-336",
   "last_status": "in_progress"
 }
