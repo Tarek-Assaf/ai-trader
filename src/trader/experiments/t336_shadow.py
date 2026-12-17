@@ -247,6 +247,38 @@ def _contiguous_prefix(
     return tuple(bars), False
 
 
+def _open_duration(
+    start: datetime,
+    end: datetime,
+    market_hours: MarketHours | None,
+) -> timedelta:
+    """Return elapsed open-session time between two aware timestamps."""
+
+    if end <= start:
+        return timedelta(0)
+    if market_hours is None:
+        return end - start
+    cursor = start
+    elapsed = timedelta(0)
+    while cursor < end:
+        if market_hours.is_open(cursor):
+            try:
+                segment_end = min(market_hours.next_close(cursor), end)
+            except ValueError:
+                break
+            elapsed += segment_end - cursor
+            cursor = segment_end
+            continue
+        try:
+            next_open = market_hours.next_open(cursor)
+        except ValueError:
+            break
+        if next_open >= end:
+            break
+        cursor = next_open
+    return elapsed
+
+
 def run_shadow_book(
     signals: Iterable[ShadowSignal],
     bars_by_epic: Mapping[str, Sequence[ShadowBar]],
@@ -365,14 +397,14 @@ def run_shadow_book(
                 }
             )
             if gap_detected and open_legs:
-                prior_gap_since = existing.get("gap_since")
-                if isinstance(prior_gap_since, str):
-                    gap_since = datetime.fromisoformat(prior_gap_since)
                 if gap_since is not None:
                     existing["gap_since"] = gap_since.isoformat()
                 existing["reason"] = "bar_gap"
                 newest_bar_at = new_bars[-1].opened_at
-                if gap_since is not None and newest_bar_at - gap_since >= data_gap_wait:
+                if (
+                    gap_since is not None
+                    and _open_duration(gap_since, newest_bar_at, market_hours) >= data_gap_wait
+                ):
                     existing["status"] = "data_gap"
                     existing["reason"] = "data_gap"
                     existing["data_gap_at"] = newest_bar_at.isoformat()
@@ -382,22 +414,51 @@ def run_shadow_book(
             continue
         entry_bar = next((bar for bar in bars if bar.opened_at >= signal["signal_at"]), None)
         if entry_bar is None:
-            if existing is None:
-                rows[signal_id] = {
-                    "signal_id": signal_id,
-                    "epic": epic,
-                    "status": "pending",
-                    "reason": "next_bar_not_closed",
-                }
+            row = existing or {
+                "signal_id": signal_id,
+                "epic": epic,
+                "status": "pending",
+                "reason": "next_bar_not_closed",
+                "pending_since": signal["signal_at"].isoformat(),
+            }
+            if bars:
+                pending_since = datetime.fromisoformat(
+                    str(row.get("pending_since", signal["signal_at"].isoformat()))
+                )
+                newest_bar_at = bars[-1].opened_at
+                market_hours = (market_hours_by_epic or {}).get(epic)
+                if _open_duration(pending_since, newest_bar_at, market_hours) >= data_gap_wait:
+                    row.update(
+                        {
+                            "status": "data_gap",
+                            "reason": "data_gap",
+                            "data_gap_at": newest_bar_at.isoformat(),
+                        }
+                    )
+            rows[signal_id] = row
             continue
         if entry_bar.opened_at - signal["signal_at"] > timedelta(minutes=3):
-            if existing is None:
-                rows[signal_id] = {
-                    "signal_id": signal_id,
-                    "epic": epic,
-                    "status": "pending",
-                    "reason": "entry_bar_missing",
-                }
+            row = existing or {
+                "signal_id": signal_id,
+                "epic": epic,
+                "status": "pending",
+                "reason": "entry_bar_missing",
+                "pending_since": signal["signal_at"].isoformat(),
+            }
+            pending_since = datetime.fromisoformat(
+                str(row.get("pending_since", signal["signal_at"].isoformat()))
+            )
+            market_hours = (market_hours_by_epic or {}).get(epic)
+            newest_bar_at = bars[-1].opened_at
+            if _open_duration(pending_since, newest_bar_at, market_hours) >= data_gap_wait:
+                row.update(
+                    {
+                        "status": "data_gap",
+                        "reason": "data_gap",
+                        "data_gap_at": newest_bar_at.isoformat(),
+                    }
+                )
+            rows[signal_id] = row
             continue
         try:
             market_hours = (market_hours_by_epic or {}).get(epic)
