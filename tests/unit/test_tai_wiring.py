@@ -21,6 +21,7 @@ from trader.experiments.tai_wiring import (
     REFRESH_BARS,
     CapitalBalanceProvider,
     CapitalInstrumentRulesProvider,
+    TaiDemoRuntimeAdapter,
     TaiMinuteBar,
     TaiOrderFactory,
     TaiSignalProvider,
@@ -293,6 +294,33 @@ def test_from_lake_reports_warmup_for_tiny_bid_ask_fixture(tmp_path: Path) -> No
     provider = TaiSignalProvider.from_lake(tmp_path, "NSXUSD")
     assert provider.warmup_bars == 1
     assert provider.warmup_ready is False
+
+
+def test_shadow_bar_observer_failure_does_not_stop_runtime_cycle() -> None:
+    class Source:
+        def __init__(self) -> None:
+            self.events: list[object] = []
+
+        def emit(self, event: object) -> None:
+            self.events.append(event)
+
+    class RaisingShadow:
+        def on_bar(self, _bar: ClosedBar) -> None:
+            raise RuntimeError("shadow failure")
+
+    source = Source()
+    runtime = TaiDemoRuntimeAdapter(
+        object(),
+        source,
+        ThreeMinuteBarBuilder("NSXUSD"),
+        shadow_book=RaisingShadow(),
+    )
+    start = datetime(2026, 12, 17, 8, 0, tzinfo=UTC)
+    assert runtime.on_minute_bar(minute(start)) is None
+    assert runtime.on_minute_bar(minute(start + timedelta(minutes=1))) is None
+    bar = runtime.on_minute_bar(minute(start + timedelta(minutes=2)))
+    assert bar is not None
+    assert source.events
 
 
 def test_runtime_gate_does_not_register_on_unfed_api_recorder() -> None:

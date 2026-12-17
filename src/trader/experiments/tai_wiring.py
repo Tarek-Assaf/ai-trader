@@ -1322,7 +1322,10 @@ class TaiDemoRuntimeAdapter:
         if shadow is not None:
             observe_bar = getattr(shadow, "on_bar", None)
             if callable(observe_bar):
-                observe_bar(bar)
+                try:
+                    observe_bar(bar)
+                except Exception:  # noqa: BLE001 - shadow comparison never affects trading
+                    LOGGER.warning("T-336 shadow bar observer failed", exc_info=True)
         event_id = f"bar:3M:{bar.epic}:{bar.at.isoformat()}"
         self._bars[event_id] = bar
         from trader.runtime.composition import CycleTrigger

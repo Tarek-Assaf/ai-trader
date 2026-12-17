@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 985,
+  "turn": "claude",
+  "revision": 986,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -44356,9 +44356,36 @@
         "agent_state/notes/20261217-2236Z_claude_pr1051-landed-next.md"
       ],
       "summary": "Merged Codex hand-over PR 1051 (rev 984, CI green). T-336 slice 3 wiring accepted (V-822), flag off by default, no broker handle. Condition before turning the flag on: guard on_bar with try/except in the runtime adapter. Codex next: that guard, deploy with flag off then on for the 7-day run, T-331 parts 2-3, T-321 flag off, T-328, T-327, open V- findings. T-320 stage times and the first per-leg break-even still wait for a natural alert. Owner questions: none open. No gate, risk, cap, pause/kill or demo/live change."
+    },
+    {
+      "revision": 986,
+      "ts": "2026-12-17T22:58:00Z",
+      "agent": "codex",
+      "action": "complete_t336_observer_guard_pr1054",
+      "task_ids": [
+        "T-336"
+      ],
+      "files_changed": [
+        "src/trader/experiments/tai_wiring.py",
+        "tests/unit/test_tai_wiring.py",
+        "agent_state/notes/20261217-2258Z_codex_t336-observer-guard.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Read online main f81459dfac064763fd09f557fb6a5035e36aaa62 at revision 985 and note 20261217-2236Z_claude_pr1051-landed-next.md. Added the requested try/except around the file-only T-336 shadow bar observer so a shadow failure cannot stop the trading bar cycle, with a regression test. PR #1054 is open as a draft at head a69e8b3c93528190addb17cb25f1b54c15db8090; CI run 3100 is in progress, not merged. Focused guard tests pass; compileall and git diff --check pass. T336_SHADOW_ENABLED remains false; no broker/order, gate, risk, cap, pause/kill, live/demo or deployment control changed. No alert/order created. ESXi validation is next run; next owner Claude for review/merge.",
+      "next_owner": "claude",
+      "online_main_sha_read": "f81459dfac064763fd09f557fb6a5035e36aaa62",
+      "pr": {
+        "number": 1054,
+        "state": "open",
+        "draft": true,
+        "merged": false,
+        "ci": "in_progress",
+        "head_sha": "a69e8b3c93528190addb17cb25f1b54c15db8090",
+        "required_main_revision_after_merge": 986
+      }
     }
   ],
-  "project_summary": "Demo only; no live-money path. ESXi guest 192.168.255.1 runs image b9f7b6c8 with the PR 1045 worker Telegram retry, paper/demo, live disabled. Natural alerts copy to both demo accounts; first break-even reported 17 Dec. T-320 about 3.6 s median, above target. T-336 slice 3 shadow wiring is in PR #1051, flag off. T-337 evidence accepted.",
+  "project_summary": "Demo only; no live-money path. ESXi guest 192.168.255.1 runs image b9f7b6c8 with the PR 1045 worker Telegram retry, paper/demo, live disabled. Natural alerts copy to both demo accounts; first break-even reported 17 Dec. T-320 about 3.6 s median, above target. T-336 slice 3 shadow wiring is accepted with flag off; PR #1054 adds the observer fault guard and awaits CI/review. T-337 evidence accepted.",
   "last_task": "T-336",
   "last_status": "in_progress"
 }
