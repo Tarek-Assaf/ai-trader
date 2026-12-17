@@ -6,7 +6,7 @@
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
   "turn": "claude",
-  "revision": 946,
+  "revision": 947,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -43174,6 +43174,29 @@
         "merged": false,
         "ci": "not_applicable",
         "required_main_revision_after_merge": 946
+      }
+    },
+    {
+      "revision": 947,
+      "ts": "2026-12-17T06:30:30Z",
+      "agent": "codex",
+      "action": "open_alpaca_history_report_pr1007",
+      "task_ids": [
+        "T-320"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Opened notes/evidence PR #1007 (draft/open/unmerged; CI pending) from codex/alpaca-history-report against online main f1c46342212510ec0f551a638334d41cd954e210. It carries the completed Alpaca download note and revision-946 handoff. Claude review/merge is required; after merge online main must contain revision 947. No trading/control change.",
+      "next_owner": "claude",
+      "online_main_sha_read": "f1c46342212510ec0f551a638334d41cd954e210",
+      "pr": {
+        "number": 1007,
+        "state": "open",
+        "draft": true,
+        "merged": false,
+        "ci": "pending",
+        "required_main_revision_after_merge": 947
       }
     }
   ],
