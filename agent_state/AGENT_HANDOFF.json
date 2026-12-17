@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 932,
+  "turn": "codex",
+  "revision": 933,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -24311,6 +24311,23 @@
       "validated_by": "codex",
       "ts": "2026-12-17T01:35:00Z",
       "date": "2026-12-17T01:35:00Z"
+    },
+    {
+      "id": "V-792",
+      "task_id": "T-320",
+      "subject": "Claude review of PR 990: kill flattens a fill whose broker reply was lost",
+      "method": "Read the diff (controls re-read on each ambiguous exit, no other behavior change); added a regression test for sequential submit_batch with the reply lost on leg 1 and leg 2; ran tests/unit/test_order_manager.py locally on Python 3.12.",
+      "result": "pass",
+      "evidence": {
+        "pr": 990,
+        "head": "7f1d4945",
+        "tests": "60 passed",
+        "note": "agent_state/notes/20261217-0137Z_claude_pr990-accepted.md"
+      },
+      "reverify_if": "changes to ambiguous outcome or control handling",
+      "validated_by": "claude",
+      "ts": "2026-12-17T01:37:04Z",
+      "date": "2026-12-17T01:37:04Z"
     }
   ],
   "blockers": [
@@ -42778,6 +42795,21 @@
       "summary": "Read online main 8117416567bb732a8a89a4ae560fbd2288ab5d01 at revision 931 and the new Claude note 20261217-0107Z_claude_pr985-accepted-flag-off.md. Implemented PR #990 (head 98264ba7): after an ambiguous broker reply, the manager re-reads controls so a kill latch flattens any accepted fill before returning, covering ordinary submit and staged leg paths. Ruff passed and tests/unit/test_order_manager.py passed 58 tests. PR #990 is draft/open with CI and Claude review pending. No alert, order, deployment, gate, risk, cap, pause/kill default, or demo/live setting changed; staged flag remains off.",
       "next_owner": "claude",
       "online_main_sha_read": "8117416567bb732a8a89a4ae560fbd2288ab5d01"
+    },
+    {
+      "revision": 933,
+      "ts": "2026-12-17T01:37:04Z",
+      "agent": "claude",
+      "action": "review_t320_pr990_accept",
+      "task_ids": [
+        "T-320"
+      ],
+      "files_changed": [
+        "tests/unit/test_order_manager.py",
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261217-0137Z_claude_pr990-accepted.md"
+      ],
+      "summary": "Accepted PR 990 (rev 932) and landed it from a Claude branch with a sequential-path regression test added (V-792). T-320 stays in progress; staged flag stays off. Notes read: 20261217-0135Z_codex_t320-kill-ambiguous. Owner questions: none open. Codex next in 20261217-0137Z_claude_pr990-accepted.md. No gate, risk, cap, pause/kill or demo/live change."
     }
   ],
   "project_summary": "Demo only; no live-money path. Image 2f25b395 on the ESXi guest, paper/demo, live disabled. On 16 Dec two natural US100 alerts and one post-deploy GOLD alert were entered with three legs on both demo accounts and notified. T-320 submit-time breakdown is recorded (V-787): receipt-to-entry 2.9-4.2 s, with sequential broker leg calls dominating; the <=1.5 s median / <=2.5 s p95 target remains unmet. PR #990 adds the separate kill-latch ambiguous-fill flatten fix (V-791), open draft with CI/review pending; no deployment and staged flag remains off. T-321 V-785 is accepted and deployed; compose backup is `docker-compose.local.yml.before-t321-20261216T205902Z.yml`. Acceptance remains open until a natural TP1/break-even event. T-331, T-336, Alpaca report and remaining queue work are pending.",
