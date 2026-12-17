@@ -1,7 +1,9 @@
+import json
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from inspect import signature
 
+import trader.experiments.t336_shadow as shadow_module
 from trader.experiments.t336_shadow import (
     CAUSES,
     AlertTrade,
@@ -123,6 +125,7 @@ def test_daily_card_rate_includes_shadow_only() -> None:
 
 def test_cause_is_from_fixed_spec_list() -> None:
     assert classify_cause(entry_difference=Decimal("0"), stop_difference=Decimal("1")) in CAUSES
+    assert "structure_stop" not in CAUSES
 
 
 def test_shadow_simulator_and_runner_are_file_only(tmp_path) -> None:
@@ -217,9 +220,7 @@ def test_pending_signal_preserves_prior_rows(tmp_path) -> None:
         },
         output,
     )
-    rows = [
-        __import__("json").loads(line) for line in output.read_text(encoding="utf-8").splitlines()
-    ]
+    rows = [json.loads(line) for line in output.read_text(encoding="utf-8").splitlines()]
     assert [row["signal_id"] for row in rows] == ["sig-pending", "sig-complete"]
     assert rows[0]["status"] == "pending"
 
@@ -227,3 +228,94 @@ def test_pending_signal_preserves_prior_rows(tmp_path) -> None:
 def test_no_gateway_handle_in_shadow_interfaces() -> None:
     assert "gateway" not in signature(run_shadow_book).parameters
     assert "gateway" not in signature(simulate_shadow_trade).parameters
+    assert not any("gateway" in name.lower() for name in vars(shadow_module))
+
+
+def test_runner_preserves_filled_row_when_bars_roll_forward(tmp_path) -> None:
+    start = datetime(2026, 12, 17, 7, 0, tzinfo=UTC)
+    signal = {
+        "signal_id": "sig-stable",
+        "epic": "US100",
+        "direction": "BUY",
+        "signal_at": start,
+        "stop": Decimal("95"),
+        "targets": (Decimal("105"), Decimal("110"), Decimal("115")),
+        "size": Decimal("1"),
+    }
+    output = tmp_path / "stable.jsonl"
+    run_shadow_book(
+        [signal],
+        {"US100": [ShadowBar(start, Decimal("101"), Decimal("106"), Decimal("100"))]},
+        output,
+    )
+    first = json.loads(output.read_text(encoding="utf-8"))
+    run_shadow_book(
+        [signal],
+        {
+            "US100": [
+                ShadowBar(
+                    start + timedelta(hours=5),
+                    Decimal("120"),
+                    Decimal("121"),
+                    Decimal("119"),
+                )
+            ]
+        },
+        output,
+    )
+    second = json.loads(output.read_text(encoding="utf-8"))
+    assert second["entry"] == first["entry"] == "101"
+    assert second["entry_bar_at"] == first["entry_bar_at"]
+
+
+def test_runner_reports_open_legs_until_all_targets_exit(tmp_path) -> None:
+    start = datetime(2026, 12, 17, 7, 0, tzinfo=UTC)
+    signal = {
+        "signal_id": "sig-open",
+        "epic": "US100",
+        "direction": "BUY",
+        "signal_at": start,
+        "stop": Decimal("95"),
+        "targets": (Decimal("105"), Decimal("110"), Decimal("115")),
+        "size": Decimal("1"),
+    }
+    output = tmp_path / "open.jsonl"
+    run_shadow_book(
+        [signal],
+        {"US100": [ShadowBar(start, Decimal("101"), Decimal("106"), Decimal("100"))]},
+        output,
+    )
+    row = json.loads(output.read_text(encoding="utf-8"))
+    assert row["status"] == "open"
+    assert row["open_legs"] == [2, 3]
+
+
+def test_runner_marks_distant_first_bar_pending(tmp_path) -> None:
+    start = datetime(2026, 12, 17, 7, 0, tzinfo=UTC)
+    signal = {
+        "signal_id": "sig-distant",
+        "epic": "US100",
+        "direction": "BUY",
+        "signal_at": start,
+        "stop": Decimal("95"),
+        "targets": (Decimal("105"), Decimal("110"), Decimal("115")),
+        "size": Decimal("1"),
+    }
+    output = tmp_path / "distant.jsonl"
+    run_shadow_book(
+        [signal],
+        {
+            "US100": [
+                ShadowBar(
+                    start + timedelta(minutes=9),
+                    Decimal("101"),
+                    Decimal("106"),
+                    Decimal("100"),
+                )
+            ]
+        },
+        output,
+    )
+    row = json.loads(output.read_text(encoding="utf-8"))
+    assert row["status"] == "pending"
+    assert row["reason"] == "entry_bar_missing"

@@ -7,11 +7,13 @@ TradingView trade records and never receives a broker gateway or order manager.
 from __future__ import annotations
 
 import json
+import os
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
+from tempfile import NamedTemporaryFile
 from typing import Literal, NotRequired, TypedDict
 
 MatchKind = Literal["matched", "alert_only", "shadow_only"]
@@ -25,7 +27,6 @@ CAUSES = frozenset(
         "chain_state",
         "filter_threshold",
         "guardian_veto",
-        "structure_stop",
         "other",
     }
 )
@@ -195,32 +196,72 @@ def run_shadow_book(
     for signal in signals:
         signal_id = signal["signal_id"]
         epic = str(signal["epic"])
+        existing = rows.get(signal_id)
+        bars = tuple(sorted(bars_by_epic[epic], key=lambda bar: bar.opened_at))
+        if existing and existing.get("status") in {"open", "complete"}:
+            stored_entry_at = existing.get("entry_bar_at")
+            if not isinstance(stored_entry_at, str):
+                continue
+            entry_bar_at = datetime.fromisoformat(stored_entry_at)
+            if not any(bar.opened_at == entry_bar_at for bar in bars):
+                continue
+            signal_at = entry_bar_at
+        else:
+            entry_bar = next(
+                (bar for bar in bars if bar.opened_at >= signal["signal_at"]),
+                None,
+            )
+            if entry_bar is None:
+                if existing is None:
+                    rows[signal_id] = {
+                        "signal_id": signal_id,
+                        "epic": epic,
+                        "status": "pending",
+                        "reason": "next_bar_not_closed",
+                    }
+                continue
+            if entry_bar.opened_at - signal["signal_at"] > timedelta(minutes=3):
+                if existing is None:
+                    rows[signal_id] = {
+                        "signal_id": signal_id,
+                        "epic": epic,
+                        "status": "pending",
+                        "reason": "entry_bar_missing",
+                    }
+                continue
+            signal_at = signal["signal_at"]
         try:
             simulation = simulate_shadow_trade(
                 direction=signal["direction"],
-                signal_at=signal["signal_at"],
+                signal_at=signal_at,
                 stop=signal["stop"],
                 targets=signal["targets"],
                 size=signal["size"],
-                bars=bars_by_epic[epic],
+                bars=bars,
                 cost_per_unit=signal.get("cost_per_unit", Decimal("0")),
                 tick_size=signal.get("tick_size"),
             )
         except ValueError as exc:
             if str(exc) != "no next bar is available for the shadow entry":
                 raise
-            rows[signal_id] = {
-                "signal_id": signal_id,
-                "epic": epic,
-                "status": "pending",
-                "reason": "next_bar_not_closed",
-            }
+            if existing is None:
+                rows[signal_id] = {
+                    "signal_id": signal_id,
+                    "epic": epic,
+                    "status": "pending",
+                    "reason": "next_bar_not_closed",
+                }
             continue
         simulations.append(simulation)
+        open_legs = [
+            index for index in range(1, 4) if index not in {leg.target for leg in simulation.legs}
+        ]
         rows[signal_id] = {
             "signal_id": signal_id,
             "epic": epic,
-            "status": "complete",
+            "status": "complete" if not open_legs else "open",
+            "open_legs": open_legs,
+            "entry_bar_at": signal_at.isoformat(),
             "entry": str(simulation.entry),
             "stop": str(simulation.stop),
             "total_pnl": str(simulation.total_pnl),
@@ -236,9 +277,11 @@ def run_shadow_book(
                 for leg in simulation.legs
             ],
         }
-    with destination.open("w", encoding="utf-8") as stream:
+    with NamedTemporaryFile("w", encoding="utf-8", dir=destination.parent, delete=False) as temp:
         for row in rows.values():
-            stream.write(json.dumps(row) + "\n")
+            temp.write(json.dumps(row) + "\n")
+        temp_path = temp.name
+    os.replace(temp_path, destination)
     return tuple(simulations)
 
 
@@ -319,7 +362,7 @@ def classify_cause(*, entry_difference: Decimal | None, stop_difference: Decimal
     if entry_difference is None:
         return "other"
     if stop_difference is not None and stop_difference != 0:
-        return "structure_stop"
+        return "stop_distance_rule"
     if entry_difference != 0:
         return "spread_or_slippage"
     cause = "other"
