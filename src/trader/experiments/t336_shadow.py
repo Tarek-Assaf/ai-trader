@@ -18,7 +18,7 @@ from typing import Literal, NotRequired, TypedDict
 
 from trader.data.market_hours import MarketHours
 
-MatchKind = Literal["matched", "alert_only", "shadow_only"]
+MatchKind = Literal["matched", "alert_only", "shadow_only", "data_gap"]
 CAUSES = frozenset(
     {
         "higher_timeframe_repaint",
@@ -253,8 +253,18 @@ def run_shadow_book(
     output: str | Path,
     *,
     market_hours_by_epic: Mapping[str, MarketHours] | None = None,
+    data_gap_wait: timedelta = timedelta(minutes=15),
 ) -> tuple[ShadowSimulation, ...]:
-    """Run idempotent, file-only shadow simulations; no gateway is accepted."""
+    """Run idempotent, file-only shadow simulations; no gateway is accepted.
+
+    A missing open-session bar is held as ``bar_gap`` while backfill may still
+    arrive.  Once the newest observed bar is at least ``data_gap_wait`` beyond
+    that missing bar, the row is closed as ``data_gap`` so it cannot remain
+    pending forever or contaminate the P&L comparison.
+    """
+
+    if data_gap_wait < timedelta(0):
+        raise ValueError("data_gap_wait must be non-negative")
 
     simulations: list[ShadowSimulation] = []
     destination = Path(output)
@@ -272,7 +282,7 @@ def run_shadow_book(
         epic = str(signal["epic"])
         existing = rows.get(signal_id)
         bars = tuple(sorted(bars_by_epic[epic], key=lambda bar: bar.opened_at))
-        if existing and existing.get("status") == "complete":
+        if existing and existing.get("status") in {"complete", "data_gap"}:
             continue
         if existing and existing.get("status") == "open":
             stored_entry_at = existing.get("entry_bar_at")
@@ -285,14 +295,18 @@ def run_shadow_book(
                 continue
             market_hours = (market_hours_by_epic or {}).get(epic)
             if _has_bar_gap(last_bar_at, new_bars[0].opened_at, market_hours):
-                existing["reason"] = "bar_gap"
-                continue
-            if any(
-                _has_bar_gap(prior.opened_at, current.opened_at, market_hours)
-                for prior, current in zip(new_bars, new_bars[1:], strict=False)
-            ):
-                existing["reason"] = "bar_gap"
-                continue
+                contiguous_bars: tuple[ShadowBar, ...] = ()
+                gap_detected = True
+                gap_since = last_bar_at + timedelta(minutes=3)
+            else:
+                contiguous_bars, gap_detected = _contiguous_prefix(new_bars, market_hours)
+                gap_since = (
+                    contiguous_bars[-1].opened_at + timedelta(minutes=3)
+                    if gap_detected and contiguous_bars
+                    else last_bar_at + timedelta(minutes=3)
+                    if gap_detected
+                    else None
+                )
             raw_legs = existing.get("legs")
             if not isinstance(raw_legs, list):
                 continue
@@ -318,7 +332,7 @@ def run_shadow_book(
                 stop=active_stop,
                 targets=signal["targets"],
                 size=signal["size"],
-                bars=new_bars,
+                bars=contiguous_bars,
                 cost_per_unit=signal.get("cost_per_unit") or Decimal("0"),
                 tick_size=tick_size,
                 legs=legs,
@@ -349,7 +363,21 @@ def run_shadow_book(
                     ],
                 }
             )
-            existing.pop("reason", None)
+            if gap_detected and open_legs:
+                prior_gap_since = existing.get("gap_since")
+                if isinstance(prior_gap_since, str):
+                    gap_since = datetime.fromisoformat(prior_gap_since)
+                if gap_since is not None:
+                    existing["gap_since"] = gap_since.isoformat()
+                existing["reason"] = "bar_gap"
+                newest_bar_at = new_bars[-1].opened_at
+                if gap_since is not None and newest_bar_at - gap_since >= data_gap_wait:
+                    existing["status"] = "data_gap"
+                    existing["reason"] = "data_gap"
+                    existing["data_gap_at"] = newest_bar_at.isoformat()
+            else:
+                existing.pop("reason", None)
+                existing.pop("gap_since", None)
             continue
         entry_bar = next((bar for bar in bars if bar.opened_at >= signal["signal_at"]), None)
         if entry_bar is None:
@@ -427,7 +455,7 @@ def run_shadow_book(
                 for leg in simulation.legs
             ],
         }
-        if gap_detected:
+        if gap_detected and open_legs:
             rows[signal_id]["reason"] = "bar_gap"
     with NamedTemporaryFile("w", encoding="utf-8", dir=destination.parent, delete=False) as temp:
         for row in rows.values():
@@ -528,11 +556,13 @@ def daily_card(matches: Iterable[TradeMatch]) -> dict[str, int | float]:
     matched = sum(row.kind == "matched" for row in rows)
     alerts = sum(row.kind == "alert_only" for row in rows)
     shadows = sum(row.kind == "shadow_only" for row in rows)
+    data_gaps = sum(row.kind == "data_gap" for row in rows)
     total = matched + alerts + shadows
     return {
         "matched": matched,
         "alert_only": alerts,
         "shadow_only": shadows,
+        "data_gap": data_gaps,
         "match_rate": (matched / total if total else 0.0),
     }
 
@@ -548,6 +578,7 @@ def write_daily_card(path: str | Path, matches: Iterable[TradeMatch]) -> dict[st
         f"- Matched: {card['matched']}\n"
         f"- Alert-only: {card['alert_only']}\n"
         f"- Shadow-only: {card['shadow_only']}\n"
+        f"- Data gaps (excluded): {card['data_gap']}\n"
         f"- Match rate: {card['match_rate']:.1%}\n",
         encoding="utf-8",
     )
