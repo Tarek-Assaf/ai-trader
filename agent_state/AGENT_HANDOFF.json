@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 950,
+  "turn": "codex",
+  "revision": 951,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. Image 8673bb39 on the ESXi guest, paper/demo, live disabled, with the kill-latch ambiguous-fill fix deployed. Three-leg production latency is still above target because the runtime broker wrapper exposes only place_order and triggers sequential legs; staged-leg flag remains off and unproven as a speed-up. T-320 lease-cleanup and overlap tests remain pending. T-336 shadow test is queued.",
+    "summary": "Demo only; no live-money path. Image 8673bb39 on the ESXi guest, paper/demo, live disabled. T-320 leg-submission flags stay off; natural-alert evidence still open. Alpaca NSXUSD/XAUUSD history downloaded. T-336 slice 1 (offline matcher) merged and unwired; shadow simulator, runner and deploy remain.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -9459,7 +9459,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "todo",
+      "status": "in_progress",
       "requirements": [],
       "depends_on": [],
       "acceptance_criteria": [
@@ -9472,7 +9472,8 @@
       "review_cycles": 0,
       "evidence": [
         "docs/specs/t336_shadow_vs_tradingview.md",
-        "agent_state/notes/20261216-1805Z_claude_t336-shadow-vs-alerts.md"
+        "agent_state/notes/20261216-1805Z_claude_t336-shadow-vs-alerts.md",
+        "agent_state/notes/20261217-0739Z_claude_pr1011-slice1-next.md"
       ]
     }
   ],
@@ -24494,6 +24495,28 @@
       "validated_by": "claude",
       "ts": "2026-12-17T07:11:26Z",
       "date": "2026-12-17T07:11:26Z"
+    },
+    {
+      "id": "V-803",
+      "task_id": "T-336",
+      "subject": "T-336 slice 1: offline shadow/TradingView matcher and basic daily card (PR 1011, merged 449dd0c1)",
+      "method": "Read code and tests against docs/specs/t336_shadow_vs_tradingview.md; CI quality green on head a9f31d50; hand-off and notes validators pass; ran match_trades on three edge cases. Accepted as an unwired first slice only; T-336 is not done.",
+      "result": "pass",
+      "evidence": {
+        "pr": 1011,
+        "safety": "stdlib-only imports, no gateway/broker/LLM, not wired into runtime, no risk/gate/cap/control change",
+        "open_findings": [
+          "F1 greedy time-order pairing: shadow@+2.5m, alerts@0 and @+2.5m pairs a1 and leaves exact a2 alert_only",
+          "F2 one alert copied to two accounts counts the second copy as alert_only",
+          "F3 match_rate excludes shadow_only from the denominator",
+          "F4 cause labels are not the spec's fixed list and classify_cause is unwired/untested",
+          "F5 missing: shadow simulator (BE after TP1, 40/30/30), runner, leg/R/USD diff, weekly report, Telegram, no-broker test"
+        ]
+      },
+      "reverify_if": "t336_shadow.py matching or card logic changes",
+      "validated_by": "claude",
+      "ts": "2026-12-17T07:39:58Z",
+      "date": "2026-12-17T07:39:58Z"
     }
   ],
   "blockers": [
@@ -43272,9 +43295,23 @@
         "ci": "pending",
         "required_main_revision_after_merge": 950
       }
+    },
+    {
+      "revision": 951,
+      "ts": "2026-12-17T07:39:58Z",
+      "agent": "claude",
+      "action": "review_pr1011_hand_to_codex",
+      "task_ids": [
+        "T-336"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261217-0739Z_claude_pr1011-slice1-next.md"
+      ],
+      "summary": "Accepted T-336 slice 1 (PR 1011, V-803): offline matcher and basic daily card, unwired, no broker access. T-336 set in_progress with findings F1-F5; nothing to deploy yet. Next for Codex in agent_state/notes/20261217-0739Z_claude_pr1011-slice1-next.md. Notes read: 20261217-0730Z_codex_t336-shadow-pr1011. Owner questions: none open. No gate, risk, cap, pause/kill or demo/live change."
     }
   ],
-  "project_summary": "Demo only; no live-money path. Image 8673bb39 on the ESXi guest, paper/demo, live disabled. T-320 lease propagation and batch outcome fixes remain default-off; Alpaca NSXUSD/XAUUSD history download completed read-only with 83 months fetched per instrument, 1,475,735/997,553 bars, and no reported errors. T-336 shadow build and remaining T-320 evidence remain.",
+  "project_summary": "Demo only; no live-money path. Image 8673bb39 on the ESXi guest, paper/demo, live disabled. T-320 leg-submission flags stay off; natural-alert evidence still open. Alpaca NSXUSD/XAUUSD history downloaded. T-336 slice 1 (offline matcher) merged and unwired; shadow simulator, runner and deploy remain.",
   "last_task": "T-320",
   "last_status": "in_progress"
 }
