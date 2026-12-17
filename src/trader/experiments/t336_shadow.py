@@ -239,19 +239,16 @@ class T336ShadowBook:
             for line in self.output.read_text(encoding="utf-8").splitlines():
                 try:
                     row = json.loads(line)
+                    signal = self._signals.get(str(row["signal_id"]))
                     shadows.append(
                         ShadowTrade(
                             trade_id=str(row["signal_id"]),
                             epic=str(row["epic"]),
-                            direction=str(
-                                self._signals.get(str(row["signal_id"]), {}).get("direction", "")
-                            ),
+                            direction=signal["direction"] if signal is not None else "",
                             opened_at=datetime.fromisoformat(str(row["entry_bar_at"])),
                             entry=Decimal(str(row["entry"])),
                             stop=Decimal(str(row["stop"])),
-                            targets=tuple(
-                                self._signals.get(str(row["signal_id"]), {}).get("targets", ())
-                            ),
+                            targets=signal["targets"] if signal is not None else (),
                             pnl=Decimal(str(row.get("total_pnl", "0"))),
                         )
                     )
