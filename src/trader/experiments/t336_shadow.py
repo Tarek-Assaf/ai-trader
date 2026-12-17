@@ -6,7 +6,8 @@ TradingView trade records and never receives a broker gateway or order manager.
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+import json
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from decimal import Decimal
@@ -14,6 +15,20 @@ from pathlib import Path
 from typing import Literal
 
 MatchKind = Literal["matched", "alert_only", "shadow_only"]
+CAUSES = frozenset(
+    {
+        "higher_timeframe_repaint",
+        "bar_timing",
+        "data_feed_difference",
+        "spread_or_slippage",
+        "stop_distance_rule",
+        "chain_state",
+        "filter_threshold",
+        "guardian_veto",
+        "structure_stop",
+        "other",
+    }
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -40,6 +55,8 @@ class AlertTrade:
     targets: tuple[Decimal, Decimal, Decimal]
     total_r: Decimal | None = None
     pnl: Decimal | None = None
+    alert_id: str | None = None
+    account: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -50,6 +67,137 @@ class TradeMatch:
     entry_difference: Decimal | None = None
     stop_difference: Decimal | None = None
     cause: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class ShadowBar:
+    opened_at: datetime
+    open: Decimal
+    high: Decimal
+    low: Decimal
+    spread: Decimal = Decimal("0")
+
+
+@dataclass(frozen=True, slots=True)
+class ShadowLegResult:
+    target: int
+    size: Decimal
+    exit_price: Decimal
+    exit_reason: str
+    exited_at: datetime
+    pnl: Decimal
+
+
+@dataclass(frozen=True, slots=True)
+class ShadowSimulation:
+    entry: Decimal
+    stop: Decimal
+    legs: tuple[ShadowLegResult, ...]
+    total_pnl: Decimal
+
+
+def simulate_shadow_trade(
+    *,
+    direction: str,
+    signal_at: datetime,
+    stop: Decimal,
+    targets: tuple[Decimal, Decimal, Decimal],
+    size: Decimal,
+    bars: Sequence[ShadowBar],
+    cost_per_unit: Decimal = Decimal("0"),
+) -> ShadowSimulation:
+    """Simulate one three-leg trade from the next closed-bar open.
+
+    This function is intentionally pure and has no broker/order-manager
+    parameter. It applies the demo split (40/30/30), charges the supplied
+    costs, and moves the remaining stop to entry after TP1.
+    """
+
+    if direction not in {"BUY", "SELL"} or size <= 0:
+        raise ValueError("direction must be BUY or SELL and size must be positive")
+    entry_bar = next((bar for bar in bars if bar.opened_at > signal_at), None)
+    if entry_bar is None:
+        raise ValueError("no next bar is available for the shadow entry")
+    sign = Decimal("1") if direction == "BUY" else Decimal("-1")
+    entry = entry_bar.open + sign * entry_bar.spread
+    split = (Decimal("0.4"), Decimal("0.3"), Decimal("0.3"))
+    remaining_stop = stop
+    results: list[ShadowLegResult] = []
+    for bar in bars[bars.index(entry_bar) :]:
+        active = [index for index in range(3) if index + 1 not in {leg.target for leg in results}]
+        for index in active:
+            target = targets[index]
+            stop_hit = (
+                bar.low <= remaining_stop if direction == "BUY" else bar.high >= remaining_stop
+            )
+            target_hit = bar.high >= target if direction == "BUY" else bar.low <= target
+            if stop_hit:
+                exit_price, reason = remaining_stop, "stop"
+            elif target_hit:
+                exit_price, reason = target, f"tp{index + 1}"
+            else:
+                continue
+            leg_size = size * split[index]
+            pnl = sign * (exit_price - entry) * leg_size - cost_per_unit * leg_size
+            results.append(
+                ShadowLegResult(index + 1, leg_size, exit_price, reason, bar.opened_at, pnl)
+            )
+            if index == 0 and reason == "tp1":
+                remaining_stop = entry
+    return ShadowSimulation(
+        entry=entry,
+        stop=stop,
+        legs=tuple(results),
+        total_pnl=sum((leg.pnl for leg in results), Decimal("0")),
+    )
+
+
+def run_shadow_book(
+    signals: Iterable[Mapping[str, object]],
+    bars_by_epic: Mapping[str, Sequence[ShadowBar]],
+    output: str | Path,
+) -> tuple[ShadowSimulation, ...]:
+    """Run file-only shadow simulations; no gateway or broker is accepted."""
+
+    simulations: list[ShadowSimulation] = []
+    destination = Path(output)
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    with destination.open("w", encoding="utf-8") as stream:
+        for signal in signals:
+            epic = str(signal["epic"])
+            simulation = simulate_shadow_trade(
+                direction=str(signal["direction"]),
+                signal_at=signal["signal_at"],
+                stop=signal["stop"],
+                targets=tuple(signal["targets"]),
+                size=signal["size"],
+                bars=bars_by_epic[epic],
+                cost_per_unit=signal.get("cost_per_unit", Decimal("0")),
+            )
+            simulations.append(simulation)
+            stream.write(
+                json.dumps(
+                    {
+                        "epic": epic,
+                        "entry": str(simulation.entry),
+                        "stop": str(simulation.stop),
+                        "total_pnl": str(simulation.total_pnl),
+                        "legs": [
+                            {
+                                "target": leg.target,
+                                "size": str(leg.size),
+                                "exit": str(leg.exit_price),
+                                "reason": leg.exit_reason,
+                                "at": leg.exited_at.isoformat(),
+                                "pnl": str(leg.pnl),
+                            }
+                            for leg in simulation.legs
+                        ],
+                    }
+                )
+                + "\n"
+            )
+    return tuple(simulations)
 
 
 def match_trades(
@@ -65,25 +213,31 @@ def match_trades(
     """
 
     shadow_rows = list(shadows)
-    alert_rows = list(alerts)
+    # One TradingView alert copied to multiple accounts is one signal for
+    # matching. Keep the first row as the alert-level record; account-specific
+    # results remain in the source journal for the detailed report.
+    alert_by_id: dict[str, AlertTrade] = {}
+    for alert in alerts:
+        alert_by_id.setdefault(alert.alert_id or alert.trade_id, alert)
+    alert_rows = list(alert_by_id.values())
     unused = set(range(len(shadow_rows)))
     matches: list[TradeMatch] = []
-    for alert in sorted(alert_rows, key=lambda row: row.opened_at):
-        candidates = [
-            index
-            for index in unused
-            if shadow_rows[index].epic == alert.epic
-            and shadow_rows[index].direction == alert.direction
-            and abs(shadow_rows[index].opened_at - alert.opened_at) <= bar_window
-        ]
-        if not candidates:
-            matches.append(
-                TradeMatch("alert_only", None, alert.trade_id, cause="no_shadow_within_bar")
-            )
+    eligible = sorted(
+        (abs(shadow.opened_at - alert.opened_at), shadow_index, alert_index)
+        for shadow_index, shadow in enumerate(shadow_rows)
+        for alert_index, alert in enumerate(alert_rows)
+        if shadow.epic == alert.epic
+        and shadow.direction == alert.direction
+        and abs(shadow.opened_at - alert.opened_at) <= bar_window
+    )
+    assigned_alerts: set[int] = set()
+    for _gap, shadow_index, alert_index in eligible:
+        if shadow_index not in unused or alert_index in assigned_alerts:
             continue
-        index = min(candidates, key=lambda item: abs(shadow_rows[item].opened_at - alert.opened_at))
-        unused.remove(index)
-        shadow = shadow_rows[index]
+        unused.remove(shadow_index)
+        assigned_alerts.add(alert_index)
+        alert = alert_rows[alert_index]
+        shadow = shadow_rows[shadow_index]
         matches.append(
             TradeMatch(
                 "matched",
@@ -93,6 +247,11 @@ def match_trades(
                 stop_difference=alert.stop - shadow.stop,
             )
         )
+    for alert_index, alert in enumerate(alert_rows):
+        if alert_index not in assigned_alerts:
+            matches.append(
+                TradeMatch("alert_only", None, alert.trade_id, cause="no_shadow_within_bar")
+            )
     matches.extend(
         TradeMatch("shadow_only", shadow_rows[index].trade_id, None, cause="no_alert_within_bar")
         for index in sorted(unused, key=lambda item: shadow_rows[item].opened_at)
@@ -109,7 +268,10 @@ def classify_cause(*, entry_difference: Decimal | None, stop_difference: Decimal
         return "structure_stop"
     if entry_difference != 0:
         return "spread_or_slippage"
-    return "other"
+    cause = "other"
+    if cause not in CAUSES:
+        return "other"
+    return cause
 
 
 def daily_card(matches: Iterable[TradeMatch]) -> dict[str, int | float]:
@@ -117,7 +279,7 @@ def daily_card(matches: Iterable[TradeMatch]) -> dict[str, int | float]:
     matched = sum(row.kind == "matched" for row in rows)
     alerts = sum(row.kind == "alert_only" for row in rows)
     shadows = sum(row.kind == "shadow_only" for row in rows)
-    total = matched + alerts
+    total = matched + alerts + shadows
     return {
         "matched": matched,
         "alert_only": alerts,
