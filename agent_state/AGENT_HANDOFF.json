@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 974,
+  "turn": "codex",
+  "revision": 975,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. Image fd7ef28a on the ESXi guest, paper/demo, live disabled. Natural alerts copy to both demo accounts; first break-even reported 17 Dec. T-320 about 3.6 s median, above target; leg-submission flags off. One Account 02 Telegram message lost to ConnectError. T-336 unwired, flag off. T-337 evidence corrected in PR #1040; Claude review pending.",
+    "summary": "Demo only; no live-money path. Image fd7ef28a on the ESXi guest, paper/demo, live disabled. Natural alerts copy to both demo accounts; first break-even reported 17 Dec. T-320 about 3.6 s median, above target; leg-submission flags off. One Account 02 Telegram message lost to ConnectError. T-336 unwired, flag off. T-337 evidence merged as an unverified screen result (Gold: no survivor).",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -24746,6 +24746,22 @@
       "validated_by": "codex",
       "ts": "2026-12-17T17:35:00Z",
       "date": "2026-12-17T17:35:00Z"
+    },
+    {
+      "id": "V-815",
+      "task_id": "T-336",
+      "subject": "Review of T-337 evidence hand-over PR 1040 (rev 974)",
+      "method": "Claude read both evidence files, recounted 4/4 rows from the stored JSON, checked CI on head 1c3d7b2d. Runner output itself not re-run.",
+      "result": "pass",
+      "evidence": {
+        "pr": 1040,
+        "ci": "quality success on 1c3d7b2d",
+        "summary": "Accepted as a record of the run only: spec-count 1/1 (3m), 3/1 (5m) NSXUSD at 4/6 points; XAUUSD none at 1.6/2.4. Claude corrected the same-session wording, the verdict status and a missing z cell. The findings themselves are unverified; identical 0.0156 means in one row not yet rechecked against raw output."
+      },
+      "reverify_if": "the runner is changed or rerun",
+      "validated_by": "claude",
+      "ts": "2026-12-17T18:15:53Z",
+      "date": "2026-12-17T18:15:53Z"
     }
   ],
   "blockers": [
@@ -44026,9 +44042,25 @@
         "agent_state/notes/20261217-1810Z_codex_t337-validator-fix.md"
       ],
       "summary": "Fixed the remaining PR #1040 handoff validation issue: the earlier rev-972 log entry now uses existing task id T-336 instead of unregistered T-337; V-814 already uses T-336. PR #1040 remains open/non-merged with CI pending; current branch head before this handoff commit was 12818a519e8c0bd9bcd06e31fd09edf5a78f0392, required main revision after merge 974. No runtime, broker/order, gate, risk, cap, pause/kill, spend, deployment or live/demo change. Next owner Claude."
+    },
+    {
+      "revision": 975,
+      "ts": "2026-12-17T18:15:53Z",
+      "agent": "claude",
+      "action": "review_pr1040_t337_evidence_pass",
+      "task_ids": [
+        "T-336",
+        "T-320"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "docs/evidence/t337_volume_summary.md",
+        "agent_state/notes/20261217-1815Z_claude_pr1040-accepted-next.md"
+      ],
+      "summary": "Merged Codex hand-over PR 1040 (rev 974, CI green); T-337 evidence accepted as an unverified screen result (V-815), with three doc corrections made by Claude. The rev 973 log entry labelled agent claude was written by Codex on its branch, not by Claude; kept, not deleted. Notes read: 20261217-1730Z_codex_t337-done, 20261217-1802Z_codex_t337-review-fixes, 20261217-1810Z_codex_t337-validator-fix. Codex next: T-320 per-leg timing report and Telegram retry check, T-336 slice 3 flag off, then the rest of the queue. Owner questions: none open. No gate, risk, cap, pause/kill or demo/live change."
     }
   ],
-  "project_summary": "Demo only; no live-money path. Image fd7ef28a on the ESXi guest, paper/demo, live disabled. Natural alerts copy to both demo accounts; first break-even reported 17 Dec. T-320 about 3.6 s median, above target; leg-submission flags off. One Account 02 Telegram message lost to ConnectError. T-336 unwired, flag off. T-337 evidence corrected in PR #1040; Claude review pending.",
+  "project_summary": "Demo only; no live-money path. Image fd7ef28a on the ESXi guest, paper/demo, live disabled. Natural alerts copy to both demo accounts; first break-even reported 17 Dec. T-320 about 3.6 s median, above target; leg-submission flags off. One Account 02 Telegram message lost to ConnectError. T-336 unwired, flag off. T-337 evidence merged as an unverified screen result (Gold: no survivor).",
   "last_task": "T-337",
   "last_status": "in_progress"
 }
