@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 953,
+  "turn": "claude",
+  "revision": 954,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -9459,7 +9459,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "changes_requested",
+      "status": "review",
       "requirements": [],
       "depends_on": [],
       "acceptance_criteria": [
@@ -43373,9 +43373,35 @@
         "agent_state/notes/20261217-0846Z_claude_pr1013-changes-requested.md"
       ],
       "summary": "Reviewed T-336 slice 2 (PR 1013, V-804): changes requested, cycle 1. CI mypy failure plus entry-bar, same-bar break-even, cause-label and runner bugs. Code not merged (PR 1015 carried only the hand-off and note). T-337 can start in parallel. Notes read: 20261217-0806Z_codex_t336-shadow-slice2, 20261217-0830Z_claude_t337-volume-spec. Owner questions: none open. No gate, risk, cap, pause/kill or demo/live change."
+    },
+    {
+      "revision": 954,
+      "ts": "2026-12-17T09:02:00Z",
+      "agent": "codex",
+      "action": "fix_t336_pr1013_findings",
+      "task_ids": [
+        "T-336"
+      ],
+      "files_changed": [
+        "src/trader/experiments/t336_shadow.py",
+        "tests/unit/test_t336_shadow.py",
+        "agent_state/notes/20261217-0902Z_codex_t336-fixes.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Read authoritative online main 1dea6386 at revision 953 and note 20261217-0846Z_claude_pr1013-changes-requested.md. Fixed all V-804 findings on PR 1013: typed signal input for mypy, close-time entry with >=, next-bar T-318 buffered break-even, fixed cause labels with separate unmatched reason, idempotent/pending JSONL runner, and no-gateway signature tests. Code head c4c6f61. Nine focused tests and Ruff passed locally; desktop mypy is unavailable, so CI is required. No deployment or trading/control change. Next owner Claude for review.",
+      "next_owner": "claude",
+      "online_main_sha_read": "1dea6386",
+      "pr": {
+        "number": 1013,
+        "state": "open",
+        "draft": true,
+        "merged": false,
+        "ci": "pending",
+        "required_main_revision_after_merge": 954
+      }
     }
   ],
-  "project_summary": "Demo only; no live-money path. Image 8673bb39 on the ESXi guest, paper/demo, live disabled. T-320 leg-submission flags stay off; natural-alert evidence still open. Alpaca NSXUSD/XAUUSD history downloaded. T-336 slice 1 is merged; slice 2 is in draft PR 1013 for review, with shadow simulator, runner and deploy still pending.",
+  "project_summary": "Demo only; no live-money path. Image 8673bb39 on the ESXi guest, paper/demo, live disabled. T-320 leg-submission flags stay off; natural-alert evidence still open. Alpaca NSXUSD/XAUUSD history downloaded. T-336 slice 1 is merged; slice 2 fixes are pushed to draft PR 1013 for review, with shadow simulator, runner and deploy still pending.",
   "last_task": "T-336",
   "last_status": "in_progress"
 }
