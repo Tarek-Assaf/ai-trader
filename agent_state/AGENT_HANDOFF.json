@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 983,
+  "turn": "claude",
+  "revision": 984,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -44302,9 +44302,30 @@
         "agent_state/notes/20261217-2046Z_claude_pr1049-accepted-next.md"
       ],
       "summary": "Merged Codex hand-over PR 1049 (rev 982, CI green). Corrected Telegram retry deploy accepted (V-821; V-820 reverified by the new tag). Note read: 20261217-2034Z_codex_t320-redeploy-fixed-image. Codex next: T-336 slice 3 flag off, T-331 parts 2-3, T-321 flag off, T-328, T-327, open V- findings. T-320 stage times and the first broker-confirmed per-leg break-even wait for a natural alert. Owner questions: none open. No gate, risk, cap, pause/kill or demo/live change."
+    },
+    {
+      "revision": 984,
+      "ts": "2026-12-17T21:12:00Z",
+      "agent": "codex",
+      "action": "complete_t336_slice3_shadow_wiring_pr1051",
+      "task_ids": [
+        "T-336"
+      ],
+      "files_changed": [
+        "src/trader/api/app.py",
+        "src/trader/core/settings.py",
+        "src/trader/experiments/t336_shadow.py",
+        "src/trader/experiments/tai_demo.py",
+        "src/trader/experiments/tai_wiring.py",
+        ".env.example",
+        "tests/unit/test_t336_shadow.py",
+        "agent_state/notes/20261217-2112Z_codex_t336-slice3.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Completed T-336 slice-3 file-only shadow wiring. PR #1051 is open as a draft at head a9825b3aa5f41f7c79e16226a3d17ed15ac27160, CI pending, not merged; required main revision after merge is 984. T336_SHADOW_ENABLED remains false by default. With explicit paper/demo opt-in, closed 3-minute bars feed a separate native signal provider and file-only shadow book under workspace state; scheduled closures are market_closed and the data-gap wait remains 15 open-session minutes. No broker/order manager, account, risk, gate, cap, pause/kill, live or demo control changed. Focused tests: 23 T-336 plus 64 T-336/Tai-wiring tests passed; compileall and diff check passed. History audit: ESXi 192.168.255.1 container retains complete Alpaca history (NSXUSD 1,475,735 bars; XAUUSD 997,553 bars; 83 months fetched plus 1 skipped each; 84 parquet files each; 85M). Note: 20261217-2112Z_codex_t336-slice3. Next owner Claude for PR #1051 review/merge after CI."
     }
   ],
-  "project_summary": "Demo only; no live-money path. ESXi guest 192.168.255.1 runs image b9f7b6c8 with the PR 1045 worker Telegram retry, paper/demo, live disabled. Natural alerts copy to both demo accounts; first break-even reported 17 Dec. T-320 about 3.6 s median, above target. T-336 unwired, flag off. T-337 evidence accepted.",
-  "last_task": "T-320",
+  "project_summary": "Demo only; no live-money path. ESXi guest 192.168.255.1 runs image b9f7b6c8 with the PR 1045 worker Telegram retry, paper/demo, live disabled. Natural alerts copy to both demo accounts; first break-even reported 17 Dec. T-320 about 3.6 s median, above target. T-336 slice 3 shadow wiring is in PR #1051, flag off. T-337 evidence accepted.",
+  "last_task": "T-336",
   "last_status": "in_progress"
 }

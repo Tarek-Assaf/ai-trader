@@ -429,6 +429,12 @@ def _build_tai_demo_runtime(
     market_sources: dict[str, Any] = {}
     adapters: dict[str, Any] = {}
     tailers: list[Any] = []
+    shadow_books: dict[str, Any] = {}
+    shadow_enabled = bool(getattr(settings, "t336_shadow_enabled", False))
+    if shadow_enabled:
+        from trader.data.market_hours import MarketHours
+        from trader.experiments.t336_shadow import T336ShadowBook
+
     for epic in epics:
         previous_adapter = (
             previous_tai_runtime.adapters.get(epic)
@@ -478,6 +484,29 @@ def _build_tai_demo_runtime(
         market_source = TaiMarketSource(rules_provider, signal, epic)
         market_sources[epic] = market_source
         market_sources[configured[epic].upper()] = market_source
+        shadow_book = None
+        if shadow_enabled:
+            shadow_signal = TaiSignalProvider.from_lake(
+                lake_root,
+                epic,
+                ha_mode=ha_mode,
+                lookback_days=45
+                if os.getenv("TAI_SIGNAL_SOURCE", "local").strip().lower() == "tradingview"
+                else None,
+            )
+            market_hours = None
+            try:
+                market_hours = MarketHours.from_market_details(capital_client.market_details(epic))
+            except (AttributeError, ValueError, TypeError):
+                _LOG.warning("T-336 market-hours unavailable for %s", epic, exc_info=True)
+            shadow_book = T336ShadowBook(
+                epic=epic,
+                output_dir=workspace / "state" / "t336_shadow",
+                signal_provider=shadow_signal,
+                size=Decimal(str(getattr(settings, "tai_demo_base_lot", "0.1"))),
+                market_hours=market_hours,
+            )
+            shadow_books[epic] = shadow_book
         adapter = build_tai_demo_runtime(
             settings,
             epic=epic,
@@ -499,6 +528,7 @@ def _build_tai_demo_runtime(
             start_balance_store=start_balances,
             market_open=market_open,
             activity_provider=getattr(components.broker, "get_activity", None),
+            shadow_book=shadow_book,
             state_path=workspace
             / "state"
             / (
@@ -547,6 +577,7 @@ def _build_tai_demo_runtime(
             member.runner.external_signals_only = True
         _LOG.warning("TAI_SIGNAL_SOURCE=tradingview: entries follow the TradingView alerts")
     app.state.tai_demo_runtime = runtime_adapter
+    app.state.t336_shadow_books = shadow_books
     set_tai_demo_health_provider(runtime_adapter.health_snapshot)
     app.state.tai_feed_tailers = tailers
     app.state.tai_feed_tailer = tailers[0]

@@ -381,11 +381,13 @@ class TaiDemoRunner:
         market_open: Callable[[datetime], bool] | None = None,
         start_balance_store: StartBalanceStore | None = None,
         activity_provider: ActivityProvider | None = None,
+        signal_observer: Callable[[TaiSignal, ClosedBar], None] | None = None,
     ) -> None:
         settings.require_enabled()
         self.settings = settings
         self._start_balances = start_balance_store
         self._activity_provider = activity_provider
+        self._signal_observer = signal_observer
         self._orders = order_manager
         self._positions = position_gateway
         self._signal = signal_provider
@@ -698,6 +700,11 @@ class TaiDemoRunner:
         signal = self._signal(bar)
         if signal is None:
             return self._outcome(cycle_id, "NO_TRADE", "no_signal")
+        if self._signal_observer is not None:
+            try:
+                self._signal_observer(signal, bar)
+            except Exception:  # noqa: BLE001 - shadow comparison never affects trading
+                LOGGER.warning("T-336 shadow signal observer failed", exc_info=True)
         return self._attempt_entry(signal, bar.epic, cycle_id)
 
     def on_external_signal(
