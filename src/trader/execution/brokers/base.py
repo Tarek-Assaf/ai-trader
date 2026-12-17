@@ -45,6 +45,7 @@ class BatchOrderError(BrokerError):
         refusal_reason: str | None = None,
         ambiguous_orders: Sequence[OrderRequest] | None = None,
         rejected_orders: Sequence[OrderRequest] | None = None,
+        rejected_errors: Sequence[BaseException] = (),
     ) -> None:
         self.receipts = tuple(receipts)
         self.failed_orders = tuple(failed_orders)
@@ -62,6 +63,7 @@ class BatchOrderError(BrokerError):
             if rejected_orders is None and not ambiguous
             else rejected_orders or ()
         )
+        self.rejected_errors = tuple(rejected_errors)
         super().__init__(message)
 
 

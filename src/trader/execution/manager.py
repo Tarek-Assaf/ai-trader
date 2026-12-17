@@ -1163,8 +1163,14 @@ class OrderManager:
 
         if self._apply_controls() is not ControlMode.RUN or self._paused:
             raise ExecutionPaused("control activated before broker retry")
-        self._execution_lease.check()
-        self._guardian_lease.check()
+        try:
+            self._execution_lease.check()
+        except Exception as exc:
+            raise ExecutionPaused("execution lease lost before broker retry") from exc
+        try:
+            self._guardian_lease.check()
+        except Exception as exc:
+            raise ExecutionPaused("guardian lease lost before broker retry") from exc
 
     def _place_batch_leg(
         self, cycle_id: str, order: OrderRequest, *, retry_refusal: bool = False
@@ -1583,6 +1589,17 @@ class OrderManager:
                         # sanitized code to Tai's one bounded stop-limit retry;
                         # do not latch the execution service for a known refusal.
                         raise ExecutionPaused(exc.refusal_reason or str(exc)) from None
+                    mode = self._apply_controls()
+                    if mode is ControlMode.KILL or self._journal.is_killed():
+                        raise ExecutionPaused("kill activated during batch submission") from None
+                    if any(
+                        "execution lease lost before broker retry" in str(error)
+                        for error in exc.rejected_errors
+                    ):
+                        self._pause("execution_lease_lost")
+                        raise ExecutionPaused(
+                            "execution lease lost during batch submission"
+                        ) from None
                     self.reconcile()
                     receipt_by_id = {receipt.client_order_id: receipt for receipt in exc.receipts}
                     return tuple(receipt_by_id.get(order.client_order_id) for order in orders)
