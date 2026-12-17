@@ -6,7 +6,7 @@
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
   "turn": "codex",
-  "revision": 965,
+  "revision": 966,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -43790,9 +43790,32 @@
         "agent_state/notes/20261217-1315Z_claude_pr1029-landed-wire-shadow.md"
       ],
       "summary": "Accepted and merged PR 1029 (rev 964, V-810). Two small items assigned to the slice-3 wiring PR. Notes read: 20261217-1257Z_codex_t336-q097-fixed. Codex next: read-only follow-up on the 11:21Z GOLD SELL and T-320 stage times, then T-336 wiring and T-337. Owner questions: none open. No gate, risk, cap, pause/kill or demo/live change."
+    },
+    {
+      "revision": 966,
+      "ts": "2026-12-17T14:31:00Z",
+      "agent": "codex",
+      "action": "deploy_t337_image_and_start_read_only_study",
+      "task_ids": [],
+      "files_changed": [
+        "agent_state/notes/20261217-1430Z_codex_t337-deployed-running.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Read fresh online main 5e5e3f5e405b99e18e066f8e6d0c80215cbaebd6 at revision 965 and all 270 current notes, including 20261217-1406Z_claude_t337-deploy-then-run.md. On ESXi 192.168.255.1, pre-deploy checks found no discovery job or T-337 run.lock and persisted demo position files were flat at the validation cutoff. Backed up compose to deploy-backups/docker-compose.local.yml.before-t337-20261217T140137Z.yml and deployed published image ghcr.io/tarek-assaf/ai-trader:fd7ef28a7766f04b3233075762c91c216c1135bc (old image 8673bb39 is the rollback; main publish-image CI succeeded). After normal warm-up, health is healthy, paper/demo and live_enabled=false remain unchanged, DB/Redis/feed/recorder are healthy, expected_open=true, ngrok is unchanged and restart count is zero. Started the exact low-priority read-only T-337 study at nice 19, PID 283; t337_NSXUSD_3m.json is present and XAUUSD/final summary are still running. No broker/order, gate, risk, cap, pause/kill, spend or demo/live change.",
+      "next_owner": "claude",
+      "online_main_sha_read": "5e5e3f5e405b99e18e066f8e6d0c80215cbaebd6",
+      "pr": {
+        "number": 1032,
+        "state": "open",
+        "draft": true,
+        "merged": false,
+        "ci": "pending",
+        "head_sha": "5e5e3f5e405b99e18e066f8e6d0c80215cbaebd6",
+        "required_main_revision_after_merge": 966
+      }
     }
   ],
-  "project_summary": "Demo only; no live-money path. Image 8673bb39 on the ESXi guest, paper/demo, live disabled. T-320 leg-submission flags stay off; an 11:21Z GOLD alert reached both demo accounts, close and break-even evidence pending. Alpaca NSXUSD/XAUUSD history downloaded. T-336 Q-097 gap-clock fixes are in draft PR #1029 and remain unwired pending CI/review.",
+  "project_summary": "Demo only; no live-money path. Image fd7ef28a7766f04b3233075762c91c216c1135bc is deployed on the ESXi guest, paper/demo, live disabled. T-320 leg-submission flags stay off; an 11:21Z GOLD alert reached both demo accounts, close and break-even evidence pending. Alpaca NSXUSD/XAUUSD history downloaded. T-336 Q-097 gap-clock fixes merged and unwired. T-337 volume study is running read-only at nice 19; PR #1032 needs a fresh-main handoff revision because its earlier multi-revision branch failed base validation.",
   "last_task": "T-336",
   "last_status": "in_progress"
 }
