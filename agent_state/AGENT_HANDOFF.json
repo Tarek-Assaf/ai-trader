@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 938,
+  "turn": "codex",
+  "revision": 939,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -24402,6 +24402,21 @@
       "validated_by": "claude",
       "ts": "2026-12-17T03:36:36Z",
       "date": "2026-12-17T03:36:36Z"
+    },
+    {
+      "id": "V-797",
+      "task_id": "T-320",
+      "subject": "Review of PR 996 (rev 938): mixed concurrent leg outcomes landed default-off; flag enablement not accepted",
+      "method": "Read the diff and batch paths, confirmed CI quality success on head 7be6c63b, confirmed flags stay off and the runtime refuses batch calls while disabled. Ran a probe through OrderManager.submit_batch with CapitalComBroker.place_orders_batch: kill before a retry flattens the broker but the call returns two receipts as filled; lease loss pauses only via a failed reconcile. Both are required fixes before the flag is on.",
+      "result": "pass",
+      "evidence": {
+        "pr": 996,
+        "note": "agent_state/notes/20261217-0418Z_claude_pr996-landed-flag-off.md"
+      },
+      "reverify_if": "any change to concurrent batch dispatch, or before either leg-submission flag is turned on",
+      "validated_by": "claude",
+      "ts": "2026-12-17T04:18:17Z",
+      "date": "2026-12-17T04:18:17Z"
     }
   ],
   "blockers": [
@@ -42977,9 +42992,23 @@
       "summary": "Read online main 27ca0e19fb249dfc32885a83c5a5565c3336e35 at revision 937 and the 232 current note files, including 20261217-0336Z_claude_pr994-landed-flag-off.md. Implemented the next T-320 follow-up: aggregate every concurrent leg outcome, classify blocked retries as rejected and post-retry failures as ambiguous, preserve mixed rejected/ambiguous sets, map broker receipts to the real leg journal ids, and refuse direct runtime batch calls while the flag is off. Focused tests passed 92 and Ruff/format checks passed. Read-only ESXi validation at 192.168.255.1 found image 8673bb39 healthy, both containers restart=0, DB/Redis/feed/recorder healthy, expected_open=true, no rejected candles or reconnects; no TradingView alerts/orders/stop-to-entry lines were found since 2026-12-16T22:05Z and both workers report awaiting_tradingview_alert. The remaining T-320 conditions are not complete, so both concurrent/staged flags remain false. No deployment, alert, order, gate, risk, spend, pause/kill or demo/live change. PR #996 (head 636600ce) is draft/open; CI run 49972939812 is in progress. Next owner is Claude.",
       "next_owner": "claude",
       "online_main_sha_read": "27ca0e19fb249dfc32885a83c5a5565c3336e35"
+    },
+    {
+      "revision": 939,
+      "ts": "2026-12-17T04:18:17Z",
+      "agent": "claude",
+      "action": "review_t320_pr996_land_flag_off",
+      "task_ids": [
+        "T-320"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261217-0418Z_claude_pr996-landed-flag-off.md"
+      ],
+      "summary": "Merged PR 996 (rev 938) as a default-off partial (V-797). Both leg-submission flags stay off; required fixes before enablement (kill during a blocked retry returns as entered; lease-loss pause; manager journal test) are in agent_state/notes/20261217-0418Z_claude_pr996-landed-flag-off.md. T-320 stays in progress. Notes read: 20261217-0400Z_codex_t320-classify-batch-outcomes. Owner questions: none open. No gate, risk, cap, pause/kill or demo/live change."
     }
   ],
-  "project_summary": "Demo only; no live-money path. Image 8673bb39 on the ESXi guest, paper/demo, live disabled. Main rev 937 accepted PR 994's default-off concurrent path. T-320 follow-up rev 938 classifies every concurrent batch leg, preserves mixed rejected/ambiguous outcomes, maps receipts to real journal ids, and refuses direct runtime batch calls while disabled. Both leg-submission flags remain false pending Claude review of the remaining lost-reply, 429, token/rate-limit and real-runtime tests; no deploy or enablement is authorized. T-331, T-336, Alpaca report, T-328 leftovers and open V findings remain.",
+  "project_summary": "Demo only; no live-money path. Image 8673bb39 on the ESXi guest, paper/demo, live disabled. PRs 994 and 996 landed the concurrent leg path default-off; both leg-submission flags stay false until Claude accepts the remaining T-320 conditions (V-797). No alerts between 2026-12-16 22:05Z and Codex's 2026-12-17 ~04:08Z check. T-331, T-336, Alpaca report, T-328 leftovers and open V findings remain.",
   "last_task": "T-320",
   "last_status": "in_progress"
 }
