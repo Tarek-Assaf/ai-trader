@@ -193,6 +193,32 @@ def test_batch_definite_leg_refusal_retries_once_and_keeps_filled_legs() -> None
     assert not any(name == "close_position" for name, _ in client.calls)
 
 
+def test_batch_retry_guard_runs_before_a_refused_leg_is_retried() -> None:
+    client = FakeCapitalClient()
+    broker = CapitalComBroker(client, enable_demo_orders=True)
+    orders = tuple(replace(order(), client_order_id=f"local-00{index}") for index in range(1, 4))
+    original = broker.place_order_batch
+    checks = 0
+
+    def refuse_second_leg(candidate: OrderRequest):
+        if candidate.client_order_id in {"local-002", "local-002-retry1"}:
+            raise OrderRejected("rate limited")
+        return original(candidate)
+
+    def stop_retry() -> None:
+        nonlocal checks
+        checks += 1
+        raise RuntimeError("execution was paused")
+
+    broker.place_order_batch = refuse_second_leg  # type: ignore[method-assign]
+    with pytest.raises(BatchOrderError) as raised:
+        broker.place_orders_batch(orders, before_retry=stop_retry)
+
+    assert checks == 1
+    assert raised.value.ambiguous is True
+    assert [candidate.client_order_id for candidate in raised.value.failed_orders] == ["local-002"]
+
+
 def test_batch_retry_client_ids_stay_bounded_for_long_retry_cycle() -> None:
     client = FakeCapitalClient()
     broker = CapitalComBroker(client, enable_demo_orders=True)

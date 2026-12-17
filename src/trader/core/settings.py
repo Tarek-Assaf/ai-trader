@@ -45,6 +45,9 @@ class EnvironmentSettings(BaseSettings):
     tai_demo_bypass_guardian: bool = False
     # T-320 staged demo-only path; keep the measured sequential path by default.
     execution_staged_leg_submission: bool = False
+    # T-320 concurrent three-leg demo-only path.  It is opt-in until the
+    # shared-client and failure-state tests have been accepted.
+    execution_concurrent_leg_submission: bool = False
     # Owner decision 2026-11-30: when TradingView drives the entry, the risk-percent cap and the
     # daily/weekly loss limits do not stop the trade (demo/paper only; ignored for any other
     # environment).  Kill, pause, stop and target requirements and broker rules still apply.

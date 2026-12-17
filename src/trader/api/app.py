@@ -904,7 +904,15 @@ def _capital_execution_broker(
         raise RuntimeError("Capital.com demo execution dependencies are unavailable")
     _LOG.warning("EXECUTION_BROKER=capital_demo: orders go to the Capital.com DEMO account")
     return CapitalRuntimeBroker(
-        capital_client, fields, contract_size=lambda epic: mapper.get(epic).contract_size
+        capital_client,
+        fields,
+        contract_size=lambda epic: mapper.get(epic).contract_size,
+        concurrent_leg_submission=(
+            bool(getattr(settings, "execution_concurrent_leg_submission", False))
+            and settings.broker_env == "demo"
+            and settings.trading_mode == "paper"
+            and not settings.live_trading_enabled
+        ),
     )
 
 

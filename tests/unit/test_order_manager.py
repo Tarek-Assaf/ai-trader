@@ -949,6 +949,40 @@ def test_staged_three_leg_submission_sends_leg_one_before_parallel_siblings(tmp_
     assert set(calls[1:]) == {orders[1].client_order_id, orders[2].client_order_id}
 
 
+def test_disabled_runtime_batch_capability_keeps_sequential_submission(tmp_path):
+    manager, broker, _journal, _lease, _alerts, order = setup(tmp_path)
+    broker.batch_submission_enabled = False
+    batch_called = False
+
+    def forbidden(_orders):
+        nonlocal batch_called
+        batch_called = True
+        raise AssertionError("disabled batch path was used")
+
+    broker.place_orders_batch = forbidden
+    calls: list[str] = []
+    original = broker.place_order
+
+    def counted(candidate):
+        calls.append(candidate.client_order_id)
+        return original(candidate)
+
+    broker.place_order = counted
+    cycle_id = "tai-tv-sequential-flag-off-US100"
+    orders = tuple(
+        replace(
+            order,
+            client_order_id=bounded_leg_cycle_id(cycle_id, index),
+            profit_level=Decimal(str(103 + index)),
+        )
+        for index in range(1, 4)
+    )
+
+    assert all(manager.submit_batch(cycle_id, orders))
+    assert batch_called is False
+    assert calls == [candidate.client_order_id for candidate in orders]
+
+
 def test_staged_three_leg_rejected_first_leg_does_not_send_siblings(tmp_path):
     manager, broker, journal, _lease, _alerts, order = setup(tmp_path)
     manager._staged_leg_submission = True
