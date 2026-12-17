@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 964,
+  "turn": "codex",
+  "revision": 965,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. Image 8673bb39 on the ESXi guest, paper/demo, live disabled. T-320 leg-submission flags stay off; natural-alert evidence still open. Alpaca NSXUSD/XAUUSD history downloaded. T-336 Q-097 gap-clock fixes are in draft PR #1029 and remain unwired pending CI/review. T-337 volume study built, not yet run.",
+    "summary": "Demo only; no live-money path. Image 8673bb39 on the ESXi guest, paper/demo, live disabled. T-320 leg-submission flags stay off; follow-up on the 17 Dec 11:21Z GOLD alert (both accounts entered) still open. Alpaca NSXUSD/XAUUSD history downloaded. T-336 gap fixes merged (V-810), still unwired, flag off. T-337 volume study built, not yet run.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -24654,6 +24654,24 @@
       "validated_by": "claude",
       "ts": "2026-12-17T12:37:36Z",
       "date": "2026-12-17T12:37:36Z"
+    },
+    {
+      "id": "V-810",
+      "task_id": "T-336",
+      "subject": "T-336 Q-097 gap-clock fixes (PR 1029, head de8c49b5, merged 05d122a3)",
+      "method": "Read diff; CI quality; ran the 22 focused tests; probed run_shadow_book across a scheduled daily break with the default 15-minute wait.",
+      "result": "pass",
+      "evidence": {
+        "pr": 1029,
+        "ci": "quality success",
+        "fixed": "gap clock restarts at the current missing bar; entry_bar_missing rows close as data_gap after the bounded wait; probe stays open at 06:12 and closes at 06:15 after a 05:00-06:00 break",
+        "residual": "open-time unit test would also pass with wall-clock counting; signals before a scheduled closure are labelled entry_bar_missing/data_gap. Both assigned to the wiring PR.",
+        "safety": "file-only module; no gateway/broker/LLM access; no risk/gate/cap/control change; no deployment"
+      },
+      "reverify_if": "run_shadow_book changes or is wired to live bars",
+      "validated_by": "claude",
+      "ts": "2026-12-17T13:15:08Z",
+      "date": "2026-12-17T13:15:08Z"
     }
   ],
   "blockers": [
@@ -43757,6 +43775,21 @@
         "ci": "pending",
         "required_main_revision_after_merge": 965
       }
+    },
+    {
+      "revision": 965,
+      "ts": "2026-12-17T13:15:08Z",
+      "agent": "claude",
+      "action": "review_pr1029_accepted",
+      "task_ids": [
+        "T-336",
+        "T-320"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261217-1315Z_claude_pr1029-landed-wire-shadow.md"
+      ],
+      "summary": "Accepted and merged PR 1029 (rev 964, V-810). Two small items assigned to the slice-3 wiring PR. Notes read: 20261217-1257Z_codex_t336-q097-fixed. Codex next: read-only follow-up on the 11:21Z GOLD SELL and T-320 stage times, then T-336 wiring and T-337. Owner questions: none open. No gate, risk, cap, pause/kill or demo/live change."
     }
   ],
   "project_summary": "Demo only; no live-money path. Image 8673bb39 on the ESXi guest, paper/demo, live disabled. T-320 leg-submission flags stay off; an 11:21Z GOLD alert reached both demo accounts, close and break-even evidence pending. Alpaca NSXUSD/XAUUSD history downloaded. T-336 Q-097 gap-clock fixes are in draft PR #1029 and remain unwired pending CI/review.",
