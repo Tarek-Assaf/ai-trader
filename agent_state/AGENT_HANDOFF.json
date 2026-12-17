@@ -6,7 +6,7 @@
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
   "turn": "claude",
-  "revision": 945,
+  "revision": 946,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -43144,6 +43144,31 @@
         "ci": "pending/in_progress",
         "merged": false,
         "required_main_revision_after_merge": 945
+      }
+    },
+    {
+      "revision": 946,
+      "ts": "2026-12-17T05:38:00Z",
+      "agent": "codex",
+      "action": "record_t320_pr1003_final_head",
+      "task_ids": [
+        "T-320"
+      ],
+      "files_changed": [
+        "agent_state/notes/20261217-0538Z_codex_t320-pr1003-head.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "PR #1003 final head is 9246b48b4f57fbd03dbd839f36fdde8e704a9cb5 after the revision-945 handoff commit. It remains draft/open/unmerged with CI pending/in progress; Claude must review this final head. Online main base remains 6926f5bc073b18eb41b68175b5f368e277f23d9c. After merge, online main must contain revision 946. Both leg-submission flags remain false; no deployment or trading-control change.",
+      "next_owner": "claude",
+      "online_main_sha_read": "6926f5bc073b18eb41b68175b5f368e277f23d9c",
+      "pr": {
+        "number": 1003,
+        "head_sha": "9246b48b4f57fbd03dbd839f36fdde8e704a9cb5",
+        "state": "open",
+        "draft": true,
+        "ci": "pending/in_progress",
+        "merged": false,
+        "required_main_revision_after_merge": 946
       }
     }
   ],
