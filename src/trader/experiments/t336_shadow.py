@@ -14,7 +14,7 @@ from datetime import datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
 from tempfile import NamedTemporaryFile
-from typing import Literal, NotRequired, TypedDict
+from typing import Any, Literal, NotRequired, TypedDict, cast
 
 from trader.data.market_hours import MarketHours
 
@@ -170,12 +170,15 @@ class T336ShadowBook:
     def on_signal(self, signal: object, bar: object) -> None:
         """Record a native signal observed by the guarded runner."""
 
-        direction = getattr(getattr(signal, "direction", None), "value", None)
+        raw_signal = cast(Any, signal)
+        raw_bar = cast(Any, bar)
+        direction_obj = raw_signal.direction if hasattr(raw_signal, "direction") else None
+        direction = direction_obj.value if direction_obj is not None else None
         if direction not in {"BUY", "SELL"}:
             return
-        targets = tuple(getattr(signal, "targets", ()) or ())
-        levels = tuple(targets) if len(targets) == 3 else tuple(signal.levels())
-        signal_at = getattr(bar, "at") + timedelta(minutes=3)
+        targets = tuple(raw_signal.targets or ()) if hasattr(raw_signal, "targets") else ()
+        levels = tuple(targets) if len(targets) == 3 else tuple(raw_signal.levels())
+        signal_at = raw_bar.at + timedelta(minutes=3)
         signal_id = f"{self.epic}:{signal_at.isoformat()}:{direction}"
         self._signals.setdefault(
             signal_id,
@@ -184,7 +187,7 @@ class T336ShadowBook:
                 "epic": self.epic,
                 "direction": direction,
                 "signal_at": signal_at,
-                "stop": getattr(signal, "stop"),
+                "stop": raw_signal.stop,
                 "targets": levels,
                 "size": self.size,
                 "cost_per_unit": self.cost_per_unit,
@@ -196,17 +199,18 @@ class T336ShadowBook:
     def on_bar(self, bar: object) -> None:
         """Append one closed 3-minute bar and advance existing shadow rows."""
 
-        if not bool(getattr(bar, "closed", True)):
+        raw_bar = cast(Any, bar)
+        if not bool(raw_bar.closed if hasattr(raw_bar, "closed") else True):
             return
-        stamp = getattr(bar, "at")
+        stamp = raw_bar.at
         if self._bars and stamp <= self._bars[-1].opened_at:
             return
         self._bars.append(
             ShadowBar(
                 opened_at=stamp,
-                open=getattr(bar, "open"),
-                high=getattr(bar, "high"),
-                low=getattr(bar, "low"),
+                open=raw_bar.open,
+                high=raw_bar.high,
+                low=raw_bar.low,
                 spread=Decimal("0"),
                 tick_size=self.tick_size,
             )
@@ -239,7 +243,9 @@ class T336ShadowBook:
                         ShadowTrade(
                             trade_id=str(row["signal_id"]),
                             epic=str(row["epic"]),
-                            direction=str(self._signals.get(str(row["signal_id"]), {}).get("direction", "")),
+                            direction=str(
+                                self._signals.get(str(row["signal_id"]), {}).get("direction", "")
+                            ),
                             opened_at=datetime.fromisoformat(str(row["entry_bar_at"])),
                             entry=Decimal(str(row["entry"])),
                             stop=Decimal(str(row["stop"])),

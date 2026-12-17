@@ -496,9 +496,7 @@ def _build_tai_demo_runtime(
             )
             market_hours = None
             try:
-                market_hours = MarketHours.from_market_details(
-                    capital_client.market_details(epic)
-                )
+                market_hours = MarketHours.from_market_details(capital_client.market_details(epic))
             except (AttributeError, ValueError, TypeError):
                 _LOG.warning("T-336 market-hours unavailable for %s", epic, exc_info=True)
             shadow_book = T336ShadowBook(

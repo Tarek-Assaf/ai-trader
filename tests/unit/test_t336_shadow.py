@@ -435,7 +435,9 @@ def test_runner_closes_entry_bar_missing_after_bounded_wait(tmp_path) -> None:
         "size": Decimal("1"),
     }
     output = tmp_path / "entry-gap.jsonl"
-    first = ShadowBar(start + timedelta(minutes=9), Decimal("101"), Decimal("104"), Decimal("100"))
+    first = ShadowBar(
+        start + timedelta(minutes=9), Decimal("101"), Decimal("104"), Decimal("100")
+    )
     run_shadow_book([signal], {"US100": [first]}, output)
     row = json.loads(output.read_text(encoding="utf-8"))
     assert row["status"] == "pending"
@@ -468,7 +470,9 @@ def test_runner_marks_scheduled_close_without_feed_fault(tmp_path) -> None:
     row = json.loads(output.read_text(encoding="utf-8"))
     assert row["status"] == "pending"
     assert row["reason"] == "market_closed"
-    later = ShadowBar(start + timedelta(hours=1, minutes=9), Decimal("101"), Decimal("104"), Decimal("100"))
+    later = ShadowBar(
+        start + timedelta(hours=1, minutes=9), Decimal("101"), Decimal("104"), Decimal("100")
+    )
     run_shadow_book(
         [signal],
         {"US100": [first, later]},
@@ -498,7 +502,9 @@ def test_runner_data_gap_wait_counts_open_time_only(tmp_path) -> None:
     output = tmp_path / "session-gap.jsonl"
     first = ShadowBar(start, Decimal("101"), Decimal("104"), Decimal("100"))
     run_shadow_book([signal], {"US100": [first]}, output, market_hours_by_epic={"US100": schedule})
-    later = ShadowBar(start + timedelta(hours=1, minutes=15), Decimal("101"), Decimal("104"), Decimal("100"))
+    later = ShadowBar(
+        start + timedelta(hours=1, minutes=15), Decimal("101"), Decimal("104"), Decimal("100")
+    )
     run_shadow_book(
         [signal],
         {"US100": [first, later]},
@@ -508,7 +514,9 @@ def test_runner_data_gap_wait_counts_open_time_only(tmp_path) -> None:
     row = json.loads(output.read_text(encoding="utf-8"))
     assert row["status"] == "open"
     assert row["reason"] == "bar_gap"
-    latest = ShadowBar(start + timedelta(hours=1, minutes=18), Decimal("101"), Decimal("104"), Decimal("100"))
+    latest = ShadowBar(
+        start + timedelta(hours=1, minutes=18), Decimal("101"), Decimal("104"), Decimal("100")
+    )
     run_shadow_book(
         [signal],
         {"US100": [first, later, latest]},

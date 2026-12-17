@@ -1468,7 +1468,9 @@ def build_tai_demo_runtime(
         market_open=market_open,
         start_balance_store=start_balance_store,
         activity_provider=activity_provider,
-        signal_observer=(getattr(shadow_book, "on_signal", None) if shadow_book is not None else None),
+        signal_observer=(
+            getattr(shadow_book, "on_signal", None) if shadow_book is not None else None
+        ),
     )
     return TaiDemoRuntimeAdapter(
         runner,
