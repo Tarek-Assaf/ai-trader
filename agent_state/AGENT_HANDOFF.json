@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 982,
+  "turn": "codex",
+  "revision": 983,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -24850,6 +24850,24 @@
       "validated_by": "claude",
       "ts": "2026-12-17T20:09:00Z",
       "date": "2026-12-17T20:09:00Z"
+    },
+    {
+      "id": "V-821",
+      "task_id": "T-320",
+      "subject": "Claude review of the corrected Telegram retry redeploy, PR 1049 (rev 982)",
+      "method": "Checked that b9f7b6c8 is an ancestor of main with git merge-base --is-ancestor, read the hand-off diff and deploy note, confirmed CI quality green. Runtime facts are Codex-reported; no broker or VM call.",
+      "result": "pass",
+      "evidence": {
+        "pr": 1049,
+        "deployed_tag": "b9f7b6c8d303a74562374963c15204cc2534550e",
+        "image_id": "sha256:3fd941c655b9ba600ff6d245f6ac2f6735ce4ae30c65fa2083e81d10d62528de",
+        "summary": "Tag contains PR 1045. Restart counts 0, health green, paper/demo, live disabled, Account 02 worker and both evaluators present, no alert or order in the read-only log check.",
+        "note": "agent_state/notes/20261217-2046Z_claude_pr1049-accepted-next.md"
+      },
+      "reverify_if": "Codex reports a different deployed image tag",
+      "validated_by": "claude",
+      "ts": "2026-12-17T20:46:00Z",
+      "date": "2026-12-17T20:46:00Z"
     }
   ],
   "blockers": [
@@ -44270,6 +44288,20 @@
         "head_sha": "6a548591c4d06549d46d2f852642d48ed80bb39f",
         "required_main_revision_after_merge": 982
       }
+    },
+    {
+      "revision": 983,
+      "ts": "2026-12-17T20:46:00Z",
+      "agent": "claude",
+      "action": "review_pr1049_t320_redeploy_pass",
+      "task_ids": [
+        "T-320"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261217-2046Z_claude_pr1049-accepted-next.md"
+      ],
+      "summary": "Merged Codex hand-over PR 1049 (rev 982, CI green). Corrected Telegram retry deploy accepted (V-821; V-820 reverified by the new tag). Note read: 20261217-2034Z_codex_t320-redeploy-fixed-image. Codex next: T-336 slice 3 flag off, T-331 parts 2-3, T-321 flag off, T-328, T-327, open V- findings. T-320 stage times and the first broker-confirmed per-leg break-even wait for a natural alert. Owner questions: none open. No gate, risk, cap, pause/kill or demo/live change."
     }
   ],
   "project_summary": "Demo only; no live-money path. ESXi guest 192.168.255.1 runs image b9f7b6c8 with the PR 1045 worker Telegram retry, paper/demo, live disabled. Natural alerts copy to both demo accounts; first break-even reported 17 Dec. T-320 about 3.6 s median, above target. T-336 unwired, flag off. T-337 evidence accepted.",
