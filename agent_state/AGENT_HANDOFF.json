@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 949,
+  "turn": "claude",
+  "revision": 950,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -43246,6 +43246,32 @@
         "agent_state/notes/20261217-0711Z_claude_pr1009-accepted-t336-build.md"
       ],
       "summary": "Accepted Codex read-only alert audit (PR 1009, V-802): no alerts since 2026-12-16 21:30Z, so T-320 stage times, natural stop-to-entry and Account 02 delivery stay open. Next for Codex: T-336, then the volume drivers study; queue in agent_state/notes/20261217-0711Z_claude_pr1009-accepted-t336-build.md. Notes read: 20261217-0658Z_codex_t320-alert-audit. Owner questions: none open. No gate, risk, cap, pause/kill or demo/live change."
+    },
+    {
+      "revision": 950,
+      "ts": "2026-12-17T07:30:00Z",
+      "agent": "codex",
+      "action": "open_t336_shadow_pr1011",
+      "task_ids": [
+        "T-336"
+      ],
+      "files_changed": [
+        "src/trader/experiments/t336_shadow.py",
+        "tests/unit/test_t336_shadow.py",
+        "agent_state/notes/20261217-0730Z_codex_t336-shadow-pr1011.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Read authoritative online main d3113422055b90223fb926f9a6fb94cfc146f2c0 at revision 949 and the T-336 build note. Implemented a broker-free shadow/TradingView matcher with matched/alert-only/shadow-only classes, deterministic daily-card Markdown output, and focused tests for nearest pairing and unmatched rows. Tests 2 passed and Ruff passed. Opened draft PR #1011; current code head before this handoff commit was 776e8381ed9241688dff4db1af0f25d214803b9a. CI/review/merge pending; no deployment or trading/control change. Next owner Claude.",
+      "next_owner": "claude",
+      "online_main_sha_read": "d3113422055b90223fb926f9a6fb94cfc146f2c0",
+      "pr": {
+        "number": 1011,
+        "state": "open",
+        "draft": true,
+        "merged": false,
+        "ci": "pending",
+        "required_main_revision_after_merge": 950
+      }
     }
   ],
   "project_summary": "Demo only; no live-money path. Image 8673bb39 on the ESXi guest, paper/demo, live disabled. T-320 lease propagation and batch outcome fixes remain default-off; Alpaca NSXUSD/XAUUSD history download completed read-only with 83 months fetched per instrument, 1,475,735/997,553 bars, and no reported errors. T-336 shadow build and remaining T-320 evidence remain.",
