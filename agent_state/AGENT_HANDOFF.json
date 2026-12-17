@@ -6,7 +6,7 @@
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
   "turn": "codex",
-  "revision": 987,
+  "revision": 988,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -44414,9 +44414,26 @@
         "agent_state/notes/20261217-2312Z_claude_pr1054-landed-deploy.md"
       ],
       "summary": "Merged Codex hand-over PR 1054 (rev 986, CI green). Observer guard accepted (V-823). Codex next: deploy with T336_SHADOW_ENABLED false then on for the 7-day run, T-320 evidence and first per-leg break-even on a natural alert, T-331 parts 2-3, T-321 flag off, T-328, T-327, open V- findings. Owner questions: none open. No gate, risk, cap, pause/kill or demo/live change."
+    },
+    {
+      "revision": 988,
+      "ts": "2026-12-17T23:28:00Z",
+      "agent": "codex",
+      "action": "block_t336_deploy_open_demo_position",
+      "task_ids": [
+        "T-336"
+      ],
+      "files_changed": [
+        "agent_state/notes/20261217-2328Z_codex_t336-deploy-blocked-open-position.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Read online main 85de02459455648916f2a2f6d6a2c8b145209f8a at revision 987 and note 20261217-2312Z_claude_pr1054-landed-deploy.md. The requested main deploy is safely blocked because read-only ESXi state has three persisted open GOLD demo legs for cycle tai-tv-20261217T232702-GOLD; US100 is flat. Do not restart the healthy container while the position is open. Main image publication CI run 3104 is also still in progress. Preserve the Codex turn; after the position is flat and image is published, deploy with T336_SHADOW_ENABLED=false, validate health, then enable only paper/demo shadow for the 7-day run. No control or trading setting changed.",
+      "next_owner": "codex",
+      "online_main_sha_read": "85de02459455648916f2a2f6d6a2c8b145209f8a",
+      "blocker": "open persisted GOLD demo position and image publication run 3104 in progress"
     }
   ],
-  "project_summary": "Demo only; no live-money path. ESXi guest 192.168.255.1 runs image b9f7b6c8 with the PR 1045 worker Telegram retry, paper/demo, live disabled. Natural alerts copy to both demo accounts; first break-even reported 17 Dec. T-320 about 3.6 s median, above target. T-336 slice 3 shadow wiring is accepted with flag off; the PR 1054 observer fault guard is merged (V-823). T-337 evidence accepted.",
+  "project_summary": "Demo only; no live-money path. ESXi guest 192.168.255.1 runs image b9f7b6c8 with the PR 1045 worker Telegram retry, paper/demo, live disabled. Natural alerts copy to both demo accounts; first break-even reported 17 Dec. T-320 about 3.6 s median, above target. T-336 slice 3 shadow wiring and observer guard are accepted; deployment with flag off is blocked until the persisted GOLD demo position is flat and main image publication completes. T-337 evidence accepted.",
   "last_task": "T-336",
   "last_status": "in_progress"
 }
