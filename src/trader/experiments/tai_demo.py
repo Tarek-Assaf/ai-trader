@@ -1203,7 +1203,11 @@ class TaiDemoRunner:
             reason = str(exc) or "execution_paused"
             # The broker's own refusal arrives the same way; say so instead of blaming the guard.
             label = "broker_refused" if "broker refused" in reason.lower() else "guardian_veto"
-            retry = None if retried else self._signal_at_broker_minimum(signal, reason, rules)
+            retry = (
+                None
+                if retried
+                else self._signal_at_broker_minimum(signal, reason, rules, epic=epic)
+            )
             if retry is not None:
                 # The broker named the stop it will accept.  Try once more at that stop, through
                 # the same sizing and Risk Guardian path, instead of dropping the owner's signal.
@@ -1455,7 +1459,12 @@ class TaiDemoRunner:
     )
 
     def _signal_at_broker_minimum(
-        self, signal: TaiSignal, reason: str, rules: TaiInstrumentRules | None
+        self,
+        signal: TaiSignal,
+        reason: str,
+        rules: TaiInstrumentRules | None,
+        *,
+        epic: str | None = None,
     ) -> TaiSignal | None:
         """Rebuild the signal with the stop the broker just asked for, or None.
 
@@ -1473,6 +1482,39 @@ class TaiDemoRunner:
         tick = rules.tick_size if rules is not None and rules.tick_size else None
         if tick is None or tick <= 0:
             return None
+
+        # Capital.com reports a quote-derived stop limit in the refusal body.  That
+        # limit can be stale by the time the single bounded retry is sent (the
+        # 07:30Z US100 retry was rejected with a newer, stricter maxvalue).  Refresh
+        # the instrument quote once and only tighten the reported limit: a refresh
+        # can never move a BUY stop higher or a SELL stop lower, and a missing or
+        # failing provider preserves the original behaviour.
+        if epic is not None and self._rules_provider is not None:
+            try:
+                refreshed = self._rules_provider(epic)
+            except Exception:  # noqa: BLE001 - broker refusal remains bounded
+                refreshed = None
+            if isinstance(refreshed, TaiInstrumentRules):
+                refreshed_tick = refreshed.tick_size
+                refreshed_minimum = refreshed.min_stop_distance
+                reference = refreshed.bid if not sell else refreshed.ask
+                if (
+                    refreshed_tick is not None
+                    and refreshed_tick > 0
+                    and refreshed_minimum is not None
+                    and refreshed_minimum > 0
+                    and reference is not None
+                    and reference > 0
+                ):
+                    candidate = self._market_distance_stop(
+                        signal.direction, reference, refreshed_minimum, refreshed_tick
+                    )
+                    if candidate is not None:
+                        if sell and candidate > limit:
+                            limit = candidate
+                        elif not sell and candidate < limit:
+                            limit = candidate
+                        tick = refreshed_tick
         raw = limit + tick if sell else limit - tick
         mode = ROUND_CEILING if sell else ROUND_FLOOR
         stop = (raw / tick).to_integral_value(rounding=mode) * tick
