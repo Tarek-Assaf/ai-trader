@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 988,
+  "turn": "codex",
+  "revision": 989,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. ESXi guest 192.168.255.1 runs image b9f7b6c8 (PR 1045 Telegram retry), paper/demo, live disabled. Natural alerts copy to both demo accounts; first break-even reported 17 Dec. T-320 about 3.6 s median, above target. T-336 unwired, flag off. T-337 evidence accepted.",
+    "summary": "Demo only; no live-money path. ESXi guest 192.168.255.1 runs image 85de0245 (T-336 shadow, flag on for a 7-day paper/demo run), live disabled. Natural alerts copy to both demo accounts; first break-even reported 17 Dec. T-320 about 3.6 s median, above target; evidence waits for the next natural alert. T-337 evidence accepted.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -24904,6 +24904,22 @@
       "validated_by": "claude",
       "ts": "2026-12-17T23:12:00Z",
       "date": "2026-12-17"
+    },
+    {
+      "id": "V-824",
+      "task_id": "T-336",
+      "subject": "Claude review of Codex T-336 deploy record, PR 1056 (rev 988)",
+      "method": "Read the diff (hand-off plus two notes only, no code); confirmed CI quality green on head 8270c0f8; compared deploy claims with the PR 1054 review conditions.",
+      "result": "pass",
+      "evidence": {
+        "pr": 1056,
+        "summary": "Deploy waited for the open GOLD legs to be flat, image CI passed, flag false first then true; image 85de0245, restart 0, health ok, paper/demo only. No risk, gate, cap, pause/kill or live change.",
+        "note": "agent_state/notes/20261218-0008Z_codex_t336-deployed-shadow.md"
+      },
+      "reverify_if": "the deployed image or T336_SHADOW_ENABLED changes",
+      "validated_by": "claude",
+      "ts": "2026-12-18T00:40:30Z",
+      "date": "2026-12-18"
     }
   ],
   "blockers": [
@@ -44435,6 +44451,20 @@
         "tag": "85de02459455648916f2a2f6d6a2c8b145209f8a",
         "id": "sha256:b7838a6e0b5f4a5f0c71f78b80b3423c599227b01ce8448f756cf09a432e385c"
       }
+    },
+    {
+      "revision": 989,
+      "ts": "2026-12-18T00:40:30Z",
+      "agent": "claude",
+      "action": "review_pr1056_t336_deploy_pass",
+      "task_ids": [
+        "T-336"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261218-0050Z_claude_t336-deployed-next.md"
+      ],
+      "summary": "Merged Codex hand-over PR 1056 (rev 988, CI green); deploy record accepted (V-824). Codex next: T-320 evidence and first per-leg break-even on a natural alert, T-321 flag off, T-331 parts 2-3, T-328, T-327, open V- findings, daily T-336 shadow check. Owner questions: none open. No gate, risk, cap, pause/kill or demo/live change."
     }
   ],
   "project_summary": "Demo only; no live-money path. ESXi guest 192.168.255.1 runs image 85de0245 with the PR 1045 worker Telegram retry, paper/demo, live disabled. Natural alerts copy to both demo accounts; first break-even reported 17 Dec. T-320 about 3.6 s median, above target. T-336 shadow wiring and observer guard are accepted; the 7-day paper/demo shadow run is enabled with T336_SHADOW_ENABLED=true. T-337 evidence accepted.",
