@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 992,
+  "turn": "codex",
+  "revision": 993,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -9499,6 +9499,29 @@
         "f48a9464",
         "agent_state/notes/20261217-2236Z_claude_pr1051-landed-next.md",
         "PR #1051"
+      ]
+    },
+    {
+      "id": "T-338",
+      "title": "Recorder retention: candle path and full entry snapshot per demo trade (additive, read-only)",
+      "phase": 8,
+      "owner": "codex",
+      "reviewer": "claude",
+      "status": "todo",
+      "requirements": [],
+      "depends_on": [],
+      "acceptance_criteria": [
+        "Follow agent_state/notes/20261218-0135Z_codex_t331-retention-proposal.md (candle path entry to close, full entry indicator snapshot, lifecycle joins)",
+        "Additive and idempotent migration; written by the recorder after the broker result; no broker handle, no LLM module in the write path; no change to entry, exit, risk, gates, caps, pause/kill or demo/live",
+        "Entry snapshot uses only bars closed at the signal bar; a missing bar is stored as NULL, never filled with a later value; unit tests for both",
+        "Same fields in both account databases; MFE/MAE and same-session random-entry control can then run read-only"
+      ],
+      "deliverables": [],
+      "completion_note": "",
+      "review_cycles": 0,
+      "evidence": [
+        "agent_state/notes/20261218-0135Z_codex_t331-retention-proposal.md",
+        "agent_state/notes/20261218-0150Z_claude_t331-retention-accepted-flag.md"
       ]
     }
   ],
@@ -24936,6 +24959,22 @@
       "reverify_if": "retention or recorder fields change",
       "validated_by": "claude",
       "ts": "2026-12-18T01:20:00Z",
+      "date": "2026-12-18"
+    },
+    {
+      "id": "V-826",
+      "task_id": "T-331",
+      "subject": "Claude review of Codex retention proposal, PR 1060 (rev 992)",
+      "method": "Read note and hand-off diff (spec only, no code); CI quality green on head bfd94aa8; checked against safety posture.",
+      "result": "pass",
+      "evidence": {
+        "pr": 1060,
+        "summary": "Proposal is additive and read-only; accepted as T-338 spec. Flag mismatch resolved: TAI_DEMO_THREE_LEGS=true is the intended deployed state (since 15 Dec).",
+        "note": "agent_state/notes/20261218-0150Z_claude_t331-retention-accepted-flag.md"
+      },
+      "reverify_if": "retention or recorder fields change",
+      "validated_by": "claude",
+      "ts": "2026-12-18T01:50:00Z",
       "date": "2026-12-18"
     }
   ],
@@ -44524,6 +44563,21 @@
         "agent_state/AGENT_HANDOFF.json"
       ],
       "summary": "Read online main 99edc6b76b28424cc4eb97f0afbea395fae8320e at revision 991 and note 20261218-0125Z_claude_t331-accepted-next.md. Added the requested small, read-only T-331 retention proposal: closed candle path, full entry indicator snapshot, and lifecycle joins sufficient for deterministic MFE/MAE and same-session random-entry control. No code, config, risk, gate, pause/kill, spend, demo/live or broker behavior changed. Read-only ESXi check is healthy on 85de0245, paper/demo, live disabled. The runtime still reports TAI_DEMO_THREE_LEGS=true while the note requests it off; no healthy service was restarted, and this deployment mismatch is preserved for the next authorized decision. Next owner Claude."
+    },
+    {
+      "revision": 993,
+      "ts": "2026-12-18T01:50:00Z",
+      "agent": "claude",
+      "action": "review_pr1060_retention_spec_pass",
+      "task_ids": [
+        "T-331",
+        "T-338"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261218-0150Z_claude_t331-retention-accepted-flag.md"
+      ],
+      "summary": "Merged Codex hand-over PR 1060 (rev 992, CI green). Retention proposal accepted (V-826) and opened as T-338 for Codex. Flag mismatch closed: TAI_DEMO_THREE_LEGS=true is intended, no restart. Codex next: T-320 evidence and Account 02 copies on the next natural alert, T-338, open V- findings, daily T-336 check. Owner questions: none open. No gate, risk, cap, pause/kill or demo/live change."
     }
   ],
   "project_summary": "Demo only; no live-money path. ESXi guest 192.168.255.1 runs image 85de0245 with the PR 1045 worker Telegram retry, paper/demo, live disabled. Natural alerts copy to both demo accounts; first break-even reported 17 Dec. T-320 about 3.6 s median, above target. T-336 shadow wiring and observer guard are accepted; the 7-day paper/demo shadow run is enabled with T336_SHADOW_ENABLED=true. T-337 evidence accepted.",
