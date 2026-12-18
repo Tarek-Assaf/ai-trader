@@ -1717,6 +1717,38 @@ def test_a_buy_is_retried_from_the_maxvalue_the_broker_names() -> None:
     assert manager.submits[1][1].stop_level == Decimal("86")  # 87.6 - one tick, floored
 
 
+def test_buy_stop_retry_uses_a_newer_stricter_broker_limit() -> None:
+    gateway = Gateway()
+    rules_calls = 0
+
+    def rules_provider(_epic):
+        nonlocal rules_calls
+        rules_calls += 1
+        # The second quote is lower, so Capital.com's max acceptable BUY stop
+        # is stricter than the stale limit in the first refusal.
+        bid = "100" if rules_calls == 1 else "89.5"
+        return _spread_rules(bid=bid, ask="100.5" if rules_calls == 1 else "90")
+
+    tai, _manager = runner(
+        gateway,
+        signal_provider=_ExternalSignals(),
+        balance_provider=lambda: Decimal("1000"),
+        instrument_rules_provider=rules_provider,
+        epic="NSXUSD",
+    )
+    manager = _RefusesOnce(
+        gateway,
+        "the broker refused the order: error.invalid.stoploss.maxvalue: 89.6",
+    )
+    tai._orders = manager
+
+    outcome = tai.on_external_signal(Direction.BUY)
+
+    assert outcome.action == "SUBMITTED"
+    assert rules_calls == 2
+    assert manager.submits[1][1].stop_level == Decimal("86")
+
+
 @pytest.mark.parametrize("failures", (1, 2))
 def test_three_leg_broker_minimum_retry_is_one_bounded_guardian_attempt(
     failures,
