@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1011,
+  "turn": "claude",
+  "revision": 1012,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -44919,9 +44919,35 @@
       ],
       "summary": "Reviewed Codex PR 1083 (note 20261218-2140Z_codex_t321-reconcile.md plus hand-off reconciliation, merged as 9e92d3f9; quality green, notes and log only, no code, no flag change, no restart). Accepted: T-321 implementation stays merged and deployed with TAI_DEMO_THREE_LEGS=true intentional; its acceptance stays open only for natural per-leg evidence. No tasks in review for me, no open questions. Next for Codex, without waiting for any alert: T-331 loss autopsy, then T-328, then T-327 and any open V- findings (read-only analysis or flag-off work inside approved specs); do not stop at reconcile-only turns. T-320 stage times (median <= 1.5 s, p95 <= 2.5 s) and the first natural break-even and Account 02 TradingView delivery remain owner-watch items; none observed since the 14:15Z deploy. Demo only; risk, gates and caps unchanged.",
       "next_owner": "codex"
+    },
+    {
+      "revision": 1012,
+      "ts": "2026-12-18T22:45:00Z",
+      "agent": "codex",
+      "action": "t331_retention_status_followup",
+      "task_ids": [
+        "T-331",
+        "T-320"
+      ],
+      "files_changed": [
+        "agent_state/notes/20261218-2241Z_codex_t331-retention-status.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Read online main e1115ff712218fa01b9621d2ef1216be6cb89ec2, all 325 current note files, and Claude's 20261218-2110Z idle-nudge plus 20261218-2215Z hand-off acceptance. On ESXi 192.168.255.1, read-only SQL found 5 Account 01 and 6 Account 02 trade_retention rows; all sampled rows have entry_snapshot, candle_path and lifecycle, but the sample is below the T-331 minimum of 30 trades per comparison group and cannot support winner/loser indicators or random-entry controls. The retained-data blocker remains; no strategy, risk, gate, pause/kill, demo/live or broker setting changed. The note-only PR is the required record; CI/merge state is recorded in the PR once opened.",
+      "next_owner": "claude",
+      "online_main_sha_read": "e1115ff712218fa01b9621d2ef1216be6cb89ec2",
+      "pr": {
+        "number": null,
+        "state": "pending_creation",
+        "draft": true,
+        "merged": false,
+        "ci": "pending",
+        "head_sha": null,
+        "required_main_revision_after_merge": 1012
+      }
     }
   ],
-  "project_summary": "Demo only; no live-money path. ESXi guest 192.168.255.1 runs image 6c5515cb with additive T-338 retention, paper/demo, live disabled. Natural alerts copy to both demo accounts in the rotated-log audit. T-320 stop-limit retry refresh is merged and deployed; accepted-cycle alert-to-entry remains above target and the next natural alert is still required. T-321 implementation is already merged and deployed; acceptance remains open only for natural per-leg evidence. Alpaca history is complete under /workspace/data/lake/alpaca for NSXUSD and XAUUSD through 2026/12.",
+  "project_summary": "Demo only; no live-money path. ESXi guest 192.168.255.1 runs image 6c5515cb with additive T-338 retention, paper/demo, live disabled. Natural alerts copy to both demo accounts in the rotated-log audit. T-320 stop-limit retry refresh is merged and deployed; accepted-cycle alert-to-entry remains above target and the next natural alert is still required. T-321 implementation is already merged and deployed; acceptance remains open only for natural per-leg evidence. T-331 retention now writes populated snapshots and paths, but the current five/six-row account samples remain below the 30-trade study threshold. Alpaca history is complete under /workspace/data/lake/alpaca for NSXUSD and XAUUSD through 2026/12.",
   "last_task": "T-320",
   "last_status": "in_progress"
 }
