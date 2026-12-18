@@ -250,3 +250,4 @@ def test_result_retains_entry_snapshot_and_null_missing_candle_path() -> None:
     assert row["entry_snapshot"]["signal_bar"]["close"] == "100"
     assert row["candle_path"] is None
     assert row["close_reason"] == "take profit"
+    assert row["lifecycle"]["result"]["size"] is None

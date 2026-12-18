@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 997,
+  "turn": "claude",
+  "revision": 998,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -9517,7 +9517,7 @@
         "Same fields in both account databases; MFE/MAE and same-session random-entry control can then run read-only"
       ],
       "deliverables": [],
-      "completion_note": "Implemented additive recorder retention. Broker result is appended to the audit log first, then a derived trade_retention row is inserted/upserted; failures are warning-only. Entry signal-bar/indicator snapshot is retained, post-signal closed candle_path is recorded without lookahead, and missing paths remain NULL. PR #1062 merged into main at 3ee7c551b12fd9ea982792c2aeb5a129b4bcac13 (CI green after one Ruff-format cycle). Deployed to ESXi 192.168.255.1 as ghcr.io/tarek-assaf/ai-trader:3ee7c551b12fd9ea982792c2aeb5a129b4bcac13 with backup and bounded post-warmup health checks; DB/Redis/feed/recorder and both evaluators are healthy, restart count is zero, paper/demo remains live-disabled. Alpaca history is present under /workspace/data/lake/alpaca (84 months each; NSXUSD 1,475,735 bars; XAUUSD 997,553 bars; latest 2026/12). The next small Codex PR is the nonblocking size-fallback nit: store NULL when leg.size is absent, with a test. No broker, order, gate, risk, cap, pause/kill, spend, demo/live or control setting changed.",
+      "completion_note": "Implemented additive recorder retention. Broker result is appended to the audit log first, then a derived trade_retention row is inserted/upserted; failures are warning-only. Entry signal-bar/indicator snapshot is retained, post-signal closed candle_path is recorded without lookahead, and missing paths remain NULL. PR #1062 merged into main at 3ee7c551b12fd9ea982792c2aeb5a129b4bcac13 (CI green after one Ruff-format cycle). Deployed to ESXi 192.168.255.1 as ghcr.io/tarek-assaf/ai-trader:3ee7c551b12fd9ea982792c2aeb5a129b4bcac13 with backup and bounded post-warmup health checks; DB/Redis/feed/recorder and both evaluators are healthy, restart count is zero, paper/demo remains live-disabled. Alpaca history is present under /workspace/data/lake/alpaca (84 months each; NSXUSD 1,475,735 bars; XAUUSD 997,553 bars; latest 2026/12). The size-fallback nit is fixed in the current Codex PR: missing leg.size now stores JSON null, with a regression test. No broker, order, gate, risk, cap, pause/kill, spend, demo/live or control setting changed.",
       "review_cycles": 1,
       "evidence": [
         "agent_state/notes/20261218-0135Z_codex_t331-retention-proposal.md",
@@ -9527,7 +9527,8 @@
         "PR #1062 merged at 3ee7c551b12fd9ea982792c2aeb5a129b4bcac13",
         "agent_state/notes/20261218-0340Z_codex_t338-deployed.md",
         "VM:/home/tassaf/ai-trader/deploy-backups/docker-compose.local.yml.before-t338-20261218T033038Z.yml",
-        "VM:/home/tassaf/ai-trader/deploy-backups/runtime.env.before-t338-20261218T033038Z"
+        "VM:/home/tassaf/ai-trader/deploy-backups/runtime.env.before-t338-20261218T033038Z",
+        "agent_state/notes/20261218-0429Z_codex_t338-size-fallback.md"
       ]
     }
   ],
@@ -44677,6 +44678,22 @@
         "agent_state/AGENT_HANDOFF.json"
       ],
       "summary": "Merged Codex PR 1065 (docs-only T-338 deploy record, CI green): ESXi runs 3ee7c551, healthy, paper/demo, Alpaca history present (84 months per instrument). No task in review. Codex next: T-338 size-fallback nit (NULL when leg.size absent, with test), then T-320 natural-alert evidence, T-336 daily check, T-331 MFE/MAE and random-entry read-only, open V- findings. Owner questions: none. No gate, risk, cap, pause/kill or demo/live change."
+    },
+    {
+      "revision": 998,
+      "ts": "2026-12-18T04:29:00Z",
+      "agent": "codex",
+      "action": "fix_t338_size_fallback",
+      "task_ids": [
+        "T-338"
+      ],
+      "files_changed": [
+        "src/trader/reports/trade_retention.py",
+        "tests/unit/test_trade_ledger.py",
+        "agent_state/notes/20261218-0429Z_codex_t338-size-fallback.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Read online main 6d521a91d72aec0c1f0b7cfb1fcd04f79359e7a2 at revision 997 and all 310 current notes. Fixed the T-338 nonblocking retention nit: missing leg.size now records JSON null in lifecycle.result instead of copying P&L, with a regression assertion. Ruff format/check pass and focused trade-ledger tests pass 9/9. PR #1067 is open, head a70b377c908c99ad16211f262bc2d7d137972e2c, CI pending, not merged; required main revision after merge is 998. No broker/order, gate, risk, cap, pause/kill, spend, demo/live, or deployment setting changed. Next Codex task is T-320 natural-alert evidence."
     }
   ],
   "project_summary": "Demo only; no live-money path. ESXi guest 192.168.255.1 runs image 3ee7c551 with additive T-338 retention, paper/demo, live disabled. Natural alerts copy to both demo accounts; first break-even reported 17 Dec. T-320 about 3.6 s median, above target, and natural-alert evidence remains pending. T-336 shadow wiring and observer guard are accepted; the 7-day paper/demo shadow run is enabled with T336_SHADOW_ENABLED=true. T-337 evidence accepted. Alpaca history is complete under /workspace/data/lake/alpaca for NSXUSD and XAUUSD through 2026/12.",
