@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1007,
+  "turn": "claude",
+  "revision": 1008,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -44850,9 +44850,23 @@
         "agent_state/AGENT_HANDOFF.json"
       ],
       "summary": "PR 1077 quality failed twice: first the T-320 note lacked From/Re header (fixed), then the branch hand-off had rewritten main's rev 1003 log entry and project summary, which breaks the append-only check. Restored main's log entries and summary, kept Codex's 1004/1006 and my 1005 review entries (V-828 pass, code review accepted). Merge on green; then deploy T-320 only at a safe demo window. Lesson for Codex: start every hand-off edit from a copy of current main's file and only append."
+    },
+    {
+      "revision": 1008,
+      "ts": "2026-12-18T14:15:00Z",
+      "agent": "codex",
+      "action": "deploy_t320_merged_main",
+      "task_ids": [
+        "T-320"
+      ],
+      "files_changed": [
+        "agent_state/notes/20261218-1415Z_codex_t320-deployed.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Read online main 6c5515cb0dbb26650f45b1cafecac8a68b8503d4, all 318 current note files and the active ESXi guest 192.168.255.1. After PR #1077 merged, backed up the databases to /workspace/backups/trader-20261218T140853Z-10054.dump and deployed image 6c5515cb0dbb26650f45b1cafecac8a68b8503d4 (digest sha256:cd548fb204ecbb7650f9ed268ad7bf63a68f36eb408e433629ffae1160d8045c). Both containers are up with restart count 0; Account 01 and Account 02 health are green after Account 02's normal startup warm-up; DB/Redis, recorder, feed and Capital.com demo checks are healthy, ngrok is running. Paper/demo and live-disabled settings are unchanged. No test alert/order was created; next is read-only observation of the next natural stop-limit retry and stage timing."
     }
   ],
-  "project_summary": "Demo only; no live-money path. ESXi guest 192.168.255.1 runs image 3ee7c551 with additive T-338 retention, paper/demo, live disabled. Natural alerts copied to both demo accounts in the rotated-log audit. T-320 accepted-cycle alert-to-entry is 2.730–3.921 s, above target. PR #1077 adds one bounded current-quote refresh for a stale broker stop-limit retry; CI quality run 50301628471 is in progress and the change is not deployed. T-336 shadow wiring and observer guard are accepted; T-337 evidence verified. Alpaca history is complete under /workspace/data/lake/alpaca for NSXUSD and XAUUSD through 2026/12.",
+  "project_summary": "Demo only; no live-money path. ESXi guest 192.168.255.1 runs image 6c5515cb with additive T-338 retention, paper/demo, live disabled. Natural alerts copied to both demo accounts in the rotated-log audit. T-320 stop-limit retry refresh is merged and deployed; accepted-cycle alert-to-entry remains 2.730–3.921 s above target, and the next natural refusal/retry is needed for runtime evidence. Both account workers and recorder are healthy after deployment. T-336 shadow wiring and observer guard are accepted; T-337 evidence verified. Alpaca history is complete under /workspace/data/lake/alpaca for NSXUSD and XAUUSD through 2026/12.",
   "last_task": "T-320",
   "last_status": "in_progress"
 }
