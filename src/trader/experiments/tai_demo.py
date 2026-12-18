@@ -654,12 +654,47 @@ class TaiDemoRunner:
         with self._lock:
             return self._on_bar(bar)
 
+    def _record_retention_bar(self, bar: ClosedBar) -> None:
+        """Append only closed post-signal bars to each live retention path."""
+        for state in self._managed.values():
+            if state.epic != bar.epic or state.shadow:
+                continue
+            signal_bar = state.retention.get("signal_bar")
+            signal_at = signal_bar.get("at") if isinstance(signal_bar, Mapping) else None
+            if signal_at is None:
+                continue
+            try:
+                signal_time = datetime.fromisoformat(str(signal_at).replace("Z", "+00:00"))
+            except ValueError:
+                continue
+            if bar.at < signal_time:
+                continue
+            path = state.retention.setdefault("candle_path", [])
+            if not isinstance(path, list):
+                path = []
+                state.retention["candle_path"] = path
+            stamp = bar.at.astimezone(UTC).isoformat()
+            if any(isinstance(item, Mapping) and item.get("at") == stamp for item in path):
+                continue
+            path.append(
+                {
+                    "at": stamp,
+                    "open": str(bar.open),
+                    "high": str(bar.high),
+                    "low": str(bar.low),
+                    "close": str(bar.close),
+                    "volume": str(bar.volume) if bar.volume is not None else None,
+                    "closed": True,
+                }
+            )
+
     def _on_bar(self, bar: ClosedBar) -> DemoOutcome:
         self._last_epic = bar.epic
         self._last_bar = bar
         cycle_id = f"tai-demo-{bar.at.astimezone(UTC).strftime('%Y%m%dT%H%M%S')}-{bar.epic}"
         if not bar.closed:
             return self._outcome(cycle_id, "NO_TRADE", "bar_not_closed")
+        self._record_retention_bar(bar)
         mode = self._control.read()
         if mode is ControlMode.KILL:
             self._flatten(cycle_id)
@@ -2418,6 +2453,7 @@ class TaiDemoRunner:
             "trade": trade,
             "signal_bar": snapshot.get("signal_bar"),
             "indicators": snapshot.get("indicators", {}),
+            "candle_path": [],
         }
 
     @staticmethod

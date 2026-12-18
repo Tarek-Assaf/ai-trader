@@ -51,6 +51,7 @@ from trader.reports.commands import CommandDataService
 from trader.reports.entry_state import entry_state_lines
 from trader.reports.trade_history import trade_history_text
 from trader.reports.trade_ledger import ClosedTradeSync, TradeLedger
+from trader.reports.trade_retention import TradeRetentionStore
 from trader.research.proposals import ProposalDecisionRecorder
 from trader.runtime import (
     RuntimeComponents,
@@ -609,7 +610,7 @@ def _closed_trade_sync(
         return None
     return ClosedTradeSync(
         capital_client,
-        TradeLedger(engine, writer),
+        TradeLedger(engine, writer, TradeRetentionStore(engine)),
         alert,
         account_label=account_label,
     )

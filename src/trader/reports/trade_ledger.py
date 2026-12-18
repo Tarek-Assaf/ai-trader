@@ -104,9 +104,10 @@ def money(value: Decimal, currency: str = "USD") -> str:
 class TradeLedger:
     """Reads and writes ``trade_result`` events (and the entry events they pair with)."""
 
-    def __init__(self, engine: Engine, writer: Any) -> None:
+    def __init__(self, engine: Engine, writer: Any, retention_store: Any | None = None) -> None:
         self._engine = engine
         self._writer = writer
+        self._retention_store = retention_store
 
     def _events(self, event_type: str, limit: int = 1000) -> list[tuple[datetime, dict[str, Any]]]:
         table = tables["audit_log"]
@@ -158,6 +159,11 @@ class TradeLedger:
                 },
             )
         )
+        if self._retention_store is not None:
+            try:
+                self._retention_store.record_result(leg, reason)
+            except Exception:  # noqa: BLE001 - reporting must not block broker results
+                LOGGER.warning("trade retention write failed", exc_info=True)
 
     def results_since(self, start: datetime) -> list[dict[str, Any]]:
         """Stored results closed at or after ``start`` (UTC), oldest first."""

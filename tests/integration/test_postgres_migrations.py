@@ -36,6 +36,7 @@ def test_migrations_create_tables_and_audit_log_is_append_only() -> None:
         "strategy_stages",
         "experiment_ledger",
         "data_lineage",
+        "trade_retention",
     }
     assert expected.issubset(set(inspect(engine).get_table_names()))
     record_id = str(uuid4())

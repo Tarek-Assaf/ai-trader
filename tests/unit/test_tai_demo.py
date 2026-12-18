@@ -1282,6 +1282,34 @@ def test_trade_retention_joins_entry_and_lifecycle_events() -> None:
     assert reached["trade_retention"] == retained
 
 
+def test_trade_retention_candle_path_excludes_pre_signal_bars() -> None:
+    gateway = Gateway()
+    tai, _manager = _external_runner(
+        gateway,
+        signal_provider=_RetainedExternalSignals(),
+    )
+    assert tai.on_external_signal(Direction.BUY).action == "SUBMITTED"
+    state = next(iter(tai._managed.values()))
+    before = ClosedBar(
+        datetime(2026, 12, 15, 14, 30, tzinfo=UTC),
+        "NSXUSD",
+        Decimal("99"), Decimal("100"), Decimal("98"), Decimal("99.5"),
+        closed=True,
+    )
+    after = ClosedBar(
+        datetime(2026, 12, 15, 14, 36, tzinfo=UTC),
+        "NSXUSD",
+        Decimal("100"), Decimal("101"), Decimal("99"), Decimal("100.5"),
+        closed=True,
+    )
+    tai._record_retention_bar(before)
+    assert state.retention["candle_path"] == []
+    tai._record_retention_bar(after)
+    assert [item["at"] for item in state.retention["candle_path"]] == [
+        "2026-12-15T14:36:00+00:00"
+    ]
+
+
 def test_external_signal_reuses_rules_used_to_build_the_signal() -> None:
     gateway = Gateway()
     calls: list[bool] = []
