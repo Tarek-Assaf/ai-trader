@@ -9,9 +9,10 @@ from __future__ import annotations
 
 import json
 import logging
+from collections.abc import Mapping
 from datetime import UTC, datetime
 from decimal import Decimal, InvalidOperation
-from typing import Any, Mapping
+from typing import Any
 from uuid import uuid4
 
 from sqlalchemy import insert, select, update
@@ -119,4 +120,3 @@ class TradeRetentionStore:
                 connection.execute(insert(table).values(id=str(uuid4()), **values))
             else:
                 connection.execute(update(table).where(table.c.id == existing).values(**values))
-

@@ -237,11 +237,15 @@ def test_result_retains_entry_snapshot_and_null_missing_candle_path() -> None:
     leg = ClosedLeg("ret-ref", "deal-retained", NOW, "US100", Decimal("1.50"), "USD")
     ledger.record(leg, "take profit")
     with engine.connect() as connection:
-        row = connection.execute(
-            select(tables["trade_retention"]).where(
-                tables["trade_retention"].c.deal_id == "deal-retained"
+        row = (
+            connection.execute(
+                select(tables["trade_retention"]).where(
+                    tables["trade_retention"].c.deal_id == "deal-retained"
+                )
             )
-        ).mappings().one()
+            .mappings()
+            .one()
+        )
     assert row["cycle_id"] == "cycle-retained"
     assert row["entry_snapshot"]["signal_bar"]["close"] == "100"
     assert row["candle_path"] is None
