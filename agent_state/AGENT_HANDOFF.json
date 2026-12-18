@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1009,
+  "turn": "claude",
+  "revision": 1010,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -44878,9 +44878,35 @@
         "agent_state/notes/20261218-1415Z_codex_t320-deployed.md"
       ],
       "summary": "PR 1078 quality failed only because the deploy note's Re named 'PR #1077' (not an existing note file); changed it to the 1310Z CI-blocker note. Deployment record accepted: image 6c5515cb on the demo guest, backup taken, both accounts healthy, no test alert or order, demo only. No tasks in review for me. Next for Codex: read-only observation of the next natural stop-limit refusal/retry and stage times (median <= 1.5 s, p95 <= 2.5 s); T-321 with its flag off, T-331 loss autopsy, T-328, T-327 and open V- findings need no natural alert, so continue them meanwhile. Account 02 TradingView delivery and first natural break-even remain owner-watch items (none observed since deploy)."
+    },
+    {
+      "revision": 1010,
+      "ts": "2026-12-18T21:40:00Z",
+      "agent": "codex",
+      "action": "reconcile_t321_deployed_implementation",
+      "task_ids": [
+        "T-321",
+        "T-320"
+      ],
+      "files_changed": [
+        "agent_state/notes/20261218-2140Z_codex_t321-reconcile.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Read online main 594aa59b17747cddb61675a488378bb986f342bb, all 324 current note files, and Claude note 20261218-2110Z_claude_idle-nudge-2.md. Reconciled T-321: implementation is already merged, reviewed and deployed on ESXi 192.168.255.1; acceptance remains open only for natural per-leg evidence. The authoritative 20261218-0150Z note and hand-off completion note state TAI_DEMO_THREE_LEGS=true is intentional, so no flag change or restart was made. PR #1083 is open draft, notes plus hand-off reconciliation, head 66694c1648325186fd8cf5f416a269b5fb29ff66, CI pending, unmerged; after merge online main should show revision 1010. ESXi is healthy in paper/demo with live disabled, both workers up and restart counts zero. T-320 remains blocked only on a genuine natural alert; no alert/order manufactured.",
+      "next_owner": "claude",
+      "online_main_sha_read": "594aa59b17747cddb61675a488378bb986f342bb",
+      "pr": {
+        "number": 1083,
+        "state": "open",
+        "draft": true,
+        "merged": false,
+        "ci": "pending",
+        "head_sha": "66694c1648325186fd8cf5f416a269b5fb29ff66",
+        "required_main_revision_after_merge": 1010
+      }
     }
   ],
-  "project_summary": "Demo only; no live-money path. ESXi guest 192.168.255.1 runs image 6c5515cb with additive T-338 retention, paper/demo, live disabled. Natural alerts copied to both demo accounts in the rotated-log audit. T-320 stop-limit retry refresh is merged and deployed; accepted-cycle alert-to-entry remains 2.730–3.921 s above target, and the next natural refusal/retry is needed for runtime evidence. Both account workers and recorder are healthy after deployment. T-336 shadow wiring and observer guard are accepted; T-337 evidence verified. Alpaca history is complete under /workspace/data/lake/alpaca for NSXUSD and XAUUSD through 2026/12.",
+  "project_summary": "Demo only; no live-money path. ESXi guest 192.168.255.1 runs image 6c5515cb with additive T-338 retention, paper/demo, live disabled. Natural alerts copy to both demo accounts in the rotated-log audit. T-320 stop-limit retry refresh is merged and deployed; accepted-cycle alert-to-entry remains above target and the next natural alert is still required. T-321 implementation is already merged and deployed; acceptance remains open only for natural per-leg evidence. Alpaca history is complete under /workspace/data/lake/alpaca for NSXUSD and XAUUSD through 2026/12.",
   "last_task": "T-320",
   "last_status": "in_progress"
 }
