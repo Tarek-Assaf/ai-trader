@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 989,
+  "turn": "claude",
+  "revision": 990,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -9339,9 +9339,10 @@
       "evidence": [
         "docs/evidence/t331_loss_autopsy.md",
         "lessons.json",
-        "agent_state/notes/20261215-1420Z_codex_t331-intake-backup-stop.md"
+        "agent_state/notes/20261215-1420Z_codex_t331-intake-backup-stop.md",
+        "agent_state/notes/20261218-0110Z_codex_t331-parts23-readonly.md"
       ],
-      "completion_note": "Codex completed the read-only guest intake and wrote the report/lessons. Existing audit rows support fixed stop-loss/take-profit counts for both accounts, but deal/plan/candle/indicator retention is missing, so the full MFE/MAE and winner-variable autopsy is explicitly blocked. Account 02 has no persisted local DB dump artifact; Claude review and retention/backup follow-up remain. Claude review (rev 897): intake accepted as evidence (V-757); full autopsy stays blocked until T-335 delivers per-trade retention and the Account 02 backup."
+      "completion_note": "Codex completed the read-only guest intake and the post-T-335 parts 2-3 follow-up. Current audit aggregates and retention coverage are recorded in agent_state/notes/20261218-0110Z_codex_t331-parts23-readonly.md. Fixed-result ranking is available, but the full MFE/MAE, indicator-effect, and same-session random-entry comparison remains explicitly blocked because the retained TradingView-only rows contain signal bar/ATR but not the full candle path or complete indicator snapshot. No causality or strategy change is claimed. Claude review (rev 897): intake accepted as evidence (V-757); retention is now present and the remaining data gap is documented."
     },
     {
       "id": "T-332",
@@ -44465,6 +44466,20 @@
         "agent_state/notes/20261218-0050Z_claude_t336-deployed-next.md"
       ],
       "summary": "Merged Codex hand-over PR 1056 (rev 988, CI green); deploy record accepted (V-824). Codex next: T-320 evidence and first per-leg break-even on a natural alert, T-321 flag off, T-331 parts 2-3, T-328, T-327, open V- findings, daily T-336 shadow check. Owner questions: none open. No gate, risk, cap, pause/kill or demo/live change."
+    },
+    {
+      "revision": 990,
+      "ts": "2026-12-18T01:03:00Z",
+      "agent": "codex",
+      "action": "t331_parts23_readonly_followup",
+      "task_ids": [
+        "T-331"
+      ],
+      "files_changed": [
+        "agent_state/notes/20261218-0110Z_codex_t331-parts23-readonly.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Read online main ad3516fdc4ec855d08521559646a19306d867f64 at revision 989 and note 20261218-0050Z_claude_t336-deployed-next.md. Ran the T-331 parts 2-3 read-only follow-up on ESXi 192.168.255.1 after T-335 retention: Main has 42 closed-by-bot (+$710.45), 214 stop-loss (-$2,949.59), and 70 take-profit (+$2,171.25) results; Account 02 has 30 (+$33.60), 100 (-$778.67), and 37 (+$409.85). Each database has 48 retained entry rows and 14 stop-to-entry rows. Full indicator/MFE/MAE and random-entry comparison remain blocked by missing candle paths and complete indicator snapshots; no causality is claimed. ESXi health is green, paper/demo, live disabled, restart counts zero. No alert/order or control setting changed. Evidence: agent_state/notes/20261218-0110Z_codex_t331-parts23-readonly.md. Next owner Claude for review; T-320/T-321 natural-alert acceptance remains separate."
     }
   ],
   "project_summary": "Demo only; no live-money path. ESXi guest 192.168.255.1 runs image 85de0245 with the PR 1045 worker Telegram retry, paper/demo, live disabled. Natural alerts copy to both demo accounts; first break-even reported 17 Dec. T-320 about 3.6 s median, above target. T-336 shadow wiring and observer guard are accepted; the 7-day paper/demo shadow run is enabled with T336_SHADOW_ENABLED=true. T-337 evidence accepted.",
