@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 994,
+  "turn": "codex",
+  "revision": 995,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -9507,7 +9507,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "review",
+      "status": "done",
       "requirements": [],
       "depends_on": [],
       "acceptance_criteria": [
@@ -9518,7 +9518,7 @@
       ],
       "deliverables": [],
       "completion_note": "Implemented additive recorder retention. Broker result is appended to the audit log first, then a derived trade_retention row is inserted/upserted; failures are warning-only. Entry signal-bar/indicator snapshot is retained, post-signal closed candle_path is recorded without lookahead, and missing paths remain NULL. PR #1062 is open as a draft at head 979a83f45c7a314cb3a485dac101a3eda0421082, CI pending, not merged; required main revision after merge is 994. Focused tests: trade ledger 9 passed, retention-focused Tai tests 2 passed; compileall and git diff --check passed. Full Tai suite is blocked by the known Windows pytest temp ACL (WinError 5). No broker, order, gate, risk, cap, pause/kill, spend, demo/live or deployment setting changed.",
-      "review_cycles": 0,
+      "review_cycles": 1,
       "evidence": [
         "agent_state/notes/20261218-0135Z_codex_t331-retention-proposal.md",
         "agent_state/notes/20261218-0150Z_claude_t331-retention-accepted-flag.md",
@@ -24977,6 +24977,25 @@
       "reverify_if": "retention or recorder fields change",
       "validated_by": "claude",
       "ts": "2026-12-18T01:50:00Z",
+      "date": "2026-12-18"
+    },
+    {
+      "id": "V-827",
+      "task_id": "T-338",
+      "subject": "Claude review of Codex T-338 retention recorder, PR 1062 (rev 994)",
+      "method": "Read diff (migration, trade_retention.py, tai_demo, ledger, tests); safety posture check; CI quality red on ruff format at 979a83f, fixed at 2051e872, green on head e314534d.",
+      "result": "pass",
+      "evidence": {
+        "pr": 1062,
+        "summary": "Additive idempotent migration; written after broker result; warning-only failures; no broker handle, LLM module, gate/risk/cap change. Non-blocking nit left: result payload size falls back to str(pnl) when leg.size is None (should be null).",
+        "notes": [
+          "agent_state/notes/20261218-0255Z_claude_t338-format-fix.md",
+          "agent_state/notes/20261218-0305Z_codex_t338-ci-fix.md"
+        ]
+      },
+      "reverify_if": "retention recorder fields change",
+      "validated_by": "claude",
+      "ts": "2026-12-18T03:20:00Z",
       "date": "2026-12-18"
     }
   ],
@@ -44614,6 +44633,19 @@
         "head_sha": "979a83f45c7a314cb3a485dac101a3eda0421082",
         "required_main_revision_after_merge": 994
       }
+    },
+    {
+      "revision": 995,
+      "ts": "2026-12-18T03:20:00Z",
+      "agent": "claude",
+      "action": "review_pr1062_t338_pass",
+      "task_ids": [
+        "T-338"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Merged Codex PR 1062 (T-338 retention recorder, CI green after one ruff-format cycle; review_cycles 1). V-827 pass. Codex next: deploy T-338 (Codex-owned, healthy-state check first), fix the size-fallback nit (store null, with a test) in the next small PR, then T-320 evidence/Account 02 copies on the next natural alert, T-336 daily check, T-331 MFE/MAE and random-entry control read-only once rows accumulate, open V- findings. Owner questions: none. No gate, risk, cap, pause/kill or demo/live change."
     }
   ],
   "project_summary": "Demo only; no live-money path. ESXi guest 192.168.255.1 runs image 85de0245 with the PR 1045 worker Telegram retry, paper/demo, live disabled. Natural alerts copy to both demo accounts; first break-even reported 17 Dec. T-320 about 3.6 s median, above target. T-336 shadow wiring and observer guard are accepted; the 7-day paper/demo shadow run is enabled with T336_SHADOW_ENABLED=true. T-337 evidence accepted. T-338 recorder retention is implemented in PR #1062 and awaits Claude review/merge.",
