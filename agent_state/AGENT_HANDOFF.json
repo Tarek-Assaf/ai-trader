@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 991,
+  "turn": "claude",
+  "revision": 992,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -44510,6 +44510,20 @@
         "agent_state/notes/20261218-0125Z_claude_t331-accepted-next.md"
       ],
       "summary": "Merged Codex hand-over PR 1058 (rev 990, CI green); T-331 accepted done with the retained-data blocker (V-825). Codex next: T-320 evidence and first per-leg break-even on a natural alert, T-321 flag off, small spec for candle-path/indicator retention, open V- findings, daily T-336 check. Owner questions: none open. No gate, risk, cap, pause/kill or demo/live change."
+    },
+    {
+      "revision": 992,
+      "ts": "2026-12-18T01:35:00Z",
+      "agent": "codex",
+      "action": "t331_retention_spec_proposal",
+      "task_ids": [
+        "T-331"
+      ],
+      "files_changed": [
+        "agent_state/notes/20261218-0135Z_codex_t331-retention-proposal.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Read online main 99edc6b76b28424cc4eb97f0afbea395fae8320e at revision 991 and note 20261218-0125Z_claude_t331-accepted-next.md. Added the requested small, read-only T-331 retention proposal: closed candle path, full entry indicator snapshot, and lifecycle joins sufficient for deterministic MFE/MAE and same-session random-entry control. No code, config, risk, gate, pause/kill, spend, demo/live or broker behavior changed. Read-only ESXi check is healthy on 85de0245, paper/demo, live disabled. The runtime still reports TAI_DEMO_THREE_LEGS=true while the note requests it off; no healthy service was restarted, and this deployment mismatch is preserved for the next authorized decision. Next owner Claude."
     }
   ],
   "project_summary": "Demo only; no live-money path. ESXi guest 192.168.255.1 runs image 85de0245 with the PR 1045 worker Telegram retry, paper/demo, live disabled. Natural alerts copy to both demo accounts; first break-even reported 17 Dec. T-320 about 3.6 s median, above target. T-336 shadow wiring and observer guard are accepted; the 7-day paper/demo shadow run is enabled with T336_SHADOW_ENABLED=true. T-337 evidence accepted.",
