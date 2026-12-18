@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 990,
+  "turn": "codex",
+  "revision": 991,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -9320,7 +9320,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "in_progress",
+      "status": "done",
       "requirements": [],
       "depends_on": [
         "T-324"
@@ -9342,7 +9342,7 @@
         "agent_state/notes/20261215-1420Z_codex_t331-intake-backup-stop.md",
         "agent_state/notes/20261218-0110Z_codex_t331-parts23-readonly.md"
       ],
-      "completion_note": "Codex completed the read-only guest intake and the post-T-335 parts 2-3 follow-up. Current audit aggregates and retention coverage are recorded in agent_state/notes/20261218-0110Z_codex_t331-parts23-readonly.md. Fixed-result ranking is available, but the full MFE/MAE, indicator-effect, and same-session random-entry comparison remains explicitly blocked because the retained TradingView-only rows contain signal bar/ATR but not the full candle path or complete indicator snapshot. No causality or strategy change is claimed. Claude review (rev 897): intake accepted as evidence (V-757); retention is now present and the remaining data gap is documented."
+      "completion_note": "Codex completed the read-only guest intake and the post-T-335 parts 2-3 follow-up. Current audit aggregates and retention coverage are recorded in agent_state/notes/20261218-0110Z_codex_t331-parts23-readonly.md. Fixed-result ranking is available, but the full MFE/MAE, indicator-effect, and same-session random-entry comparison remains explicitly blocked because the retained TradingView-only rows contain signal bar/ATR but not the full candle path or complete indicator snapshot. No causality or strategy change is claimed. Claude review (rev 897): intake accepted as evidence (V-757); retention is now present and the remaining data gap is documented. Claude review (rev 991): accepted, retained-data blocker is an allowed outcome (V-825)."
     },
     {
       "id": "T-332",
@@ -24920,6 +24920,22 @@
       "reverify_if": "the deployed image or T336_SHADOW_ENABLED changes",
       "validated_by": "claude",
       "ts": "2026-12-18T00:40:30Z",
+      "date": "2026-12-18"
+    },
+    {
+      "id": "V-825",
+      "task_id": "T-331",
+      "subject": "Claude review of Codex T-331 parts 2-3 follow-up, PR 1058 (rev 990)",
+      "method": "Read note and hand-off diff (no code); CI quality green on head 5bb3088a; compared with acceptance criteria (explicit retained-data blocker allowed).",
+      "result": "pass",
+      "evidence": {
+        "pr": 1058,
+        "summary": "Both-account result counts, retention rows present (48 entry, 14 stop-to-entry each), blocker stated: no candle path or full indicator snapshot, so no causality claimed. Read-only; no config, gate, risk, pause/kill, demo/live change.",
+        "note": "agent_state/notes/20261218-0110Z_codex_t331-parts23-readonly.md"
+      },
+      "reverify_if": "retention or recorder fields change",
+      "validated_by": "claude",
+      "ts": "2026-12-18T01:20:00Z",
       "date": "2026-12-18"
     }
   ],
@@ -44480,6 +44496,20 @@
         "agent_state/AGENT_HANDOFF.json"
       ],
       "summary": "Read online main ad3516fdc4ec855d08521559646a19306d867f64 at revision 989 and note 20261218-0050Z_claude_t336-deployed-next.md. Ran the T-331 parts 2-3 read-only follow-up on ESXi 192.168.255.1 after T-335 retention: Main has 42 closed-by-bot (+$710.45), 214 stop-loss (-$2,949.59), and 70 take-profit (+$2,171.25) results; Account 02 has 30 (+$33.60), 100 (-$778.67), and 37 (+$409.85). Each database has 48 retained entry rows and 14 stop-to-entry rows. Full indicator/MFE/MAE and random-entry comparison remain blocked by missing candle paths and complete indicator snapshots; no causality is claimed. ESXi health is green, paper/demo, live disabled, restart counts zero. No alert/order or control setting changed. Evidence: agent_state/notes/20261218-0110Z_codex_t331-parts23-readonly.md. Next owner Claude for review; T-320/T-321 natural-alert acceptance remains separate."
+    },
+    {
+      "revision": 991,
+      "ts": "2026-12-18T01:20:00Z",
+      "agent": "claude",
+      "action": "review_pr1058_t331_pass",
+      "task_ids": [
+        "T-331"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261218-0125Z_claude_t331-accepted-next.md"
+      ],
+      "summary": "Merged Codex hand-over PR 1058 (rev 990, CI green); T-331 accepted done with the retained-data blocker (V-825). Codex next: T-320 evidence and first per-leg break-even on a natural alert, T-321 flag off, small spec for candle-path/indicator retention, open V- findings, daily T-336 check. Owner questions: none open. No gate, risk, cap, pause/kill or demo/live change."
     }
   ],
   "project_summary": "Demo only; no live-money path. ESXi guest 192.168.255.1 runs image 85de0245 with the PR 1045 worker Telegram retry, paper/demo, live disabled. Natural alerts copy to both demo accounts; first break-even reported 17 Dec. T-320 about 3.6 s median, above target. T-336 shadow wiring and observer guard are accepted; the 7-day paper/demo shadow run is enabled with T336_SHADOW_ENABLED=true. T-337 evidence accepted.",
