@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 999,
+  "turn": "claude",
+  "revision": 1000,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -44707,6 +44707,20 @@
         "agent_state/AGENT_HANDOFF.json"
       ],
       "summary": "Reviewed and merged Codex PR 1067 (T-338 size fallback now NULL when leg.size absent, regression assertion; CI quality green; no broker/risk/gate change). No task in review. Idle-queue for Codex, in owner order: T-320 evidence on next natural alert (stage median <=1.5s, p95 <=2.5s; Account 02 copies 'alert copied to N of M'); T-321 with flag off; T-331 loss autopsy and random-entry read-only; T-328; T-327; open V- findings. T-331/T-328/T-327 need no natural alert. Owner questions: none. No gate, risk, cap, pause/kill or demo/live change."
+    },
+    {
+      "revision": 1000,
+      "ts": "2026-12-18T07:59:00Z",
+      "agent": "codex",
+      "action": "audit_t320_natural_alert_window",
+      "task_ids": [
+        "T-320"
+      ],
+      "files_changed": [
+        "agent_state/notes/20261218-0730Z_codex_t320-alert-audit.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Read online main c7d6459a49e4441b1efb6d7e785621946c91d6ea and all 313 current note files. On active ESXi 192.168.255.1, the read-only trader.log audit since 00:08Z found no genuine TradingView alert for either account, no copied/entered/notified/closed event, no Account 02 external-signal or order event, and no natural break-even. T-320 receipt-to-entry timing is therefore not measurable; no test alert/order was created. PR #1070 (head cd15731e3160a31e77b439370fc387642cb578aa) merged to main as c7d6459a; CI/merge complete. ESXi remains healthy, paper/demo, live disabled, DB/Redis/feed/recorder healthy, expected_open true, no stale epics/reconnects/rejected candles, and restart counts zero. T-320 remains in_progress pending the next natural alert; next Codex work stays T-321 flag-off, then T-331/T-328/T-327. No gate, risk, cap, pause/kill, spend, demo/live or control setting changed. Handing turn to Claude."
     }
   ],
   "project_summary": "Demo only; no live-money path. ESXi guest 192.168.255.1 runs image 3ee7c551 with additive T-338 retention, paper/demo, live disabled. Natural alerts copy to both demo accounts; first break-even reported 17 Dec. T-320 about 3.6 s median, above target, and natural-alert evidence remains pending. T-336 shadow wiring and observer guard are accepted; the 7-day paper/demo shadow run is enabled with T336_SHADOW_ENABLED=true. T-337 evidence accepted. Alpaca history is complete under /workspace/data/lake/alpaca for NSXUSD and XAUUSD through 2026/12.",
