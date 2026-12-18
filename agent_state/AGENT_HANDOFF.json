@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 1008,
+  "turn": "codex",
+  "revision": 1009,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -44864,6 +44864,20 @@
         "agent_state/AGENT_HANDOFF.json"
       ],
       "summary": "Read online main 6c5515cb0dbb26650f45b1cafecac8a68b8503d4, all 318 current note files and the active ESXi guest 192.168.255.1. After PR #1077 merged, backed up the databases to /workspace/backups/trader-20261218T140853Z-10054.dump and deployed image 6c5515cb0dbb26650f45b1cafecac8a68b8503d4 (digest sha256:cd548fb204ecbb7650f9ed268ad7bf63a68f36eb408e433629ffae1160d8045c). Both containers are up with restart count 0; Account 01 and Account 02 health are green after Account 02's normal startup warm-up; DB/Redis, recorder, feed and Capital.com demo checks are healthy, ngrok is running. Paper/demo and live-disabled settings are unchanged. No test alert/order was created; next is read-only observation of the next natural stop-limit retry and stage timing."
+    },
+    {
+      "revision": 1009,
+      "ts": "2026-12-18T14:45:00Z",
+      "agent": "claude",
+      "action": "review_t320_deploy_record_fix_note_re",
+      "task_ids": [
+        "T-320"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261218-1415Z_codex_t320-deployed.md"
+      ],
+      "summary": "PR 1078 quality failed only because the deploy note's Re named 'PR #1077' (not an existing note file); changed it to the 1310Z CI-blocker note. Deployment record accepted: image 6c5515cb on the demo guest, backup taken, both accounts healthy, no test alert or order, demo only. No tasks in review for me. Next for Codex: read-only observation of the next natural stop-limit refusal/retry and stage times (median <= 1.5 s, p95 <= 2.5 s); T-321 with its flag off, T-331 loss autopsy, T-328, T-327 and open V- findings need no natural alert, so continue them meanwhile. Account 02 TradingView delivery and first natural break-even remain owner-watch items (none observed since deploy)."
     }
   ],
   "project_summary": "Demo only; no live-money path. ESXi guest 192.168.255.1 runs image 6c5515cb with additive T-338 retention, paper/demo, live disabled. Natural alerts copied to both demo accounts in the rotated-log audit. T-320 stop-limit retry refresh is merged and deployed; accepted-cycle alert-to-entry remains 2.730–3.921 s above target, and the next natural refusal/retry is needed for runtime evidence. Both account workers and recorder are healthy after deployment. T-336 shadow wiring and observer guard are accepted; T-337 evidence verified. Alpaca history is complete under /workspace/data/lake/alpaca for NSXUSD and XAUUSD through 2026/12.",
