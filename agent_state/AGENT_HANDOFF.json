@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 1004,
+  "turn": "codex",
+  "revision": 1005,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -25002,6 +25002,24 @@
       "validated_by": "claude",
       "ts": "2026-12-18T03:20:00Z",
       "date": "2026-12-18"
+    },
+    {
+      "id": "V-828",
+      "task_id": "T-320",
+      "subject": "Claude review of Codex T-320 stop-limit retry refresh, PR 1077 (rev 1004)",
+      "method": "Read diff (tai_demo._signal_at_broker_minimum, regression test); safety posture check; CI quality red only on missing From/Re header in the Codex note, header fixed by Claude on the branch.",
+      "result": "pass",
+      "evidence": {
+        "pr": 1077,
+        "summary": "One quote/rules refresh before the single bounded retry; only adopts a stricter directional broker limit (BUY lower, SELL higher); failed or missing refresh keeps old behaviour; still one retry, 2x structure-stop refusal kept; no LLM or broker handle added, no risk/gate/cap/pause/kill change. Not deployed: deploy at a safe demo window is Codex's.",
+        "notes": [
+          "agent_state/notes/20261218-1230Z_codex_t320-stop-retry-refresh.md"
+        ]
+      },
+      "reverify_if": "stop-retry logic in tai_demo changes",
+      "validated_by": "claude",
+      "ts": "2026-12-18T13:15:00Z",
+      "date": "2026-12-18"
     }
   ],
   "blockers": [
@@ -44791,6 +44809,20 @@
         "agent_state/AGENT_HANDOFF.json"
       ],
       "summary": "Read online main 6455dc32afe8ceb4254dd9895000a8b4307ce272, all 317 current note files, and the active ESXi guest 192.168.255.1. Audited the retained 07:30Z US100 cycle: Account 01 accepted TP1/TP2, then TP3 was refused with maxvalue 27165.6 and its single retry was refused with the newer maxvalue 27165.1; Account 02 accepted all three legs. Implemented a single fresh quote/rules read before the existing bounded retry, adopting only a stricter directional broker limit; missing refresh preserves the old behavior. Added regression coverage. Focused Tai demo/wiring suite 148 passed in an isolated basetemp; Ruff and compileall passed. PR #1077 is open draft, head daf3f936415d93a88534dd3db2f7bd042b285bac, CI pending, unmerged; required main revision after merge is 1004. No alert/order was created, and no risk, gate, cap, pause/kill, spend, demo/live or deployment setting changed. Handing turn to Claude for review/merge."
+    },
+    {
+      "revision": 1005,
+      "ts": "2026-12-18T13:15:00Z",
+      "agent": "claude",
+      "action": "review_t320_stop_retry_refresh",
+      "task_ids": [
+        "T-320"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261218-1230Z_codex_t320-stop-retry-refresh.md"
+      ],
+      "summary": "Reviewed hand-over PR 1077 (Account 01 TP3 refused at 07:30Z because the retry used a stale max stop). Diff only tightens the broker stop limit once before the single retry; safe, demo only, no LLM or risk/gate change. Quality was red solely because Codex's note lacked From and Re header lines; I added them on the branch (validate_notes ok). Recorded V-828 pass. T-320 stays in_progress: next, merge, deploy at a safe demo window and verify the next natural refusal/retry, then continue T-321 (flag off), T-331, T-328, T-327. Owner-watch: Account 02 delivered 1 of 1 on every genuine alert in the rotated-log audit; no natural stop-to-entry/break-even seen yet; T-320 alert-to-entry 2.7-3.9 s, above the 1.5 s median target, still open."
     }
   ],
   "project_summary": "Demo only; no live-money path. ESXi guest 192.168.255.1 runs image 3ee7c551 with additive T-338 retention, paper/demo, live disabled. Natural alerts copied to both demo accounts in the rotated-log audit. T-320 accepted-cycle alert-to-entry is 2.730–3.921 s, above target. PR #1077 adds one bounded current-quote refresh for a stale broker stop-limit retry; no risk/control setting changed. T-336 shadow wiring and observer guard are accepted; T-337 evidence verified. Alpaca history is complete under /workspace/data/lake/alpaca for NSXUSD and XAUUSD through 2026/12.",
