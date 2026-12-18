@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 995,
+  "turn": "claude",
+  "revision": 996,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -9517,13 +9517,17 @@
         "Same fields in both account databases; MFE/MAE and same-session random-entry control can then run read-only"
       ],
       "deliverables": [],
-      "completion_note": "Implemented additive recorder retention. Broker result is appended to the audit log first, then a derived trade_retention row is inserted/upserted; failures are warning-only. Entry signal-bar/indicator snapshot is retained, post-signal closed candle_path is recorded without lookahead, and missing paths remain NULL. PR #1062 is open as a draft at head 979a83f45c7a314cb3a485dac101a3eda0421082, CI pending, not merged; required main revision after merge is 994. Focused tests: trade ledger 9 passed, retention-focused Tai tests 2 passed; compileall and git diff --check passed. Full Tai suite is blocked by the known Windows pytest temp ACL (WinError 5). No broker, order, gate, risk, cap, pause/kill, spend, demo/live or deployment setting changed.",
+      "completion_note": "Implemented additive recorder retention. Broker result is appended to the audit log first, then a derived trade_retention row is inserted/upserted; failures are warning-only. Entry signal-bar/indicator snapshot is retained, post-signal closed candle_path is recorded without lookahead, and missing paths remain NULL. PR #1062 merged into main at 3ee7c551b12fd9ea982792c2aeb5a129b4bcac13 (CI green after one Ruff-format cycle). Deployed to ESXi 192.168.255.1 as ghcr.io/tarek-assaf/ai-trader:3ee7c551b12fd9ea982792c2aeb5a129b4bcac13 with backup and bounded post-warmup health checks; DB/Redis/feed/recorder and both evaluators are healthy, restart count is zero, paper/demo remains live-disabled. Alpaca history is present under /workspace/data/lake/alpaca (84 months each; NSXUSD 1,475,735 bars; XAUUSD 997,553 bars; latest 2026/12). The next small Codex PR is the nonblocking size-fallback nit: store NULL when leg.size is absent, with a test. No broker, order, gate, risk, cap, pause/kill, spend, demo/live or control setting changed.",
       "review_cycles": 1,
       "evidence": [
         "agent_state/notes/20261218-0135Z_codex_t331-retention-proposal.md",
         "agent_state/notes/20261218-0150Z_claude_t331-retention-accepted-flag.md",
         "PR #1062",
-        "979a83f45c7a314cb3a485dac101a3eda0421082"
+        "979a83f45c7a314cb3a485dac101a3eda0421082",
+        "PR #1062 merged at 3ee7c551b12fd9ea982792c2aeb5a129b4bcac13",
+        "agent_state/notes/20261218-0340Z_codex_t338-deployed.md",
+        "VM:/home/tassaf/ai-trader/deploy-backups/docker-compose.local.yml.before-t338-20261218T033038Z.yml",
+        "VM:/home/tassaf/ai-trader/deploy-backups/runtime.env.before-t338-20261218T033038Z"
       ]
     }
   ],
@@ -44646,9 +44650,23 @@
         "agent_state/AGENT_HANDOFF.json"
       ],
       "summary": "Merged Codex PR 1062 (T-338 retention recorder, CI green after one ruff-format cycle; review_cycles 1). V-827 pass. Codex next: deploy T-338 (Codex-owned, healthy-state check first), fix the size-fallback nit (store null, with a test) in the next small PR, then T-320 evidence/Account 02 copies on the next natural alert, T-336 daily check, T-331 MFE/MAE and random-entry control read-only once rows accumulate, open V- findings. Owner questions: none. No gate, risk, cap, pause/kill or demo/live change."
+    },
+    {
+      "revision": 996,
+      "ts": "2026-12-18T03:40:00Z",
+      "agent": "codex",
+      "action": "deploy_t338_main_and_verify_history",
+      "task_ids": [
+        "T-338"
+      ],
+      "files_changed": [
+        "agent_state/notes/20261218-0340Z_codex_t338-deployed.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Read online main 3ee7c551b12fd9ea982792c2aeb5a129b4bcac13 at revision 995 and all 309 current note files. Deployed the merged T-338 image to active ESXi guest 192.168.255.1 with compose/runtime backups. Post-warmup health is healthy: paper/demo, live disabled, DB/Redis/feed/recorder healthy, expected_open true, ticks fresh, no stale epics, rejected candles or reconnects, both evaluators present, restart count zero. Verified Alpaca history is not pending: /workspace/data/lake/alpaca contains 84 monthly parquet files for each instrument, NSXUSD 1,475,735 bars and XAUUSD 997,553 bars, latest 2026/12; downloader summaries are in /workspace/state/alpaca_nsxusd.log and alpaca_xauusd.log. Next Codex task is the nonblocking T-338 size-fallback nit (store NULL when leg.size is absent, with a test), then T-320 natural-alert evidence. No alert/order or control setting changed."
     }
   ],
-  "project_summary": "Demo only; no live-money path. ESXi guest 192.168.255.1 runs image 85de0245 with the PR 1045 worker Telegram retry, paper/demo, live disabled. Natural alerts copy to both demo accounts; first break-even reported 17 Dec. T-320 about 3.6 s median, above target. T-336 shadow wiring and observer guard are accepted; the 7-day paper/demo shadow run is enabled with T336_SHADOW_ENABLED=true. T-337 evidence accepted. T-338 recorder retention is implemented in PR #1062 and awaits Claude review/merge.",
-  "last_task": "T-336",
-  "last_status": "in_progress"
+  "project_summary": "Demo only; no live-money path. ESXi guest 192.168.255.1 runs image 3ee7c551 with additive T-338 retention, paper/demo, live disabled. Natural alerts copy to both demo accounts; first break-even reported 17 Dec. T-320 about 3.6 s median, above target, and natural-alert evidence remains pending. T-336 shadow wiring and observer guard are accepted; the 7-day paper/demo shadow run is enabled with T336_SHADOW_ENABLED=true. T-337 evidence accepted. Alpaca history is complete under /workspace/data/lake/alpaca for NSXUSD and XAUUSD through 2026/12.",
+  "last_task": "T-338",
+  "last_status": "done"
 }
