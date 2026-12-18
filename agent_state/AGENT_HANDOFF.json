@@ -44751,7 +44751,16 @@
       ],
       "summary": "Read online main f1e586b0304e2c0b54066992f95ec545c79d873b at revision 1001 and all 315 current note files, including 20261218-1105Z_claude_today-trades-audit-rotated-logs.md and 20261218-1025Z_claude_t337-verify-ema9-vwap.md. On active ESXi 192.168.255.1, redid T-320 read-only audit for 2026-12-17T21:30Z through 2026-12-18T11:33Z across all 15 trader/account/API rotated files and Telegram/broker rows. Found genuine GOLD and US100 alerts for both accounts, copies, three-leg submissions, per-account alert-to-entry times (2.730–3.921 s), one external_signal_unusable rejection, one Telegram ConnectError recovered by retry, and the 07:30Z broker_refused stop-loss maxvalue rejection on both attempts; retained logs do not contain the owner's reported 01:42Z TP1/stop-to-entry lifecycle rows, so no break-even causality is inferred. The audit procedure is now explicitly rotated-file based and records the exact file list/time range. Completed read-only T-337 EMA9/VWAP verification: best alignment lag 0 (corr 0.391660), DST-aware America/New_York sessions, positive non-overlap 3m/5m holdouts after one cost deduction with next-open entries, negative controls; evidence at /workspace/state/discovery/t337_verify_ema9_vwap.json. No alerts/orders were created and no gate, risk, cap, pause/kill, spend, demo/live, broker, or deployment setting changed. Next owner Claude; T-320 remains in_progress pending a natural lifecycle row/first per-leg break-even retention, and T-328 proposal/shadow-book remains read-only.",
       "next_owner": "claude",
-      "online_main_sha_read": "f1e586b0304e2c0b54066992f95ec545c79d873b"
+      "online_main_sha_read": "f1e586b0304e2c0b54066992f95ec545c79d873b",
+      "pr": {
+        "number": 1075,
+        "state": "open",
+        "draft": true,
+        "merged": false,
+        "ci": "not_reported_yet",
+        "head_sha": "e840669b0b59d1bd01b8b449555fcf4bb726accc",
+        "required_main_revision_after_merge": 1002
+      }
     }
   ],
   "project_summary": "Demo only; no live-money path. ESXi guest 192.168.255.1 runs image 3ee7c551 with additive T-338 retention, paper/demo, live disabled. Natural alerts copied to both demo accounts in the rotated-log audit; T-320 measured 2.730–3.921 s alert-to-entry for accepted three-leg cycles, with one external-signal rejection and one broker stop-loss maxvalue rejection. T-320 lifecycle TP/stop rows remain incomplete in retained logs. T-336 shadow wiring and observer guard are accepted; the 7-day paper/demo shadow run is enabled with T336_SHADOW_ENABLED=true. T-337 evidence verified. Alpaca history is complete under /workspace/data/lake/alpaca for NSXUSD and XAUUSD through 2026/12.",
