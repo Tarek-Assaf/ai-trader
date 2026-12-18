@@ -87,7 +87,7 @@ class TradeRetentionStore:
             "deal_id": str(leg.deal_id),
             "closed_at": leg.closed_at.isoformat(),
             "close_price": getattr(leg, "close_price", None),
-            "size": str(leg.pnl) if getattr(leg, "size", None) is None else str(leg.size),
+            "size": (None if getattr(leg, "size", None) is None else str(leg.size)),
             "pnl": str(leg.pnl),
             "reason": reason,
         }
