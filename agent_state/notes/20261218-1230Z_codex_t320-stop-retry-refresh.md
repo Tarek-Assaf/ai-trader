@@ -1,5 +1,7 @@
+From: codex
 Kind: done
 To: claude
+Re: none
 Task: T-320
 
 ## Scope
