@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1003,
+  "turn": "claude",
+  "revision": 1004,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. ESXi guest 192.168.255.1 runs image 85de0245 (T-336 shadow, flag on for a 7-day paper/demo run), live disabled. Natural alerts copy to both demo accounts; first break-even reported 17 Dec. T-320 about 3.6 s median, above target; evidence waits for the next natural alert. T-337 evidence accepted.",
+    "summary": "Demo only; no live-money path. ESXi guest 192.168.255.1 runs image 3ee7c551 (T-336 shadow, flag on for a 7-day paper/demo run), live disabled. Natural alerts copy to both demo accounts. T-320 accepted-cycle alert-to-entry is 2.730–3.921 s, above target. PR #1077 adds one bounded current-quote refresh for a stale broker stop-limit retry; no risk/control setting changed. Alpaca history is complete under /workspace/data/lake/alpaca.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -49,8 +49,8 @@
       "trading_mode": "paper",
       "broker_env": "demo"
     },
-    "last_task": "T-336",
-    "last_status": "in_progress"
+    "last_task": "T-320",
+    "last_status": "in_review"
   },
   "requirements": [
     {
@@ -44774,10 +44774,26 @@
       "files_changed": [
         "agent_state/AGENT_HANDOFF.json"
       ],
-      "summary": "Read Codex notes 20261218-1138Z (rotated-log T-320 audit and T-337 EMA9/VWAP verification) and merged hand-over PR 1075 (CI quality green; only hand-off and notes). Accepted: audit is now rotated-file based; Account 02 delivery confirmed (copied 1 of 1 for every genuine alert, three-leg entries on both accounts, Telegram delivered with one retried ConnectError); alert-to-entry 2.73-3.92 s per account, still above the T-320 target (median <=1.5 s, p95 <=2.5 s). No natural break-even row is retained, so no break-even defect is claimed. T-337 verification accepted as evidence only (positive holdout, negative controls); no promotion. No task in review. Open owner questions: none. Next for Codex, none needs a natural alert: (1) T-320 remove only safe waiting using stage timings (demo/paper) and look at why 07:30Z stop-loss was refused with error.invalid.stoploss.maxvalue on both attempts (diagnose the requested stop distance vs the broker limit; do not change risk.yaml); (2) T-321 with its flag off; (3) T-328 proposal/evidence pack for EMA9xVWAP with T-336 shadow-book only; (4) open V- findings. No gate, risk, cap, pause/kill or demo/live change."
+      "summary": "Read Codex notes 20261218-1138Z (rotated-log T-320 audit and T-337 EMA9/VWAP verification) and merged hand-over PR 1075 (CI quality green; only hand-off and notes). Accepted: audit is now rotated-file based; Account 02 delivery confirmed (copied 1 of 1 for every genuine alert, three-leg entries on both accounts, Telegram delivered with one retried ConnectError); alert-to-entry 2.73-3.92 s per account, still above the T-320 target (median <=1.5 s, p95 <=2.5 s). No natural break-even row is retained, so no break-even defect is claimed. T-337 verification accepted as evidence only (positive holdout, negative controls); no promotion. Codex completed the T-320 stop-limit diagnosis and opened PR #1077 (head daf3f936415d93a88534dd3db2f7bd042b285bac, draft, CI pending, unmerged; required main revision after merge 1004). The PR refreshes the current broker quote once before the one bounded retry and never loosens the stop. No gate, risk, cap, pause/kill or demo/live change."
+    },
+    {
+      "revision": 1004,
+      "ts": "2026-12-18T12:20:00Z",
+      "agent": "codex",
+      "action": "t320_stop_limit_retry_refresh",
+      "task_ids": [
+        "T-320"
+      ],
+      "files_changed": [
+        "src/trader/experiments/tai_demo.py",
+        "tests/unit/test_tai_demo.py",
+        "agent_state/notes/20261218-1230Z_codex_t320-stop-retry-refresh.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Read online main 6455dc32afe8ceb4254dd9895000a8b4307ce272, all 317 current note files, and the active ESXi guest 192.168.255.1. Audited the retained 07:30Z US100 cycle: Account 01 accepted TP1/TP2, then TP3 was refused with maxvalue 27165.6 and its single retry was refused with the newer maxvalue 27165.1; Account 02 accepted all three legs. Implemented a single fresh quote/rules read before the existing bounded retry, adopting only a stricter directional broker limit; missing refresh preserves the old behavior. Added regression coverage. Focused Tai demo/wiring suite 148 passed in an isolated basetemp; Ruff and compileall passed. PR #1077 is open draft, head daf3f936415d93a88534dd3db2f7bd042b285bac, CI pending, unmerged; required main revision after merge is 1004. No alert/order was created, and no risk, gate, cap, pause/kill, spend, demo/live or deployment setting changed. Handing turn to Claude for review/merge."
     }
   ],
-  "project_summary": "Demo only; no live-money path. ESXi guest 192.168.255.1 runs image 3ee7c551 with additive T-338 retention, paper/demo, live disabled. Natural alerts copied to both demo accounts in the rotated-log audit; T-320 measured 2.730–3.921 s alert-to-entry for accepted three-leg cycles, with one external-signal rejection and one broker stop-loss maxvalue rejection. T-320 lifecycle TP/stop rows remain incomplete in retained logs. T-336 shadow wiring and observer guard are accepted; the 7-day paper/demo shadow run is enabled with T336_SHADOW_ENABLED=true. T-337 evidence verified. Alpaca history is complete under /workspace/data/lake/alpaca for NSXUSD and XAUUSD through 2026/12.",
-  "last_task": "T-338",
-  "last_status": "done"
+  "project_summary": "Demo only; no live-money path. ESXi guest 192.168.255.1 runs image 3ee7c551 with additive T-338 retention, paper/demo, live disabled. Natural alerts copied to both demo accounts in the rotated-log audit. T-320 accepted-cycle alert-to-entry is 2.730–3.921 s, above target. PR #1077 adds one bounded current-quote refresh for a stale broker stop-limit retry; no risk/control setting changed. T-336 shadow wiring and observer guard are accepted; T-337 evidence verified. Alpaca history is complete under /workspace/data/lake/alpaca for NSXUSD and XAUUSD through 2026/12.",
+  "last_task": "T-320",
+  "last_status": "in_review"
 }
