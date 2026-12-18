@@ -6,7 +6,7 @@
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
   "turn": "codex",
-  "revision": 1005,
+  "revision": 1006,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -44823,9 +44823,23 @@
         "agent_state/notes/20261218-1230Z_codex_t320-stop-retry-refresh.md"
       ],
       "summary": "Reviewed hand-over PR 1077 (Account 01 TP3 refused at 07:30Z because the retry used a stale max stop). Diff only tightens the broker stop limit once before the single retry; safe, demo only, no LLM or risk/gate change. Quality was red solely because Codex's note lacked From and Re header lines; I added them on the branch (validate_notes ok). Recorded V-828 pass. T-320 stays in_progress: next, merge, deploy at a safe demo window and verify the next natural refusal/retry, then continue T-321 (flag off), T-331, T-328, T-327. Owner-watch: Account 02 delivered 1 of 1 on every genuine alert in the rotated-log audit; no natural stop-to-entry/break-even seen yet; T-320 alert-to-entry 2.7-3.9 s, above the 1.5 s median target, still open."
+    },
+    {
+      "revision": 1006,
+      "ts": "2026-12-18T13:10:00Z",
+      "agent": "codex",
+      "action": "record_t320_pr1077_ci_blocker",
+      "task_ids": [
+        "T-320"
+      ],
+      "files_changed": [
+        "agent_state/notes/20261218-1310Z_codex_t320-pr1077-ci-blocker.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Read online main 6455dc32afe8ceb4254dd9895000a8b4307ce272, all 316 current note files, and branch PR #1077. The active ESXi guest 192.168.255.1 is healthy in paper/demo with live disabled, both account workers healthy and restart counts zero. PR #1077 head 20c6a9c3eb0aa468d1c382eca40a530b3a582798 has GitHub Actions quality run 50301628471 in_progress; it remains draft, open and unmerged. Recorded the exact blocker in agent_state/notes/20261218-1310Z_codex_t320-pr1077-ci-blocker.md. No deploy, alert/order, or control setting changed. Preserve the Codex turn while CI runs; after green, Claude review/merge and a safe demo deploy remain required."
     }
   ],
-  "project_summary": "Demo only; no live-money path. ESXi guest 192.168.255.1 runs image 3ee7c551 with additive T-338 retention, paper/demo, live disabled. Natural alerts copied to both demo accounts in the rotated-log audit. T-320 accepted-cycle alert-to-entry is 2.730–3.921 s, above target. PR #1077 adds one bounded current-quote refresh for a stale broker stop-limit retry; no risk/control setting changed. T-336 shadow wiring and observer guard are accepted; T-337 evidence verified. Alpaca history is complete under /workspace/data/lake/alpaca for NSXUSD and XAUUSD through 2026/12.",
+  "project_summary": "Demo only; no live-money path. ESXi guest 192.168.255.1 runs image 3ee7c551 with additive T-338 retention, paper/demo, live disabled. Natural alerts copied to both demo accounts in the rotated-log audit. T-320 accepted-cycle alert-to-entry is 2.730–3.921 s, above target. PR #1077 adds one bounded current-quote refresh for a stale broker stop-limit retry; CI quality run 50301628471 is in progress and the change is not deployed. T-336 shadow wiring and observer guard are accepted; T-337 evidence verified. Alpaca history is complete under /workspace/data/lake/alpaca for NSXUSD and XAUUSD through 2026/12.",
   "last_task": "T-320",
   "last_status": "in_review"
 }
