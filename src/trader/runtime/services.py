@@ -23,6 +23,7 @@ from trader.core.accounts import scoped_lease_key
 from trader.core.audit import SqlAuditWriter
 from trader.core.settings import EnvironmentSettings
 from trader.reports.trade_ledger import TradeLedger
+from trader.reports.trade_retention import TradeRetentionStore
 from trader.runtime.factory import RuntimeDependencyUnavailable
 
 LOGGER = logging.getLogger(__name__)
@@ -170,7 +171,7 @@ def build_runtime_services(
     # Reports are a read-only view over the same objects used by the runtime.
     # Build these providers here, rather than in the LLM/router layer, so a
     # failed model can never prevent an owner command from returning facts.
-    trade_ledger = TradeLedger(engine, audit)
+    trade_ledger = TradeLedger(engine, audit, TradeRetentionStore(engine))
     cash_flow_provider = provided.get("cash_flow_provider")
     if cash_flow_provider is None:
         candidate_cash_flow = getattr(broker, "get_non_trading_cash_flow", None)

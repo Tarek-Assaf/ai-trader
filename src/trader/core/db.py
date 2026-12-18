@@ -104,3 +104,31 @@ tables["analysis_journal"] = Table(
     Column("lesson", String(600), nullable=True),
 )
 Index("ix_analysis_journal_created_at", tables["analysis_journal"].c.created_at)
+
+# T-338: durable, additive loss-autopsy data.  This is deliberately separate
+# from the append-only audit log: the audit event remains the source of truth,
+# while this table provides stable, queryable joins for reports.  It contains
+# no broker handles and is written only after a broker result is recorded.
+tables["trade_retention"] = Table(
+    "trade_retention",
+    metadata,
+    Column("id", String(36), primary_key=True),
+    Column("created_at", DateTime(timezone=True), nullable=False, server_default=func.now()),
+    Column("cycle_id", String(120), nullable=True, index=True),
+    Column("deal_id", String(120), nullable=False, unique=True),
+    Column("epic", String(64), nullable=False),
+    Column("direction", String(8), nullable=True),
+    Column("leg", Integer, nullable=True),
+    Column("entry_at", DateTime(timezone=True), nullable=True),
+    Column("closed_at", DateTime(timezone=True), nullable=False),
+    Column("entry_price", Numeric(24, 10), nullable=True),
+    Column("close_price", Numeric(24, 10), nullable=True),
+    Column("size", Numeric(24, 10), nullable=True),
+    Column("pnl", Numeric(24, 10), nullable=False),
+    Column("close_reason", String(120), nullable=True),
+    Column("plan", _JSON, nullable=True),
+    Column("entry_snapshot", _JSON, nullable=True),
+    Column("candle_path", _JSON, nullable=True),
+    Column("lifecycle", _JSON, nullable=False),
+)
+Index("ix_trade_retention_closed_at", tables["trade_retention"].c.closed_at)

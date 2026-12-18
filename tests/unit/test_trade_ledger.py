@@ -1,10 +1,10 @@
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, select
 
 from trader.core.audit import AuditEvent, SqlAuditWriter
-from trader.core.db import metadata
+from trader.core.db import metadata, tables
 from trader.reports.trade_ledger import (
     ClosedLeg,
     ClosedTradeSync,
@@ -15,6 +15,7 @@ from trader.reports.trade_ledger import (
     result_summary_text,
     result_text,
 )
+from trader.reports.trade_retention import TradeRetentionStore
 
 NOW = datetime(2026, 10, 29, 15, 40, tzinfo=UTC)
 ROWS = [
@@ -206,3 +207,46 @@ def test_poll_asks_for_history_that_ended_a_moment_ago() -> None:
     ClosedTradeSync(client, ledger, lambda _t: None, now=lambda: NOW).poll()
     expected_end = (NOW - timedelta(seconds=15)).strftime("%Y-%m-%dT%H:%M:%S")
     assert client.params["to"] == expected_end
+
+
+def test_result_retains_entry_snapshot_and_null_missing_candle_path() -> None:
+    engine = create_engine("sqlite://")
+    metadata.create_all(engine)
+    writer = SqlAuditWriter(engine)
+    writer.append(
+        AuditEvent(
+            "entry",
+            {
+                "event": "entry",
+                "deal_id": "deal-retained",
+                "trade_retention": {
+                    "trade": {
+                        "cycle_id": "cycle-retained",
+                        "fill_price": "100.5",
+                        "plan": {"direction": "BUY", "entry": "100.5", "targets": ["101"]},
+                        "leg": 1,
+                    },
+                    "signal_bar": {"at": "2026-10-29T15:30:00+00:00", "close": "100"},
+                    "indicators": {"atr": "1.25"},
+                    # No path is available for this historical entry; keep it NULL.
+                },
+            },
+        )
+    )
+    ledger = TradeLedger(engine, writer, TradeRetentionStore(engine))
+    leg = ClosedLeg("ret-ref", "deal-retained", NOW, "US100", Decimal("1.50"), "USD")
+    ledger.record(leg, "take profit")
+    with engine.connect() as connection:
+        row = (
+            connection.execute(
+                select(tables["trade_retention"]).where(
+                    tables["trade_retention"].c.deal_id == "deal-retained"
+                )
+            )
+            .mappings()
+            .one()
+        )
+    assert row["cycle_id"] == "cycle-retained"
+    assert row["entry_snapshot"]["signal_bar"]["close"] == "100"
+    assert row["candle_path"] is None
+    assert row["close_reason"] == "take profit"
