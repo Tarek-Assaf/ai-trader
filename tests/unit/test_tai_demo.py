@@ -1710,11 +1710,15 @@ def test_a_too_close_stop_is_retried_once_at_the_stop_the_broker_asked_for() -> 
 
 
 def test_a_buy_is_retried_from_the_maxvalue_the_broker_names() -> None:
-    _tai, manager, _events, outcome = _external_with_refusal(
+    _tai, manager, events, outcome = _external_with_refusal(
         "the broker refused the order: error.invalid.stoploss.maxvalue: 87.6", Direction.BUY
     )
     assert outcome.action == "SUBMITTED" and len(manager.submits) == 2
     assert manager.submits[1][1].stop_level == Decimal("86")  # 87.6 - one tick, floored
+    assert manager.submits[1][1].size == manager.submits[0][1].size
+    retry = next(event for event in events if event["event"] == "order_retry")
+    assert retry["stop_clamped_from"] == Decimal("90.5")
+    assert retry["stop_clamped_to"] == Decimal("86")
 
 
 def test_buy_stop_retry_uses_a_newer_stricter_broker_limit() -> None:
@@ -1792,6 +1796,8 @@ def test_a_stop_that_would_more_than_double_the_risk_is_not_retried() -> None:
     assert (outcome.action, outcome.reason) == ("REJECTED", "broker_refused")
     assert len(manager.submits) == 1
     assert not any(event["event"] == "order_retry" for event in events)
+    refusal = next(event for event in events if event["event"] == "broker_refused")
+    assert "more than double" in refusal["reason"]
 
 
 def test_the_retry_happens_only_once() -> None:

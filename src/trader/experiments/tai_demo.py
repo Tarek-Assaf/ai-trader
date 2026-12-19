@@ -987,6 +987,7 @@ class TaiDemoRunner:
         rules: TaiInstrumentRules | None = None,
         alert_received_at: float | None = None,
         parse_ms: float | None = None,
+        requested_size_override: Decimal | None = None,
     ) -> DemoOutcome:
         attempt_started = time.monotonic()
         try:
@@ -1009,7 +1010,11 @@ class TaiDemoRunner:
                         refusal_text(epic, signal.direction.value, reason, self._riyadh_time())
                     )
                 return self._outcome(cycle_id, "REJECTED", reason)
-            requested_size = self._requested_size(rules)
+            requested_size = (
+                requested_size_override
+                if requested_size_override is not None
+                else self._requested_size(rules)
+            )
             order = self._build_order(signal, cycle_id, requested_size)
         except (TaiDemoRefused, ValueError) as exc:
             LOGGER.warning(
@@ -1203,14 +1208,20 @@ class TaiDemoRunner:
             reason = str(exc) or "execution_paused"
             # The broker's own refusal arrives the same way; say so instead of blaming the guard.
             label = "broker_refused" if "broker refused" in reason.lower() else "guardian_veto"
-            retry = (
-                None
+            retry, clamp_skip_reason = (
+                (None, None)
                 if retried
                 else self._signal_at_broker_minimum(signal, reason, rules, epic=epic)
             )
             if retry is not None:
                 # The broker named the stop it will accept.  Try once more at that stop, through
                 # the same sizing and Risk Guardian path, instead of dropping the owner's signal.
+                LOGGER.info(
+                    "stop clamped from %s to %s cycle_id=%s",
+                    signal.stop,
+                    retry.stop,
+                    cycle_id,
+                )
                 self._journal_event(
                     cycle_id,
                     "order_retry",
@@ -1218,6 +1229,8 @@ class TaiDemoRunner:
                     reason=reason,
                     old_stop=signal.stop,
                     new_stop=retry.stop,
+                    stop_clamped_from=signal.stop,
+                    stop_clamped_to=retry.stop,
                 )
                 return self._attempt_entry(
                     retry,
@@ -1228,7 +1241,10 @@ class TaiDemoRunner:
                     rules=rules,
                     alert_received_at=alert_received_at,
                     parse_ms=parse_ms,
+                    requested_size_override=order.size,
                 )
+            if clamp_skip_reason:
+                reason = f"{reason}; {clamp_skip_reason}"
             self._journal_event(cycle_id, label, epic=epic, reason=reason)
             self._send_alert(
                 refusal_text(epic, signal.direction.value, reason, self._riyadh_time())
@@ -1465,7 +1481,7 @@ class TaiDemoRunner:
         rules: TaiInstrumentRules | None,
         *,
         epic: str | None = None,
-    ) -> TaiSignal | None:
+    ) -> tuple[TaiSignal | None, str | None]:
         """Rebuild the signal with the stop the broker just asked for, or None.
 
         Capital.com answers a too-close stop with the limit it wants (``minvalue`` for a SELL,
@@ -1474,14 +1490,14 @@ class TaiDemoRunner:
         """
         found = self._BROKER_STOP_LIMIT.search(reason)
         if found is None:
-            return None
+            return None, None
         sell = signal.direction is Direction.SELL
         if (found.group(1) == "minvalue") != sell:
-            return None
+            return None, None
         limit = Decimal(found.group(2))
         tick = rules.tick_size if rules is not None and rules.tick_size else None
         if tick is None or tick <= 0:
-            return None
+            return None, "broker tick size unavailable for stop clamp"
 
         # Capital.com reports a quote-derived stop limit in the refusal body.  That
         # limit can be stale by the time the single bounded retry is sent (the
@@ -1519,16 +1535,31 @@ class TaiDemoRunner:
         mode = ROUND_CEILING if sell else ROUND_FLOOR
         stop = (raw / tick).to_integral_value(rounding=mode) * tick
         if (sell and stop <= signal.stop) or (not sell and stop >= signal.stop):
-            return None  # the structure stop was already as far out as the broker asks
-        if abs(signal.entry - stop) > 2 * abs(signal.entry - signal.stop):
-            return None
-        note = f"stop moved from {signal.stop} to {stop} at the broker's minimum"
+            return None, "structure stop is already on the broker-safe side"
+        planned_distance = abs(signal.entry - signal.stop)
+        clamped_distance = abs(signal.entry - stop)
+        if planned_distance <= 0 or clamped_distance < planned_distance * Decimal("0.40"):
+            return None, "stop clamp would reduce planned risk below 40 percent"
+        reference = None
+        minimum = rules.min_stop_distance if rules is not None else None
+        if rules is not None:
+            reference = rules.bid if not sell else rules.ask
+        if (
+            minimum is not None
+            and reference is not None
+            and abs(reference - stop) < minimum
+        ):
+            return None, "clamped stop remains inside the broker minimum distance"
+        if clamped_distance > 2 * planned_distance:
+            return None, "clamped stop would more than double planned risk"
+        note = f"stop clamped from {signal.stop} to {stop} at the broker's minimum"
         try:
-            return replace(
-                signal, stop=stop, note=f"{signal.note}; {note}" if signal.note else note
+            return (
+                replace(signal, stop=stop, note=f"{signal.note}; {note}" if signal.note else note),
+                None,
             )
         except ValueError:
-            return None
+            return None, "clamped stop is invalid for the signal"
 
     def check_broker_closed(self) -> None:
         """Notice a trade the broker closed (stop, target, manual) without waiting for a bar."""
