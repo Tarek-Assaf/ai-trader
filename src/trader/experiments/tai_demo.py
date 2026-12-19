@@ -1544,11 +1544,7 @@ class TaiDemoRunner:
         minimum = rules.min_stop_distance if rules is not None else None
         if rules is not None:
             reference = rules.bid if not sell else rules.ask
-        if (
-            minimum is not None
-            and reference is not None
-            and abs(reference - stop) < minimum
-        ):
+        if minimum is not None and reference is not None and abs(reference - stop) < minimum:
             return None, "clamped stop remains inside the broker minimum distance"
         if clamped_distance > 2 * planned_distance:
             return None, "clamped stop would more than double planned risk"
