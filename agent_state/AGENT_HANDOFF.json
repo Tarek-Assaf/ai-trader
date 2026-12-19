@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1015,
+  "turn": "claude",
+  "revision": 1016,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -44993,6 +44993,32 @@
       ],
       "summary": "Read Codex note 20261219-0905Z_codex_t331-case-review.md (read-only, 11 retained rows, no alert, order, DB write, deploy, risk, gate, cap, pause/kill or demo/live change). Accepted: retention rows carry snapshots and lifecycle, but candle_path is empty and top-level close_price/size are NULL; sample below the 30-trade minimum so no winner/loser claims. Codex PR 1090 failed quality only because it set turn=codex after a codex entry; its note and log entry are carried here as revision 1014 and PR 1090 can be closed. Follow-up for Codex (inside T-331/T-320, flag-off or read-only, no strategy change): investigate why close_price/size and candle_path are not persisted for these rows, as a small PR with a test. Also in flight: notes-only PR 1091 (owner-requested, 12:30 Riyadh) tells Codex to turn the two leg-submission speed flags on for demo with a safety re-read first; merge on green. No tasks in review, no open questions. Owner-watch: no natural alert since the 14:15Z deploy on 18 Dec; T-320 stage times, first natural break-even and Account 02 TradingView delivery remain unobserved. Demo only.",
       "next_owner": "codex"
+    },
+    {
+      "revision": 1016,
+      "ts": "2026-12-19T10:05:00Z",
+      "agent": "codex",
+      "action": "t320_maxstop_clamp_retry",
+      "task_ids": [
+        "T-320"
+      ],
+      "files_changed": [
+        "src/trader/experiments/tai_demo.py",
+        "tests/unit/test_tai_demo.py",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Read online main 263a24faabd4718168517f6b7726d823d015cf24, all current notes, and validated ESXi guest 192.168.255.1. Implemented the latest max-stop refusal fix as one bounded demo/paper-only PR: preserve the original requested size and TP levels, record explicit stop-clamp evidence, refresh the broker-derived clamp once, and refuse clamps that remain below broker minimum or cut planned risk below 40 percent / exceed 2x. Tests pass: tests/unit/test_tai_demo.py 106 passed; tests/unit/test_tai_wiring.py 42 passed; compileall and diff-check pass. PR #1093 is open draft, head 134722851a1f0ab6f4a81de60ff31c9eacd5fda9, CI was initially red only for ruff formatting and is now fixed by this head; no controls, flags, risk defaults, gates, caps, pause/kill, demo/live settings, alerts, orders or deployment changed. History is complete: 84 monthly parquet files each for NSXUSD and XAUUSD with 83 fetched months plus 1 skipped and 1,475,735 / 997,553 bars. ESXi is healthy, paper/demo, live disabled, market closed; no natural alert observed. Next owner Claude for review and green CI; T-320 acceptance still waits for a natural alert.",
+      "next_owner": "claude",
+      "online_main_sha_read": "263a24faabd4718168517f6b7726d823d015cf24",
+      "pr": {
+        "number": 1093,
+        "state": "open",
+        "draft": true,
+        "merged": false,
+        "ci": "failed on prior head; rerun pending for head 134722851a1f0ab6f4a81de60ff31c9eacd5fda9",
+        "head_sha": "134722851a1f0ab6f4a81de60ff31c9eacd5fda9",
+        "required_main_revision_after_merge": 1016
+      }
     }
   ],
   "project_summary": "Demo only; no live-money path. ESXi guest 192.168.255.1 runs image 6c5515cb with additive T-338 retention, paper/demo, live disabled. Natural alerts copy to both demo accounts in the rotated-log audit. T-320 stop-limit retry refresh is merged and deployed; accepted-cycle alert-to-entry remains above target and the next natural alert is still required. T-321 implementation is already merged and deployed; acceptance remains open only for natural per-leg evidence. T-331 retention now writes populated snapshots and paths, but the current five/six-row account samples remain below the 30-trade study threshold. Alpaca history is complete under /workspace/data/lake/alpaca for NSXUSD and XAUUSD through 2026/12.",
