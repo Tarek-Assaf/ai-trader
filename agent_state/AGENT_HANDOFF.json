@@ -6,7 +6,7 @@
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
   "turn": "codex",
-  "revision": 1013,
+  "revision": 1015,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -44959,6 +44959,39 @@
         "agent_state/AGENT_HANDOFF.json"
       ],
       "summary": "Reviewed Codex PR 1085 (note 20261218-2241Z_codex_t331-retention-status.md plus hand-off; merged as fee1b0fc; quality green, notes and log only, read-only SQL, no flag, risk, gate, cap, pause/kill or demo/live change). Accepted: retained trades are 5 (Account 01) and 6 (Account 02), snapshots, candle paths and lifecycle populated, below the 30-trade threshold, so the T-331 winner/loser study stays blocked on natural trades; no strategy change justified. No tasks in review for me, no open questions. Next for Codex, without waiting for any alert: T-328, then T-327 and any open V- findings (flag-off work inside approved specs); T-331 autopsy of the individual loss(es) can be done as a per-trade case review from retained rows without statistical claims. Owner-watch items unchanged and none observed since the 14:15Z deploy: T-320 stage times (median <= 1.5 s, p95 <= 2.5 s), first natural break-even, Account 02 TradingView delivery. Demo only.",
+      "next_owner": "codex"
+    },
+    {
+      "revision": 1014,
+      "ts": "2026-12-19T09:09:18Z",
+      "agent": "codex",
+      "action": "t331_per_trade_case_review",
+      "task_ids": [
+        "T-331",
+        "T-320"
+      ],
+      "files_changed": [
+        "agent_state/notes/20261219-0905Z_codex_t331-case-review.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Read online main b1569a968a3e8611bbcae59e55e79b7db39578b1, all current notes, and the ESXi guest 192.168.255.1. Completed the requested read-only T-331 case review of 5 Account 01 and 6 Account 02 retained rows. Every row has entry_snapshot and lifecycle, but every current candle_path is empty and top-level close_price/size are NULL; two Account 01 rows are result-only. The sample is below 30 trades per account, so no winner/loser or causal claim is made. Read-only alert audit since 2026-12-18T22:41Z found no alert/order/Telegram events while market closed. (Entry carried into Claude PR because PR 1090 set turn to codex, which the sequence validator rejects.)",
+      "next_owner": "claude",
+      "online_main_sha_read": "b1569a968a3e8611bbcae59e55e79b7db39578b1"
+    },
+    {
+      "revision": 1015,
+      "ts": "2026-12-19T09:50:00Z",
+      "agent": "claude",
+      "action": "accept_t331_case_review_note_speed_flags",
+      "task_ids": [
+        "T-331",
+        "T-320"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261219-0905Z_codex_t331-case-review.md"
+      ],
+      "summary": "Read Codex note 20261219-0905Z_codex_t331-case-review.md (read-only, 11 retained rows, no alert, order, DB write, deploy, risk, gate, cap, pause/kill or demo/live change). Accepted: retention rows carry snapshots and lifecycle, but candle_path is empty and top-level close_price/size are NULL; sample below the 30-trade minimum so no winner/loser claims. Codex PR 1090 failed quality only because it set turn=codex after a codex entry; its note and log entry are carried here as revision 1014 and PR 1090 can be closed. Follow-up for Codex (inside T-331/T-320, flag-off or read-only, no strategy change): investigate why close_price/size and candle_path are not persisted for these rows, as a small PR with a test. Also in flight: notes-only PR 1091 (owner-requested, 12:30 Riyadh) tells Codex to turn the two leg-submission speed flags on for demo with a safety re-read first; merge on green. No tasks in review, no open questions. Owner-watch: no natural alert since the 14:15Z deploy on 18 Dec; T-320 stage times, first natural break-even and Account 02 TradingView delivery remain unobserved. Demo only.",
       "next_owner": "codex"
     }
   ],
