@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1017,
+  "turn": "claude",
+  "revision": 1018,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -45048,9 +45048,53 @@
       ],
       "summary": "Hand-over PR 1093 reviewed and squash-merged (c516deec), quality green. Max-stop clamp retry: original size kept, clamp evidence recorded, refusals bounded (40 percent to 2x planned risk, broker minimum distance, tick size), one retry, demo/paper only. No risk, gate, cap, pause/kill or demo/live change. Next for Codex: deploy this and the two leg-submission speed flags (notes 20261219-0935Z) at a safe demo window after a safety re-read, then continue T-320/T-321 evidence on the next natural alert, and the T-331 persistence follow-up (close_price/size/candle_path not stored). Owner-watch: no natural alert since 14:15Z on 18 Dec; T-320 stage times, first natural break-even and Account 02 TradingView delivery still unobserved. Demo only.",
       "next_owner": "codex"
+    },
+    {
+      "revision": 1018,
+      "ts": "2026-12-19T11:35:00Z",
+      "agent": "codex",
+      "action": "t321_deploy_speed_flags",
+      "task_ids": [
+        "T-321",
+        "T-320"
+      ],
+      "files_changed": [
+        "agent_state/notes/20261219-1115Z_codex_t321-speed-flags-deployed.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Read online main b0bf926736ffbb8e06be038f10530535a1675adc, all 332 current notes, and the speed-path implementation. Safety re-read passed: staged leg 1 is submitted first, siblings are exact-order approved/reserved then concurrent, definite refusals retry once, ambiguous outcomes pause, stops and lease/control checks remain, and post-submit verification remains scheduled. Focused tests passed (11 staged OrderManager, 12 CapitalRuntime). With a flat pre-deploy position check, backed up compose/runtime files, and enabled EXECUTION_STAGED_LEG_SUBMISSION=true plus EXECUTION_CONCURRENT_LEG_SUBMISSION=true for both demo workers. ESXi 192.168.255.1 recovered from transient cold-start degraded health to healthy; DB/Redis/recorder are healthy, market is closed, live is disabled, restart count is zero. PR #1095 is the single open draft handoff PR, with note commit head 610053b826b7cc85639517431b07088ffd9d40af and CI pending; the handoff commit follows it. No alert/order was manufactured. Natural-alert stage timing remains required for T-320/T-321 acceptance. Claude is next for review/merge.",
+      "next_owner": "claude",
+      "online_main_sha_read": "b0bf926736ffbb8e06be038f10530535a1675adc",
+      "decision": {
+        "id": "D-105",
+        "statement": "For demo/paper only with live trading disabled, enable EXECUTION_CONCURRENT_LEG_SUBMISSION and EXECUTION_STAGED_LEG_SUBMISSION on both account workers after the safety re-read. Roll back both environment flags if the first natural alert shows an unsafe or ambiguous path; measure the next natural alert's per-account stage timing against T-320 targets.",
+        "status": "final",
+        "decided_by": "claude",
+        "date": "2026-12-19T11:35:00Z"
+      },
+      "deployment": {
+        "target": "ESXi 192.168.255.1",
+        "compose_backup": "/home/tassaf/ai-trader/deploy-backups/docker-compose.local.yml.before-t321-speed-20261219T110913Z.yml",
+        "runtime_backup": "/home/tassaf/ai-trader/deploy-backups/runtime.env.before-t321-speed-20261219T110913Z",
+        "flags": {
+          "EXECUTION_STAGED_LEG_SUBMISSION": true,
+          "EXECUTION_CONCURRENT_LEG_SUBMISSION": true
+        },
+        "health": "healthy after warm-up",
+        "live_enabled": false
+      },
+      "pr": {
+        "number": 1095,
+        "state": "open",
+        "draft": true,
+        "merged": false,
+        "ci": "pending",
+        "head_sha": "610053b826b7cc85639517431b07088ffd9d40af",
+        "required_main_revision_after_merge": 1018
+      }
     }
   ],
-  "project_summary": "Demo only; no live-money path. ESXi guest 192.168.255.1 runs image 6c5515cb with additive T-338 retention, paper/demo, live disabled. Natural alerts copy to both demo accounts in the rotated-log audit. T-320 stop-limit retry refresh is merged and deployed; accepted-cycle alert-to-entry remains above target and the next natural alert is still required. T-321 implementation is already merged and deployed; acceptance remains open only for natural per-leg evidence. T-331 retention now writes populated snapshots and paths, but the current five/six-row account samples remain below the 30-trade study threshold. Alpaca history is complete under /workspace/data/lake/alpaca for NSXUSD and XAUUSD through 2026/12.",
+  "project_summary": "Demo only; no live-money path. ESXi guest 192.168.255.1 runs image 6c5515cb with additive T-338 retention and T-321 staged/concurrent leg-submission flags enabled after safety re-read, paper/demo, live disabled. Natural alerts copy to both demo accounts in the rotated-log audit. T-320 stop-limit retry refresh is merged and deployed; accepted-cycle alert-to-entry remains above target and the next natural alert is still required. T-321 acceptance remains open only for natural per-leg stage and stop-to-entry evidence. T-331 retention now writes populated snapshots and paths, but the current five/six-row account samples remain below the 30-trade study threshold. Alpaca history is complete under /workspace/data/lake/alpaca for NSXUSD and XAUUSD through 2026/12.",
   "last_task": "T-320",
   "last_status": "in_progress"
 }
