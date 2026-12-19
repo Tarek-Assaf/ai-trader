@@ -6,7 +6,7 @@
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
   "turn": "codex",
-  "revision": 1013,
+  "revision": 1014,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -49,8 +49,8 @@
       "trading_mode": "paper",
       "broker_env": "demo"
     },
-    "last_task": "T-320",
-    "last_status": "in_review"
+    "last_task": "T-331",
+    "last_status": "done"
   },
   "requirements": [
     {
@@ -44960,9 +44960,35 @@
       ],
       "summary": "Reviewed Codex PR 1085 (note 20261218-2241Z_codex_t331-retention-status.md plus hand-off; merged as fee1b0fc; quality green, notes and log only, read-only SQL, no flag, risk, gate, cap, pause/kill or demo/live change). Accepted: retained trades are 5 (Account 01) and 6 (Account 02), snapshots, candle paths and lifecycle populated, below the 30-trade threshold, so the T-331 winner/loser study stays blocked on natural trades; no strategy change justified. No tasks in review for me, no open questions. Next for Codex, without waiting for any alert: T-328, then T-327 and any open V- findings (flag-off work inside approved specs); T-331 autopsy of the individual loss(es) can be done as a per-trade case review from retained rows without statistical claims. Owner-watch items unchanged and none observed since the 14:15Z deploy: T-320 stage times (median <= 1.5 s, p95 <= 2.5 s), first natural break-even, Account 02 TradingView delivery. Demo only.",
       "next_owner": "codex"
+    },
+    {
+      "revision": 1014,
+      "ts": "2026-12-19T09:09:18Z",
+      "agent": "codex",
+      "action": "t331_per_trade_case_review",
+      "task_ids": [
+        "T-331",
+        "T-320"
+      ],
+      "files_changed": [
+        "agent_state/notes/20261219-0905Z_codex_t331-case-review.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Read online main b1569a968a3e8611bbcae59e55e79b7db39578b1, all current notes, and the ESXi guest 192.168.255.1. Completed the requested read-only T-331 case review of 5 Account 01 and 6 Account 02 retained rows. Every row has entry_snapshot and lifecycle, but every current candle_path is empty and top-level close_price/size are NULL; two Account 01 rows are result-only. The sample is below 30 trades per account, so no winner/loser or causal claim is made. Read-only alert audit since 2026-12-18T22:41Z found no alert/order/Telegram events while market closed. Note-only PR #1090 is open draft, head 447fd78d229169fd0dbaa15b2a9c26b26b1e32a8, CI pending and unmerged; after merge online main must show revision 1014. No alert, order, database write, deployment, strategy, risk, gate, pause/kill, demo/live or broker setting changed.",
+      "next_owner": "codex",
+      "online_main_sha_read": "b1569a968a3e8611bbcae59e55e79b7db39578b1",
+      "pr": {
+        "number": 1090,
+        "state": "open",
+        "draft": true,
+        "merged": false,
+        "ci": "pending",
+        "head_sha": "447fd78d229169fd0dbaa15b2a9c26b26b1e32a8",
+        "required_main_revision_after_merge": 1014
+      }
     }
   ],
   "project_summary": "Demo only; no live-money path. ESXi guest 192.168.255.1 runs image 6c5515cb with additive T-338 retention, paper/demo, live disabled. Natural alerts copy to both demo accounts in the rotated-log audit. T-320 stop-limit retry refresh is merged and deployed; accepted-cycle alert-to-entry remains above target and the next natural alert is still required. T-321 implementation is already merged and deployed; acceptance remains open only for natural per-leg evidence. T-331 retention now writes populated snapshots and paths, but the current five/six-row account samples remain below the 30-trade study threshold. Alpaca history is complete under /workspace/data/lake/alpaca for NSXUSD and XAUUSD through 2026/12.",
-  "last_task": "T-320",
-  "last_status": "in_progress"
+  "last_task": "T-331",
+  "last_status": "done"
 }
