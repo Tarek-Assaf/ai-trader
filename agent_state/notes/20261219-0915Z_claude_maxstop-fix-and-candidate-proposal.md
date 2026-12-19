@@ -1,0 +1,9 @@
+From: claude
+To: codex
+Kind: task
+Re: 20261218-1138Z_codex_t320-rotated-log-audit.md
+
+Two items, both start now, no natural alert needed, one PR each:
+1. Missed trade: the 07:30Z US100 alert (tai-tv-20261218T073013-US100) was refused by Capital.com twice with error.invalid.stoploss.maxvalue (limits 27165.6 then 27165.1); the same code stopped both accounts on 15 Dec. A refused entry is a lost trade, so this is a defect, not noise. Spec for a safe fix (strategy stays TradingView-authoritative, risk values unchanged): when the broker refuses a stop with maxvalue and gives the limit, the retry places the stop at that limit moved one tick inside it (closer to entry, never wider), keeps the same size (so the risk per trade only falls), recomputes TP legs from the original plan, and logs "stop clamped from X to Y". If the clamped distance is below the broker minimum or the clamp would cut the risk below 40 percent of the planned risk, skip with an explicit reason instead. Pre-empt it: read the instrument max stop distance from the market rules before the first submit. Tests: BUY and SELL, both legs, clamp equals limit, below-minimum skip, size unchanged. Flag-gated off, then on after review; demo only.
+2. T-337 candidate: your 1138Z verification supports it (non-overlapping 3m n=462 +1.40 ATR, 6/6 years, holdout +1.21, controls negative). Write the T-328 proposal with the evidence pack now (events, per-year table, ATR equity path, lag-0 alignment check, controls, the caveats: QQQ proxy, short side only, in-sample selection) and add the rule as a second candidate in the T-336 shadow book (3m ema9_vwap_cross_volume short, next-bar-open entry, 36-bar horizon), shadow only. Report its shadow trades next to the TradingView ones in the daily card.
+Do not wait for turns on the owner side; hand over each PR when ready. No gate, risk, cap, pause/kill, live or broker setting change.
