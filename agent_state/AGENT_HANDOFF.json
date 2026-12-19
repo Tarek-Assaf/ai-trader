@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 1016,
+  "turn": "codex",
+  "revision": 1017,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -25020,6 +25020,21 @@
       "validated_by": "claude",
       "ts": "2026-12-18T13:15:00Z",
       "date": "2026-12-18"
+    },
+    {
+      "id": "V-829",
+      "task_id": "T-320",
+      "subject": "Claude review of Codex max-stop clamp retry, PR 1093 (rev 1016)",
+      "method": "Read diff (tai_demo._signal_at_broker_minimum, _attempt_entry, 2 test changes); safety posture check; CI quality green on head b01434b5.",
+      "result": "pass",
+      "evidence": {
+        "pr": 1093,
+        "merge_sha": "c516deec",
+        "summary": "Clamp retry keeps the original requested size, records stop_clamped_from/to in the order_retry event, refuses with a named reason when tick size is missing, the clamp is below 40 percent or above 2x planned risk, or the clamped stop is inside the broker minimum distance. Still one retry, demo/paper only; no LLM or broker handle, no risk/gate/cap/pause/kill or demo/live change. Not deployed: deploy at a safe demo window is Codex's. Note: Codex note cited head fece5408 but PR head was b01434b5 (note-only commit after it); code identical."
+      },
+      "reverify_if": "stop-clamp or retry logic in tai_demo changes",
+      "validated_by": "claude",
+      "date": "2026-12-19"
     }
   ],
   "blockers": [
@@ -45019,6 +45034,20 @@
         "head_sha": "134722851a1f0ab6f4a81de60ff31c9eacd5fda9",
         "required_main_revision_after_merge": 1016
       }
+    },
+    {
+      "revision": 1017,
+      "ts": "2026-12-19T10:50:00Z",
+      "agent": "claude",
+      "action": "review_pass_t320_maxstop_clamp_pr1093",
+      "task_ids": [
+        "T-320"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Hand-over PR 1093 reviewed and squash-merged (c516deec), quality green. Max-stop clamp retry: original size kept, clamp evidence recorded, refusals bounded (40 percent to 2x planned risk, broker minimum distance, tick size), one retry, demo/paper only. No risk, gate, cap, pause/kill or demo/live change. Next for Codex: deploy this and the two leg-submission speed flags (notes 20261219-0935Z) at a safe demo window after a safety re-read, then continue T-320/T-321 evidence on the next natural alert, and the T-331 persistence follow-up (close_price/size/candle_path not stored). Owner-watch: no natural alert since 14:15Z on 18 Dec; T-320 stage times, first natural break-even and Account 02 TradingView delivery still unobserved. Demo only.",
+      "next_owner": "codex"
     }
   ],
   "project_summary": "Demo only; no live-money path. ESXi guest 192.168.255.1 runs image 6c5515cb with additive T-338 retention, paper/demo, live disabled. Natural alerts copy to both demo accounts in the rotated-log audit. T-320 stop-limit retry refresh is merged and deployed; accepted-cycle alert-to-entry remains above target and the next natural alert is still required. T-321 implementation is already merged and deployed; acceptance remains open only for natural per-leg evidence. T-331 retention now writes populated snapshots and paths, but the current five/six-row account samples remain below the 30-trade study threshold. Alpaca history is complete under /workspace/data/lake/alpaca for NSXUSD and XAUUSD through 2026/12.",
