@@ -49,6 +49,19 @@ holdout_years: [2024, 2025]
 2. Exit study on this rule: fixed ATR stops, time exits, flip exit; report drawdown and the Capital.com minimum stop.
 3. Owner decision after at least 30 shadow trades: Accept (starts the normal build, test and Gate 1 path; never an order) or Refuse.
 
+## T-328 exit-study follow-up
+
+The corrected read-only 2020--2025 exit comparison is recorded in
+`docs/evidence/t328_ema9_vwap_exit_study.md` and on the ESXi guest at
+`/workspace/state/discovery/t328_ema9_vwap_exit.json`. The study used 628
+volume-qualified short signals, 2020--2023 selection and 2024--2025 holdout,
+with 4- and 6-point costs. A 108-minute time exit was positive in both splits
+(+12.24/+13.59 points at cost 4; +10.24/+11.59 at cost 6). After correcting
+the initial survivorship bug, flip and fixed 1x/1.5x/2x ATR exits also count
+all 382/182 events and are positive in both splits. These are research results
+only; no stop/exit is accepted, and the proposal remains blocked from any
+order path pending owner decision and the shadow-run acceptance criteria.
+
 ## Verdict
 Passes the study rules and the four verification checks; not ready for any live or demo order because it has no stop and
 no shadow evidence yet.
