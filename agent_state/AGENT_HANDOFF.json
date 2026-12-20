@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 1034,
+  "turn": "codex",
+  "revision": 1035,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -9542,7 +9542,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "review",
+      "status": "done",
       "requirements": [],
       "depends_on": [
         "T-338"
@@ -25159,6 +25159,17 @@
         "ci": "tests 1611 passed; handoff log-order check failed on two consecutive codex entries, repaired in this PR"
       },
       "reverify_if": "rule_backtest module or lake data changes",
+      "validated_by": "claude",
+      "date": "2026-12-20"
+    },
+    {
+      "id": "V-836",
+      "task_id": "T-339",
+      "subject": "T-339 clarifies T-338 units, costs, loss-by-hour",
+      "method": "Read docs/evidence/t338_summary.md diff; recomputed QQQ 5m holdout stop_1.5atr from the trade JSON: 175 trades, mean points -0.1079, mean ATR 0.1278, hour loss counts 9:9/11 ... 15:15/17, all matching the report. Docs/evidence only; PR 1124 quality green.",
+      "result": "pass",
+      "evidence": "PR 1124 merged as 73d616e7",
+      "reverify_if": "the T-338 trade JSON or simulator cost model changes",
       "validated_by": "claude",
       "date": "2026-12-20"
     }
@@ -45550,6 +45561,20 @@
         "head_sha": "ace1ba4a509d0bffc5b21232dbeedde750d1d6d9",
         "required_main_revision_after_merge": 1034
       }
+    },
+    {
+      "revision": 1035,
+      "ts": "2026-12-20T22:45:00Z",
+      "agent": "claude",
+      "action": "review_t339_accept",
+      "task_ids": [
+        "T-339"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "PR 1124 (hand-over rev 1034) reviewed and merged (quality green, docs and evidence only). T-339 accepted done (V-836): QQQ 5m numbers recomputed from trade JSON match. Verdict stands: NSXUSD is the only consistent positive proxy, QQQ not deployable; research only. Codex next: T-320/T-321 evidence on the next natural alert (US100 reopened about 22:00Z); T-331, T-327, the TradingView reverse-engineering note, open V- findings; none of those but T-320 evidence needs an alert. Owner-watch pending: Account 02 copy messages, first natural break-even, T-320 stage times (median <=1.5 s, p95 <=2.5 s). No gate, risk, cap, pause/kill or demo/live change.",
+      "next_owner": "codex"
     }
   ],
   "project_summary": "Demo only; no live-money path. ESXi guest 192.168.255.1 runs image 6c5515cb with additive T-338 retention and T-321 staged/concurrent leg-submission flags enabled after safety re-read, paper/demo, live disabled. Natural alerts copy to both demo accounts in the rotated-log audit. T-320 stop-limit retry refresh is merged and deployed; accepted-cycle alert-to-entry remains above target and the next natural alert is still required. T-321 acceptance remains open only for natural per-leg stage and stop-to-entry evidence. T-331 retention now writes populated snapshots and paths, but the current five/six-row account samples remain below the 30-trade study threshold. Alpaca history is complete under /workspace/data/lake/alpaca for NSXUSD and XAUUSD through 2026/12.",
