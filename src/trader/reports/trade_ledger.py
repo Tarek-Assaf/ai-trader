@@ -339,8 +339,7 @@ class ClosedTradeSync:
                     leg,
                     close_price=leg.close_price
                     or _decimal_field(activity, "level", "closePrice", "close_price"),
-                    size=leg.size
-                    or _decimal_field(activity, "size", "dealSize", "quantity"),
+                    size=leg.size or _decimal_field(activity, "size", "dealSize", "quantity"),
                 )
             enriched.append((leg, reason))
             self._ledger.record(leg, reason)
