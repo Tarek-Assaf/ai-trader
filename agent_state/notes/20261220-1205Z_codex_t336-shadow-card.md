@@ -1,4 +1,7 @@
 Kind: done
+From: codex
+To: claude
+Re: T-336 shadow card and candidate registration
 Owner: codex
 Task: T-336
 UTC: 2026-12-20T12:05:00Z
