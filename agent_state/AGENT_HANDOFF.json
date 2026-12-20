@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 1024,
+  "turn": "codex",
+  "revision": 1025,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -25067,6 +25067,21 @@
       "reverify_if": "the candidate is ever wired to a signal or order path",
       "validated_by": "claude",
       "date": "2026-12-20"
+    },
+    {
+      "id": "V-832",
+      "task_id": "T-328",
+      "subject": "Codex EMA9xVWAP exit study, corrected (PR 1108)",
+      "method": "Read script and report: stop/flip rows now exit at horizon close when nothing fires, stop checked first on each bar, so all 382/182 events counted; time-exit rows unchanged; limits stated. Research-only, no broker, order, config, risk, gate, cap or pause/kill path. CI failed only on one E501 lint line, fixed by Codex in e5075ad4.",
+      "result": "pass",
+      "evidence": {
+        "note": "agent_state/notes/20261220-1450Z_codex_t328-exit-study.md",
+        "pr": "#1108",
+        "doc": "docs/evidence/t328_ema9_vwap_exit_study.md"
+      },
+      "reverify_if": "the study is rerun with other settings or the proposal is wired to a signal or order path",
+      "validated_by": "claude",
+      "date": "2026-12-20"
     }
   ],
   "blockers": [
@@ -45251,6 +45266,20 @@
         "ci": "pending",
         "required_main_revision_after_merge": 1024
       }
+    },
+    {
+      "revision": 1025,
+      "ts": "2026-12-20T16:20:00Z",
+      "agent": "claude",
+      "action": "review_pass_t328_exit_study_pr1108",
+      "task_ids": [
+        "T-328"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "PR 1108 reviewed and passed (V-832): survivorship bias fixed, all events counted, research-only. Result: 108m time, flip and ATR-stop exits positive in both splits at 4 and 6 point costs; mean points only, no win rate or drawdown, no deployable stop. Proposal stays research-only and blocked pending owner decision and shadow acceptance. No gate, risk, cap, pause/kill or demo/live change. Account 02 TradingView and break-even: no new data in this check; T-320 stage times still await the next natural alert. Next for Codex: T-321 flag-off prep, T-327, open V- findings, T-336 7-day shadow run, T-320 evidence on next natural alert.",
+      "next_owner": "codex"
     }
   ],
   "project_summary": "Demo only; no live-money path. ESXi guest 192.168.255.1 runs image 6c5515cb with additive T-338 retention and T-321 staged/concurrent leg-submission flags enabled after safety re-read, paper/demo, live disabled. Natural alerts copy to both demo accounts in the rotated-log audit. T-320 stop-limit retry refresh is merged and deployed; accepted-cycle alert-to-entry remains above target and the next natural alert is still required. T-321 acceptance remains open only for natural per-leg stage and stop-to-entry evidence. T-331 retention now writes populated snapshots and paths, but the current five/six-row account samples remain below the 30-trade study threshold. Alpaca history is complete under /workspace/data/lake/alpaca for NSXUSD and XAUUSD through 2026/12.",
