@@ -251,3 +251,75 @@ def test_result_retains_entry_snapshot_and_null_missing_candle_path() -> None:
     assert row["candle_path"] is None
     assert row["close_reason"] == "take profit"
     assert row["lifecycle"]["result"]["size"] is None
+
+
+def test_result_retains_close_level_and_quantity_from_matching_activity() -> None:
+    engine = create_engine("sqlite://")
+    metadata.create_all(engine)
+    writer = SqlAuditWriter(engine)
+    writer.append(
+        AuditEvent(
+            "entry",
+            {
+                "event": "entry",
+                "deal_id": "deal-activity",
+                "trade_retention": {
+                    "trade": {
+                        "cycle_id": "cycle-activity",
+                        "fill_price": "100.5",
+                        "plan": {"direction": "BUY", "entry": "100.5"},
+                        "leg": 1,
+                    },
+                    "signal_bar": {"at": "2026-10-29T15:30:00+00:00"},
+                    "indicators": {},
+                    "candle_path": [],
+                },
+            },
+        )
+    )
+    ledger = TradeLedger(
+        engine,
+        writer,
+        TradeRetentionStore(engine),
+    )
+    client = FakeClient(
+        [],
+        activities=[
+            {
+                "dealId": "deal-activity",
+                "dateUTC": NOW.isoformat(),
+                "source": "TP",
+                "level": "101.25",
+                "size": "0.4",
+            }
+        ],
+    )
+    sync = ClosedTradeSync(client, ledger, lambda _message: None, now=lambda: NOW)
+    # Feed the transaction through the same sync path used by the runtime.
+    client.rows = [
+        {
+            "dateUtc": "2026-10-29T15:40:00.000",
+            "instrumentName": "US100",
+            "transactionType": "TRADE",
+            "note": "Trade closed",
+            "reference": "ref-activity",
+            "size": "4.25",
+            "currency": "USD",
+            "dealId": "deal-activity",
+        }
+    ]
+    assert sync.poll() == 1
+    with engine.connect() as connection:
+        row = (
+            connection.execute(
+                select(tables["trade_retention"]).where(
+                    tables["trade_retention"].c.deal_id == "deal-activity"
+                )
+            )
+            .mappings()
+            .one()
+        )
+    assert row["close_price"] == Decimal("101.25")
+    assert row["size"] == Decimal("0.4")
+    assert row["lifecycle"]["result"]["close_price"] == "101.25"
+    assert row["lifecycle"]["result"]["size"] == "0.4"
