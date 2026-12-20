@@ -77,11 +77,15 @@ def worker_environment(account: AccountSettings, environ: Mapping[str, str]) -> 
     # EXECUTION_FAST_LEG_SUBMISSION=false therefore restores the sequential
     # path with one env-file change, without touching other controls.
     fast_leg_submission = environ.get("EXECUTION_FAST_LEG_SUBMISSION")
-    staged_leg_submission = fast_leg_submission or environ.get(
-        "EXECUTION_STAGED_LEG_SUBMISSION", "false"
+    staged_leg_submission = (
+        fast_leg_submission
+        if fast_leg_submission is not None
+        else environ.get("EXECUTION_STAGED_LEG_SUBMISSION", "false")
     )
-    concurrent_leg_submission = fast_leg_submission or environ.get(
-        "EXECUTION_CONCURRENT_LEG_SUBMISSION", "false"
+    concurrent_leg_submission = (
+        fast_leg_submission
+        if fast_leg_submission is not None
+        else environ.get("EXECUTION_CONCURRENT_LEG_SUBMISSION", "false")
     )
     env = {
         "ACCOUNT_ID": account.account_id,
