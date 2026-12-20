@@ -135,3 +135,32 @@ The table reports the backtest’s four exit rules (time, stop 1.0 ATR, stop 1.5
 - `docs/evidence/t338_trades_QQQ_5m_holdout.json` (holdout trade list)
 
 No live/demo trading controls, risk limits, gates, pause/kill settings, or broker credentials were changed.
+
+## T-339 clarifications (V-835)
+
+### Plain-English verdict
+
+The index proxy (NSXUSD) is the only consistent positive result: its 2024–2025 holdout is positive across every exit rule and is strongest at 5m with the 1.5 ATR stop (profit factor 2.64 at lab cost and 2.49 under stress cost). QQQ is not a deployable confirmation: its raw price-point mean is negative for most rows even where ATR-normalized mean is positive, and its profit factors are only modest (1.09–1.39 under stress). This remains research evidence only; no rule or parameter was applied.
+
+### Why QQQ mean ATR can be positive while mean points are negative
+
+`mean_points` is the arithmetic mean of raw price-point P&L. `mean_atr` is the arithmetic mean of each trade's ATR-normalized P&L (`pnl_points / ATR`), after the per-source cost is subtracted. Because every trade has a different ATR, averaging the ratios is not the same as dividing the average points by an average ATR. A small number of low-ATR positive trades can lift mean ATR while the raw point average remains negative. This is a unit/normalization difference, not a hidden profit.
+
+For the 2024–2025 `stop_1.5atr` holdout: QQQ 3m lab is mean ATR **0.380** versus mean points **-0.0036** (stress **0.344** / **-0.0236**); QQQ 5m lab is **0.128** versus **-0.1079** (stress **0.099** / **-0.1279**). The raw-point result should be used when asking whether the QQQ proxy made money.
+
+### Cost treatment
+
+The simulator computes `pnl_points = side * (exit - entry) - cost`, then `pnl_atr = pnl_points / ATR`. Profit factor, mean ATR and drawdown use the post-cost `pnl_atr`. Lab/stress costs are **4/6 points for NSXUSD** and **0.02/0.04 points for QQQ**. The JSON `costs.lab` and `costs.stress` blocks therefore include the stated spread/slippage assumptions; they are not zero-cost results.
+
+### Holdout loss by New York signal hour (`stop_1.5atr`)
+
+Counts are `losses / trades`; mean values are post-cost P&L per trade. Negative mean ATR hours are the weakest, but counts alone are not a causal filter.
+
+| Source | TF | 09 | 10 | 11 | 12 | 13 | 14 | 15 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| NSXUSD | 3m | 23/32 (-0.323) | 35/45 (-0.01) | 11/25 (+1.46) | 17/28 (+0.947) | 11/16 (+0.451) | 15/22 (+3.812) | 8/10 (-0.72) |
+| NSXUSD | 5m | 11/15 (+0.98) | 26/43 (+2.135) | 9/22 (+1.462) | 18/28 (+0.358) | 7/9 (+2.403) | 14/19 (+3.457) | 4/6 (-0.288) |
+| QQQ | 3m | 30/44 (-0.013) | 41/54 (-0.452) | 19/33 (+1.1) | 23/33 (-0.019) | 20/28 (+1.8) | 19/27 (+1.621) | 14/18 (-0.826) |
+| QQQ | 5m | 9/11 (-0.929) | 38/55 (-0.114) | 15/31 (+0.679) | 16/20 (-0.507) | 19/24 (+1.224) | 15/17 (+1.3) | 15/17 (-1.384) |
+
+Hour labels use New York time from the simulator. This table is descriptive only; it does not authorize a time filter or any live/demo change.
