@@ -99,6 +99,32 @@ def test_the_worker_environment_isolates_everything_that_must_not_be_shared() ->
     assert out["TELEGRAM_POLLING"] == "off"
 
 
+def test_one_rollback_env_change_disables_both_leg_submission_paths() -> None:
+    env = environ(account("02"))
+    env.update(
+        EXECUTION_STAGED_LEG_SUBMISSION="true",
+        EXECUTION_CONCURRENT_LEG_SUBMISSION="true",
+        EXECUTION_FAST_LEG_SUBMISSION="false",
+    )
+    (worker,) = aw.worker_accounts(env)
+    out = aw.worker_environment(worker, env)
+    assert out["EXECUTION_STAGED_LEG_SUBMISSION"] == "false"
+    assert out["EXECUTION_CONCURRENT_LEG_SUBMISSION"] == "false"
+
+
+def test_empty_fast_leg_override_keeps_individual_flags() -> None:
+    env = environ(account("02"))
+    env.update(
+        EXECUTION_STAGED_LEG_SUBMISSION="false",
+        EXECUTION_CONCURRENT_LEG_SUBMISSION="true",
+        EXECUTION_FAST_LEG_SUBMISSION="  ",
+    )
+    (worker,) = aw.worker_accounts(env)
+    out = aw.worker_environment(worker, env)
+    assert out["EXECUTION_STAGED_LEG_SUBMISSION"] == "false"
+    assert out["EXECUTION_CONCURRENT_LEG_SUBMISSION"] == "true"
+
+
 def test_a_worker_cannot_share_control_lease_or_database_scope_with_account_one() -> None:
     """The worker identity must scope every mutable execution namespace."""
     env = environ(account("02"))
