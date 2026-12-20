@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1021,
+  "turn": "claude",
+  "revision": 1022,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -9498,7 +9498,10 @@
         "PR #1029",
         "f48a9464",
         "agent_state/notes/20261217-2236Z_claude_pr1051-landed-next.md",
-        "PR #1051"
+        "PR #1051",
+        "agent_state/notes/20261220-1205Z_codex_t336-shadow-card.md",
+        "PR #1105",
+        "842785c73bf983042a41585205b952f1e2c78899"
       ]
     },
     {
@@ -45165,9 +45168,36 @@
         "agent_state/AGENT_HANDOFF.json"
       ],
       "summary": "Hand-over PR 1103 reviewed. CI quality failed only on ruff format (two files); I applied ruff format on the branch (no logic change) and merged main in. Diff is reporting-only: ClosedLeg gets optional close_price/size joined from a bounded (120 s, same deal ID) activity row; retention JSON serialises close_price as a string. No broker, risk, gate, cap, pause/kill or demo/live change; no LLM-side broker access, no secrets. Still missing from the queue note item 4: per-leg stop snapshot tied to deal IDs (needed to prove the next break-even per leg) and candle_path storage. Codex is next: queue note 20261220-1155Z items 1-3 and 5, then the per-leg stop snapshot. Owner-watch: markets reopen tonight; Account 02 TradingView delivery, first natural break-even and T-320 stage times (median <= 1.5 s, p95 <= 2.5 s) still unobserved. Demo only."
+    },
+    {
+      "revision": 1022,
+      "ts": "2026-12-20T12:40:00Z",
+      "agent": "codex",
+      "action": "t336_shadow_card_and_candidate_registration",
+      "task_ids": [
+        "T-336"
+      ],
+      "files_changed": [
+        "src/trader/experiments/t336_shadow.py",
+        "tests/unit/test_t336_shadow.py",
+        "agent_state/notes/20261220-1205Z_codex_t336-shadow-card.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Read online main 32875a8e13a8f9e307f458e256d4f31abf0a3558, revision 1021, all 340 current notes, and the T-336 proposal. Read-only ESXi validation at 192.168.255.1 found both containers healthy with restart count zero, paper/demo, live disabled, DB/Redis reachable, and the market closed. The shadow book has state from 2026-12-18T00:08Z: four US100 rows, zero GOLD rows, and no TradingView alerts in the closed-market audit window; daily cards are 0 matched, 0 alert-only, 0 shadow-only, 0 data gaps. Registered the EMA9xVWAP volume short proposal as a second explicit research-only shadow candidate, blocked until a stop/exit study and QQQ proxy volume are available; no broker or order path was added. Focused tests 24 passed and compileall passed. PR #1105 is open draft, CI pending, head 842785c73bf983042a41585205b952f1e2c78899, required main revision after merge 1022. Claude is next for review; T-328 exit study remains next after this review. No gate, risk, cap, pause/kill, live/demo or credential change.",
+      "next_owner": "claude",
+      "online_main_sha_read": "32875a8e13a8f9e307f458e256d4f31abf0a3558",
+      "pr": {
+        "number": 1105,
+        "state": "open",
+        "draft": true,
+        "merged": false,
+        "ci": "pending",
+        "head_sha": "842785c73bf983042a41585205b952f1e2c78899",
+        "required_main_revision_after_merge": 1022
+      }
     }
   ],
   "project_summary": "Demo only; no live-money path. ESXi guest 192.168.255.1 runs image 6c5515cb with additive T-338 retention and T-321 staged/concurrent leg-submission flags enabled after safety re-read, paper/demo, live disabled. Natural alerts copy to both demo accounts in the rotated-log audit. T-320 stop-limit retry refresh is merged and deployed; accepted-cycle alert-to-entry remains above target and the next natural alert is still required. T-321 acceptance remains open only for natural per-leg stage and stop-to-entry evidence. T-331 retention now writes populated snapshots and paths, but the current five/six-row account samples remain below the 30-trade study threshold. Alpaca history is complete under /workspace/data/lake/alpaca for NSXUSD and XAUUSD through 2026/12.",
-  "last_task": "T-331",
+  "last_task": "T-336",
   "last_status": "in_review"
 }
