@@ -19,6 +19,8 @@ from typing import Any, Literal, NotRequired, TypedDict, cast
 from trader.data.market_hours import MarketHours
 
 MatchKind = Literal["matched", "alert_only", "shadow_only", "data_gap"]
+EMA9_VWAP_VOLUME_SHORT_ID = "ema9_vwap_volume_short"
+NATIVE_TAI_ID = "tai_native"
 CAUSES = frozenset(
     {
         "higher_timeframe_repaint",
@@ -31,6 +33,39 @@ CAUSES = frozenset(
         "guardian_veto",
         "other",
     }
+)
+
+
+@dataclass(frozen=True, slots=True)
+class ShadowCandidate:
+    """A research candidate registered with the shadow book.
+
+    Candidate registration is deliberately separate from ``ShadowSignal``:
+    the EMA9/VWAP proposal has no validated stop and requires QQQ proxy volume,
+    so it must be visible in reports without becoming an executable path.
+    """
+
+    candidate_id: str
+    description: str
+    status: Literal["active", "blocked"]
+    blocker: str | None = None
+
+
+SHADOW_CANDIDATES: tuple[ShadowCandidate, ...] = (
+    ShadowCandidate(
+        candidate_id=NATIVE_TAI_ID,
+        description="native Tai signal",
+        status="active",
+    ),
+    ShadowCandidate(
+        candidate_id=EMA9_VWAP_VOLUME_SHORT_ID,
+        description="NSXUSD 3m EMA9 crosses below NY-anchored VWAP with QQQ relative volume >= 1.5",
+        status="blocked",
+        blocker=(
+            "research-only proposal has no validated stop/exit and the live Capital.com bar "
+            "does not carry the QQQ proxy volume required by the rule"
+        ),
+    ),
 )
 
 
@@ -783,7 +818,12 @@ def daily_card(matches: Iterable[TradeMatch]) -> dict[str, int | float]:
 
 
 def write_daily_card(path: str | Path, matches: Iterable[TradeMatch]) -> dict[str, int | float]:
-    """Write a stable Markdown card; no model-generated numbers are involved."""
+    """Write a stable Markdown card; no model-generated numbers are involved.
+
+    Candidate registration is included in every card so a blocked research
+    candidate cannot be mistaken for an absent shadow run or an executable
+    strategy.
+    """
 
     card = daily_card(matches)
     destination = Path(path)
@@ -794,7 +834,17 @@ def write_daily_card(path: str | Path, matches: Iterable[TradeMatch]) -> dict[st
         f"- Alert-only: {card['alert_only']}\n"
         f"- Shadow-only: {card['shadow_only']}\n"
         f"- Data gaps (excluded): {card['data_gap']}\n"
-        f"- Match rate: {card['match_rate']:.1%}\n",
+        f"- Match rate: {card['match_rate']:.1%}\n\n"
+        "## Candidates\n"
+        + "\n".join(
+            (
+                f"- {candidate.candidate_id}: {candidate.status} — "
+                f"{candidate.description}"
+                + (f"; blocker: {candidate.blocker}" if candidate.blocker else "")
+            )
+            for candidate in SHADOW_CANDIDATES
+        )
+        + "\n",
         encoding="utf-8",
     )
     return card

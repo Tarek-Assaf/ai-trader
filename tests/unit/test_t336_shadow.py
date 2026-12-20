@@ -131,6 +131,14 @@ def test_cause_is_from_fixed_spec_list() -> None:
     assert "structure_stop" not in CAUSES
 
 
+def test_daily_card_registers_research_candidate_without_execution(tmp_path) -> None:
+    path = tmp_path / "daily.md"
+    shadow_module.write_daily_card(path, [])
+    text = path.read_text(encoding="utf-8")
+    assert "ema9_vwap_volume_short: blocked" in text
+    assert "no validated stop/exit" in text
+
+
 def test_shadow_simulator_and_runner_are_file_only(tmp_path) -> None:
     signal_at = datetime(2026, 12, 17, 7, 0, tzinfo=UTC)
     bars = [
