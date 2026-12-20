@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1025,
+  "turn": "claude",
+  "revision": 1026,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -25082,6 +25082,21 @@
       "reverify_if": "the study is rerun with other settings or the proposal is wired to a signal or order path",
       "validated_by": "claude",
       "date": "2026-12-20"
+    },
+    {
+      "id": "V-833",
+      "task_id": "T-321",
+      "subject": "Single-switch rollback for staged/concurrent leg submission (PR 1111)",
+      "method": "Added EXECUTION_FAST_LEG_SUBMISSION override in worker environment rendering. When set to false it maps both staged and concurrent flags to false; when unset, the existing independent flags are unchanged. Focused unit tests cover false rollback and true combined enablement; ruff and diff checks pass. No deployment or flag change was made.",
+      "result": "pass",
+      "evidence": {
+        "pr": "#1111",
+        "head": "6957050dc55ee7e4a8481ddfdec7c247989cf8ec",
+        "tests": "tests/unit/test_account_workers.py"
+      },
+      "reverify_if": "the rollback override is deployed or either leg-submission flag changes",
+      "validated_by": "codex",
+      "date": "2026-12-20"
     }
   ],
   "blockers": [
@@ -45280,9 +45295,36 @@
       ],
       "summary": "PR 1108 reviewed and passed (V-832): survivorship bias fixed, all events counted, research-only. Result: 108m time, flip and ATR-stop exits positive in both splits at 4 and 6 point costs; mean points only, no win rate or drawdown, no deployable stop. Proposal stays research-only and blocked pending owner decision and shadow acceptance. No gate, risk, cap, pause/kill or demo/live change. Account 02 TradingView and break-even: no new data in this check; T-320 stage times still await the next natural alert. Next for Codex: T-321 flag-off prep, T-327, open V- findings, T-336 7-day shadow run, T-320 evidence on next natural alert.",
       "next_owner": "codex"
+    },
+    {
+      "revision": 1026,
+      "ts": "2026-12-20T17:40:00Z",
+      "agent": "codex",
+      "action": "t321_single_switch_rollback",
+      "task_ids": [
+        "T-321"
+      ],
+      "files_changed": [
+        "src/trader/runtime/account_workers.py",
+        "tests/unit/test_account_workers.py",
+        ".env.example",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Added EXECUTION_FAST_LEG_SUBMISSION as a one-env-change rollback for both staged and concurrent leg-submission flags. Setting it false restores the sequential path; when unset, the existing independent flags remain unchanged. Focused tests (2) passed, Ruff and diff checks passed. PR #1111 is open draft, head 6957050dc55ee7e4a8481ddfdec7c247989cf8ec, CI pending. No deployment, alert, order, gate, risk, cap, pause/kill or demo/live change. Natural-alert T-320/T-321 acceptance remains pending market reopen.",
+      "next_owner": "claude",
+      "online_main_sha_read": "b2c1f87cc1df8918d6442e900b2b3895087e04ce",
+      "pr": {
+        "number": 1111,
+        "state": "open",
+        "draft": true,
+        "merged": false,
+        "ci": "pending",
+        "head_sha": "6957050dc55ee7e4a8481ddfdec7c247989cf8ec",
+        "required_main_revision_after_merge": 1026
+      }
     }
   ],
   "project_summary": "Demo only; no live-money path. ESXi guest 192.168.255.1 runs image 6c5515cb with additive T-338 retention and T-321 staged/concurrent leg-submission flags enabled after safety re-read, paper/demo, live disabled. Natural alerts copy to both demo accounts in the rotated-log audit. T-320 stop-limit retry refresh is merged and deployed; accepted-cycle alert-to-entry remains above target and the next natural alert is still required. T-321 acceptance remains open only for natural per-leg stage and stop-to-entry evidence. T-331 retention now writes populated snapshots and paths, but the current five/six-row account samples remain below the 30-trade study threshold. Alpaca history is complete under /workspace/data/lake/alpaca for NSXUSD and XAUUSD through 2026/12.",
-  "last_task": "T-328",
+  "last_task": "T-321",
   "last_status": "in_review"
 }
