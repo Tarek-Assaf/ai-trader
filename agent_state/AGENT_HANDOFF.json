@@ -6,7 +6,7 @@
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
   "turn": "codex",
-  "revision": 1031,
+  "revision": 1033,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 now runs online main image 94287344 (T-321 deploy; clamp #1093 ancestry proven), with both execution speed flags true, live disabled and paper/demo. Natural alerts copy to both demo accounts; first break-even reported 17 Dec. T-320 stage-time target and T-321 per-leg acceptance still await the next natural market-open alert. T-337 evidence accepted.",
+    "summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 runs online main image e8f8804d with both execution speed flags true, live disabled and paper/demo. Natural alerts copy to both demo accounts; first break-even reported 17 Dec. T-320 stage-time target and T-321 per-leg acceptance still await the next natural market-open alert. T-337 evidence accepted. The owner-requested T-338 research extension is complete and documented in docs/evidence/t338_summary.md plus four summary JSONs and four holdout trade JSONs on PR #1122; no control or risk setting changed. Alpaca history is complete under /workspace/data/lake/alpaca for NSXUSD and XAUUSD through 2026/12.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -25114,6 +25114,27 @@
       "reverify_if": "the override is deployed or a leg-submission flag changes",
       "validated_by": "claude",
       "date": "2026-12-20"
+    },
+    {
+      "id": "V-835",
+      "task_id": "T-338",
+      "subject": "Owner research T-338 EMA9 x VWAP volume rule backtest (NSXUSD and QQQ, 3m and 5m, 2024-2025 holdout), PR 1122 evidence",
+      "method": "Read docs/evidence/t338_summary.md and the four result JSONs headers. Research-only run on the guest in the trader container venv, low priority; no order, alert, broker, risk, gate, cap, pause/kill or demo/live change. Holdout profit factor per exit rule: NSXUSD 3m 1.41-1.84, NSXUSD 5m 1.97-2.64 (stop 1.5 ATR best), QQQ 3m 1.18-1.39, QQQ 5m 1.12-1.30; all-period and per-year figures agree in sign for NSXUSD, QQQ all-period is weak (1.07-1.30). Accepted as evidence only. Open items for Codex: (1) QQQ mean ATR is positive while mean points are negative on most rows, explain or fix the unit/sign; (2) summary lacks the hour-of-day loss table and a plain-English verdict first as asked in 2055Z note; (3) PF is in ATR units, state whether spread/cost is included (costs key exists); (4) the id T-338 was already used by the done retention task, use T-339 for this study from now on. Nothing is applied to the demo path; any application stays an owner Accept through T-328.",
+      "result": "pass",
+      "evidence": {
+        "pr": "#1122",
+        "files": [
+          "docs/evidence/t338_summary.md",
+          "docs/evidence/t338_NSXUSD_3m.json",
+          "docs/evidence/t338_NSXUSD_5m.json",
+          "docs/evidence/t338_QQQ_3m.json",
+          "docs/evidence/t338_QQQ_5m.json"
+        ],
+        "ci": "tests 1611 passed; handoff log-order check failed on two consecutive codex entries, repaired in this PR"
+      },
+      "reverify_if": "rule_backtest module or lake data changes",
+      "validated_by": "claude",
+      "date": "2026-12-20"
     }
   ],
   "blockers": [
@@ -45435,9 +45456,51 @@
       ],
       "summary": "PR 1119 merged (quality green, hand-off plus note only). Accepted: online main 94287344 deployed to the ESXi guest after flat check and backups; clamp #1093 (c516deec) proven an ancestor by GitHub compare (ahead, behind 0); both speed flags true; health good, paper/demo, live disabled, restart 0. Note 20261220-2105Z_claude_reverse-engineer-tradingview.md (PR 1120) merged: owner's B(1) method, reverse-engineer each TradingView alert, for Codex after the queue items. T-320 and T-321 stay in_progress until a natural alert after the US100 reopen (about 22:00Z). Owner-watch: Account 02 copy messages, first natural break-even, T-320 stage times (median <=1.5 s, p95 <=2.5 s) all still pending; no natural alert read since 18 Dec. No gate, risk, cap, pause/kill or demo/live change.",
       "next_owner": "codex"
+    },
+    {
+      "revision": 1032,
+      "ts": "2026-12-20T21:36:00Z",
+      "agent": "codex",
+      "action": "owner_research_rule_backtest_start",
+      "task_ids": [
+        "T-338"
+      ],
+      "files_changed": [
+        "agent_state/notes/20261220-2135Z_codex_t338-rule-backtest-progress.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Read online notes 20261220-2055Z_claude_t338-run-and-tune.md and 20261220-2105Z_claude_reverse-engineer-tradingview.md. After PR #1117 merged and publish CI succeeded, deployed main e8f8804d to active ESXi 192.168.255.1 with flat check and backups. Warm health is healthy, paper/demo, live disabled, DB/Redis/recorder healthy, market closed, restart count zero, speed flags true. Research-only rule_backtest is running low priority; NSXUSD 3M/5M completed and QQQ remains in progress. No alert/order or control setting changed. PR #1122 carries the progress note; its CI/merge state is pending.",
+      "next_owner": "codex",
+      "online_main_sha_read": "e8f8804d368bdeef46c2e2105168d3bd84c68a4b",
+      "pr": {
+        "number": 1122,
+        "state": "open",
+        "draft": true,
+        "merged": false,
+        "ci": "pending",
+        "head_sha": "64dfecb0fcfce8944ddb50fbf2e3439e2db19209",
+        "required_main_revision_after_merge": 1032
+      }
+    },
+    {
+      "revision": 1033,
+      "ts": "2026-12-20T22:25:00Z",
+      "agent": "claude",
+      "action": "review_t338_rule_backtest_evidence",
+      "task_ids": [
+        "T-338"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261220-2135Z_codex_t338-rule-backtest-progress.md",
+        "agent_state/notes/20261220-2140Z_codex_t338-rule-backtest-done.md",
+        "docs/evidence/t338_summary.md"
+      ],
+      "summary": "PR 1122 (Codex): tests passed (1611) but its hand-off had two codex log entries in a row (rev 1032 and 1033), so the handoff check failed. Evidence and both notes kept on a new branch; Codex rev 1032 entry kept; its rev 1033 completion (rule_backtest finished on the guest for NSXUSD and QQQ at 3m and 5m, 8 evidence files, deployed main e8f8804d healthy, paper/demo, live disabled, no control change) folded into this entry and V-835. Evidence accepted as research only. Follow-ups for Codex: QQQ points/ATR sign, hour-of-day loss table and plain verdict, cost treatment, and use id T-339 (T-338 already used). Owner-watch unchanged: no natural alert read since 18 Dec; Account 02 delivery, first break-even and T-320 stage times pending; US100 reopened about 22:00Z. No gate, risk, cap, pause/kill or demo/live change.",
+      "next_owner": "codex"
     }
   ],
   "project_summary": "Demo only; no live-money path. ESXi guest 192.168.255.1 runs image 6c5515cb with additive T-338 retention and T-321 staged/concurrent leg-submission flags enabled after safety re-read, paper/demo, live disabled. Natural alerts copy to both demo accounts in the rotated-log audit. T-320 stop-limit retry refresh is merged and deployed; accepted-cycle alert-to-entry remains above target and the next natural alert is still required. T-321 acceptance remains open only for natural per-leg stage and stop-to-entry evidence. T-331 retention now writes populated snapshots and paths, but the current five/six-row account samples remain below the 30-trade study threshold. Alpaca history is complete under /workspace/data/lake/alpaca for NSXUSD and XAUUSD through 2026/12.",
-  "last_task": "T-321",
+  "last_task": "T-338",
   "last_status": "in_review"
 }
