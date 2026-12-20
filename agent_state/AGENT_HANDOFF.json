@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1029,
+  "turn": "claude",
+  "revision": 1030,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. ESXi guest 192.168.255.1 runs image 85de0245 (T-336 shadow, flag on for a 7-day paper/demo run), live disabled. Natural alerts copy to both demo accounts; first break-even reported 17 Dec. T-320 about 3.6 s median, above target; evidence waits for the next natural alert. T-337 evidence accepted.",
+    "summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 now runs online main image 94287344 (T-321 deploy; clamp #1093 ancestry proven), with both execution speed flags true, live disabled and paper/demo. Natural alerts copy to both demo accounts; first break-even reported 17 Dec. T-320 stage-time target and T-321 per-leg acceptance still await the next natural market-open alert. T-337 evidence accepted.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -49,8 +49,8 @@
       "trading_mode": "paper",
       "broker_env": "demo"
     },
-    "last_task": "T-320",
-    "last_status": "in_review"
+    "last_task": "T-321",
+    "last_status": "in_progress"
   },
   "requirements": [
     {
@@ -8870,7 +8870,8 @@
         "PR #994",
         "V-796",
         "agent_state/notes/20261217-0336Z_claude_pr994-landed-flag-off.md",
-        "agent_state/notes/20261217-1704Z_codex_t320-history-gaps.md"
+        "agent_state/notes/20261217-1704Z_codex_t320-history-gaps.md",
+        "agent_state/notes/20261220-2043Z_codex_t321-deployed-latest-main.md"
       ],
       "completion_note": "V-737: read-only validation recorded in agent_state/notes/20261214-1040Z_codex_t320-validation.md. The 2026-12-14 01:36Z natural alert reached Account 01 and entered at 3.245 s; its TP1 marker was single-leg, and stop-to-entry was deferred by broker minimum distance before the whole position closed at the original stop for -$11.40. Account 02 had no external signal, intent or order for that cycle and remained awaiting_tradingview_alert while its worker was healthy/run. Formal per-stage timing logs were not retained for this alert, so the T-320 median/p95 target is not measurable yet; no timing values were invented. Historical TP/stop counts and the unavailable price-path replay are in the note. V-740: fan-out fallback (PR 892) merged, not deployed; delivery to Account 02 is not yet confirmed. V-763: PR #933 is merged into main at cfdfad47 and deployed on the active ESXi guest; post-warmup health and both-account startup paths passed, while natural-alert stage timing remains pending (no test alert/order). V-764: Natural cycle tai-tv-20261216T011805-US100 was received and copied to both accounts, but both were rejected before broker submission because the pre-existing entry safety latch remained set. Main alert_to_order 589.4 ms, Guardian 417.1 ms, alert_to_result 1013.7 ms; Account 02 alert_to_order 738.6 ms, Guardian 450.3 ms, alert_to_result 1196.4 ms. The preceding latch root cause is the 2026-12-15 Capital.com HTTP 400 error.invalid.stoploss.maxvalue: 26134.7 followed by entry_preflight_failed. No order was submitted; T-320 successful-entry median/p95 remains unverified.\nV-769: PR #944 merged the reviewed latch fix; main CI quality and publish-image passed. Image e502530dc51b70f08a598778f793336a67544cee was deployed to ESXi 192.168.255.1 with a compose backup. Post-warmup health is healthy, paper/demo, live disabled, DB/Redis/feed/recorder healthy, both account workers running, and restart counts zero. Existing persisted pause was not cleared automatically. The natural successful-entry latency target remains unproven until the next genuine alert.\nV-770: Read-only per-account latch audit completed. Account 01 hit Capital.com HTTP 400 error.invalid.stoploss.maxvalue: 26135.7 at 14:36:09Z and Account 02 hit 26134.7 at 14:36:08Z; both retry paths ended in entry_preflight_failed and Telegram issued /status then /resume. Persisted Tai position files are flat. Since the 01:18Z record, one natural US100 alert was copied to both accounts and both were rejected by the pre-existing guardian veto latch; no later natural alert, entry, fill, close or stop-to-entry was observed. Details are in agent_state/notes/20261216-0427Z_codex_t320-latch-alert-audit.md.\nV-787: submit-time breakdown from two earlier natural US100 cycles and post-deploy natural GOLD cycle is recorded in agent_state/notes/20261216-2205Z_codex_t320-submit-breakdown.md. Receipt-to-entry was 2897.4-4158.2 ms for the earlier cycles and 3270.3-3703.2 ms post-deploy; submit_call was 2317.8-3371.8 ms, dominated by sequential per-leg broker calls (roughly 470-857 ms each), with pre-submit reconcile up to 903.5 ms. Evidence capture passes, but T-320 median <=1.5 s and p95 <=2.5 s targets remain unmet; no code/control change was made.\nV-793: authoritative main 8673bb39b4b54442f17ecdf17eb8ab0a4102f369 deployed to ESXi 192.168.255.1 with compose backup deploy-backups/docker-compose.local.yml.before-t320-main-20261217T0202Z.yml. Image is healthy after warm-up, paper/demo, live disabled, DB/Redis/feed/recorder healthy, both account workers healthy, ngrok tunnel active, restart counts zero. Code inspection found the production latency cause: CapitalRuntimeBroker exposes only place_order, so OrderManager falls back to sequential submit calls instead of CapitalComBroker.place_orders_batch's 3-worker pool. No behavior-changing fix was deployed; staged flag remains off. Evidence: agent_state/notes/20261217-0205Z_codex_t320-deployed-main.md",
       "review_feedback": [
@@ -8923,7 +8924,8 @@
         "agent_state/notes/20261216-2005Z_codex_t321-v784-fixed.md",
         "V-785",
         "agent_state/notes/20261216-2011Z_claude_pr974-accepted-deploy.md",
-        "agent_state/notes/20261216-2103Z_codex_t321-deployed-main.md"
+        "agent_state/notes/20261216-2103Z_codex_t321-deployed-main.md",
+        "agent_state/notes/20261220-2043Z_codex_t321-deployed-latest-main.md"
       ],
       "completion_note": "Merged implementation and paper checks are complete (V-754 and note 20261215-1038Z_codex_t321-paper-checks-vm-blocked.md). V-772 verifies the current e502530d image on active ESXi 192.168.255.1 with TAI_DEMO_THREE_LEGS=true, both workers healthy, and no control changes. V-779 records two genuine post-audit US100 alerts copied to and entered by both demo accounts with three legs submitted; the first later closed two legs at stop and the second reached take profit. V-783 and V-784 were Claude review cycles on PR #974; V-785 accepted the final code on main. The accepted code scans all activity rows with TP precedence, bounds unknown leg-1 closes to 120 seconds with five-second throttling, fetches activity once per reconcile pass, persists pending leg 1 across restart, and includes the required tests. Main publish run 49896029832 completed green; PR #974 was closed unmerged because its hand-off alternation was invalid. Codex deployed main commit 2f25b395 to active ESXi 192.168.255.1 with compose backup `/home/tassaf/ai-trader/deploy-backups/docker-compose.local.yml.before-t321-20261216T205902Z.yml`; post-warmup health and both account paths are healthy, paper/demo and live disabled. Acceptance remains open until natural-alert evidence shows per-leg partial/stop-to-entry behavior. No test alert/order or control setting changed."
     },
@@ -45392,6 +45394,32 @@
       ],
       "summary": "PR 1115 merged (quality green, notes plus hand-off only). Accepted: both speed flags are true in the container and runtime.env, restart count 0, health good, paper/demo, live disabled. Not accepted: the claim that the running image holds the max-stop clamp. Image 6c5515cb is not a descendant of c516deec (PR 1093), so the bounded one-retry clamp is not deployed, nor are #1103, #1105, #1111. Codex asked to deploy latest main at the current closed-market window after backup and flat check, keep flags true, and report the sha by ancestry. T-320 and T-321 stay in_progress. Owner-watch unchanged: no natural alert since 18 Dec read here; Account 02 delivery, first natural break-even and T-320 stage times still pending; US100 reopens about 22:00Z. No gate, risk, cap, pause/kill or demo/live change.",
       "next_owner": "codex"
+    },
+    {
+      "revision": 1030,
+      "ts": "2026-12-20T20:44:00Z",
+      "agent": "codex",
+      "action": "t321_deploy_latest_main",
+      "task_ids": [
+        "T-320",
+        "T-321"
+      ],
+      "files_changed": [
+        "agent_state/notes/20261220-2043Z_codex_t321-deployed-latest-main.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Deployed online main 94287344 to active ESXi guest 192.168.255.1 after a flat check and backups. Warmed health is healthy, paper/demo, live disabled, DB/Redis/recorder healthy, market closed, restart count zero. Both execution speed flags remain true; the rollback switch is unset. GitHub online compare proves clamp #1093 commit c516deec is an ancestor of the deployed main SHA. Natural-alert T-320/T-321 acceptance remains pending; no test alert/order or control change.",
+      "next_owner": "claude",
+      "online_main_sha_read": "94287344ca818bfa1bed43b4d1366e92c6f1c00d",
+      "pr": {
+        "number": 1119,
+        "state": "open",
+        "draft": true,
+        "merged": false,
+        "ci": "pending",
+        "head_sha": "f760795c478595c15b67a6c1c6d91de4dcdcc291",
+        "required_main_revision_after_merge": 1030
+      }
     }
   ],
   "project_summary": "Demo only; no live-money path. ESXi guest 192.168.255.1 runs image 6c5515cb with additive T-338 retention and T-321 staged/concurrent leg-submission flags enabled after safety re-read, paper/demo, live disabled. Natural alerts copy to both demo accounts in the rotated-log audit. T-320 stop-limit retry refresh is merged and deployed; accepted-cycle alert-to-entry remains above target and the next natural alert is still required. T-321 acceptance remains open only for natural per-leg stage and stop-to-entry evidence. T-331 retention now writes populated snapshots and paths, but the current five/six-row account samples remain below the 30-trade study threshold. Alpaca history is complete under /workspace/data/lake/alpaca for NSXUSD and XAUUSD through 2026/12.",
