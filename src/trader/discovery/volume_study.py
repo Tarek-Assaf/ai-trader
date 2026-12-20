@@ -97,6 +97,7 @@ class Features:
         self.ema9: float | None = None
         self.prev_ema_gap: float | None = None
         self.prev_vwap_gap: float | None = None
+        self.context: dict[str, float | None] = {}
         self.vwap_day: object = None
         self.pv = 0.0
         self.vol = 0.0
@@ -149,6 +150,13 @@ class Features:
                     )
                 )
         self.prev_vwap_gap, self.prev_ema_gap = vwap_gap, ema_gap
+        atr = self.atr
+        self.context = {
+            "relvol": relvol,
+            "vwap_gap_atr": vwap_gap / atr if atr else None,
+            "ema_gap_atr": ema_gap / atr if atr else None,
+            "atr": atr,
+        }
         return events
 
 
