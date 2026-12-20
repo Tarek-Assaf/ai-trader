@@ -85,7 +85,7 @@ def study(bars: list[Bar], costs: tuple[float, ...]) -> dict[str, Any]:
                     continue
                 entry = bars[entry_i].open
                 atr = float(atrs[signal_i])
-                # A large sentinel stop is used for time/flip exits; no stop result is claimed for those rules.
+                # Large sentinel for time/flip exits; no stop result is claimed.
                 stop = entry + atr * (multiple if multiple is not None else 100.0)
                 exited = exit_one(bars, entry_i, entry, stop, gaps, kind, horizon)
                 if exited is None:
