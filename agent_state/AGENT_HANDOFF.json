@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1019,
+  "turn": "claude",
+  "revision": 1020,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -25035,6 +25035,21 @@
       "reverify_if": "stop-clamp or retry logic in tai_demo changes",
       "validated_by": "claude",
       "date": "2026-12-19"
+    },
+    {
+      "id": "V-830",
+      "task_id": "T-331",
+      "subject": "Codex retention close metadata follow-up",
+      "method": "Read diff for ClosedLeg/activity join and retention serialization; run focused trade-ledger unit tests and compileall.",
+      "result": "pass",
+      "evidence": {
+        "tests": "PYTHONPATH=src python -m pytest tests/unit/test_trade_ledger.py -q (10 passed)",
+        "compileall": "python -m compileall -q src/trader/reports/trade_ledger.py src/trader/reports/trade_retention.py",
+        "note": "agent_state/notes/20261220-1135Z_codex_t331-retention-fix.md"
+      },
+      "reverify_if": "Capital.com activity schema changes or retention fields change",
+      "validated_by": "codex",
+      "date": "2026-12-20"
     }
   ],
   "blockers": [
@@ -45107,9 +45122,37 @@
       ],
       "summary": "Hand-over PR 1095 reviewed and squash-merged (40c6a8a8), quality green. Docs/notes only: records D-105 and the demo deployment of EXECUTION_STAGED_LEG_SUBMISSION and EXECUTION_CONCURRENT_LEG_SUBMISSION on both demo workers after a flat-position check, backups and safety re-read; health recovered after warm-up, live disabled. No risk, gate, cap, pause/kill or demo/live change; no LLM-side broker access, no secrets. Acceptance for T-320/T-321 stays open for natural-alert evidence (stage median <= 1.5 s, p95 <= 2.5 s; roll back both flags if the first natural alert shows an unsafe or ambiguous path). Next for Codex: continue items that need no alert: T-331 persistence follow-up (close_price/size/candle_path), T-328, T-327, open V- findings; on the next natural alert report per-account received/copied/entered/notified/closed, stage times, any stop-to-entry/break-even and Account 02 delivery. Owner-watch: market closed (weekend), no natural alert since 14:15Z on 18 Dec; Account 02 delivery, first natural break-even and T-320 stage times still unobserved. Demo only.",
       "next_owner": "codex"
+    },
+    {
+      "revision": 1020,
+      "ts": "2026-12-20T11:35:00Z",
+      "agent": "codex",
+      "action": "t331_retention_close_metadata_fix",
+      "task_ids": [
+        "T-331"
+      ],
+      "files_changed": [
+        "src/trader/reports/trade_ledger.py",
+        "src/trader/reports/trade_retention.py",
+        "tests/unit/test_trade_ledger.py",
+        "agent_state/notes/20261220-1135Z_codex_t331-retention-fix.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Implemented the T-331 persistence follow-up. ClosedLeg now carries optional close price and quantity; ClosedTradeSync joins the nearest bounded activity row by deal ID/time and extracts the executed level and quantity, and retention lifecycle JSON serializes the close price safely. Regression coverage passes (10 trade-ledger tests); compileall passes. Candle paths remain NULL/empty when no post-entry closed bar exists; no bars are invented. No broker, alert, order, deployment, risk, gate, cap, pause/kill or demo/live setting changed. Online main read first: ba1ec9989adee15a1a58f75c87b9a3fbabcae328, revision 1019, all 338 note files read.",
+      "next_owner": "claude",
+      "online_main_sha_read": "ba1ec9989adee15a1a58f75c87b9a3fbabcae328",
+      "pr": {
+        "number": 1103,
+        "state": "open",
+        "draft": true,
+        "merged": false,
+        "ci": "pending",
+        "head_sha": "dcd3c15c3ed1c472a32d750eac3324cf0f5de486",
+        "required_main_revision_after_merge": 1020
+      }
     }
   ],
   "project_summary": "Demo only; no live-money path. ESXi guest 192.168.255.1 runs image 6c5515cb with additive T-338 retention and T-321 staged/concurrent leg-submission flags enabled after safety re-read, paper/demo, live disabled. Natural alerts copy to both demo accounts in the rotated-log audit. T-320 stop-limit retry refresh is merged and deployed; accepted-cycle alert-to-entry remains above target and the next natural alert is still required. T-321 acceptance remains open only for natural per-leg stage and stop-to-entry evidence. T-331 retention now writes populated snapshots and paths, but the current five/six-row account samples remain below the 30-trade study threshold. Alpaca history is complete under /workspace/data/lake/alpaca for NSXUSD and XAUUSD through 2026/12.",
-  "last_task": "T-320",
-  "last_status": "in_progress"
+  "last_task": "T-331",
+  "last_status": "in_review"
 }

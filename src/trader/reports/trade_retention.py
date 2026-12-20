@@ -86,7 +86,11 @@ class TradeRetentionStore:
         result_payload = {
             "deal_id": str(leg.deal_id),
             "closed_at": leg.closed_at.isoformat(),
-            "close_price": getattr(leg, "close_price", None),
+            "close_price": (
+                None
+                if getattr(leg, "close_price", None) is None
+                else str(leg.close_price)
+            ),
             "size": (None if getattr(leg, "size", None) is None else str(leg.size)),
             "pnl": str(leg.pnl),
             "reason": reason,

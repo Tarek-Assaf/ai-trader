@@ -51,6 +51,11 @@ class ClosedLeg:
     epic: str
     pnl: Decimal
     currency: str
+    # Capital.com's transaction rows carry realized P&L in ``size``.  The
+    # corresponding activity row carries the executed close level and
+    # quantity; these are filled by ClosedTradeSync when available.
+    close_price: Decimal | None = None
+    size: Decimal | None = None
 
 
 def parse_transactions(rows: Sequence[Mapping[str, Any]]) -> list[ClosedLeg]:
@@ -93,6 +98,41 @@ def closing_reason(leg: ClosedLeg, activities: Sequence[Mapping[str, Any]]) -> s
     if best is None or not best[1]:
         return ""
     return _SOURCES.get(best[1], best[1].lower())
+
+
+def _activity_for_leg(
+    leg: ClosedLeg, activities: Sequence[Mapping[str, Any]]
+) -> Mapping[str, Any] | None:
+    """Return the nearest activity row for a closed deal, if it is bounded."""
+    best: tuple[float, Mapping[str, Any]] | None = None
+    for item in activities:
+        if not isinstance(item, Mapping) or str(item.get("dealId", "")) != leg.deal_id:
+            continue
+        raw_time = item.get("dateUTC", item.get("dateUtc", item.get("timestamp")))
+        try:
+            when = datetime.fromisoformat(str(raw_time).replace("Z", "+00:00"))
+        except (TypeError, ValueError):
+            continue
+        if when.tzinfo is None:
+            when = when.replace(tzinfo=UTC)
+        gap = abs((when.astimezone(UTC) - leg.closed_at.astimezone(UTC)).total_seconds())
+        if gap <= 120 and (best is None or gap < best[0]):
+            best = (gap, item)
+    return None if best is None else best[1]
+
+
+def _decimal_field(row: Mapping[str, Any], *names: str) -> Decimal | None:
+    for name in names:
+        value = row.get(name)
+        if value in (None, ""):
+            continue
+        try:
+            parsed = Decimal(str(value))
+        except (InvalidOperation, TypeError, ValueError):
+            continue
+        if parsed.is_finite():
+            return parsed
+    return None
 
 
 def money(value: Decimal, currency: str = "USD") -> str:
@@ -293,6 +333,15 @@ class ClosedTradeSync:
         enriched: list[tuple[ClosedLeg, str]] = []
         for leg in new:
             reason = closing_reason(leg, activities)
+            activity = _activity_for_leg(leg, activities)
+            if activity is not None:
+                leg = replace(
+                    leg,
+                    close_price=leg.close_price
+                    or _decimal_field(activity, "level", "closePrice", "close_price"),
+                    size=leg.size
+                    or _decimal_field(activity, "size", "dealSize", "quantity"),
+                )
             enriched.append((leg, reason))
             self._ledger.record(leg, reason)
         # Capital.com returns each three-leg close as a separate transaction.  Keep
