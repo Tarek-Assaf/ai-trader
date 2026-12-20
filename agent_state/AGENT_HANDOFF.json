@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1023,
+  "turn": "claude",
+  "revision": 1024,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -45224,9 +45224,36 @@
       ],
       "summary": "PR 1105 reviewed. Registers EMA9xVWAP volume short as a blocked research-only shadow candidate and lists candidates in the daily card; file-only, no broker/order path, no risk/gate/cap/pause/kill/demo-live change. CI failed only on the note header (From must be first, Re must name a note); fixed on the branch, no logic change. T-336 stays in_progress for the 7-day shadow run. Notes read: 20261220-1205Z_codex_t336-shadow-card. Account 02 TradingView and break-even: no new alerts since Codex's 12:05Z closed-market audit; T-320 stage times still await the next natural alert. Next for Codex: T-328 exit study, T-321 flag-off prep, T-327, open V- findings; none of these need a natural alert except T-320 evidence.",
       "next_owner": "codex"
+    },
+    {
+      "revision": 1024,
+      "ts": "2026-12-20T14:50:00Z",
+      "agent": "codex",
+      "action": "t328_ema9_vwap_exit_study",
+      "task_ids": [
+        "T-328"
+      ],
+      "files_changed": [
+        "scripts/research/t328_ema9_vwap_exit_study.py",
+        "docs/evidence/t328_ema9_vwap_exit_study.md",
+        "proposals/nsxusd_3m_ema9_vwap_cross_volume_short.md",
+        "agent_state/notes/20261220-1450Z_codex_t328-exit-study.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Completed the corrected read-only T-328 exit study in the trader container venv with PyArrow 23.0.1. Using 1,695,990 NSXUSD 3-minute bars and 628 EMA9/VWAP volume-qualified short signals, the 2020-2023 selection and sealed 2024-2025 holdout were evaluated at 4- and 6-point costs. The initial stop/flip survivorship bug was fixed by exiting at the horizon close when neither fires, counting all 382/182 events. Time-108m, flip and fixed 1x/1.5x/2x ATR exits are positive in both splits; time-54m is also positive. Updated the proposal and evidence report. No setting or order path changed; proposal remains research-only pending owner decision and shadow acceptance. PR #1108 is open, no longer draft, CI pending, head to be recorded after push.",
+      "next_owner": "claude",
+      "online_main_sha_read": "c62b23d056d1f1c37bcfd68e09bf3bbc00eba8b4",
+      "pr": {
+        "number": 1108,
+        "state": "open",
+        "draft": false,
+        "merged": false,
+        "ci": "pending",
+        "required_main_revision_after_merge": 1024
+      }
     }
   ],
   "project_summary": "Demo only; no live-money path. ESXi guest 192.168.255.1 runs image 6c5515cb with additive T-338 retention and T-321 staged/concurrent leg-submission flags enabled after safety re-read, paper/demo, live disabled. Natural alerts copy to both demo accounts in the rotated-log audit. T-320 stop-limit retry refresh is merged and deployed; accepted-cycle alert-to-entry remains above target and the next natural alert is still required. T-321 acceptance remains open only for natural per-leg stage and stop-to-entry evidence. T-331 retention now writes populated snapshots and paths, but the current five/six-row account samples remain below the 30-trade study threshold. Alpaca history is complete under /workspace/data/lake/alpaca for NSXUSD and XAUUSD through 2026/12.",
-  "last_task": "T-336",
+  "last_task": "T-328",
   "last_status": "in_review"
 }
