@@ -72,19 +72,17 @@ def worker_environment(account: AccountSettings, environ: Mapping[str, str]) -> 
     """What differs for this account's process.  Everything else is inherited unchanged."""
     number = account.number
     base_workspace = Path(environ.get("WORKSPACE_DIR") or "/workspace")
-    # One emergency rollback knob covers both speed flags. When unset, the
-    # existing flags remain independently configurable. Setting
-    # EXECUTION_FAST_LEG_SUBMISSION=false therefore restores the sequential
-    # path with one env-file change, without touching other controls.
-    fast_leg_submission = environ.get("EXECUTION_FAST_LEG_SUBMISSION")
+    # One emergency rollback knob covers both speed flags. Empty or whitespace
+    # means unset, so copying a template cannot silently override the flags.
+    # Setting it to false restores the sequential path with one env-file change.
+    fast_leg_submission = environ.get("EXECUTION_FAST_LEG_SUBMISSION", "").strip().lower()
+    rollback_speed_flags = fast_leg_submission == "false"
     staged_leg_submission = (
-        fast_leg_submission
-        if fast_leg_submission is not None
-        else environ.get("EXECUTION_STAGED_LEG_SUBMISSION", "false")
+        "false" if rollback_speed_flags else environ.get("EXECUTION_STAGED_LEG_SUBMISSION", "false")
     )
     concurrent_leg_submission = (
-        fast_leg_submission
-        if fast_leg_submission is not None
+        "false"
+        if rollback_speed_flags
         else environ.get("EXECUTION_CONCURRENT_LEG_SUBMISSION", "false")
     )
     env = {

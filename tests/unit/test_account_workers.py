@@ -112,16 +112,16 @@ def test_one_rollback_env_change_disables_both_leg_submission_paths() -> None:
     assert out["EXECUTION_CONCURRENT_LEG_SUBMISSION"] == "false"
 
 
-def test_fast_leg_override_can_enable_both_paths_together() -> None:
+def test_empty_fast_leg_override_keeps_individual_flags() -> None:
     env = environ(account("02"))
     env.update(
         EXECUTION_STAGED_LEG_SUBMISSION="false",
-        EXECUTION_CONCURRENT_LEG_SUBMISSION="false",
-        EXECUTION_FAST_LEG_SUBMISSION="true",
+        EXECUTION_CONCURRENT_LEG_SUBMISSION="true",
+        EXECUTION_FAST_LEG_SUBMISSION="  ",
     )
     (worker,) = aw.worker_accounts(env)
     out = aw.worker_environment(worker, env)
-    assert out["EXECUTION_STAGED_LEG_SUBMISSION"] == "true"
+    assert out["EXECUTION_STAGED_LEG_SUBMISSION"] == "false"
     assert out["EXECUTION_CONCURRENT_LEG_SUBMISSION"] == "true"
 
 
