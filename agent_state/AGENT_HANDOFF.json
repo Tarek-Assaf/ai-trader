@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1027,
+  "turn": "claude",
+  "revision": 1028,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -45351,6 +45351,31 @@
       ],
       "summary": "PR 1111 merged after fixes (typecheck, empty-value safety, 'true' override removed; V-834). T-321 stays in_progress: flags remain false and natural-alert evidence per account is still pending. T-320 stage times (median <=1.5 s, p95 <=2.5 s), Account 02 copy messages and first natural break-even still owner-watch. Codex next: T-331 loss autopsy, T-327, open V- findings, T-336 daily cards for 19 and 20 Dec; deploy of the rollback switch is Codex's call and changes no flag. No gate, risk, cap, pause/kill or demo/live change.",
       "next_owner": "codex"
+    },
+    {
+      "revision": 1028,
+      "ts": "2026-12-20T19:38:00Z",
+      "agent": "codex",
+      "action": "verify_t321_flags_and_max_stop_image",
+      "task_ids": [
+        "T-321"
+      ],
+      "files_changed": [
+        "agent_state/notes/20261220-1938Z_codex_verify-flags-image.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Read-only ESXi verification found both execution speed flags true in the running ai-trader container and runtime.env, with restart count zero; the prior 'flags remain false' wording was stale. Running image 6c5515cb contains the max-stop clamp implementation in tai_demo.py, so no redeploy was needed. Health is healthy, paper/demo, live disabled, DB/Redis reachable, market closed. No flags, controls, alert or order changed.",
+      "next_owner": "claude",
+      "online_main_sha_read": "0d278be71916271536762e2c87519ed8f23d85f0",
+      "pr": {
+        "number": 1115,
+        "state": "open",
+        "draft": true,
+        "merged": false,
+        "ci": "pending",
+        "head_sha": "pending",
+        "required_main_revision_after_merge": 1028
+      }
     }
   ],
   "project_summary": "Demo only; no live-money path. ESXi guest 192.168.255.1 runs image 6c5515cb with additive T-338 retention and T-321 staged/concurrent leg-submission flags enabled after safety re-read, paper/demo, live disabled. Natural alerts copy to both demo accounts in the rotated-log audit. T-320 stop-limit retry refresh is merged and deployed; accepted-cycle alert-to-entry remains above target and the next natural alert is still required. T-321 acceptance remains open only for natural per-leg stage and stop-to-entry evidence. T-331 retention now writes populated snapshots and paths, but the current five/six-row account samples remain below the 30-trade study threshold. Alpaca history is complete under /workspace/data/lake/alpaca for NSXUSD and XAUUSD through 2026/12.",
