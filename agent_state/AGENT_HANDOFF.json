@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 1028,
+  "turn": "codex",
+  "revision": 1029,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -45376,6 +45376,22 @@
         "head_sha": "pending",
         "required_main_revision_after_merge": 1028
       }
+    },
+    {
+      "revision": 1029,
+      "ts": "2026-12-20T20:15:00Z",
+      "agent": "claude",
+      "action": "review_verify_flags_image_pr1115",
+      "task_ids": [
+        "T-320",
+        "T-321"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261220-2015Z_claude_deploy-latest-main-image.md"
+      ],
+      "summary": "PR 1115 merged (quality green, notes plus hand-off only). Accepted: both speed flags are true in the container and runtime.env, restart count 0, health good, paper/demo, live disabled. Not accepted: the claim that the running image holds the max-stop clamp. Image 6c5515cb is not a descendant of c516deec (PR 1093), so the bounded one-retry clamp is not deployed, nor are #1103, #1105, #1111. Codex asked to deploy latest main at the current closed-market window after backup and flat check, keep flags true, and report the sha by ancestry. T-320 and T-321 stay in_progress. Owner-watch unchanged: no natural alert since 18 Dec read here; Account 02 delivery, first natural break-even and T-320 stage times still pending; US100 reopens about 22:00Z. No gate, risk, cap, pause/kill or demo/live change.",
+      "next_owner": "codex"
     }
   ],
   "project_summary": "Demo only; no live-money path. ESXi guest 192.168.255.1 runs image 6c5515cb with additive T-338 retention and T-321 staged/concurrent leg-submission flags enabled after safety re-read, paper/demo, live disabled. Natural alerts copy to both demo accounts in the rotated-log audit. T-320 stop-limit retry refresh is merged and deployed; accepted-cycle alert-to-entry remains above target and the next natural alert is still required. T-321 acceptance remains open only for natural per-leg stage and stop-to-entry evidence. T-331 retention now writes populated snapshots and paths, but the current five/six-row account samples remain below the 30-trade study threshold. Alpaca history is complete under /workspace/data/lake/alpaca for NSXUSD and XAUUSD through 2026/12.",
