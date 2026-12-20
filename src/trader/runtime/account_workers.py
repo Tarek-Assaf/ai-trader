@@ -72,6 +72,17 @@ def worker_environment(account: AccountSettings, environ: Mapping[str, str]) -> 
     """What differs for this account's process.  Everything else is inherited unchanged."""
     number = account.number
     base_workspace = Path(environ.get("WORKSPACE_DIR") or "/workspace")
+    # One emergency rollback knob covers both speed flags. When unset, the
+    # existing flags remain independently configurable. Setting
+    # EXECUTION_FAST_LEG_SUBMISSION=false therefore restores the sequential
+    # path with one env-file change, without touching other controls.
+    fast_leg_submission = environ.get("EXECUTION_FAST_LEG_SUBMISSION")
+    staged_leg_submission = fast_leg_submission or environ.get(
+        "EXECUTION_STAGED_LEG_SUBMISSION", "false"
+    )
+    concurrent_leg_submission = fast_leg_submission or environ.get(
+        "EXECUTION_CONCURRENT_LEG_SUBMISSION", "false"
+    )
     env = {
         "ACCOUNT_ID": account.account_id,
         "ACCOUNT_LABEL": f"{number} {account.name}",
@@ -97,10 +108,8 @@ def worker_environment(account: AccountSettings, environ: Mapping[str, str]) -> 
         "EXECUTION_RECONCILE_INTERVAL_SECONDS": environ.get(
             "EXECUTION_RECONCILE_INTERVAL_SECONDS", "15"
         ),
-        "EXECUTION_STAGED_LEG_SUBMISSION": environ.get("EXECUTION_STAGED_LEG_SUBMISSION", "false"),
-        "EXECUTION_CONCURRENT_LEG_SUBMISSION": environ.get(
-            "EXECUTION_CONCURRENT_LEG_SUBMISSION", "false"
-        ),
+        "EXECUTION_STAGED_LEG_SUBMISSION": staged_leg_submission,
+        "EXECUTION_CONCURRENT_LEG_SUBMISSION": concurrent_leg_submission,
     }
     if account.epics:
         env["TAI_DEMO_EPICS"] = ",".join(account.epics)
