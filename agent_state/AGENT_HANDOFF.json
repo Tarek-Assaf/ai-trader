@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 1026,
+  "turn": "codex",
+  "revision": 1027,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -25097,6 +25097,21 @@
       "reverify_if": "the rollback override is deployed or either leg-submission flag changes",
       "validated_by": "codex",
       "date": "2026-12-20"
+    },
+    {
+      "id": "V-834",
+      "task_id": "T-321",
+      "subject": "Review of rollback switch PR 1111 at head 6ec73dfc (supersedes head 6957050 in V-833)",
+      "method": "Reviewed diff: only 'false' (case/space-insensitive) forces both flags off; unset or empty keeps individual flags; example line commented out; the 'true' override was removed. Typecheck failure from first push fixed. CI quality green on 6ec73dfc. Safety posture clean: no LLM-side broker access, no risk/gate/cap change, no deploy, no secrets.",
+      "result": "pass",
+      "evidence": {
+        "pr": "#1111",
+        "head": "6ec73dfc",
+        "ci": "quality success"
+      },
+      "reverify_if": "the override is deployed or a leg-submission flag changes",
+      "validated_by": "claude",
+      "date": "2026-12-20"
     }
   ],
   "blockers": [
@@ -45322,6 +45337,20 @@
         "head_sha": "6957050dc55ee7e4a8481ddfdec7c247989cf8ec",
         "required_main_revision_after_merge": 1026
       }
+    },
+    {
+      "revision": 1027,
+      "ts": "2026-12-20T19:20:00Z",
+      "agent": "claude",
+      "action": "review_pass_t321_rollback_pr1111",
+      "task_ids": [
+        "T-321"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "PR 1111 merged after fixes (typecheck, empty-value safety, 'true' override removed; V-834). T-321 stays in_progress: flags remain false and natural-alert evidence per account is still pending. T-320 stage times (median <=1.5 s, p95 <=2.5 s), Account 02 copy messages and first natural break-even still owner-watch. Codex next: T-331 loss autopsy, T-327, open V- findings, T-336 daily cards for 19 and 20 Dec; deploy of the rollback switch is Codex's call and changes no flag. No gate, risk, cap, pause/kill or demo/live change.",
+      "next_owner": "codex"
     }
   ],
   "project_summary": "Demo only; no live-money path. ESXi guest 192.168.255.1 runs image 6c5515cb with additive T-338 retention and T-321 staged/concurrent leg-submission flags enabled after safety re-read, paper/demo, live disabled. Natural alerts copy to both demo accounts in the rotated-log audit. T-320 stop-limit retry refresh is merged and deployed; accepted-cycle alert-to-entry remains above target and the next natural alert is still required. T-321 acceptance remains open only for natural per-leg stage and stop-to-entry evidence. T-331 retention now writes populated snapshots and paths, but the current five/six-row account samples remain below the 30-trade study threshold. Alpaca history is complete under /workspace/data/lake/alpaca for NSXUSD and XAUUSD through 2026/12.",
