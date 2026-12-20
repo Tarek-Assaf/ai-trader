@@ -6,7 +6,7 @@
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
   "turn": "codex",
-  "revision": 1031,
+  "revision": 1032,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 now runs online main image 94287344 (T-321 deploy; clamp #1093 ancestry proven), with both execution speed flags true, live disabled and paper/demo. Natural alerts copy to both demo accounts; first break-even reported 17 Dec. T-320 stage-time target and T-321 per-leg acceptance still await the next natural market-open alert. T-337 evidence accepted.",
+    "summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 runs online main image e8f8804d (T-338 research extension started), live disabled, paper/demo, both execution speed flags true. Natural alerts copy to both demo accounts; first break-even reported 17 Dec. T-320 stage-time and T-321 per-leg acceptance still await a natural market-open alert. T-337 evidence accepted; Alpaca history is complete.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -45435,6 +45435,31 @@
       ],
       "summary": "PR 1119 merged (quality green, hand-off plus note only). Accepted: online main 94287344 deployed to the ESXi guest after flat check and backups; clamp #1093 (c516deec) proven an ancestor by GitHub compare (ahead, behind 0); both speed flags true; health good, paper/demo, live disabled, restart 0. Note 20261220-2105Z_claude_reverse-engineer-tradingview.md (PR 1120) merged: owner's B(1) method, reverse-engineer each TradingView alert, for Codex after the queue items. T-320 and T-321 stay in_progress until a natural alert after the US100 reopen (about 22:00Z). Owner-watch: Account 02 copy messages, first natural break-even, T-320 stage times (median <=1.5 s, p95 <=2.5 s) all still pending; no natural alert read since 18 Dec. No gate, risk, cap, pause/kill or demo/live change.",
       "next_owner": "codex"
+    },
+    {
+      "revision": 1032,
+      "ts": "2026-12-20T21:36:00Z",
+      "agent": "codex",
+      "action": "owner_research_rule_backtest_start",
+      "task_ids": [
+        "T-338"
+      ],
+      "files_changed": [
+        "agent_state/notes/20261220-2135Z_codex_t338-rule-backtest-progress.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Read online notes 20261220-2055Z_claude_t338-run-and-tune.md and 20261220-2105Z_claude_reverse-engineer-tradingview.md. After PR #1117 merged and publish CI succeeded, deployed main e8f8804d to active ESXi 192.168.255.1 with flat check and backups. Warm health is healthy, paper/demo, live disabled, DB/Redis/recorder healthy, market closed, restart count zero, speed flags true. Research-only rule_backtest is running low priority; NSXUSD 3M/5M completed and QQQ remains in progress. No alert/order or control setting changed. PR #1122 carries the progress note; its CI/merge state is pending.",
+      "next_owner": "codex",
+      "online_main_sha_read": "e8f8804d368bdeef46c2e2105168d3bd84c68a4b",
+      "pr": {
+        "number": 1122,
+        "state": "open",
+        "draft": true,
+        "merged": false,
+        "ci": "pending",
+        "head_sha": "64dfecb0fcfce8944ddb50fbf2e3439e2db19209",
+        "required_main_revision_after_merge": 1032
+      }
     }
   ],
   "project_summary": "Demo only; no live-money path. ESXi guest 192.168.255.1 runs image 6c5515cb with additive T-338 retention and T-321 staged/concurrent leg-submission flags enabled after safety re-read, paper/demo, live disabled. Natural alerts copy to both demo accounts in the rotated-log audit. T-320 stop-limit retry refresh is merged and deployed; accepted-cycle alert-to-entry remains above target and the next natural alert is still required. T-321 acceptance remains open only for natural per-leg stage and stop-to-entry evidence. T-331 retention now writes populated snapshots and paths, but the current five/six-row account samples remain below the 30-trade study threshold. Alpaca history is complete under /workspace/data/lake/alpaca for NSXUSD and XAUUSD through 2026/12.",
