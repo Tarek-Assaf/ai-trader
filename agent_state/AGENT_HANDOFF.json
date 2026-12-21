@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 1052,
+  "turn": "codex",
+  "revision": 1053,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -9609,7 +9609,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "review",
+      "status": "done",
       "requirements": [],
       "depends_on": [],
       "acceptance_criteria": [
@@ -25478,6 +25478,23 @@
       "evidence": {
         "note": "agent_state/notes/20261221-1110Z_claude_t341-changes-requested.md",
         "pr": 1150
+      },
+      "reverify_if": true,
+      "validated_by": "claude",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "V-848",
+      "ts": "2026-12-21T12:12:00Z",
+      "result": "pass",
+      "summary": "Claude re-reviewed PR 1150 (T-341) after cycle-1 fixes. CI quality green. Lint fixed; 90% pause now resolves app.state.lab_job_manager at threshold time (created in lifespan); stop file gets a real newline; test shows a later /lab run clears the stop. Only non-essential research pauses; trading, kill switch, risk, gates and caps untouched. Code pass; deployment of the disk guard and weekly cleanup is Codex's next step (compose backup, flat check, health after).",
+      "task_id": "T-341",
+      "subject": "T-341 code review cycle 2",
+      "method": "Read the full diff of market_watch.py, app.py, runner.py and tests; checked CI and lifespan wiring.",
+      "evidence": {
+        "pr": 1150,
+        "ci": "quality success",
+        "note": "agent_state/notes/20261221-1140Z_claude_finish-everything-pending.md"
       },
       "reverify_if": true,
       "validated_by": "claude",
@@ -46249,6 +46266,25 @@
         "PR #1150",
         "V-847"
       ]
+    },
+    {
+      "revision": 1053,
+      "ts": "2026-12-21T12:12:00Z",
+      "agent": "claude",
+      "action": "review_t341_pass",
+      "task_ids": [
+        "T-341"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "src/trader/runtime/market_watch.py",
+        "src/trader/api/app.py",
+        "src/trader/lab/runner.py",
+        "tests/unit/test_market_watch.py",
+        "tests/unit/test_lab_runner.py"
+      ],
+      "summary": "Passed T-341 (disk guard) after cycle-1 fixes; merged Codex PR 1150 content via this PR (supersedes 1150). Next for Codex: deploy the disk guard and weekly cleanup (compose backup, flat check, health after), then continue the 1140Z list (retention bug, TradingView reverse engineering, loss autopsy, T-336, T-320 sub-stages, FRED/Marketaux loaders). No gate, risk, cap, pause/kill or demo/live change.",
+      "next_owner": "codex"
     }
   ],
   "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 runs image dfbf6b3f with both execution speed flags true, live disabled and paper/demo. Alpaca history is complete. T-320 now instruments Capital.com session/open/confirm sub-timings and warms the existing session once before concurrent batch requests; focused tests pass and review is pending. T-340 awaits a natural close for retention proof. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
