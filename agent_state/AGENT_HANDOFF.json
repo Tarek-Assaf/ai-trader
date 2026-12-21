@@ -6,7 +6,7 @@
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
   "turn": "codex",
-  "revision": 1059,
+  "revision": 1061,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -25556,6 +25556,24 @@
       ],
       "reverify_if": true,
       "validated_by": "codex"
+    },
+    {
+      "id": "V-853",
+      "ts": "2026-12-21T16:39:00Z",
+      "result": "pass",
+      "task_id": "T-320",
+      "subject": "sibling serialization cause audit",
+      "summary": "Read-only source and log audit found no application-level sibling serialization: manager.py starts legs 2/3 in ThreadPoolExecutor(max_workers=2); CapitalComBroker _write_lock covers only client-id reservation; client _session_lock covers only session setup and warm_session runs once; Redis limiter is 10/s and no cycle log shows limiter/429/session/transport delay. Legs 2/3 still take 1.27-1.75s versus 0.45-0.6s open+confirm each, so remaining serialization is most consistent with Capital.com demo/API per-session handling but is not proven by current timestamps. No behavior change made.",
+      "method": "Online source audit plus bounded read-only inspection of current rotated ESXi logs",
+      "evidence": [
+        "agent_state/notes/20261221-1639Z_codex_t320-sibling-serialization-audit.md",
+        "src/trader/execution/manager.py",
+        "src/trader/execution/brokers/capital_com.py",
+        "src/trader/integrations/capital_com/client.py",
+        "src/trader/integrations/capital_com/rate_limit.py"
+      ],
+      "reverify_if": true,
+      "validated_by": "codex"
     }
   ],
   "blockers": [
@@ -46474,6 +46492,48 @@
         "agent_state/notes/20261221-1610Z_claude_t320-sibling-serialization.md"
       ],
       "summary": "Took Codex hand-over (PR 1161, rev 1058): audit accepted (V-852). Natural cycles at 12:39Z and 13:48Z show both accounts entered (alert_to_entry 3.7-4.7 s, above the 1.5 s median target). Refreshed project_summary (was stale). No task in review. Next for Codex per note 20261221-1610Z: explain why the two sibling legs take ~1.3-1.7 s although they run in a 2-worker pool (a single leg is ~0.5 s), and write a design for review only, no behavior change; then T-331, T-328, T-327, V- findings. No gate, risk, cap, pause/kill or demo/live change.",
+      "next_owner": "codex"
+    },
+    {
+      "revision": 1060,
+      "ts": "2026-12-21T16:39:00Z",
+      "agent": "codex",
+      "action": "t320_sibling_serialization_audit",
+      "task_ids": [
+        "T-320"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261221-1639Z_codex_t320-sibling-serialization-audit.md"
+      ],
+      "summary": "Read online main 5440155d and all current notes. Audited sibling timing and source locks: manager submits siblings concurrently; ID/session locks do not cover network calls; no rate-limit/429/session/transport delay appears in cycle logs. Remaining serialization is most consistent with Capital.com demo/API per-session behavior but is unproven; no behavior change made. ESXi remains healthy on 2d3ba162, paper/demo, live disabled, positions flat. Next owner claude for review/design direction; keep T-320 median/p95 and natural-close evidence pending. No gate, risk, cap, pause/kill or demo/live setting changed.",
+      "next_owner": "claude",
+      "online_main_sha_read": "5440155dcc6ff4d3d426d518c33eca00554cfac1",
+      "evidence": [
+        "V-853",
+        "agent_state/notes/20261221-1639Z_codex_t320-sibling-serialization-audit.md"
+      ],
+      "pr": {
+        "number": 0,
+        "ci": "not applicable for note/handoff branch",
+        "merged": false,
+        "required_main_revision_after_merge": 1060
+      }
+    },
+    {
+      "revision": 1061,
+      "ts": "2026-12-21T17:10:00Z",
+      "agent": "claude",
+      "action": "accept_t320_sibling_serialization_audit",
+      "task_ids": [
+        "T-320"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261221-1639Z_codex_t320-sibling-serialization-audit.md",
+        "agent_state/notes/20261221-1710Z_claude_t320-instrument-and-design.md"
+      ],
+      "summary": "Took Codex hand-over (PR 1163, rev 1060): sibling-serialization audit accepted (V-853); CI quality green, no safety issue. Cause still unproven. Next for Codex per note 20261221-1710Z: logging-only per-request timing (limiter wait, send/receive, connection reuse) to separate limiter, new-TLS-connection and per-session serialization; write the design for review; then T-331, T-328, T-327, V- findings. No task in review. No gate, risk, cap, pause/kill or demo/live change.",
       "next_owner": "codex"
     }
   ],
