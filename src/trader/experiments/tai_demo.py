@@ -951,6 +951,8 @@ class TaiDemoRunner:
             return True
         current = positions if positions is not None else self._positions.get_positions()
         for position in tuple(p for p in current if p.epic == epic):
+            tracked = self._managed.get(position.deal_id)
+            retention = dict(tracked.retention) if tracked is not None else None
             try:
                 self._note_broker_activity()
                 self._positions.close_position(position.deal_id)
@@ -965,7 +967,11 @@ class TaiDemoRunner:
             if callable(note_exit):
                 note_exit(datetime.now(UTC))
             self._journal_event(
-                cycle_id, "closed_for_new_signal", deal_id=position.deal_id, source=source
+                cycle_id,
+                "closed_for_new_signal",
+                deal_id=position.deal_id,
+                source=source,
+                **({"trade_retention": retention} if retention else {}),
             )
             self._send_alert(
                 f"CLOSED {epic} (replaced)\n"
@@ -1617,6 +1623,7 @@ class TaiDemoRunner:
                         and at - tracked.broker_closed_at >= _BROKER_CLOSE_TIMEOUT
                     )
                     if expired:
+                        retention = dict(tracked.retention)
                         self._managed.pop(deal_id, None)
                         closed.append(tracked)
                         self._record_exit(epic)
@@ -1626,6 +1633,7 @@ class TaiDemoRunner:
                             deal_id=deal_id,
                             reason="close_reason_unresolved",
                             attempts=tracked.broker_close_attempts,
+                            **({"trade_retention": retention} if retention else {}),
                         )
                         self._send_alert(
                             f"Tai broker close reason unavailable for {epic} leg 1; "
@@ -1640,6 +1648,7 @@ class TaiDemoRunner:
                             attempts=tracked.broker_close_attempts,
                         )
                     continue
+                retention = dict(tracked.retention)
                 self._managed.pop(deal_id, None)
                 closed.append(tracked)
                 if take_profit:
@@ -1649,13 +1658,19 @@ class TaiDemoRunner:
                     "reconcile_closed",
                     deal_id=deal_id,
                     reason="broker_take_profit" if take_profit else "broker_closed",
+                    **({"trade_retention": retention} if retention else {}),
                 )
                 self._record_exit(epic)
                 continue
+            retention = dict(tracked.retention)
             self._managed.pop(deal_id, None)
             closed.append(tracked)
             self._journal_event(
-                cycle_id, "reconcile_closed", deal_id=deal_id, reason="broker_closed"
+                cycle_id,
+                "reconcile_closed",
+                deal_id=deal_id,
+                reason="broker_closed",
+                **({"trade_retention": retention} if retention else {}),
             )
             self._record_exit(epic)
         if not closed:
@@ -1826,6 +1841,7 @@ class TaiDemoRunner:
                         continue
                     finally:
                         self._note_broker_activity()
+                    retention = dict(state.retention)
                     self._managed.pop(position.deal_id, None)
                     self._last_exit_at = bar.at
                     self._journal_event(
@@ -1834,6 +1850,7 @@ class TaiDemoRunner:
                         deal_id=position.deal_id,
                         reason=f"target_{target_index}",
                         leg=target_index,
+                        trade_retention=retention,
                     )
                     self._record_exit(bar.epic)
                     self._send_alert(
@@ -1862,13 +1879,18 @@ class TaiDemoRunner:
                         break
                     finally:
                         self._note_broker_activity()
+                    retention = dict(state.retention)
                     self._managed.pop(position.deal_id, None)
                     self._last_exit_at = bar.at
                     note_exit = getattr(self._signal, "note_exit", None)
                     if callable(note_exit):
                         note_exit(bar.at)
                     self._journal_event(
-                        cycle_id, "exit", deal_id=position.deal_id, reason="target_3"
+                        cycle_id,
+                        "exit",
+                        deal_id=position.deal_id,
+                        reason="target_3",
+                        trade_retention=retention,
                     )
                     self._record_exit(bar.epic)
                     self._send_alert(
@@ -2358,10 +2380,19 @@ class TaiDemoRunner:
             self._send_alert("kill switch flattened positions")
             return
         for position in tuple(self._positions.get_positions()):
+            tracked = self._managed.get(position.deal_id)
+            retention = dict(tracked.retention) if tracked is not None else None
             try:
                 self._note_broker_activity()
                 self._positions.close_position(position.deal_id)
             finally:
+                if retention:
+                    self._journal_event(
+                        cycle_id,
+                        "kill_switch_close",
+                        deal_id=position.deal_id,
+                        trade_retention=retention,
+                    )
                 self._managed.pop(position.deal_id, None)
                 self._note_broker_activity()
         self._persist_state()
