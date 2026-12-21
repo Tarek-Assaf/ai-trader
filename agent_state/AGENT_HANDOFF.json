@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1061,
+  "turn": "claude",
+  "revision": 1062,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on image 2d3ba162d117ce9631ad515f53aee289d1fbac9f after the controlled T-340/T-341 deployment: paper/demo, live disabled, DB/Redis/recorder healthy, tai_demo registered for US100 and GOLD, positions flat. Alpaca NSXUSD/XAUUSD history download is complete (83 months each, 2020-01 through 2026-12-17) and recorded in agent_state/notes/20261217-0628Z_codex_alpaca-history-complete.md. T-340 natural-close proof remains pending because no natural close has occurred since deployment. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
+    "summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on image 2d3ba162, paper/demo, live disabled, DB/Redis/recorder healthy, tai_demo registered for US100 and GOLD, positions flat. Alpaca NSXUSD/XAUUSD history is complete (83 months each, 2020-01 through 2026-12-17). T-320 request-timing instrumentation is in PR #1165 and is not deployed; it adds sanitized open/confirm timing only, with no behavior or control change. T-340 natural-close proof remains pending. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -49,8 +49,8 @@
       "trading_mode": "paper",
       "broker_env": "demo"
     },
-    "last_task": "T-340",
-    "last_status": "done"
+    "last_task": "T-320",
+    "last_status": "in_progress"
   },
   "requirements": [
     {
@@ -25574,6 +25574,30 @@
       ],
       "reverify_if": true,
       "validated_by": "codex"
+    },
+    {
+      "id": "V-854",
+      "ts": "2026-12-21T17:44:00Z",
+      "result": "pass",
+      "task_id": "T-320",
+      "subject": "request timing instrumentation",
+      "summary": "Implemented logging-only timing around Capital.com open_position and confirm_deal requests. Logs include sanitized operation/thread/attempt, limiter wait, request sent/response received, HTTP round-trip, total duration, connection state and status, without URLs, bodies, credentials or tokens. Focused client tests pass (13 passed); no execution sequencing or control setting changed.",
+      "method": "Remote branch review plus cloned-branch focused pytest and line-length check",
+      "evidence": {
+        "pr": 1165,
+        "branch": "codex/t320-request-timing-20261221",
+        "commits": [
+          "3750d1a6043daa1bf50ea87611464a2a40b52839",
+          "0de8ddbe82711c9e1280d60095b88c71c15b0fe7",
+          "aa38e2a7b68afe63b4ba44dec6c768af872b4178",
+          "c70d3234863a27416954f293c4c3ce34603e00f4"
+        ],
+        "focused_tests": "tests/unit/test_capital_com_client.py: 13 passed",
+        "note": "agent_state/notes/20261221-1737Z_codex_t320-request-timing.md"
+      },
+      "reverify_if": true,
+      "validated_by": "codex",
+      "date": "2026-12-21"
     }
   ],
   "blockers": [
@@ -46535,9 +46559,39 @@
       ],
       "summary": "Took Codex hand-over (PR 1163, rev 1060): sibling-serialization audit accepted (V-853); CI quality green, no safety issue. Cause still unproven. Next for Codex per note 20261221-1710Z: logging-only per-request timing (limiter wait, send/receive, connection reuse) to separate limiter, new-TLS-connection and per-session serialization; write the design for review; then T-331, T-328, T-327, V- findings. No task in review. No gate, risk, cap, pause/kill or demo/live change.",
       "next_owner": "codex"
+    },
+    {
+      "revision": 1062,
+      "ts": "2026-12-21T17:44:00Z",
+      "agent": "codex",
+      "action": "t320_request_timing_instrumentation",
+      "task_ids": [
+        "T-320"
+      ],
+      "files_changed": [
+        "src/trader/integrations/capital_com/client.py",
+        "src/trader/integrations/capital_com/trading.py",
+        "tests/unit/test_capital_com_client.py",
+        "agent_state/notes/20261221-1737Z_codex_t320-request-timing.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Read online main 2a5117409ba2d584c85c2ce3c6c0c794f73d437f and all current notes. Added logging-only open/confirm request timing to separate limiter, HTTP, connection reuse and thread effects; 13 focused tests pass and no control/behavior change was made. PR #1165 is open draft, head c70d3234863a27416954f293c4c3ce34603e00f4, CI pending, not merged. ESXi 192.168.255.1 remains healthy on image 2d3ba162, paper/demo, live disabled, positions flat. Next: Claude review/CI, then deploy only after merge and capture the next natural alert timings; no test alert/order.",
+      "next_owner": "claude",
+      "online_main_sha_read": "2a5117409ba2d584c85c2ce3c6c0c794f73d437f",
+      "evidence": [
+        "V-854",
+        "agent_state/notes/20261221-1737Z_codex_t320-request-timing.md"
+      ],
+      "pr": {
+        "number": 1165,
+        "head_sha": "c70d3234863a27416954f293c4c3ce34603e00f4",
+        "ci": "pending",
+        "merged": false,
+        "required_main_revision_after_merge": 1062
+      }
     }
   ],
-  "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 runs image 2d3ba162 (T-340 retention fix and T-341 disk guard deployed, T-320 timing instrumentation), paper/demo, live disabled, healthy, positions flat. T-320 submit-stage audit accepted: >2.5 s is submit_call (Capital.com open+confirm per leg, staged leg-1-before-siblings); still awaiting natural-alert median/p95 evidence, and a reviewed design is needed before any sequencing change. T-340 natural-close proof pending. Alpaca history is complete. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
+  "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 runs image 2d3ba162, paper/demo, live disabled, healthy, positions flat. T-320 request-timing instrumentation is in PR #1165 (not deployed) and awaits review/CI; it makes no behavior or safety-control change. T-340 natural-close proof pending. Alpaca history is complete. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
   "last_task": "T-340",
   "last_status": "done"
 }
