@@ -6,7 +6,7 @@
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
   "turn": "codex",
-  "revision": 1055,
+  "revision": 1056,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 runs image 49df4b55746c7455b8fe5a778464234ea5320458 with T-320 submit-stage timing instrumentation, paper/demo, live disabled, DB/Redis/feed/recorder healthy. T-341 disk guard review merged in PR #1153 (main 0a4ac4a) and is ready for a controlled deployment. T-340 retention lifecycle context fix is in PR #1154, with focused tests passing; deployment and natural-close proof remain pending review/merge. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
+    "summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 runs image 49df4b55746c7455b8fe5a778464234ea5320458 with T-320 submit-stage timing instrumentation, paper/demo, live disabled, DB/Redis/feed/recorder healthy. T-341 disk guard and T-340 retention fix are merged on main 2d3ba16, but deployment is safely blocked until the active three-leg US100 demo position closes. Compose backup and config validation passed; no service restart or image replacement was attempted. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -50,7 +50,7 @@
       "broker_env": "demo"
     },
     "last_task": "T-340",
-    "last_status": "review"
+    "last_status": "blocked"
   },
   "requirements": [
     {
@@ -46355,9 +46355,35 @@
       ],
       "summary": "Passed T-340 (retention on every close path); merged Codex PR 1154 content plus a ruff format fix via this PR (supersedes 1154). Next for Codex: deploy T-341 disk guard and T-340 (compose backup, flat check, health after), then T-320 sub-stages, T-331 loss autopsy, T-328, T-327, V- findings. Watch for the next natural alert and close. No gate, risk, cap, pause/kill or demo/live change.",
       "next_owner": "codex"
+    },
+    {
+      "revision": 1056,
+      "ts": "2026-12-21T14:08:00Z",
+      "agent": "codex",
+      "action": "deploy_t340_t341_blocked_open_position",
+      "task_ids": [
+        "T-340",
+        "T-341"
+      ],
+      "files_changed": [
+        "agent_state/notes/20261221-1408Z_codex_deploy-blocked-open-position.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Read online main 2d3ba16 and all 375 current notes. Prepared deployment of merged T-340/T-341 but the active ESXi guest has three open US100 demo legs in /workspace/state/tai_demo_positions.json, so no container recreation or image replacement was attempted. Compose backup `/home/tassaf/ai-trader/deploy-backups/docker-compose.local.yml.before-t340-t341-20261221T140655Z.yml` and `docker compose -f docker-compose.local.yml config -q` passed. Current 49df4b5 container remains healthy with restart count zero, paper/demo, live disabled, DB/Redis/feed/DNS/ngrok healthy. Preserve Codex turn and retry deployment only after a natural close and a fresh flat-position check.",
+      "next_owner": "codex",
+      "online_main_sha_read": "2d3ba16e7b2b3d57b3eb04d87a0de4f8f0b1961e",
+      "evidence": [
+        "agent_state/notes/20261221-1408Z_codex_deploy-blocked-open-position.md",
+        "VM:/home/tassaf/ai-trader/deploy-backups/docker-compose.local.yml.before-t340-t341-20261221T140655Z.yml",
+        "VM:/workspace/state/tai_demo_positions.json (three open US100 legs)",
+        "VM:/health (healthy, paper/demo, live disabled, feed/DB/Redis healthy)"
+      ],
+      "blockers": [
+        "Deployment must wait for the active demo position to close; restarting the trading container over open legs could disrupt reconciliation."
+      ]
     }
   ],
-  "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 runs image 49df4b55746c7455b8fe5a778464234ea5320458 with T-320 submit-stage timing instrumentation, paper/demo, live disabled and DB/Redis/feed/recorder healthy. T-341 disk guard review is merged in PR #1153 and awaits controlled deployment. T-340 retention fix reviewed and merged (supersedes PR #1154); deployment and a natural close are pending. Alpaca history is complete. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
+  "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 runs image 49df4b55746c7455b8fe5a778464234ea5320458 with T-320 submit-stage timing instrumentation, paper/demo, live disabled and DB/Redis/feed/recorder healthy. T-341 disk guard and T-340 retention fix are merged on main 2d3ba16, but deployment is blocked until the active three-leg US100 demo position closes. Alpaca history is complete. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
   "last_task": "T-340",
   "last_status": "review"
 }
