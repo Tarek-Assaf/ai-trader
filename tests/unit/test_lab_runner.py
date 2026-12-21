@@ -581,3 +581,15 @@ def test_gate_one_trial_count_includes_forgotten_hypotheses(tmp_path, monkeypatc
     assert seen == [1, 7001]
     with pytest.raises(ValueError, match="forgotten_trials"):
         LabRunner(lake_root=lake, holdout_root=holdout, forgotten_trials=-1)
+
+
+def test_lab_manager_pause_nonessential_stops_research_only(tmp_path: Path) -> None:
+    manager = LabJobManager(state_root=tmp_path / "lab")
+    manager.pause_nonessential()
+    assert manager._stop.is_set()
+    assert not manager.stop_path.exists()
+
+    # A later manual /lab run clears the disk-pressure stop before starting.
+    manager._run = lambda _instruments: None
+    assert manager.handle("/lab run gold") == "Strategy Lab run started."
+    assert manager._stop.is_set() is False

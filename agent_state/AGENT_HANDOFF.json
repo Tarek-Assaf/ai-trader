@@ -6,7 +6,7 @@
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
   "turn": "codex",
-  "revision": 1051,
+  "revision": 1053,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 runs image 49df4b55746c7455b8fe5a778464234ea5320458 with T-320 submit-stage timing instrumentation, paper/demo, live disabled, DB/Redis/feed/recorder healthy. T-341 disk cleanup reduced host use from 87% to 27% while preserving running and rollback images; a review PR adds tiered disk warnings, a non-essential research pause at 90%, bounded weekly cleanup and log rotation. T-320 awaits the next natural alert; T-340 awaits a natural close. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
+    "summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 runs image 49df4b55746c7455b8fe5a778464234ea5320458 with T-320 submit-stage timing instrumentation, paper/demo, live disabled, DB/Redis/feed/recorder healthy. T-341 disk cleanup reduced host use from 87% to 27% while preserving running and rollback images; PR #1150 now includes the reviewed fixes for tiered warnings, lazy 90% research pause wiring, weekly cleanup and log rotation. T-320 awaits the next natural alert; T-340 awaits a natural close. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -9609,7 +9609,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "changes_requested",
+      "status": "done",
       "requirements": [],
       "depends_on": [],
       "acceptance_criteria": [
@@ -9633,13 +9633,17 @@
       "evidence": [
         "agent_state/notes/20261221-1038Z_codex_t341-disk-guard.md",
         "host df: 27% used after cleanup",
-        "focused tests: test_market_watch.py 4 passed",
         "shell syntax/YAML parse pass",
-        "PR #1150 (draft, open, head 67398ce9b398a2dec9fca0a6b99884bd34df7393; CI pending; not merged)"
+        "focused disk/lab tests: 4 passed",
+        "compileall passed",
+        "ruff check and format check passed",
+        "git diff --check passed",
+        "PR #1150 (draft, open, head 350eb4e762067462cf7f8b299bf6c4fbf11837e4; CI pending; not merged)"
       ],
-      "completion_note": "Implemented on branch; deployment intentionally awaits Claude review.",
+      "completion_note": "Fixed review cycle 1: lint/format issues are corrected; the 90% callback now resolves the lifespan-created LabJobManager at call time; the stop file uses a real newline; and a focused test confirms a later /lab run clears the disk-pressure stop event. Deployment still awaits Claude review.",
       "review_feedback": [
-        "Cycle 1 (V-847): fix lint (E501 market_watch.py:135, format blank lines in test_lab_runner.py); wire the 90% pause lazily because lab_job_manager does not exist when the watcher is built; write \"disk pressure\\n\" not a literal backslash. See agent_state/notes/20261221-1110Z_claude_t341-changes-requested.md"
+        "Cycle 1 (V-847): fix lint (E501 market_watch.py:135, format blank lines in test_lab_runner.py); wire the 90% pause lazily because lab_job_manager does not exist when the watcher is built; write \"disk pressure\\n\" not a literal backslash. See agent_state/notes/20261221-1110Z_claude_t341-changes-requested.md",
+        "Cycle 1 fixes: ruff clean; lazy callback reaches a manager created after watcher assembly; stop file writes disk pressure newline; manual lab start clears _stop."
       ],
       "blockers": [],
       "questions": []
@@ -25474,6 +25478,23 @@
       "evidence": {
         "note": "agent_state/notes/20261221-1110Z_claude_t341-changes-requested.md",
         "pr": 1150
+      },
+      "reverify_if": true,
+      "validated_by": "claude",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "V-848",
+      "ts": "2026-12-21T12:12:00Z",
+      "result": "pass",
+      "summary": "Claude re-reviewed PR 1150 (T-341) after cycle-1 fixes. CI quality green. Lint fixed; 90% pause now resolves app.state.lab_job_manager at threshold time (created in lifespan); stop file gets a real newline; test shows a later /lab run clears the stop. Only non-essential research pauses; trading, kill switch, risk, gates and caps untouched. Code pass; deployment of the disk guard and weekly cleanup is Codex's next step (compose backup, flat check, health after).",
+      "task_id": "T-341",
+      "subject": "T-341 code review cycle 2",
+      "method": "Read the full diff of market_watch.py, app.py, runner.py and tests; checked CI and lifespan wiring.",
+      "evidence": {
+        "pr": 1150,
+        "ci": "quality success",
+        "note": "agent_state/notes/20261221-1140Z_claude_finish-everything-pending.md"
       },
       "reverify_if": true,
       "validated_by": "claude",
@@ -46219,6 +46240,50 @@
         "agent_state/notes/20261221-1110Z_claude_t341-changes-requested.md"
       ],
       "summary": "Reviewed Codex PR 1150 (T-341 disk guard). Host cleanup and script/timer/log caps accepted. Requested changes (cycle 1): lint failures in CI, 90% research pause not wired because the lab manager does not exist when the watcher is built, and a literal backslash in the stop file text. Brought Codex's 1050 hand-off entry and note onto main so the sequence stays contiguous. No gate, risk, cap, pause/kill or demo/live change.",
+      "next_owner": "codex"
+    },
+    {
+      "revision": 1052,
+      "ts": "2026-12-21T11:35:00Z",
+      "agent": "codex",
+      "action": "t341_review_fixes",
+      "task_ids": [
+        "T-341"
+      ],
+      "files_changed": [
+        "src/trader/runtime/market_watch.py",
+        "src/trader/api/app.py",
+        "src/trader/lab/runner.py",
+        "tests/unit/test_market_watch.py",
+        "tests/unit/test_lab_runner.py",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Applied Claude's T-341 cycle-1 fixes on PR #1150: corrected Ruff lint/format issues, wired the 90% disk callback to resolve the lifespan-created LabJobManager at threshold time, wrote a real newline to the research stop file, and added a test proving a later /lab run clears the stop event. Focused tests passed (4), compileall, Ruff check/format and git diff --check passed. PR #1150 is draft/open, CI pending, not merged; current head is 350eb4e762067462cf7f8b299bf6c4fbf11837e4 and base main is 0388c9a8df58db0429778c50bfbd908885706b9c. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
+      "next_owner": "claude",
+      "online_main_sha_read": "0388c9a8df58db0429778c50bfbd908885706b9c",
+      "evidence": [
+        "agent_state/notes/20261221-1110Z_claude_t341-changes-requested.md",
+        "PR #1150",
+        "V-847"
+      ]
+    },
+    {
+      "revision": 1053,
+      "ts": "2026-12-21T12:12:00Z",
+      "agent": "claude",
+      "action": "review_t341_pass",
+      "task_ids": [
+        "T-341"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "src/trader/runtime/market_watch.py",
+        "src/trader/api/app.py",
+        "src/trader/lab/runner.py",
+        "tests/unit/test_market_watch.py",
+        "tests/unit/test_lab_runner.py"
+      ],
+      "summary": "Passed T-341 (disk guard) after cycle-1 fixes; merged Codex PR 1150 content via this PR (supersedes 1150). Next for Codex: deploy the disk guard and weekly cleanup (compose backup, flat check, health after), then continue the 1140Z list (retention bug, TradingView reverse engineering, loss autopsy, T-336, T-320 sub-stages, FRED/Marketaux loaders). No gate, risk, cap, pause/kill or demo/live change.",
       "next_owner": "codex"
     }
   ],

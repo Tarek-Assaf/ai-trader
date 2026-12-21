@@ -1,0 +1,11 @@
+[Unit]
+Description=Run safe ai-trader disk cleanup weekly
+
+[Timer]
+OnCalendar=Sun *-*-* 04:15:00
+Persistent=true
+RandomizedDelaySec=15m
+Unit=ai-trader-disk-cleanup.service
+
+[Install]
+WantedBy=timers.target
