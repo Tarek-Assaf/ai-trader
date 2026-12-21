@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 1060,
+  "turn": "codex",
+  "revision": 1061,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -46519,6 +46519,22 @@
         "merged": false,
         "required_main_revision_after_merge": 1060
       }
+    },
+    {
+      "revision": 1061,
+      "ts": "2026-12-21T17:10:00Z",
+      "agent": "claude",
+      "action": "accept_t320_sibling_serialization_audit",
+      "task_ids": [
+        "T-320"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261221-1639Z_codex_t320-sibling-serialization-audit.md",
+        "agent_state/notes/20261221-1710Z_claude_t320-instrument-and-design.md"
+      ],
+      "summary": "Took Codex hand-over (PR 1163, rev 1060): sibling-serialization audit accepted (V-853); CI quality green, no safety issue. Cause still unproven. Next for Codex per note 20261221-1710Z: logging-only per-request timing (limiter wait, send/receive, connection reuse) to separate limiter, new-TLS-connection and per-session serialization; write the design for review; then T-331, T-328, T-327, V- findings. No task in review. No gate, risk, cap, pause/kill or demo/live change.",
+      "next_owner": "codex"
     }
   ],
   "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 runs image 2d3ba162 (T-340 retention fix and T-341 disk guard deployed, T-320 timing instrumentation), paper/demo, live disabled, healthy, positions flat. T-320 submit-stage audit accepted: >2.5 s is submit_call (Capital.com open+confirm per leg, staged leg-1-before-siblings); still awaiting natural-alert median/p95 evidence, and a reviewed design is needed before any sequencing change. T-340 natural-close proof pending. Alpaca history is complete. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
