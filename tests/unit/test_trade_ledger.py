@@ -289,8 +289,7 @@ def test_result_retains_close_level_and_quantity_from_matching_activity() -> Non
                 "dealId": "deal-activity",
                 "dateUTC": NOW.isoformat(),
                 "source": "TP",
-                "level": "101.25",
-                "size": "0.4",
+                "details": {"level": "101.25", "size": "0.4"},
             }
         ],
     )
@@ -323,3 +322,101 @@ def test_result_retains_close_level_and_quantity_from_matching_activity() -> Non
     assert row["size"] == Decimal("0.4")
     assert row["lifecycle"]["result"]["close_price"] == "101.25"
     assert row["lifecycle"]["result"]["size"] == "0.4"
+
+
+def test_activity_fallback_records_delayed_match_gap() -> None:
+    ledger, _writer = _ledger()
+    alerts: list[str] = []
+    client = FakeClient(
+        [
+            {
+                "dateUtc": "2026-10-29T15:40:00.000",
+                "instrumentName": "US100",
+                "transactionType": "TRADE",
+                "note": "Trade closed",
+                "reference": "ref-delayed",
+                "size": "-1.25",
+                "currency": "USD",
+                "dealId": "deal-delayed",
+            }
+        ],
+        [
+            {
+                "dealId": "deal-delayed",
+                "dateUTC": (NOW - timedelta(hours=2)).isoformat(),
+                "source": "SL",
+                "details": {"level": "99.5", "size": "0.7"},
+            }
+        ],
+    )
+    sync = ClosedTradeSync(client, ledger, alerts.append, now=lambda: NOW)
+    assert sync.poll() == 1
+    with ledger._engine.connect() as connection:
+        row = (
+            connection.execute(
+                select(tables["trade_retention"]).where(
+                    tables["trade_retention"].c.deal_id == "deal-delayed"
+                )
+            )
+            .mappings()
+            .one()
+        )
+    assert row["close_price"] == Decimal("99.5")
+    assert row["size"] == Decimal("0.7")
+    assert row["lifecycle"]["result"]["activity_gap_seconds"] == 7200.0
+
+
+def test_result_uses_final_non_empty_candle_path_from_close_event() -> None:
+    engine = create_engine("sqlite://")
+    metadata.create_all(engine)
+    writer = SqlAuditWriter(engine)
+    writer.append(
+        AuditEvent(
+            "entry",
+            {
+                "event": "entry",
+                "deal_id": "deal-path",
+                "trade_retention": {
+                    "trade": {
+                        "cycle_id": "cycle-path",
+                        "fill_price": "100.5",
+                        "plan": {"direction": "BUY", "entry": "100.5"},
+                        "leg": 1,
+                    },
+                    "candle_path": [],
+                },
+            },
+        )
+    )
+    writer.append(
+        AuditEvent(
+            "exit",
+            {
+                "event": "exit",
+                "deal_id": "deal-path",
+                "trade_retention": {
+                    "candle_path": [
+                        {"at": "2026-10-29T15:39:00+00:00", "close": "101.25", "closed": True}
+                    ]
+                },
+            },
+        )
+    )
+    ledger = TradeLedger(engine, writer, TradeRetentionStore(engine))
+    ledger.record(
+        ClosedLeg("ref-path", "deal-path", NOW, "US100", Decimal("1.50"), "USD"),
+        "take profit",
+    )
+    with engine.connect() as connection:
+        row = (
+            connection.execute(
+                select(tables["trade_retention"]).where(
+                    tables["trade_retention"].c.deal_id == "deal-path"
+                )
+            )
+            .mappings()
+            .one()
+        )
+    assert row["candle_path"] == [
+        {"at": "2026-10-29T15:39:00+00:00", "close": "101.25", "closed": True}
+    ]
