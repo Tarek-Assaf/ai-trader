@@ -25326,7 +25326,18 @@
       "id": "V-842",
       "ts": "2026-12-21T08:40:00Z",
       "result": "pass",
-      "summary": "T-320 safe broker-submit instrumentation and one-time session warmup implemented on branch. Focused Capital.com broker/client tests: 29 passed. Existing required confirmation and safety checks remain unchanged; no deploy or control change."
+      "summary": "T-320 safe broker-submit instrumentation and one-time session warmup implemented on branch. Focused Capital.com broker/client tests: 29 passed. Existing required confirmation and safety checks remain unchanged; no deploy or control change.",
+      "task_id": "T-320",
+      "subject": "T-320 broker submit sub-stage instrumentation and session warmup",
+      "method": "Read online Claude note 20261221-0810Z_claude_t320-submit-stage-next.md; inspected the batch broker/client path; added safe timing logs and one session warmup with focused tests.",
+      "evidence": {
+        "note": "agent_state/notes/20261221-0840Z_codex_t320-submit-stage-timings.md",
+        "tests": "29 passed: tests/unit/test_capital_com_broker.py and tests/unit/test_capital_com_trading_client.py",
+        "changes": "session preparation plus request_build/open_position/confirm/total timing; no safety check skipped"
+      },
+      "reverify_if": true,
+      "validated_by": "codex",
+      "date": "2026-12-21"
     }
   ],
   "blockers": [
