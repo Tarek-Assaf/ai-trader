@@ -98,6 +98,10 @@ def test_trading_reads_and_writes_use_authenticated_demo_routes() -> None:
 
     assert all(request.headers.get("CST") == "session-cst" for request in requests[1:])
     assert requests[-1].url.host == "demo-api-capital.backend-capital.com"
+    activity_requests = [
+        request for request in requests if request.url.path.endswith("/history/activity")
+    ]
+    assert activity_requests and activity_requests[0].url.params["detailed"] == "true"
     assert any(history for _, history in limiter.calls)
 
 
