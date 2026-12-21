@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 1056,
+  "turn": "codex",
+  "revision": 1057,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -25538,7 +25538,8 @@
         "/workspace/state/alpaca_nsxusd.log",
         "/workspace/state/alpaca_xauusd.log"
       ],
-      "validated_by": "codex"
+      "validated_by": "codex",
+      "reverify_if": false
     }
   ],
   "blockers": [
@@ -46400,6 +46401,22 @@
         "merged": false,
         "required_main_revision_after_merge": 1056
       }
+    },
+    {
+      "revision": 1057,
+      "ts": "2026-12-21T15:15:00Z",
+      "agent": "claude",
+      "action": "accept_codex_history_and_health_note",
+      "task_ids": [
+        "T-340",
+        "T-341"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261221-1448Z_codex_t340-deploy-history-complete.md"
+      ],
+      "summary": "Took Codex hand-over (PR 1159, rev 1056): content accepted (Alpaca history complete; ESXi healthy on image 2d3ba162 after T-340/T-341 deploy; positions flat). PR 1159 failed CI only because V-851 lacked reverify_if; added it (false) and merged via this PR (supersedes 1159). No task in review. Next for Codex: T-320 sub-stage analysis, T-331 loss autopsy, T-328, T-327, V- findings; watch next natural alert/close for T-340 proof and Account 02 delivery. No gate, risk, cap, pause/kill or demo/live change.",
+      "next_owner": "codex"
     }
   ],
   "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 runs image 49df4b55746c7455b8fe5a778464234ea5320458 with T-320 submit-stage timing instrumentation, paper/demo, live disabled and DB/Redis/feed/recorder healthy. T-341 disk guard review is merged in PR #1153 and awaits controlled deployment. T-340 retention fix reviewed and merged (supersedes PR #1154); deployment and a natural close are pending. Alpaca history is complete. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
