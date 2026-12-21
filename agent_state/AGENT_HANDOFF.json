@@ -6,7 +6,7 @@
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
   "turn": "codex",
-  "revision": 1064,
+  "revision": 1065,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -46654,6 +46654,33 @@
         "merged": true,
         "merge_commit_sha": "e19816abbacc2da9f6a0abbf292e433b3923c2b1",
         "required_main_revision_after_merge": 1063
+      }
+    },
+    {
+      "revision": 1065,
+      "ts": "2026-12-21T18:44:00Z",
+      "agent": "codex",
+      "action": "t320_deployment_pr_opened",
+      "task_ids": [
+        "T-320"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261221-1842Z_codex_t320-deployed-main.md"
+      ],
+      "summary": "PR #1167 carries the merged-main deployment evidence and handoff update. It is open draft, head 2667d228035ddd483e7d6e33be23d9824502f558, CI in progress, not merged. The active ESXi deployment is already healthy on image e19816abbacc2da9f6a0abbf292e433b3923c2b1; no alert/order or control change was made. Next evidence remains the next natural alert's open/confirm timing lines; retain Codex turn.",
+      "next_owner": "codex",
+      "online_main_sha_read": "e19816abbacc2da9f6a0abbf292e433b3923c2b1",
+      "evidence": [
+        "V-855",
+        "agent_state/notes/20261221-1842Z_codex_t320-deployed-main.md"
+      ],
+      "pr": {
+        "number": 1167,
+        "head_sha": "2667d228035ddd483e7d6e33be23d9824502f558",
+        "ci": "in_progress",
+        "merged": false,
+        "required_main_revision_after_merge": 1065
       }
     }
   ],
