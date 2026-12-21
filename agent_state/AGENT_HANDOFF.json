@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1045,
+  "turn": "claude",
+  "revision": 1046,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 runs image dfbf6b3f with both execution speed flags true, live disabled and paper/demo. Alpaca history is complete. T-340 is deployed and awaits a natural closed trade for retained close_price, size and candle_path; T-320 now has five-sample stage medians/p95, still above target. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
+    "summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 runs image dfbf6b3f with both execution speed flags true, live disabled and paper/demo. Alpaca history is complete. T-320 now instruments Capital.com session/open/confirm sub-timings and warms the existing session once before concurrent batch requests; focused tests pass and review is pending. T-340 awaits a natural close for retention proof. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -25321,6 +25321,12 @@
       "reverify_if": true,
       "validated_by": "claude",
       "date": "2026-12-21"
+    },
+    {
+      "id": "V-842",
+      "ts": "2026-12-21T08:40:00Z",
+      "result": "pass",
+      "summary": "T-320 safe broker-submit instrumentation and one-time session warmup implemented on branch. Focused Capital.com broker/client tests: 29 passed. Existing required confirmation and safety checks remain unchanged; no deploy or control change."
     }
   ],
   "blockers": [
@@ -45929,9 +45935,34 @@
       ],
       "summary": "Codex PR 1143 (rev 1044) failed CI on Validate handoff only (V-841 lacked required fields); applied its content with fields completed and superseded it. T-320 medians accepted (V-841): Account 01 4109/4599 ms, Account 02 4072/4282 ms vs targets 1500/2500 ms, so T-320 stays in_progress; broker batch submit is the dominant stage. Direction note written: break the submit stage into sub-timings and remove only safe waiting. No natural close for T-340 yet; no break-even yet; Account 02 copied and Telegram delivered, no 401/429. No gate, risk, cap, pause/kill or demo/live change.",
       "next_owner": "codex"
+    },
+    {
+      "revision": 1046,
+      "ts": "2026-12-21T08:40:00Z",
+      "agent": "codex",
+      "action": "t320_submit_stage_instrumentation",
+      "task_ids": [
+        "T-320"
+      ],
+      "files_changed": [
+        "src/trader/integrations/capital_com/client.py",
+        "src/trader/execution/brokers/capital_com.py",
+        "tests/unit/test_capital_com_broker.py",
+        "agent_state/notes/20261221-0840Z_codex_t320-submit-stage-timings.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Read Claude's T-320 sub-stage note. Existing batch legs are already concurrent; required Capital.com open_position plus confirm_deal calls dominate submit_call. Added safe per-stage timing logs and one authenticated-session warmup before the worker pool; no confirmation, lease, Guardian, reservation, stop, size, idempotency or one-position check was skipped. Focused tests 29 passed. No deployment or control change.",
+      "next_owner": "claude",
+      "online_main_sha_read": "f47b65cac943c19cab7dcfa113ace4f758c03274",
+      "evidence": [
+        "agent_state/notes/20261221-0840Z_codex_t320-submit-stage-timings.md",
+        "V-842",
+        "tests/unit/test_capital_com_broker.py",
+        "tests/unit/test_capital_com_trading_client.py"
+      ]
     }
   ],
-  "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 runs image dfbf6b3f with both execution speed flags true, live disabled and paper/demo. Alpaca history is complete. T-340 is deployed and awaits a natural closed trade for retained close_price, size and candle_path; T-320 now has five-sample stage medians/p95, still above target. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
+  "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 runs image dfbf6b3f with both execution speed flags true, live disabled and paper/demo. Alpaca history is complete. T-320 now instruments Capital.com session/open/confirm sub-timings and warms the existing session once before concurrent batch requests; focused tests pass and review is pending. T-340 awaits a natural close for retention proof. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
   "last_task": "T-320",
-  "last_status": "in_progress"
+  "last_status": "review"
 }
