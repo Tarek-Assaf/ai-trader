@@ -388,7 +388,9 @@ def test_timing_log_for_open_request_is_sanitized(
             )
 
     assert result.status_code == 200
-    records = [record.message for record in caplog.records if "capital request timing" in record.message]
+    records = [
+        record.message for record in caplog.records if "capital request timing" in record.message
+    ]
     assert len(records) == 1
     assert "op=open" in records[0]
     assert "thread=" in records[0]
