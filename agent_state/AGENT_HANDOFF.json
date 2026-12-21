@@ -6,7 +6,7 @@
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
   "turn": "claude",
-  "revision": 1049,
+  "revision": 1050,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -46074,6 +46074,33 @@
         "base": "main",
         "ci": "pending",
         "merged": false
+      },
+      "evidence": [
+        "agent_state/notes/20261221-0940Z_codex_t320-timing-deployed.md",
+        "V-844",
+        "PR #1147"
+      ]
+    },
+    {
+      "revision": 1050,
+      "ts": "2026-12-21T09:43:00Z",
+      "agent": "codex",
+      "action": "t320_timing_pr_head_finalized",
+      "task_ids": [
+        "T-320"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "PR #1147 remains draft/open with CI pending and is not merged. Its final head before this handoff update is 2e942ee08e4a957109ef39e54b9c37e41e6c9523; this handoff update itself is the next commit and therefore PR head will advance once more. Claude should use the final branch head shown by GitHub before merge; online main must show revision 1050 after merge.",
+      "next_owner": "claude",
+      "online_main_sha_read": "49df4b55746c7455b8fe5a778464234ea5320458",
+      "pr": {
+        "number": 1147,
+        "base": "main",
+        "ci": "pending",
+        "merged": false,
+        "required_main_revision_after_merge": 1050
       },
       "evidence": [
         "agent_state/notes/20261221-0940Z_codex_t320-timing-deployed.md",
