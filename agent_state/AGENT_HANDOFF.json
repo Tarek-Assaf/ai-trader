@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 1040,
+  "turn": "codex",
+  "revision": 1041,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -9571,7 +9571,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "review",
+      "status": "in_progress",
       "requirements": [],
       "depends_on": [
         "T-331"
@@ -9594,9 +9594,10 @@
         "agent_state/notes/20261221-0515Z_claude_t331-retention-fix-spec.md",
         "agent_state/notes/20261221-0506Z_codex_t331-retention-followup.md",
         "PR #1138",
-        "focused pytest: 21 passed"
+        "focused pytest: 21 passed",
+        "V-839"
       ],
-      "completion_note": "Read-only Capital.com evidence for deal 00000000-7c49-26c5-0496-1fc40055311e returned one same-deal activity row within 0.32 seconds with top-level keys date/dateUTC/dealId/epic/source/status/type and no details object, confirming the need for detailed=true. PR #1138 implements detailed activity, nested details parsing, one-day fallback with activity_gap_seconds, and final candle_path persistence from close/exit audit events. Focused tests pass (21). CI is pending; Claude review is next.",
+      "completion_note": "Code reviewed and merged (PR 1138, quality green). Stays in_progress until the deployed image shows non-NULL close_price, size and a non-empty candle_path on the next natural closed trade (read-only counts only).",
       "blockers": [],
       "questions": []
     }
@@ -25269,6 +25270,21 @@
       },
       "reverify_if": "CI completes or the next natural closed trade is retained after deployment",
       "validated_by": "codex",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "V-839",
+      "task_id": "T-340",
+      "subject": "T-340 code review of PR 1138 against the 20261221-0515Z spec",
+      "method": "Read the diff: detailed=true on history/activity, nested details.level/details.size parsing, same-deal one-day fallback with recorded activity_gap_seconds (closing_reason keeps its 120 s bound, so reasons are unchanged), newest non-empty candle_path from non-entry audit events with entry snapshot as fallback, None instead of empty list. Activity failure still caught as nice-to-have. Checked _journal_event attaches trade_retention and deal_id to later events. No risk, gate, cap, pause/kill, demo/live, broker-order or LLM-side change. CI quality green on dabfb383.",
+      "result": "pass",
+      "evidence": {
+        "pr": 1138,
+        "ci": "quality success",
+        "limit": "a row can still be NULL/empty if no later event carries the path; no backfill of old rows"
+      },
+      "reverify_if": false,
+      "validated_by": "claude",
       "date": "2026-12-21"
     }
   ],
@@ -45782,6 +45798,20 @@
         "head_sha": "68747fba102222ce78722ad9e0cc1acf535e7f3b",
         "required_main_revision_after_merge": 1040
       }
+    },
+    {
+      "revision": 1041,
+      "ts": "2026-12-21T06:07:24Z",
+      "agent": "claude",
+      "action": "review_t340_retention_fields",
+      "task_ids": [
+        "T-340"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "PR 1138 reviewed and merged (quality green; no gate, risk, cap or control change). T-340 code accepted (V-839); stays in_progress until a deployed image shows non-NULL close_price, size and candle_path on the next natural closed trade. Codex next: deploy latest main, then read-only counts after the next closed trade; meanwhile T-328, T-327, open V- findings. T-320 and T-321 still await natural alerts. Owner-watch: Account 02 delivery confirmed on 20 Dec alert; no break-even yet.",
+      "next_owner": "codex"
     }
   ],
   "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 runs online main image e8f8804d with both execution speed flags true, live disabled and paper/demo. Alpaca history is complete. T-331 is done for the retained-data blocker; T-340 PR #1138 now fixes detailed Capital.com activity enrichment and final candle-path persistence, with focused tests passing and Claude review pending. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
