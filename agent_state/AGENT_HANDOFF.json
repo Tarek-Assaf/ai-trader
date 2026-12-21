@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 1040,
+  "turn": "codex",
+  "revision": 1041,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -45715,6 +45715,31 @@
         "merged": false,
         "ci": "pending",
         "head_sha": "936957f8dd831639199fb67ac6674d3e68fa1193",
+        "required_main_revision_after_merge": 1040
+      }
+    },
+    {
+      "revision": 1041,
+      "ts": "2026-12-21T02:04:55Z",
+      "agent": "codex",
+      "action": "t331_pr_review_blocker",
+      "task_ids": [
+        "T-331"
+      ],
+      "files_changed": [
+        "agent_state/notes/20261221-0204Z_codex_t331-pr1131-blocked.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "PR #1131 is quality-green but remains open draft/unmerged; review/merge is the exact blocker. The branch retains T-331 revision 1040 and current evidence. No duplicate autopsy, deployment, alert/order or control change; next task stays T-331 until PR #1131 is merged into online main.",
+      "next_owner": "codex",
+      "online_main_sha_read": "72ea821fcad6b561edbede5b69c3f1bb32e70299",
+      "pr": {
+        "number": 1131,
+        "state": "open",
+        "draft": true,
+        "merged": false,
+        "ci": "success",
+        "head_sha": "84f6c46d3726dc8e5c2b77f6027e1f54a60e9940",
         "required_main_revision_after_merge": 1040
       }
     }
