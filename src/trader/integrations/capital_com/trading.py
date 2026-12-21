@@ -25,6 +25,7 @@ class CapitalComTradingClient(CapitalComClient):
         params: Mapping[str, str | int | float | bool | None] | None = None,
         json: Mapping[str, object] | None = None,
         history: bool = False,
+        timing_label: str | None = None,
     ) -> Any:
         for auth_attempt in range(2):
             headers = self._auth_headers()
@@ -38,6 +39,7 @@ class CapitalComTradingClient(CapitalComClient):
                 # Never blindly retry an order mutation after a 429. The broker
                 # may have accepted it; callers must reconcile positions first.
                 retry_429=method == "GET",
+                timing_label=timing_label,
             )
             if response.status_code != 401:
                 try:
@@ -128,7 +130,7 @@ class CapitalComTradingClient(CapitalComClient):
             self._valid_stop_value(stop_level) or self._valid_stop_value(stop_distance)
         ):
             raise ValueError("position requests require guaranteedStop=false and a positive stop")
-        reply = self._request_trading("POST", "positions", json=payload)
+        reply = self._request_trading("POST", "positions", json=payload, timing_label="open")
         if not isinstance(reply, Mapping) or not isinstance(reply.get("dealReference"), str):
             raise CapitalComError(200, "positions")
         if not reply["dealReference"].strip():
@@ -160,7 +162,11 @@ class CapitalComTradingClient(CapitalComClient):
         """Fetch and validate the confirmation object for a trade reference."""
         if not deal_reference.strip():
             raise ValueError("deal_reference must not be empty")
-        payload = self._request_trading("GET", f"confirms/{quote(deal_reference, safe='')}")
+        payload = self._request_trading(
+            "GET",
+            f"confirms/{quote(deal_reference, safe='')}",
+            timing_label="confirm",
+        )
         if not isinstance(payload, Mapping):
             raise CapitalComError(200, "confirms")
         return payload
