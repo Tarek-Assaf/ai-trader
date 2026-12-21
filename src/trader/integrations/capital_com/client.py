@@ -120,6 +120,8 @@ class CapitalComClient:
         self._sleep = sleep
         self._jitter = jitter or (lambda base: random.uniform(0.0, base * 0.25))
         self._session_lock = threading.RLock()
+        self._connection_ids_lock = threading.Lock()
+        self._connection_ids: set[int] = set()
         self._cst: str | None = None
         self._security_token: str | None = None
 
@@ -183,16 +185,58 @@ class CapitalComClient:
         session_request: bool = False,
         history: bool = False,
         retry_429: bool = True,
+        timing_label: str | None = None,
     ) -> httpx.Response:
         assert self._limiter is not None
         max_attempts = max(_MAX_429_ATTEMPTS, _MAX_TRANSPORT_ATTEMPTS)
         transport_attempt = 0
         for attempt in range(1, max_attempts + 1):
+            timing_enabled = timing_label in {"open", "confirm"}
+            limiter_before = time.time() * 1000 if timing_enabled else 0.0
+            limiter_started = time.perf_counter() if timing_enabled else 0.0
             self._limiter.acquire(session=session_request, history=history)
+            limiter_finished = time.perf_counter() if timing_enabled else 0.0
+            limiter_after = time.time() * 1000 if timing_enabled else 0.0
+            request_started = time.perf_counter() if timing_enabled else 0.0
+            request_sent = time.time() * 1000 if timing_enabled else 0.0
             try:
                 response = self._http.request(
                     method, f"{self._base_url}{path}", params=params, json=json, headers=headers
                 )
+                response_received = time.time() * 1000 if timing_enabled else 0.0
+                request_finished = time.perf_counter() if timing_enabled else 0.0
+                if timing_enabled:
+                    stream = response.extensions.get("network_stream")
+                    connection_state = "unknown"
+                    if stream is not None:
+                        stream_id = id(stream)
+                        with self._connection_ids_lock:
+                            connection_state = (
+                                "reused" if stream_id in self._connection_ids else "new"
+                            )
+                            self._connection_ids.add(stream_id)
+                            if len(self._connection_ids) > 256:
+                                self._connection_ids.clear()
+                                self._connection_ids.add(stream_id)
+                    _LOG.info(
+                        "capital request timing op=%s thread=%s attempt=%s "
+                        "limiter_before_ms=%.1f limiter_after_ms=%.1f "
+                        "request_sent_ms=%.1f response_received_ms=%.1f "
+                        "limiter_wait_ms=%.1f http_roundtrip_ms=%.1f "
+                        "total_ms=%.1f connection=%s status=%s",
+                        timing_label,
+                        threading.current_thread().name,
+                        attempt,
+                        limiter_before,
+                        limiter_after,
+                        request_sent,
+                        response_received,
+                        (limiter_finished - limiter_started) * 1000,
+                        (request_finished - request_started) * 1000,
+                        (request_finished - limiter_started) * 1000,
+                        connection_state,
+                        response.status_code,
+                    )
             except httpx.HTTPError as exc:
                 transport_attempt += 1
                 _LOG.warning(
