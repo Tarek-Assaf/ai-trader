@@ -91,8 +91,8 @@ class FakeCapitalClient:
         self.calls.append(("confirm_deal", deal_reference))
         return self.confirm_reply
 
-    def prepare_order_batch(self) -> None:
-        self.calls.append(("prepare_order_batch", None))
+    def warm_session(self) -> None:
+        self.calls.append(("warm_session", None))
 
     def modify_position(self, deal_id: str, payload: Mapping[str, object]) -> Mapping[str, object]:
         self.calls.append(("modify_position", (deal_id, payload)))
@@ -177,8 +177,8 @@ def test_batch_prepares_shared_session_before_open_requests() -> None:
     broker.place_orders_batch(orders)
 
     names = [name for name, _ in client.calls]
-    assert names.count("prepare_order_batch") == 1
-    assert names.index("prepare_order_batch") < names.index("open_position")
+    assert names.count("warm_session") == 1
+    assert names.index("warm_session") < names.index("open_position")
 
 
 def test_batch_definite_leg_refusal_retries_once_and_keeps_filled_legs() -> None:

@@ -9,7 +9,7 @@ Read-only code/log conclusion:
 - Existing three-leg broker calls already run concurrently; the dominant submit stage is Capital.com's per-leg open_position plus required confirm_deal round trip, not a fixed sleep or sequential leg submission.
 - The prior five-sample logs show submit_call about 2.7–3.25 s. The code cannot skip confirmation: each deal reference must be confirmed and receipt fields must be validated.
 - Added timing fields without weakening safety: one capital batch session preparation ms line before the worker pool, and one capital order leg timing line per leg with request_build_ms, open_position_ms, confirm_ms and total_ms.
-- Added prepare_order_batch() to warm the existing authenticated session once before the three concurrent requests. It does not skip authentication, receipt confirmation, stop checks, lease/Guardian checks, idempotency, or the one-position rule. Error backoff sleeps remain unchanged and only run on transport/429 retry paths.
+- Added warm_session() to warm the existing authenticated session once before the three concurrent requests. It does not skip authentication, receipt confirmation, stop checks, lease/Guardian checks, idempotency, or the one-position rule. Error backoff sleeps remain unchanged and only run on transport/429 retry paths.
 - Added a focused unit test proving session preparation occurs once before batch open requests.
 
 Verification:

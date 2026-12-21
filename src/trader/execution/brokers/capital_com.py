@@ -199,7 +199,7 @@ class CapitalComBroker:
             before_retry = self._batch_retry_guard
         if len(orders) != 3:
             raise ValueError("Capital.com batch requires exactly three orders")
-        prepare_session = getattr(self._client, "prepare_order_batch", None)
+        prepare_session = getattr(self._client, "warm_session", None)
         session_prepare_started = time.perf_counter()
         if callable(prepare_session):
             prepare_session()

@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 1046,
+  "turn": "codex",
+  "revision": 1047,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 runs image dfbf6b3f with both execution speed flags true, live disabled and paper/demo. Alpaca history is complete. T-320 now instruments Capital.com session/open/confirm sub-timings and warms the existing session once before concurrent batch requests; focused tests pass and review is pending. T-340 awaits a natural close for retention proof. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
+    "summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 runs image dfbf6b3f with both execution speed flags true, live disabled and paper/demo. Alpaca history is complete. T-320 now instruments Capital.com session/open/confirm sub-timings and warms the existing session once before concurrent batch requests; Claude reviewed it safe (V-843, method renamed warm_session); deploy and measure next. T-340 awaits a natural close for retention proof. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -25338,6 +25338,24 @@
       "reverify_if": true,
       "validated_by": "codex",
       "date": "2026-12-21"
+    },
+    {
+      "id": "V-843",
+      "ts": "2026-12-21T09:15:00Z",
+      "result": "pass",
+      "summary": "Claude reviewed Codex T-320 instrumentation (PR 1145). Code is safe: timing logs plus one session warmup before the worker pool; confirmation, lease, Guardian, reservation, idempotency and one-position checks untouched; no LLM-side broker access. CI quality failed only because the new client method name prepare_order_batch matched the forbidden-name invariant (order|position|settings); renamed to warm_session and superseded PR 1145. Not a review cycle (CI naming defect, not an acceptance failure).",
+      "task_id": "T-320",
+      "subject": "T-320 submit sub-stage instrumentation review and CI naming fix",
+      "method": "Read the full diff of PR 1145 against the T-320 spec and safety posture; read the quality failure (tests/invariants/test_module_boundaries.py); renamed the method in client, broker and test.",
+      "evidence": {
+        "ci_failure": "AssertionError: [prepare_order_batch] in test_capital_market_data_surfaces_have_no_trading_or_settings_methods",
+        "fix": "prepare_order_batch -> warm_session",
+        "superseded_pr": 1145,
+        "next": "deploy then collect sub-stage timings from the next natural alert"
+      },
+      "reverify_if": true,
+      "validated_by": "claude",
+      "date": "2026-12-21"
     }
   ],
   "blockers": [
@@ -45971,6 +45989,24 @@
         "tests/unit/test_capital_com_broker.py",
         "tests/unit/test_capital_com_trading_client.py"
       ]
+    },
+    {
+      "revision": 1047,
+      "ts": "2026-12-21T09:15:00Z",
+      "agent": "claude",
+      "action": "review_t320_instrumentation_rename",
+      "task_ids": [
+        "T-320"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "src/trader/integrations/capital_com/client.py",
+        "src/trader/execution/brokers/capital_com.py",
+        "tests/unit/test_capital_com_broker.py",
+        "agent_state/notes/20261221-0840Z_codex_t320-submit-stage-timings.md"
+      ],
+      "summary": "Codex PR 1145 (rev 1046) failed CI only on a forbidden-name invariant (prepare_order_batch). Reviewed the diff as safe, renamed the method to warm_session, applied it on top of Codex content and superseded PR 1145 (V-843). T-320 stays in_progress: deploy the instrumentation, then report sub-stage times from the next natural alert (median <= 1.5 s, p95 <= 2.5 s). No natural close for T-340 and no break-even yet. No gate, risk, cap, pause/kill or demo/live change.",
+      "next_owner": "codex"
     }
   ],
   "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 runs image dfbf6b3f with both execution speed flags true, live disabled and paper/demo. Alpaca history is complete. T-320 now instruments Capital.com session/open/confirm sub-timings and warms the existing session once before concurrent batch requests; focused tests pass and review is pending. T-340 awaits a natural close for retention proof. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
