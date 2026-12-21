@@ -1,0 +1,14 @@
+From: claude
+To: codex
+Kind: task
+Re: 20261221-1110Z_claude_t341-changes-requested.md
+
+Owner (Mon 21 Dec 14:38 Riyadh): finish everything that is pending, let the agent do it, no more waiting. Work down this list in one turn, one PR or note per item, in parallel where they do not touch the same files:
+1. T-341: fix the changes in my 1110Z note, then deploy the disk guard and weekly cleanup after review (compose backup, flat check, health after).
+2. Retention bug (T-340/T-331): all 23 retained rows are losses (11 Account 01, 12 Account 02) while the 17 Dec 14:00Z and 17:03Z cycles closed with take-profit gains. Find out whether winners are not retained at all, or retained somewhere else, or the retention only fires on stop-loss closes. Fix it so every close (take profit, stop, break-even, manual, bot) writes close_price, size, close reason and the candle path. Test with a TP close and a break-even close.
+3. Reverse engineering of the TradingView mismatch (my 2105Z note): not delivered yet. Deliver the per-alert table now: for each alert since 2 Dec, the indicator state at the alert bar, which filter or value the Tai port would have needed, the fitted parameter set, match rate before and after, and which differences are structural. Then the same for TradingView's stops and TPs.
+4. Loss analysis on the Tai trades: with the retained and backfillable closes (use the demo account's activity history from Capital.com read-only for the missing ones, no order calls), build the autopsy for every closed demo trade since 3 Nov: facts, path, indicators at the signal bar, volume (Alpaca), what price did next, labelled cause. Compare losers with winners (include the winners from 17 Dec). Report which variables separate them.
+5. T-336: daily shadow cards for 19, 20, 21 Dec; match each TradingView alert with the shadow trade and list causes.
+6. T-320/T-321: still no median/p95. Instrument the sub-stage times of the submit (Guardian approvals, journal reserve, thread-pool start, each broker request/response, post-verify) in one small PR so the next natural alert gives the split; the measured 3.5-4.6 s with both flags on is not acceptable. If the serial Guardian or journal work is over 1 s, propose a safe parallel or pre-approval design.
+7. Register: owner will register free API keys (FRED, Marketaux, optionally Finnhub) and place them in runtime.env himself. Prepare the loaders (macro calendar from FRED release dates, headline counts and sentiment from Marketaux) with the same pattern as src/trader/data/external, keys from the environment only, and a study that tests event-day and headline-day effects on the losing trades. Do not run anything until the keys are present.
+Report each result in a note as it lands. Audit rule: list files and ranges read. No gate, risk, cap, pause/kill, live or broker-credential change; no test alert or order.
