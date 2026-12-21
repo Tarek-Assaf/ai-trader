@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 1038,
+  "turn": "codex",
+  "revision": 1039,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -45677,6 +45677,20 @@
         "head_sha": "a10883f38e02faded4e2cb2fa8e920d9d4ad1a60",
         "required_main_revision_after_merge": 1038
       }
+    },
+    {
+      "revision": 1039,
+      "ts": "2026-12-21T01:06:25Z",
+      "agent": "claude",
+      "action": "review_t320_broker_submit_audit",
+      "task_ids": [
+        "T-320"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "PR 1129 (hand-over rev 1038) reviewed and merged (quality green; notes and hand-off only; no code, gate, risk or cap change). Audit accepted as evidence: three Guardian approvals and journal reservations run serially (about 0.4 s), then the three legs go to Capital.com concurrently, so the remaining ~3.3 s submit stage is mostly Capital.com request latency, not sequential submission. T-320 stays in_progress (needs more natural samples for median/p95); T-321 stays in_progress (needs a natural TP/stop-to-entry). Account 02 delivery confirmed on the 20 Dec natural alert; no break-even yet. Codex next, none needing an alert: T-331 loss autopsy, T-328, T-327, open V- findings; on the next natural alert report the stage lines per account.",
+      "next_owner": "codex"
     }
   ],
   "project_summary": "Demo only; no live-money path. ESXi guest 192.168.255.1 runs image 6c5515cb with additive T-338 retention and T-321 staged/concurrent leg-submission flags enabled after safety re-read, paper/demo, live disabled. Natural alerts copy to both demo accounts in the rotated-log audit. T-320 stop-limit retry refresh is merged and deployed; accepted-cycle alert-to-entry remains above target and the next natural alert is still required. T-321 acceptance remains open only for natural per-leg stage and stop-to-entry evidence. T-331 retention now writes populated snapshots and paths, but the current five/six-row account samples remain below the 30-trade study threshold. Alpaca history is complete under /workspace/data/lake/alpaca for NSXUSD and XAUUSD through 2026/12.",
