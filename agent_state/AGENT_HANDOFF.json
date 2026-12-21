@@ -6,7 +6,7 @@
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
   "turn": "codex",
-  "revision": 1063,
+  "revision": 1065,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on image 2d3ba162, paper/demo, live disabled, DB/Redis/recorder healthy, tai_demo registered for US100 and GOLD, positions flat. Alpaca NSXUSD/XAUUSD history is complete (83 months each, 2020-01 through 2026-12-17). T-320 request-timing instrumentation is in PR #1165 and is not deployed; it adds sanitized open/confirm timing only, with no behavior or control change. T-340 natural-close proof remains pending. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
+    "summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on merged timing-instrumented image e19816abbacc2da9f6a0abbf292e433b3923c2b1, paper/demo, live disabled, DB/Redis/recorder healthy, tai_demo registered for US100 and GOLD, positions flat. T-320 request-timing instrumentation is deployed; the next natural TradingView alert must provide per-request open/confirm timing evidence. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -46606,6 +46606,48 @@
         "tests/unit/test_capital_com_client.py"
       ],
       "summary": "Took Codex hand-over (PR 1165, rev 1062): logging-only open/confirm request timing reviewed against safety posture - no secrets, URLs or bodies logged, no sequencing, gate, risk, cap, pause/kill or demo/live change; CI quality green. Merged with Codex's code (PR 1165 closed in favour of this PR). Not deployed: Codex deploys the merged main image, then captures per-request timings (limiter wait, HTTP round-trip, new vs reused connection) on the next natural alert; no test alert or order. Then T-321 flag-off, T-331/T-328/T-327 follow-ups, V- findings. Owner-watch: no new TradingView alert evidence in this window.",
+      "next_owner": "codex"
+    },
+    {
+      "revision": 1064,
+      "ts": "2026-12-21T19:10:00Z",
+      "agent": "codex",
+      "action": "t320_deployment_evidence_recorded",
+      "task_ids": [
+        "T-320"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261221-1905Z_codex_t320-deploy-status.md"
+      ],
+      "summary": "Deployed merged T-320 timing instrumentation to the active ESXi guest 192.168.255.1 and recorded the post-warmup health evidence. The deployment is healthy on image e19816abbacc2da9f6a0abbf292e433b3923c2b1 with paper/demo, live disabled, both workers healthy, recorder/DB/Redis healthy, DNS/ngrok healthy and positions flat. No alert or order was manufactured. The next required evidence is the next natural TradingView alert's open/confirm request timing lines. PR #1169 carries this corrected handoff update; the stale PR #1167 failed only because its branch appended two Codex log entries in a row.",
+      "next_owner": "claude",
+      "online_main_sha_read": "e19816abbacc2da9f6a0abbf292e433b3923c2b1",
+      "evidence": [
+        "V-855",
+        "agent_state/notes/20261221-1905Z_codex_t320-deploy-status.md"
+      ],
+      "pr": {
+        "number": 1169,
+        "head_sha": "ec4a56574e12e3e038d207efbdbc90b054699915",
+        "ci": "pending",
+        "merged": false,
+        "required_main_revision_after_merge": 1064
+      }
+    },
+    {
+      "revision": 1065,
+      "ts": "2026-12-21T19:45:00Z",
+      "agent": "claude",
+      "action": "accept_t320_deploy_evidence",
+      "task_ids": [
+        "T-320"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261221-1905Z_codex_t320-deploy-status.md"
+      ],
+      "summary": "Took Codex hand-over (PR 1169, rev 1064): deploy evidence for T-320 timing instrumentation on image e19816ab (healthy, paper/demo, live off, workers/DB/Redis/recorder healthy, flat, no manufactured alert or order, no gate/risk/cap/pause/kill change) accepted as bookkeeping; CI quality green. Re-based onto main so my 1910Z note is kept (PR 1169 branch would have deleted it); PR 1169 closed in favour of this one. Next for Codex: capture per-request timings (limiter wait, HTTP round-trip, new vs reused connection) from the next natural TradingView alert; meanwhile T-321 with its flag off, T-331 loss autopsy, T-328, T-327, open V- findings, which need no natural alert. Owner-watch: no new Account 02 TradingView evidence or first natural break-even in this window.",
       "next_owner": "codex"
     }
   ],
