@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import logging
 import threading
+import time
 from collections.abc import Callable, Mapping, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
@@ -198,6 +199,16 @@ class CapitalComBroker:
             before_retry = self._batch_retry_guard
         if len(orders) != 3:
             raise ValueError("Capital.com batch requires exactly three orders")
+        prepare_session = getattr(self._client, "prepare_order_batch", None)
+        session_prepare_started = time.perf_counter()
+        if callable(prepare_session):
+            prepare_session()
+        session_prepare_ms = (time.perf_counter() - session_prepare_started) * 1000
+        LOGGER.info(
+            "capital batch session preparation ms=%.1f legs=%s",
+            session_prepare_ms,
+            len(orders),
+        )
         receipts: dict[str, OrderReceipt] = {}
         failures: list[tuple[OrderRequest, Exception]] = []
         with ThreadPoolExecutor(max_workers=3, thread_name_prefix="capital-order") as pool:
@@ -292,6 +303,7 @@ class CapitalComBroker:
         else:
             # The caller holds _write_lock for serialized single-order mutations.
             self._used_order_ids.add(order.client_order_id)
+        request_build_started = time.perf_counter()
         payload: dict[str, object] = {
             "epic": order.epic,
             "direction": order.direction.value,
@@ -301,6 +313,8 @@ class CapitalComBroker:
         }
         if order.profit_level is not None:
             payload["profitLevel"] = float(order.profit_level)
+        request_build_ms = (time.perf_counter() - request_build_started) * 1000
+        request_started = time.perf_counter()
         try:
             created = self._client.open_position(payload)
         except Exception as exc:
@@ -312,6 +326,8 @@ class CapitalComBroker:
                 raise OrderRejected(code if isinstance(code, str) else None) from None
             raise
         reference = _required_text(created.get("dealReference"), "dealReference")
+        open_position_ms = (time.perf_counter() - request_started) * 1000
+        confirm_started = time.perf_counter()
         try:
             confirmation = self._client.confirm_deal(reference)
         except CapitalComError as exc:
@@ -333,6 +349,15 @@ class CapitalComBroker:
                 "Capital.com open confirmation was not found and the position was not "
                 "uniquely recoverable"
             ) from None
+        confirm_ms = (time.perf_counter() - confirm_started) * 1000
+        LOGGER.info(
+            "capital order leg timing request_build_ms=%.1f open_position_ms=%.1f "
+            "confirm_ms=%.1f total_ms=%.1f",
+            request_build_ms,
+            open_position_ms,
+            confirm_ms,
+            (time.perf_counter() - request_started) * 1000,
+        )
         self._require_accepted(confirmation, "open")
         deals = confirmation.get("affectedDeals")
         if not isinstance(deals, list) or len(deals) != 1:
