@@ -1589,6 +1589,14 @@ class LabJobManager:
         self._result: LabRunResult | None = None
         self._error: str | None = None
 
+    def pause_nonessential(self) -> None:
+        """Stop Strategy Lab work without touching trading or kill controls."""
+        with self._lock:
+            self._stop.set()
+            if self._process and self._process.poll() is None:
+                self.stop_path.parent.mkdir(parents=True, exist_ok=True)
+                self.stop_path.write_text("disk pressure\n", encoding="utf-8")
+
     def handle(self, command: str) -> str:
         parts = command.strip().split()
         action = parts[1].lower() if len(parts) > 1 else "status"

@@ -591,7 +591,20 @@ def _build_tai_demo_runtime(
         alert,
         account_label=(os.getenv("ACCOUNT_LABEL", "01 Main Account").strip() or "01 Main Account"),
     )
-    app.state.disk_watcher = DiskWatcher(alert)
+
+    # The lab manager is created during lifespan, after this runtime assembly.
+    # Resolve it at threshold time so the 90% disk guard still reaches the
+    # manager that was created after the watcher.
+    def pause_nonessential() -> None:
+        manager = getattr(app.state, "lab_job_manager", None)
+        callback = getattr(manager, "pause_nonessential", None)
+        if callable(callback):
+            callback()
+
+    app.state.disk_watcher = DiskWatcher(
+        alert,
+        on_nonessential_pause=pause_nonessential,
+    )
     return runtime_adapter
 
 

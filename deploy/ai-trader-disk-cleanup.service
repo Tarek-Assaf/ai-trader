@@ -1,0 +1,9 @@
+[Unit]
+Description=Safe weekly ai-trader disk cleanup
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+EnvironmentFile=-/etc/default/ai-trader-disk-cleanup
+ExecStart=/bin/sh -c '/usr/local/libexec/ai-trader/safe_disk_cleanup.sh --keep-image "$AI_TRADER_ROLLBACK_IMAGE"'

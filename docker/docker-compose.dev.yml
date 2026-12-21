@@ -1,5 +1,10 @@
 services:
   postgres:
+    logging: &default_logging
+      driver: json-file
+      options:
+        max-size: 20m
+        max-file: "5"
     image: ${POSTGRES_IMAGE:-postgres:16}
     environment:
       POSTGRES_DB: trader
@@ -16,6 +21,7 @@ services:
       retries: 12
 
   redis:
+    logging: *default_logging
     image: ${REDIS_IMAGE:-redis:7}
     command: ["redis-server", "--appendonly", "yes"]
     ports:
@@ -24,6 +30,7 @@ services:
       - redis_data:/data
 
   api:
+    logging: *default_logging
     build:
       context: ..
       dockerfile: docker/Dockerfile
@@ -45,6 +52,7 @@ services:
         condition: service_started
 
   worker:
+    logging: *default_logging
     build:
       context: ..
       dockerfile: docker/Dockerfile

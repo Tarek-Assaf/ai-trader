@@ -43,7 +43,7 @@ def test_unknown_status_and_lookup_errors_stay_silent() -> None:
     assert sent == []
 
 
-def test_disk_watcher_alerts_once_above_threshold_and_again_after_the_repeat_window() -> None:
+def test_disk_watcher_warns_at_each_threshold_and_repeats_after_window() -> None:
     from trader.runtime.market_watch import DiskWatcher
 
     sent: list[str] = []
@@ -60,7 +60,54 @@ def test_disk_watcher_alerts_once_above_threshold_and_again_after_the_repeat_win
     state["used"] = 85
     watcher.poll()
     watcher.poll()
-    assert len(sent) == 1 and "DISK 85% FULL" in sent[0]
+    assert len(sent) == 2
+    assert "Warning threshold 75%" in sent[0]
+    assert "Warning threshold 85%" in sent[1]
     clock["t"] = 4000.0
     watcher.poll()
-    assert len(sent) == 2
+    assert len(sent) == 4
+
+
+def test_disk_watcher_pauses_only_nonessential_jobs_at_90_percent() -> None:
+    from trader.runtime.market_watch import DiskWatcher
+
+    sent: list[str] = []
+    paused: list[bool] = []
+    state = {"used": 90}
+    watcher = DiskWatcher(
+        sent.append,
+        on_nonessential_pause=lambda: paused.append(True),
+        usage=lambda _path: (100 * 10**9, state["used"] * 10**9, (100 - state["used"]) * 10**9),
+    )
+
+    watcher.poll()
+    watcher.poll()
+    assert paused == [True]
+    assert len(sent) == 3
+    assert "Non-essential research jobs are paused" in sent[-1]
+    assert "trading and the kill switch are unchanged" in sent[-1]
+
+
+def test_disk_watcher_resolves_lab_manager_created_after_watcher() -> None:
+    from trader.runtime.market_watch import DiskWatcher
+
+    sent: list[str] = []
+    state = {"used": 90, "manager": None}
+    watcher = DiskWatcher(
+        sent.append,
+        on_nonessential_pause=lambda: getattr(
+            state["manager"], "pause_nonessential", lambda: None
+        )(),
+        usage=lambda _path: (100 * 10**9, state["used"] * 10**9, (100 - state["used"]) * 10**9),
+    )
+
+    class Manager:
+        def __init__(self) -> None:
+            self.paused = False
+
+        def pause_nonessential(self) -> None:
+            self.paused = True
+
+    state["manager"] = Manager()
+    watcher.poll()
+    assert state["manager"].paused is True

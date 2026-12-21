@@ -70,43 +70,74 @@ class MarketWatcher:
 
 
 class DiskWatcher:
-    """Alert once when the disk passes a threshold (a full disk stops the database)."""
+    """Warn on disk pressure and pause only non-essential research at 90%."""
+
+    DEFAULT_THRESHOLDS = (75.0, 85.0, 90.0)
 
     def __init__(
         self,
         alert: Callable[[str], None],
         *,
         path: str = "/",
-        threshold_pct: float = 80.0,
+        thresholds: tuple[float, ...] = DEFAULT_THRESHOLDS,
         repeat_seconds: float = 6 * 3600,
         usage: Callable[[str], Any] | None = None,
         clock: Callable[[], float] | None = None,
+        on_nonessential_pause: Callable[[], None] | None = None,
     ) -> None:
         import shutil
         import time
 
+        clean = tuple(sorted({float(value) for value in thresholds if 0 < float(value) <= 100}))
+        if not clean:
+            raise ValueError("disk thresholds must contain a value between 0 and 100")
         self._alert = alert
         self._path = path
-        self._threshold = threshold_pct
-        self._repeat = repeat_seconds
+        self._thresholds = clean
+        self._repeat = max(0.0, float(repeat_seconds))
         self._usage = usage or shutil.disk_usage
         self._clock = clock or time.monotonic
-        self._last_alert: float | None = None
+        self._on_nonessential_pause = on_nonessential_pause
+        self._last_alert: dict[float, float] = {}
+        self._nonessential_paused = False
 
     def poll(self) -> None:
         try:
             total, used, free = self._usage(self._path)[:3]
-        except OSError:
+        except (OSError, TypeError, ValueError):
             return
-        pct = used / total * 100 if total else 0.0
-        if pct < self._threshold:
-            self._last_alert = None
+        if not total or total <= 0:
             return
+        pct = used / total * 100
+        if pct < self._thresholds[0]:
+            self._last_alert.clear()
+            self._nonessential_paused = False
+            return
+
         now = self._clock()
-        if self._last_alert is not None and now - self._last_alert < self._repeat:
-            return
-        self._last_alert = now
-        self._alert(
-            f"DISK {pct:.0f}% FULL, {free / 1e9:.1f} GB free. A full disk stops the "
-            "database and the bot. Remove old images: docker image prune -a -f"
-        )
+        for threshold in self._thresholds:
+            if pct < threshold:
+                continue
+            previous = self._last_alert.get(threshold)
+            if previous is not None and now - previous < self._repeat:
+                continue
+            self._last_alert[threshold] = now
+            if threshold >= 90 and not self._nonessential_paused:
+                self._nonessential_paused = True
+                callback = self._on_nonessential_pause
+                if callback is not None:
+                    try:
+                        callback()
+                    except Exception:  # noqa: BLE001 - disk warning must never stop trading
+                        LOGGER.warning("non-essential research pause failed", exc_info=True)
+                message = (
+                    f"DISK {pct:.0f}% FULL, {free / 1e9:.1f} GB free. "
+                    "Non-essential research jobs are paused; trading and the "
+                    "kill switch are unchanged."
+                )
+            else:
+                message = (
+                    f"DISK {pct:.0f}% FULL, {free / 1e9:.1f} GB free. "
+                    f"Warning threshold {threshold:.0f}% reached; clean only safe unused artifacts."
+                )
+            self._alert(message)
