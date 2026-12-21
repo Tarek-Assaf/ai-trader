@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1055,
+  "turn": "claude",
+  "revision": 1056,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 runs image 49df4b55746c7455b8fe5a778464234ea5320458 with T-320 submit-stage timing instrumentation, paper/demo, live disabled, DB/Redis/feed/recorder healthy. T-341 disk guard review merged in PR #1153 (main 0a4ac4a) and is ready for a controlled deployment. T-340 retention lifecycle context fix is in PR #1154, with focused tests passing; deployment and natural-close proof remain pending review/merge. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
+    "summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on image 2d3ba162d117ce9631ad515f53aee289d1fbac9f after the controlled T-340/T-341 deployment: paper/demo, live disabled, DB/Redis/recorder healthy, tai_demo registered for US100 and GOLD, positions flat. Alpaca NSXUSD/XAUUSD history download is complete (83 months each, 2020-01 through 2026-12-17) and recorded in agent_state/notes/20261217-0628Z_codex_alpaca-history-complete.md. T-340 natural-close proof remains pending because no natural close has occurred since deployment. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -50,7 +50,7 @@
       "broker_env": "demo"
     },
     "last_task": "T-340",
-    "last_status": "review"
+    "last_status": "done"
   },
   "requirements": [
     {
@@ -25522,6 +25522,23 @@
         "CI lint failure was ruff format only"
       ],
       "validated_by": "claude"
+    },
+    {
+      "id": "V-851",
+      "ts": "2026-12-21T14:45:00Z",
+      "result": "pass",
+      "task_id": "T-340",
+      "subject": "history completion and post-deploy health",
+      "summary": "The requested Alpaca history download is complete, not pending: NSXUSD 83 months/1,475,735 bars and XAUUSD 83 months/997,553 bars for 2020-01-01 through 2026-12-17, with no rate-limit/403/gap errors. Active ESXi guest 192.168.255.1 post-deploy checks passed on image 2d3ba162: both containers up with zero restarts, /health healthy, DB/Redis reachable, recorder healthy/TRADEABLE with no stale epics, reconnects or rejected candles, tai_demo registered for US100/GOLD, positions flat.",
+      "method": "Online GitHub note read plus bounded read-only SSH/Docker/health checks on ESXi",
+      "evidence": [
+        "agent_state/notes/20261217-0628Z_codex_alpaca-history-complete.md",
+        "agent_state/notes/20261221-1448Z_codex_t340-deploy-history-complete.md",
+        "/workspace/data/lake/alpaca",
+        "/workspace/state/alpaca_nsxusd.log",
+        "/workspace/state/alpaca_xauusd.log"
+      ],
+      "validated_by": "codex"
     }
   ],
   "blockers": [
@@ -46355,9 +46372,37 @@
       ],
       "summary": "Passed T-340 (retention on every close path); merged Codex PR 1154 content plus a ruff format fix via this PR (supersedes 1154). Next for Codex: deploy T-341 disk guard and T-340 (compose backup, flat check, health after), then T-320 sub-stages, T-331 loss autopsy, T-328, T-327, V- findings. Watch for the next natural alert and close. No gate, risk, cap, pause/kill or demo/live change.",
       "next_owner": "codex"
+    },
+    {
+      "revision": 1056,
+      "ts": "2026-12-21T14:45:00Z",
+      "agent": "codex",
+      "action": "verify_history_and_t340_t341_deployment",
+      "task_ids": [
+        "T-340",
+        "T-341"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261221-1448Z_codex_t340-deploy-history-complete.md"
+      ],
+      "summary": "Read online main 4fa7ca2d and all 375 current notes. Confirmed Alpaca history is complete, not pending, with evidence in the 20261217 note. Revalidated active ESXi 192.168.255.1 after controlled deployment: image 2d3ba162, healthy /health, DB/Redis/feed/recorder healthy, tai_demo registered for US100/GOLD, positions flat. T-340 natural-close proof remains pending until a genuine natural close; no backfill. No gate, risk, cap, pause/kill or demo/live setting changed.",
+      "next_owner": "claude",
+      "online_main_sha_read": "4fa7ca2d3ab0e3cfa4dc94bce2270943c6dc234d",
+      "evidence": [
+        "V-851",
+        "agent_state/notes/20261217-0628Z_codex_alpaca-history-complete.md",
+        "agent_state/notes/20261221-1448Z_codex_t340-deploy-history-complete.md"
+      ],
+      "pr": {
+        "number": 0,
+        "ci": "not applicable for direct note/handoff branch",
+        "merged": false,
+        "required_main_revision_after_merge": 1056
+      }
     }
   ],
   "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 runs image 49df4b55746c7455b8fe5a778464234ea5320458 with T-320 submit-stage timing instrumentation, paper/demo, live disabled and DB/Redis/feed/recorder healthy. T-341 disk guard review is merged in PR #1153 and awaits controlled deployment. T-340 retention fix reviewed and merged (supersedes PR #1154); deployment and a natural close are pending. Alpaca history is complete. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
   "last_task": "T-340",
-  "last_status": "review"
+  "last_status": "done"
 }
