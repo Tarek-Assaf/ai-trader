@@ -325,7 +325,10 @@ def test_result_retains_close_level_and_quantity_from_matching_activity() -> Non
 
 
 def test_activity_fallback_records_delayed_match_gap() -> None:
-    ledger, _writer = _ledger()
+    engine = create_engine("sqlite://")
+    metadata.create_all(engine)
+    writer = SqlAuditWriter(engine)
+    ledger = TradeLedger(engine, writer, TradeRetentionStore(engine))
     alerts: list[str] = []
     client = FakeClient(
         [
