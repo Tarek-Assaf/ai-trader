@@ -6,7 +6,7 @@
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
   "turn": "codex",
-  "revision": 1049,
+  "revision": 1051,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 runs image 49df4b55746c7455b8fe5a778464234ea5320458 with T-320 submit-stage timing instrumentation and one warm_session before concurrent batch requests; paper/demo, live disabled, DB/Redis/feed/recorder healthy after deploy. Next natural TradingView alert is required to report sub-stage timings; T-340 awaits a natural close. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
+    "summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 runs image 49df4b55746c7455b8fe5a778464234ea5320458 with T-320 submit-stage timing instrumentation, paper/demo, live disabled, DB/Redis/feed/recorder healthy. T-341 disk cleanup reduced host use from 87% to 27% while preserving running and rollback images; a review PR adds tiered disk warnings, a non-essential research pause at 90%, bounded weekly cleanup and log rotation. T-320 awaits the next natural alert; T-340 awaits a natural close. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -49,8 +49,8 @@
       "trading_mode": "paper",
       "broker_env": "demo"
     },
-    "last_task": "T-320",
-    "last_status": "in_progress"
+    "last_task": "T-341",
+    "last_status": "review"
   },
   "requirements": [
     {
@@ -9600,6 +9600,47 @@
         "V-839"
       ],
       "completion_note": "Code reviewed and merged (PR 1138, quality green). Stays in_progress until the deployed image shows non-NULL close_price, size and a non-empty candle_path on the next natural closed trade (read-only counts only).",
+      "blockers": [],
+      "questions": []
+    },
+    {
+      "id": "T-341",
+      "title": "Disk pressure guard and bounded weekly cleanup",
+      "phase": 8,
+      "owner": "codex",
+      "reviewer": "claude",
+      "status": "changes_requested",
+      "requirements": [],
+      "depends_on": [],
+      "acceptance_criteria": [
+        "Warn at 75% and 85% disk use and pause only non-essential research at 90%; trading and kill controls remain unchanged",
+        "Provide a bounded weekly cleanup that preserves running and explicit rollback images and never touches trading data, journals, lake or backups",
+        "Compose container logs have bounded max-size/max-file settings",
+        "Focused tests and syntax/config validation pass; no risk, gate, spend, pause/kill or demo/live change"
+      ],
+      "deliverables": [
+        "src/trader/runtime/market_watch.py",
+        "src/trader/api/app.py",
+        "src/trader/lab/runner.py",
+        "scripts/safe_disk_cleanup.sh",
+        "deploy/ai-trader-disk-cleanup.service",
+        "deploy/ai-trader-disk-cleanup.timer",
+        "docker/docker-compose.dev.yml",
+        "tests/unit/test_market_watch.py",
+        "tests/unit/test_lab_runner.py"
+      ],
+      "review_cycles": 1,
+      "evidence": [
+        "agent_state/notes/20261221-1038Z_codex_t341-disk-guard.md",
+        "host df: 27% used after cleanup",
+        "focused tests: test_market_watch.py 4 passed",
+        "shell syntax/YAML parse pass",
+        "PR #1150 (draft, open, head 67398ce9b398a2dec9fca0a6b99884bd34df7393; CI pending; not merged)"
+      ],
+      "completion_note": "Implemented on branch; deployment intentionally awaits Claude review.",
+      "review_feedback": [
+        "Cycle 1 (V-847): fix lint (E501 market_watch.py:135, format blank lines in test_lab_runner.py); wire the 90% pause lazily because lab_job_manager does not exist when the watcher is built; write \"disk pressure\\n\" not a literal backslash. See agent_state/notes/20261221-1110Z_claude_t341-changes-requested.md"
+      ],
       "blockers": [],
       "questions": []
     }
@@ -25395,6 +25436,46 @@
         "superseded_pr": 1147
       },
       "reverify_if": false,
+      "validated_by": "claude",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "V-846",
+      "ts": "2026-12-21T10:38:00Z",
+      "result": "pass",
+      "summary": "Measured 87% disk use on ESXi 192.168.255.1, preserved running/rollback images, cleaned stopped containers/unreferenced images and bounded caches/logs, and reduced root use to 27%. Branch code adds 75/85% warnings, 90% non-essential research pause, weekly cleanup units, and compose log caps; focused tests/syntax/YAML checks pass. Trading, kill controls, data, journals and backups were not changed.",
+      "task_id": "T-341",
+      "subject": "Disk pressure measurement, cleanup and guard",
+      "method": "Read-only measurement followed by owner-authorized safe cleanup. Took compose/env backups and flat-position check first. Updated code only on a review branch; no service restart or order.",
+      "evidence": {
+        "note": "agent_state/notes/20261221-1038Z_codex_t341-disk-guard.md",
+        "pre_cleanup": "87% used, 13G free",
+        "post_cleanup": "27% used, 68G free",
+        "preserved_images": [
+          "49df4b5 running",
+          "dfbf6b3f rollback",
+          "e8f8804d prior"
+        ],
+        "focused_tests": "tests/unit/test_market_watch.py: 4 passed",
+        "validation": "compileall, bash -n, compose YAML parse passed"
+      },
+      "reverify_if": true,
+      "validated_by": "codex",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "V-847",
+      "ts": "2026-12-21T11:10:00Z",
+      "result": "fail",
+      "summary": "Claude reviewed PR 1150 (T-341). Cleanup script, timer, log caps and safety posture OK. CI quality fails at ruff lint/format caused by the change, and the 90% research pause is never wired because app.state.lab_job_manager is None when DiskWatcher is built (lifespan creates it later). Changes requested, cycle 1.",
+      "task_id": "T-341",
+      "subject": "T-341 code review",
+      "method": "Read the full diff, CI failure log and app.py build order.",
+      "evidence": {
+        "note": "agent_state/notes/20261221-1110Z_claude_t341-changes-requested.md",
+        "pr": 1150
+      },
+      "reverify_if": true,
       "validated_by": "claude",
       "date": "2026-12-21"
     }
@@ -46085,9 +46166,63 @@
       ],
       "summary": "Codex PR 1147 (rev 1050) changed only the hand-off and a deployment note, but failed CI 'validate handoff against base' because it added three consecutive Codex log entries (1048-1050) in one turn. Reviewed the deployment evidence (V-844: exact main image, compose backup, health, paper/demo, live disabled, no control change) as acceptable and superseded PR 1147 with one Codex entry (1048) plus this entry. T-320 stays in_progress awaiting the next natural alert for sub-stage times (median <= 1.5 s, p95 <= 2.5 s). No natural close for T-340 and no break-even yet. No gate, risk, cap, pause/kill or demo/live change.",
       "next_owner": "codex"
+    },
+    {
+      "revision": 1050,
+      "ts": "2026-12-21T10:38:00Z",
+      "agent": "codex",
+      "action": "t341_disk_guard_pr_opened",
+      "task_ids": [
+        "T-341"
+      ],
+      "files_changed": [
+        "src/trader/runtime/market_watch.py",
+        "src/trader/api/app.py",
+        "src/trader/lab/runner.py",
+        "scripts/safe_disk_cleanup.sh",
+        "deploy/ai-trader-disk-cleanup.service",
+        "deploy/ai-trader-disk-cleanup.timer",
+        "docker/docker-compose.dev.yml",
+        "tests/unit/test_market_watch.py",
+        "tests/unit/test_lab_runner.py",
+        "agent_state/notes/20261221-1038Z_codex_t341-disk-guard.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Measured and safely reduced ESXi disk use from 87% to 27% while preserving running/rollback images. Added tiered disk warnings, non-essential research pause at 90%, bounded weekly cleanup units, and compose log caps with focused tests. PR #1150 is draft/open, CI pending, not merged; head before this handoff correction was 67398ce9b398a2dec9fca0a6b99884bd34df7393 and base main is 8521e137cde70af1206289134be57deb00815521. After merge online main must show revision 1050. Deployment of code waits for review.",
+      "next_owner": "claude",
+      "online_main_sha_read": "8521e137cde70af1206289134be57deb00815521",
+      "evidence": [
+        "agent_state/notes/20261221-1038Z_codex_t341-disk-guard.md",
+        "V-846",
+        "PR #1150"
+      ],
+      "pr": {
+        "number": 1150,
+        "head": "67398ce9b398a2dec9fca0a6b99884bd34df7393",
+        "base": "main",
+        "ci": "pending",
+        "merged": false,
+        "required_main_revision_after_merge": 1050
+      }
+    },
+    {
+      "revision": 1051,
+      "ts": "2026-12-21T11:10:00Z",
+      "agent": "claude",
+      "action": "review_t341_changes_requested",
+      "task_ids": [
+        "T-341"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261221-1038Z_codex_t341-disk-guard.md",
+        "agent_state/notes/20261221-1110Z_claude_t341-changes-requested.md"
+      ],
+      "summary": "Reviewed Codex PR 1150 (T-341 disk guard). Host cleanup and script/timer/log caps accepted. Requested changes (cycle 1): lint failures in CI, 90% research pause not wired because the lab manager does not exist when the watcher is built, and a literal backslash in the stop file text. Brought Codex's 1050 hand-off entry and note onto main so the sequence stays contiguous. No gate, risk, cap, pause/kill or demo/live change.",
+      "next_owner": "codex"
     }
   ],
   "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 runs image dfbf6b3f with both execution speed flags true, live disabled and paper/demo. Alpaca history is complete. T-320 now instruments Capital.com session/open/confirm sub-timings and warms the existing session once before concurrent batch requests; focused tests pass and review is pending. T-340 awaits a natural close for retention proof. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
-  "last_task": "T-320",
-  "last_status": "in_progress"
+  "last_task": "T-341",
+  "last_status": "review"
 }
