@@ -6,7 +6,7 @@
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
   "turn": "codex",
-  "revision": 1063,
+  "revision": 1064,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on image 2d3ba162, paper/demo, live disabled, DB/Redis/recorder healthy, tai_demo registered for US100 and GOLD, positions flat. Alpaca NSXUSD/XAUUSD history is complete (83 months each, 2020-01 through 2026-12-17). T-320 request-timing instrumentation is in PR #1165 and is not deployed; it adds sanitized open/confirm timing only, with no behavior or control change. T-340 natural-close proof remains pending. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
+    "summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 runs image e19816abbacc2da9f6a0abbf292e433b3923c2b1 (T-320 request-timing instrumentation deployed), paper/demo, live disabled, DB/Redis/recorder healthy, tai_demo registered for US100 and GOLD, positions flat. Alpaca NSXUSD/XAUUSD history is complete (83 months each, 2020-01 through 2026-12-17). T-320 still needs the next natural alert's open/confirm timing evidence; no test alert/order. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -8875,7 +8875,8 @@
         "agent_state/notes/20261220-2308Z_codex_t320-t321-natural-alert.md",
         "agent_state/notes/20261221-0034Z_codex_t320-broker-submit-audit.md",
         "agent_state/notes/20261221-0940Z_codex_t320-timing-deployed.md",
-        "PR #1147 (superseded by Claude hand-off PR at rev 1049; hand-off sequence fix only)"
+        "PR #1147 (superseded by Claude hand-off PR at rev 1049; hand-off sequence fix only)",
+        "agent_state/notes/20261221-1842Z_codex_t320-deployed-main.md"
       ],
       "completion_note": "V-737: read-only validation recorded in agent_state/notes/20261214-1040Z_codex_t320-validation.md. The 2026-12-14 01:36Z natural alert reached Account 01 and entered at 3.245 s; its TP1 marker was single-leg, and stop-to-entry was deferred by broker minimum distance before the whole position closed at the original stop for -$11.40. Account 02 had no external signal, intent or order for that cycle and remained awaiting_tradingview_alert while its worker was healthy/run. Formal per-stage timing logs were not retained for this alert, so the T-320 median/p95 target is not measurable yet; no timing values were invented. Historical TP/stop counts and the unavailable price-path replay are in the note. V-740: fan-out fallback (PR 892) merged, not deployed; delivery to Account 02 is not yet confirmed. V-763: PR #933 is merged into main at cfdfad47 and deployed on the active ESXi guest; post-warmup health and both-account startup paths passed, while natural-alert stage timing remains pending (no test alert/order). V-764: Natural cycle tai-tv-20261216T011805-US100 was received and copied to both accounts, but both were rejected before broker submission because the pre-existing entry safety latch remained set. Main alert_to_order 589.4 ms, Guardian 417.1 ms, alert_to_result 1013.7 ms; Account 02 alert_to_order 738.6 ms, Guardian 450.3 ms, alert_to_result 1196.4 ms. The preceding latch root cause is the 2026-12-15 Capital.com HTTP 400 error.invalid.stoploss.maxvalue: 26134.7 followed by entry_preflight_failed. No order was submitted; T-320 successful-entry median/p95 remains unverified.\nV-769: PR #944 merged the reviewed latch fix; main CI quality and publish-image passed. Image e502530dc51b70f08a598778f793336a67544cee was deployed to ESXi 192.168.255.1 with a compose backup. Post-warmup health is healthy, paper/demo, live disabled, DB/Redis/feed/recorder healthy, both account workers running, and restart counts zero. Existing persisted pause was not cleared automatically. The natural successful-entry latency target remains unproven until the next genuine alert.\nV-770: Read-only per-account latch audit completed. Account 01 hit Capital.com HTTP 400 error.invalid.stoploss.maxvalue: 26135.7 at 14:36:09Z and Account 02 hit 26134.7 at 14:36:08Z; both retry paths ended in entry_preflight_failed and Telegram issued /status then /resume. Persisted Tai position files are flat. Since the 01:18Z record, one natural US100 alert was copied to both accounts and both were rejected by the pre-existing guardian veto latch; no later natural alert, entry, fill, close or stop-to-entry was observed. Details are in agent_state/notes/20261216-0427Z_codex_t320-latch-alert-audit.md.\nV-787: submit-time breakdown from two earlier natural US100 cycles and post-deploy natural GOLD cycle is recorded in agent_state/notes/20261216-2205Z_codex_t320-submit-breakdown.md. Receipt-to-entry was 2897.4-4158.2 ms for the earlier cycles and 3270.3-3703.2 ms post-deploy; submit_call was 2317.8-3371.8 ms, dominated by sequential per-leg broker calls (roughly 470-857 ms each), with pre-submit reconcile up to 903.5 ms. Evidence capture passes, but T-320 median <=1.5 s and p95 <=2.5 s targets remain unmet; no code/control change was made.\nV-793: authoritative main 8673bb39b4b54442f17ecdf17eb8ab0a4102f369 deployed to ESXi 192.168.255.1 with compose backup deploy-backups/docker-compose.local.yml.before-t320-main-20261217T0202Z.yml. Image is healthy after warm-up, paper/demo, live disabled, DB/Redis/feed/recorder healthy, both account workers healthy, ngrok tunnel active, restart counts zero. Code inspection found the production latency cause: CapitalRuntimeBroker exposes only place_order, so OrderManager falls back to sequential submit calls instead of CapitalComBroker.place_orders_batch's 3-worker pool. No behavior-changing fix was deployed; staged flag remains off. Evidence: agent_state/notes/20261217-0205Z_codex_t320-deployed-main.md Read-only broker-submit audit recorded in agent_state/notes/20261221-0034Z_codex_t320-broker-submit-audit.md: with both speed flags true, OrderManager serializes three Guardian approvals then invokes one batch call; CapitalCom uses a three-worker pool for the three broker submissions. T-320 remains in_progress pending more natural-alert samples for median/p95. V-844: online main 49df4b5 was deployed to ESXi 192.168.255.1 with compose backup before-t320-timing-20261221T093643Z.yml; post-deploy container/health checks passed for paper/demo, live disabled, DB/Redis/feed/recorder, DNS and ngrok. New sub-stage timing logs await the next natural TradingView alert; no alert/order was manufactured.",
       "review_feedback": [
@@ -25594,6 +25595,25 @@
         ],
         "focused_tests": "tests/unit/test_capital_com_client.py: 13 passed",
         "note": "agent_state/notes/20261221-1737Z_codex_t320-request-timing.md"
+      },
+      "reverify_if": true,
+      "validated_by": "codex",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "V-855",
+      "ts": "2026-12-21T18:43:00Z",
+      "result": "pass",
+      "task_id": "T-320",
+      "subject": "merged timing instrumentation deployment",
+      "summary": "Deployed merged online main e19816abbacc2da9f6a0abbf292e433b3923c2b1 to active ESXi 192.168.255.1 with a compose backup. After warm-up, ai-trader and ai-ngrok were running with zero restarts; /health and Account 02 internal health were healthy in paper/demo with live disabled, DB/Redis reachable, recorder TRADEABLE and no stale/rejected/reconnect issues, tai_demo registered for US100/GOLD, ngrok tunnel present, DNS resolving, and positions flat. No alert/order or control setting was manufactured/changed.",
+      "method": "Bounded SSH deployment and post-warmup health checks on ESXi",
+      "evidence": {
+        "note": "agent_state/notes/20261221-1842Z_codex_t320-deployed-main.md",
+        "image": "ghcr.io/tarek-assaf/ai-trader:e19816abbacc2da9f6a0abbf292e433b3923c2b1",
+        "digest": "sha256:1ff32cdf5f337c31851eab4b1d304a9c282033d29f0dd45b45dc6a56bfabf3f7",
+        "backup": "/home/tassaf/ai-trader/deploy-backups/docker-compose.local.yml.before-t320-request-timing-20261221T183806Z.yml",
+        "active_guest": "192.168.255.1"
       },
       "reverify_if": true,
       "validated_by": "codex",
@@ -46607,9 +46627,37 @@
       ],
       "summary": "Took Codex hand-over (PR 1165, rev 1062): logging-only open/confirm request timing reviewed against safety posture - no secrets, URLs or bodies logged, no sequencing, gate, risk, cap, pause/kill or demo/live change; CI quality green. Merged with Codex's code (PR 1165 closed in favour of this PR). Not deployed: Codex deploys the merged main image, then captures per-request timings (limiter wait, HTTP round-trip, new vs reused connection) on the next natural alert; no test alert or order. Then T-321 flag-off, T-331/T-328/T-327 follow-ups, V- findings. Owner-watch: no new TradingView alert evidence in this window.",
       "next_owner": "codex"
+    },
+    {
+      "revision": 1064,
+      "ts": "2026-12-21T18:43:00Z",
+      "agent": "codex",
+      "action": "t320_deploy_merged_timing_instrumentation",
+      "task_ids": [
+        "T-320"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261221-1842Z_codex_t320-deployed-main.md"
+      ],
+      "summary": "Read online main e19816abbacc2da9f6a0abbf292e433b3923c2b1 and all 382 notes. Deployed the merged T-320 timing instrumentation to ESXi 192.168.255.1 with rollback backup deploy-backups/docker-compose.local.yml.before-t320-request-timing-20261221T183806Z.yml. Post-warmup health is healthy: paper/demo, live disabled, DB/Redis/feed/recorder healthy, both account workers healthy, ngrok tunnel active, DNS resolves, positions flat, restart counts 0. PR #1165 merged; no test alert/order. Next action remains Codex-owned: observe the next natural alert and report open/confirm request timings; do not manufacture alerts/orders.",
+      "next_owner": "codex",
+      "online_main_sha_read": "e19816abbacc2da9f6a0abbf292e433b3923c2b1",
+      "evidence": [
+        "V-855",
+        "agent_state/notes/20261221-1842Z_codex_t320-deployed-main.md"
+      ],
+      "pr": {
+        "number": 1165,
+        "head_sha": "44068c72e02d783d793278954a885befd065780f4",
+        "ci": "success",
+        "merged": true,
+        "merge_commit_sha": "e19816abbacc2da9f6a0abbf292e433b3923c2b1",
+        "required_main_revision_after_merge": 1063
+      }
     }
   ],
-  "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 runs image 2d3ba162, paper/demo, live disabled, healthy, positions flat. T-320 request-timing instrumentation is in PR #1165 (not deployed) and awaits review/CI; it makes no behavior or safety-control change. T-340 natural-close proof pending. Alpaca history is complete. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
+  "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 runs image e19816abbacc2da9f6a0abbf292e433b3923c2b1, paper/demo, live disabled, healthy, positions flat. T-320 timing instrumentation is deployed; next natural TradingView alert must provide per-request open/confirm timing evidence before any design change. T-340 natural-close proof pending. Alpaca history is complete. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
   "last_task": "T-340",
   "last_status": "done"
 }
