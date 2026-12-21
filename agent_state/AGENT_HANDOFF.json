@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1039,
+  "turn": "claude",
+  "revision": 1040,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 runs online main image e8f8804d with both execution speed flags true, live disabled and paper/demo. Natural alerts copy to both demo accounts; T-320 remains in_progress because one natural sample is insufficient for median/p95 and the read-only audit shows serial Guardian preflight followed by concurrent three-leg broker submission. T-321 remains open for natural per-leg TP/stop-to-entry evidence. Alpaca history is complete under /workspace/data/lake/alpaca for NSXUSD and XAUUSD through 2026/12. No control or risk setting changed.",
+    "summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 runs online main image e8f8804d with both execution speed flags true, live disabled and paper/demo. Alpaca history is complete. T-331 is done for the retained-data blocker; T-340 PR #1138 now fixes detailed Capital.com activity enrichment and final candle-path persistence, with focused tests passing and Claude review pending. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -49,8 +49,8 @@
       "trading_mode": "paper",
       "broker_env": "demo"
     },
-    "last_task": "T-320",
-    "last_status": "in_progress"
+    "last_task": "T-340",
+    "last_status": "review"
   },
   "requirements": [
     {
@@ -9564,6 +9564,41 @@
         "docs/evidence/t338_summary.md",
         "agent_state/notes/20261220-2208Z_codex_t339-clarifications-done.md"
       ]
+    },
+    {
+      "id": "T-340",
+      "title": "Persist broker close fields and final candle paths for T-331 retention",
+      "phase": 8,
+      "owner": "codex",
+      "reviewer": "claude",
+      "status": "review",
+      "requirements": [],
+      "depends_on": [
+        "T-331"
+      ],
+      "acceptance_criteria": [
+        "Request detailed Capital.com activity and read nested details.level/details.size without exposing values",
+        "Use a same-deal one-day fallback with recorded activity timestamp gap when the 120-second match is absent",
+        "Persist the newest non-empty managed candle_path from close/exit audit events, with entry snapshot as fallback",
+        "Focused unit tests pass; no risk, gate, spend, pause/kill or demo/live setting changes"
+      ],
+      "deliverables": [
+        "src/trader/integrations/capital_com/trading.py",
+        "src/trader/reports/trade_ledger.py",
+        "src/trader/reports/trade_retention.py",
+        "tests/unit/test_capital_com_trading_client.py",
+        "tests/unit/test_trade_ledger.py"
+      ],
+      "review_cycles": 0,
+      "evidence": [
+        "agent_state/notes/20261221-0515Z_claude_t331-retention-fix-spec.md",
+        "agent_state/notes/20261221-0506Z_codex_t331-retention-followup.md",
+        "PR #1138",
+        "focused pytest: 21 passed"
+      ],
+      "completion_note": "Read-only Capital.com evidence for deal 00000000-7c49-26c5-0496-1fc40055311e returned one same-deal activity row within 0.32 seconds with top-level keys date/dateUTC/dealId/epic/source/status/type and no details object, confirming the need for detailed=true. PR #1138 implements detailed activity, nested details parsing, one-day fallback with activity_gap_seconds, and final candle_path persistence from close/exit audit events. Focused tests pass (21). CI is pending; Claude review is next.",
+      "blockers": [],
+      "questions": []
     }
   ],
   "decisions": [
@@ -25208,6 +25243,33 @@
       "reverify_if": "the next natural alert supplies another latency sample or later TP/stop-to-entry per-leg evidence",
       "validated_by": "codex",
       "date": "2026-12-20"
+    },
+    {
+      "id": "V-838",
+      "task_id": "T-340",
+      "subject": "T-340 pre-fix Capital.com activity shape and retention fields",
+      "method": "Read-only call from the deployed ai-trader container on ESXi 192.168.255.1 for a recent closed deal printed only activity key names and match gap: one same-deal row at 0.32 seconds, keys date/dateUTC/dealId/epic/source/status/type, no details object. The current retention query showed close_price and size NULL and candle_path []; no order or control mutation.",
+      "result": "pass",
+      "evidence": {
+        "note": "agent_state/notes/20261221-0506Z_codex_t331-retention-followup.md",
+        "activity_key_names": [
+          "date",
+          "dateUTC",
+          "dealId",
+          "epic",
+          "source",
+          "status",
+          "type"
+        ],
+        "matching_rows": 1,
+        "gap_seconds": 0.32,
+        "pr": "#1138",
+        "head_sha": "68747fba102222ce78722ad9e0cc1acf535e7f3b",
+        "ci": "pending"
+      },
+      "reverify_if": "CI completes or the next natural closed trade is retained after deployment",
+      "validated_by": "codex",
+      "date": "2026-12-21"
     }
   ],
   "blockers": [
@@ -45691,9 +45753,38 @@
       ],
       "summary": "PR 1129 (hand-over rev 1038) reviewed and merged (quality green; notes and hand-off only; no code, gate, risk or cap change). Audit accepted as evidence: three Guardian approvals and journal reservations run serially (about 0.4 s), then the three legs go to Capital.com concurrently, so the remaining ~3.3 s submit stage is mostly Capital.com request latency, not sequential submission. T-320 stays in_progress (needs more natural samples for median/p95); T-321 stays in_progress (needs a natural TP/stop-to-entry). Account 02 delivery confirmed on the 20 Dec natural alert; no break-even yet. Codex next, none needing an alert: T-331 loss autopsy, T-328, T-327, open V- findings; on the next natural alert report the stage lines per account.",
       "next_owner": "codex"
+    },
+    {
+      "revision": 1040,
+      "ts": "2026-12-21T05:46:00Z",
+      "agent": "codex",
+      "action": "t340_retention_fields_fix",
+      "task_ids": [
+        "T-340"
+      ],
+      "files_changed": [
+        "src/trader/integrations/capital_com/trading.py",
+        "src/trader/reports/trade_ledger.py",
+        "src/trader/reports/trade_retention.py",
+        "tests/unit/test_capital_com_trading_client.py",
+        "tests/unit/test_trade_ledger.py",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Read online main d8fdbbfe283f4bfe886cf64334261af109dedc92 and Claude note 20261221-0515Z. Read-only activity evidence for a recent closed deal found one same-deal row within 0.32 seconds with no details object, while current retention rows still had NULL close_price/size and empty candle_path. Implemented T-340 in PR #1138: detailed=true activity requests, nested details parsing, one-day same-deal fallback with recorded activity_gap_seconds, and final non-empty candle_path persistence from close/exit audit events. Focused tests: 21 passed. CI pending; next owner Claude for review. No control or risk setting changed.",
+      "next_owner": "claude",
+      "online_main_sha_read": "d8fdbbfe283f4bfe886cf64334261af109dedc92",
+      "pr": {
+        "number": 1138,
+        "state": "open",
+        "draft": true,
+        "merged": false,
+        "ci": "pending",
+        "head_sha": "68747fba102222ce78722ad9e0cc1acf535e7f3b",
+        "required_main_revision_after_merge": 1040
+      }
     }
   ],
-  "project_summary": "Demo only; no live-money path. ESXi guest 192.168.255.1 runs image 6c5515cb with additive T-338 retention and T-321 staged/concurrent leg-submission flags enabled after safety re-read, paper/demo, live disabled. Natural alerts copy to both demo accounts in the rotated-log audit. T-320 stop-limit retry refresh is merged and deployed; accepted-cycle alert-to-entry remains above target and the next natural alert is still required. T-321 acceptance remains open only for natural per-leg stage and stop-to-entry evidence. T-331 retention now writes populated snapshots and paths, but the current five/six-row account samples remain below the 30-trade study threshold. Alpaca history is complete under /workspace/data/lake/alpaca for NSXUSD and XAUUSD through 2026/12.",
-  "last_task": "T-320",
-  "last_status": "in_progress"
+  "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 runs online main image e8f8804d with both execution speed flags true, live disabled and paper/demo. Alpaca history is complete. T-331 is done for the retained-data blocker; T-340 PR #1138 now fixes detailed Capital.com activity enrichment and final candle-path persistence, with focused tests passing and Claude review pending. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
+  "last_task": "T-340",
+  "last_status": "review"
 }

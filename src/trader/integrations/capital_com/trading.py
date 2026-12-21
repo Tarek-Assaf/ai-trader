@@ -77,7 +77,11 @@ class CapitalComTradingClient(CapitalComClient):
         payload = self._request_trading(
             "GET",
             "history/activity",
-            params={"from": self._timestamp(start_utc), "to": self._timestamp(end_utc)},
+            params={
+                "from": self._timestamp(start_utc),
+                "to": self._timestamp(end_utc),
+                "detailed": True,
+            },
             history=True,
         )
         activities = payload.get("activities") if isinstance(payload, Mapping) else None

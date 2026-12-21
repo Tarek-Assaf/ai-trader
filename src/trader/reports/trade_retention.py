@@ -66,12 +66,38 @@ class TradeRetentionStore:
                 return created_at, dict(payload)
         return None
 
+    def _latest_candle_path(self, deal_id: str) -> list[object] | None:
+        """Return the newest non-empty managed candle path for a deal, if any."""
+        audit = tables["audit_log"]
+        with self._engine.connect() as connection:
+            rows = connection.execute(
+                select(audit.c.payload)
+                .where(audit.c.event_type != "entry")
+                .order_by(audit.c.sequence.desc())
+                .limit(5000)
+            ).all()
+        for (raw,) in rows:
+            try:
+                payload = json.loads(raw)
+            except (TypeError, ValueError):
+                continue
+            if not isinstance(payload, Mapping) or str(payload.get("deal_id", "")) != deal_id:
+                continue
+            retained = payload.get("trade_retention")
+            if not isinstance(retained, Mapping):
+                continue
+            path = retained.get("candle_path")
+            if isinstance(path, list) and path:
+                return list(path)
+        return None
+
     def record_result(self, leg: Any, reason: str) -> None:
         """Persist derived retention data; missing context is retained as NULL."""
         found = self._entry(str(leg.deal_id))
         entry_at, entry = found if found is not None else (None, {})
         retained = entry.get("trade_retention")
         retained_map = retained if isinstance(retained, Mapping) else {}
+        latest_path = self._latest_candle_path(str(leg.deal_id))
         trade = retained_map.get("trade")
         trade_map = trade if isinstance(trade, Mapping) else {}
         plan = trade_map.get("plan")
@@ -80,9 +106,10 @@ class TradeRetentionStore:
             "signal_bar": retained_map.get("signal_bar"),
             "indicators": retained_map.get("indicators", {}),
         }
-        candle_path = retained_map.get("candle_path")
-        if not isinstance(candle_path, list):
-            candle_path = None
+        candle_path = latest_path
+        if candle_path is None:
+            entry_path = retained_map.get("candle_path")
+            candle_path = entry_path if isinstance(entry_path, list) and entry_path else None
         result_payload = {
             "deal_id": str(leg.deal_id),
             "closed_at": leg.closed_at.isoformat(),
@@ -90,6 +117,7 @@ class TradeRetentionStore:
                 None if getattr(leg, "close_price", None) is None else str(leg.close_price)
             ),
             "size": (None if getattr(leg, "size", None) is None else str(leg.size)),
+            "activity_gap_seconds": getattr(leg, "activity_gap_seconds", None),
             "pnl": str(leg.pnl),
             "reason": reason,
         }
