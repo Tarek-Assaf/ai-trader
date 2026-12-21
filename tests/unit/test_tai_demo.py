@@ -437,9 +437,7 @@ def test_broker_reconciliation_close_keeps_retention_for_break_even_autopsy():
     gateway.positions.clear()  # broker closes the protected position later
     instance.on_bar(bar())
 
-    close_event = next(
-        event for event in journal if event.get("event") == "reconcile_closed"
-    )
+    close_event = next(event for event in journal if event.get("event") == "reconcile_closed")
     retained = close_event["trade_retention"]
     assert isinstance(retained, dict)
     assert retained["candle_path"]

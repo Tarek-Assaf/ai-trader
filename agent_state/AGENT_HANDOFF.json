@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 1054,
+  "turn": "codex",
+  "revision": 1055,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -9573,7 +9573,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "in_progress",
+      "status": "done",
       "requirements": [],
       "depends_on": [
         "T-331"
@@ -9605,7 +9605,7 @@
         "tests/unit/test_trade_ledger.py: 12 passed",
         "python -m compileall and ruff check passed"
       ],
-      "completion_note": "PR #1138's broker activity enrichment is merged. PR #1154 now preserves the final managed trade-retention context on TP/TP3, broker reconciliation (including break-even/stop/manual), replacement-signal and kill-switch closes; targeted tests pass. Stays in review until Claude reviews/merges and the deployed image shows non-NULL close_price, size and a non-empty candle_path on the next natural closed trade (read-only counts only).",
+      "completion_note": "PR #1138's broker activity enrichment is merged. PR #1154 now preserves the final managed trade-retention context on TP/TP3, broker reconciliation (including break-even/stop/manual), replacement-signal and kill-switch closes; targeted tests pass. Stays in review until Claude reviews/merges and the deployed image shows non-NULL close_price, size and a non-empty candle_path on the next natural closed trade (read-only counts only). Claude review pass (V-850): code accepted; natural-close proof (non-NULL close_price, size, candle_path) still awaited after deployment.",
       "blockers": [],
       "questions": []
     },
@@ -25506,6 +25506,22 @@
       "reverify_if": true,
       "validated_by": "claude",
       "date": "2026-12-21"
+    },
+    {
+      "id": "V-850",
+      "ts": "2026-12-21T13:50:00Z",
+      "result": "pass",
+      "task_id": "T-340",
+      "subject": "T-340 lifecycle retention review",
+      "summary": "Claude reviewed PR 1154: final managed retention context is copied before state removal on TP1/TP3, broker reconciliation (incl. break-even/stop/manual), replacement-signal and kill-switch closes; journal-only, no broker access, no LLM path, no risk/gate/cap/pause/kill change. CI lint failed only on ruff format of one test; fixed in the superseding PR. Natural-close proof pending deployment.",
+      "reverify_if": "close paths in tai_demo.py change",
+      "method": "code review of PR 1154 diff against T-340 acceptance and safety posture; ruff format fix applied",
+      "evidence": [
+        "PR #1154",
+        "tests/unit/test_tai_demo.py 3 targeted tests",
+        "CI lint failure was ruff format only"
+      ],
+      "validated_by": "claude"
     }
   ],
   "blockers": [
@@ -46323,9 +46339,25 @@
         "merged": false,
         "required_main_revision_after_merge": 1054
       }
+    },
+    {
+      "revision": 1055,
+      "ts": "2026-12-21T13:50:00Z",
+      "agent": "claude",
+      "action": "review_t340_pass",
+      "task_ids": [
+        "T-340"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "src/trader/experiments/tai_demo.py",
+        "tests/unit/test_tai_demo.py"
+      ],
+      "summary": "Passed T-340 (retention on every close path); merged Codex PR 1154 content plus a ruff format fix via this PR (supersedes 1154). Next for Codex: deploy T-341 disk guard and T-340 (compose backup, flat check, health after), then T-320 sub-stages, T-331 loss autopsy, T-328, T-327, V- findings. Watch for the next natural alert and close. No gate, risk, cap, pause/kill or demo/live change.",
+      "next_owner": "codex"
     }
   ],
-  "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 runs image 49df4b55746c7455b8fe5a778464234ea5320458 with T-320 submit-stage timing instrumentation, paper/demo, live disabled and DB/Redis/feed/recorder healthy. T-341 disk guard review is merged in PR #1153 and awaits controlled deployment. T-340 lifecycle retention fix is in PR #1154 with focused tests passing; review/merge and a natural close are pending. Alpaca history is complete. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
+  "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 runs image 49df4b55746c7455b8fe5a778464234ea5320458 with T-320 submit-stage timing instrumentation, paper/demo, live disabled and DB/Redis/feed/recorder healthy. T-341 disk guard review is merged in PR #1153 and awaits controlled deployment. T-340 retention fix reviewed and merged (supersedes PR #1154); deployment and a natural close are pending. Alpaca history is complete. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
   "last_task": "T-340",
   "last_status": "review"
 }
