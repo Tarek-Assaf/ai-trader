@@ -91,6 +91,9 @@ class FakeCapitalClient:
         self.calls.append(("confirm_deal", deal_reference))
         return self.confirm_reply
 
+    def prepare_order_batch(self) -> None:
+        self.calls.append(("prepare_order_batch", None))
+
     def modify_position(self, deal_id: str, payload: Mapping[str, object]) -> Mapping[str, object]:
         self.calls.append(("modify_position", (deal_id, payload)))
         row = position(stop_level=float(payload["stopLevel"]))
@@ -164,6 +167,18 @@ def test_batch_orders_use_one_open_confirmation_per_leg_without_position_reads()
     assert sum(name == "open_position" for name, _ in client.calls) == 3
     assert sum(name == "confirm_deal" for name, _ in client.calls) == 3
     assert not any(name == "get_positions" for name, _ in client.calls)
+
+
+def test_batch_prepares_shared_session_before_open_requests() -> None:
+    client = FakeCapitalClient()
+    broker = CapitalComBroker(client, enable_demo_orders=True)
+    orders = tuple(replace(order(), client_order_id=f"local-00{index}") for index in range(1, 4))
+
+    broker.place_orders_batch(orders)
+
+    names = [name for name, _ in client.calls]
+    assert names.count("prepare_order_batch") == 1
+    assert names.index("prepare_order_batch") < names.index("open_position")
 
 
 def test_batch_definite_leg_refusal_retries_once_and_keeps_filled_legs() -> None:
