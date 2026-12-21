@@ -298,6 +298,16 @@ class CapitalComClient:
         self._invalidate_session()
         self._open_session()
 
+    def warm_session(self) -> None:
+        """Warm the shared authenticated session before concurrent order calls.
+
+        Batch callers still validate every broker receipt and confirmation.  This
+        only moves the one-time session setup out of the three worker threads so
+        they do not queue behind the session lock on the first order.
+        """
+
+        self._auth_headers()
+
     def _request(
         self,
         method: str,
