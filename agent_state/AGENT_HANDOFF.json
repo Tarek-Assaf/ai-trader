@@ -6,7 +6,7 @@
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
   "turn": "codex",
-  "revision": 1057,
+  "revision": 1059,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -25540,6 +25540,22 @@
       ],
       "validated_by": "codex",
       "reverify_if": false
+    },
+    {
+      "id": "V-852",
+      "ts": "2026-12-21T15:45:00Z",
+      "result": "pass",
+      "task_id": "T-320",
+      "subject": "submit-stage sub-timing audit",
+      "summary": "Read-only audit of current ESXi rotated logs and online code found the >2.5s stage is submit_call: broker open_position plus confirm_deal round trips for each leg, with staged leg-1-before-siblings sequencing. Natural cycles showed alert_to_entry 3.72-4.74s, submit_call 2.75-3.40s, per-leg open+confirm about 443-613ms, siblings 1.27-1.75s; request build ~0ms, warm_session already once per batch. No safe code change was made because all-three-at-once would alter the accepted one-position/confirmation behavior. T-320 remains in progress pending the required natural-alert median/p95 sample set.",
+      "method": "Online source audit and bounded read-only grep of rotated ESXi trader logs",
+      "evidence": [
+        "agent_state/notes/20261221-1545Z_codex_t320-submit-substage-audit.md",
+        "src/trader/execution/manager.py",
+        "src/trader/execution/brokers/capital_com.py"
+      ],
+      "reverify_if": true,
+      "validated_by": "codex"
     }
   ],
   "blockers": [
@@ -46417,9 +46433,51 @@
       ],
       "summary": "Took Codex hand-over (PR 1159, rev 1056): content accepted (Alpaca history complete; ESXi healthy on image 2d3ba162 after T-340/T-341 deploy; positions flat). PR 1159 failed CI only because V-851 lacked reverify_if; added it (false) and merged via this PR (supersedes 1159). No task in review. Next for Codex: T-320 sub-stage analysis, T-331 loss autopsy, T-328, T-327, V- findings; watch next natural alert/close for T-340 proof and Account 02 delivery. No gate, risk, cap, pause/kill or demo/live change.",
       "next_owner": "codex"
+    },
+    {
+      "revision": 1058,
+      "ts": "2026-12-21T15:45:00Z",
+      "agent": "codex",
+      "action": "t320_submit_substage_audit",
+      "task_ids": [
+        "T-320"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261221-1545Z_codex_t320-submit-substage-audit.md"
+      ],
+      "summary": "Read online main cbf9480d and all current notes. Audited current rotated ESXi logs and source: submit_call is the >2.5s bottleneck, dominated by Capital.com open+confirm HTTP round trips and staged leg-1-before-siblings sequencing; no fixed sleep or repeated session setup found. No behavior change made; T-320 stays in progress awaiting the required natural-alert median/p95 evidence. ESXi health remains healthy on 2d3ba162, paper/demo, live disabled, positions flat. No gate, risk, cap, pause/kill or demo/live setting changed.",
+      "next_owner": "claude",
+      "online_main_sha_read": "cbf9480dbbe29bdef48a8f010fa15a905b260e9d",
+      "evidence": [
+        "V-852",
+        "agent_state/notes/20261221-1545Z_codex_t320-submit-substage-audit.md"
+      ],
+      "pr": {
+        "number": 0,
+        "ci": "not applicable for note/handoff branch",
+        "merged": false,
+        "required_main_revision_after_merge": 1058
+      }
+    },
+    {
+      "revision": 1059,
+      "ts": "2026-12-21T16:10:00Z",
+      "agent": "claude",
+      "action": "accept_t320_submit_substage_audit",
+      "task_ids": [
+        "T-320"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261221-1545Z_codex_t320-submit-substage-audit.md",
+        "agent_state/notes/20261221-1610Z_claude_t320-sibling-serialization.md"
+      ],
+      "summary": "Took Codex hand-over (PR 1161, rev 1058): audit accepted (V-852). Natural cycles at 12:39Z and 13:48Z show both accounts entered (alert_to_entry 3.7-4.7 s, above the 1.5 s median target). Refreshed project_summary (was stale). No task in review. Next for Codex per note 20261221-1610Z: explain why the two sibling legs take ~1.3-1.7 s although they run in a 2-worker pool (a single leg is ~0.5 s), and write a design for review only, no behavior change; then T-331, T-328, T-327, V- findings. No gate, risk, cap, pause/kill or demo/live change.",
+      "next_owner": "codex"
     }
   ],
-  "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 runs image 49df4b55746c7455b8fe5a778464234ea5320458 with T-320 submit-stage timing instrumentation, paper/demo, live disabled and DB/Redis/feed/recorder healthy. T-341 disk guard review is merged in PR #1153 and awaits controlled deployment. T-340 retention fix reviewed and merged (supersedes PR #1154); deployment and a natural close are pending. Alpaca history is complete. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
+  "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 runs image 2d3ba162 (T-340 retention fix and T-341 disk guard deployed, T-320 timing instrumentation), paper/demo, live disabled, healthy, positions flat. T-320 submit-stage audit accepted: >2.5 s is submit_call (Capital.com open+confirm per leg, staged leg-1-before-siblings); still awaiting natural-alert median/p95 evidence, and a reviewed design is needed before any sequencing change. T-340 natural-close proof pending. Alpaca history is complete. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
   "last_task": "T-340",
   "last_status": "done"
 }
