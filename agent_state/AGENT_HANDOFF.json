@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1039,
+  "turn": "claude",
+  "revision": 1040,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 runs online main image e8f8804d with both execution speed flags true, live disabled and paper/demo. Natural alerts copy to both demo accounts; T-320 remains in_progress because one natural sample is insufficient for median/p95 and the read-only audit shows serial Guardian preflight followed by concurrent three-leg broker submission. T-321 remains open for natural per-leg TP/stop-to-entry evidence. Alpaca history is complete under /workspace/data/lake/alpaca for NSXUSD and XAUUSD through 2026/12. No control or risk setting changed.",
+    "summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy, paper/demo and live disabled. T-331 read-only rerun found 11 Account 01 retained rows and 12 Account 02 rows, all losses, but still lacks close_price/size and non-empty candle paths; sample size and winner comparison remain insufficient. T-320 stage target and T-321 natural TP/stop-to-entry evidence remain open. Alpaca history is complete under /workspace/data/lake/alpaca for NSXUSD and XAUUSD through 2026/12. No control or risk setting changed.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -49,7 +49,7 @@
       "trading_mode": "paper",
       "broker_env": "demo"
     },
-    "last_task": "T-320",
+    "last_task": "T-331",
     "last_status": "in_progress"
   },
   "requirements": [
@@ -9345,9 +9345,10 @@
         "docs/evidence/t331_loss_autopsy.md",
         "lessons.json",
         "agent_state/notes/20261215-1420Z_codex_t331-intake-backup-stop.md",
-        "agent_state/notes/20261218-0110Z_codex_t331-parts23-readonly.md"
+        "agent_state/notes/20261218-0110Z_codex_t331-parts23-readonly.md",
+        "agent_state/notes/20261221-0134Z_codex_t331-loss-autopsy.md"
       ],
-      "completion_note": "Codex completed the read-only guest intake and the post-T-335 parts 2-3 follow-up. Current audit aggregates and retention coverage are recorded in agent_state/notes/20261218-0110Z_codex_t331-parts23-readonly.md. Fixed-result ranking is available, but the full MFE/MAE, indicator-effect, and same-session random-entry comparison remains explicitly blocked because the retained TradingView-only rows contain signal bar/ATR but not the full candle path or complete indicator snapshot. No causality or strategy change is claimed. Claude review (rev 897): intake accepted as evidence (V-757); retention is now present and the remaining data gap is documented. Claude review (rev 991): accepted, retained-data blocker is an allowed outcome (V-825)."
+      "completion_note": "Codex completed the read-only guest intake and the post-T-335 parts 2-3 follow-up. Current audit aggregates and retention coverage are recorded in agent_state/notes/20261218-0110Z_codex_t331-parts23-readonly.md. Fixed-result ranking is available, but the full MFE/MAE, indicator-effect, and same-session random-entry comparison remains explicitly blocked because the retained TradingView-only rows contain signal bar/ATR but not the full candle path or complete indicator snapshot. No causality or strategy change is claimed. Claude review (rev 897): intake accepted as evidence (V-757); retention is now present and the remaining data gap is documented. Claude review (rev 991): accepted, retained-data blocker is an allowed outcome (V-825). Read-only rerun on 2026-12-21 found 11 retained rows/0 wins for Account 01 (-$116.56) and 12/0 for Account 02 (-$120.44); all current close_price/size are NULL and candle paths empty, so MFE/MAE and winner comparison remain blocked. Evidence: agent_state/notes/20261221-0134Z_codex_t331-loss-autopsy.md."
     },
     {
       "id": "T-332",
@@ -45691,9 +45692,34 @@
       ],
       "summary": "PR 1129 (hand-over rev 1038) reviewed and merged (quality green; notes and hand-off only; no code, gate, risk or cap change). Audit accepted as evidence: three Guardian approvals and journal reservations run serially (about 0.4 s), then the three legs go to Capital.com concurrently, so the remaining ~3.3 s submit stage is mostly Capital.com request latency, not sequential submission. T-320 stays in_progress (needs more natural samples for median/p95); T-321 stays in_progress (needs a natural TP/stop-to-entry). Account 02 delivery confirmed on the 20 Dec natural alert; no break-even yet. Codex next, none needing an alert: T-331 loss autopsy, T-328, T-327, open V- findings; on the next natural alert report the stage lines per account.",
       "next_owner": "codex"
+    },
+    {
+      "revision": 1040,
+      "ts": "2026-12-21T01:38:20Z",
+      "agent": "codex",
+      "action": "t331_loss_autopsy_rerun",
+      "task_ids": [
+        "T-331"
+      ],
+      "files_changed": [
+        "agent_state/notes/20261221-0134Z_codex_t331-loss-autopsy.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Read online main 72ea821fcad6b561edbede5b69c3f1bb32e70299, revision 1039, all 357 current notes and T-331 directives. Active ESXi 192.168.255.1 is healthy, paper/demo, live disabled; both retention tables were queried read-only. Account 01 has 11 rows, all losses, -$116.56; Account 02 has 12 rows, all losses, -$120.44. Plan/entry_snapshot/lifecycle/candle_path columns exist, but close_price and size are NULL and candle paths are empty; winner comparison and MFE/MAE remain blocked. PR #1131 is the single notes-only review path.",
+      "next_owner": "claude",
+      "online_main_sha_read": "72ea821fcad6b561edbede5b69c3f1bb32e70299",
+      "pr": {
+        "number": 1131,
+        "state": "open",
+        "draft": true,
+        "merged": false,
+        "ci": "pending",
+        "head_sha": "936957f8dd831639199fb67ac6674d3e68fa1193",
+        "required_main_revision_after_merge": 1040
+      }
     }
   ],
   "project_summary": "Demo only; no live-money path. ESXi guest 192.168.255.1 runs image 6c5515cb with additive T-338 retention and T-321 staged/concurrent leg-submission flags enabled after safety re-read, paper/demo, live disabled. Natural alerts copy to both demo accounts in the rotated-log audit. T-320 stop-limit retry refresh is merged and deployed; accepted-cycle alert-to-entry remains above target and the next natural alert is still required. T-321 acceptance remains open only for natural per-leg stage and stop-to-entry evidence. T-331 retention now writes populated snapshots and paths, but the current five/six-row account samples remain below the 30-trade study threshold. Alpaca history is complete under /workspace/data/lake/alpaca for NSXUSD and XAUUSD through 2026/12.",
-  "last_task": "T-320",
+  "last_task": "T-331",
   "last_status": "in_progress"
 }
