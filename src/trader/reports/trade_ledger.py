@@ -56,6 +56,9 @@ class ClosedLeg:
     # quantity; these are filled by ClosedTradeSync when available.
     close_price: Decimal | None = None
     size: Decimal | None = None
+    # Absolute gap between the broker activity timestamp and the transaction close.
+    # This is diagnostic retention metadata only; it never affects broker handling.
+    activity_gap_seconds: float | None = None
 
 
 def parse_transactions(rows: Sequence[Mapping[str, Any]]) -> list[ClosedLeg]:
@@ -100,10 +103,10 @@ def closing_reason(leg: ClosedLeg, activities: Sequence[Mapping[str, Any]]) -> s
     return _SOURCES.get(best[1], best[1].lower())
 
 
-def _activity_for_leg(
-    leg: ClosedLeg, activities: Sequence[Mapping[str, Any]]
-) -> Mapping[str, Any] | None:
-    """Return the nearest activity row for a closed deal, if it is bounded."""
+def _activity_match(
+    leg: ClosedLeg, activities: Sequence[Mapping[str, Any]], max_gap_seconds: float
+) -> tuple[Mapping[str, Any], float] | None:
+    """Return the nearest activity row and timestamp gap for a closed deal."""
     best: tuple[float, Mapping[str, Any]] | None = None
     for item in activities:
         if not isinstance(item, Mapping) or str(item.get("dealId", "")) != leg.deal_id:
@@ -116,22 +119,35 @@ def _activity_for_leg(
         if when.tzinfo is None:
             when = when.replace(tzinfo=UTC)
         gap = abs((when.astimezone(UTC) - leg.closed_at.astimezone(UTC)).total_seconds())
-        if gap <= 120 and (best is None or gap < best[0]):
+        if gap <= max_gap_seconds and (best is None or gap < best[0]):
             best = (gap, item)
-    return None if best is None else best[1]
+    return None if best is None else (best[1], best[0])
+
+
+def _activity_for_leg(
+    leg: ClosedLeg, activities: Sequence[Mapping[str, Any]]
+) -> Mapping[str, Any] | None:
+    """Return the nearest activity row for a closed deal within two minutes."""
+    match = _activity_match(leg, activities, 120)
+    return None if match is None else match[0]
 
 
 def _decimal_field(row: Mapping[str, Any], *names: str) -> Decimal | None:
-    for name in names:
-        value = row.get(name)
-        if value in (None, ""):
-            continue
-        try:
-            parsed = Decimal(str(value))
-        except (InvalidOperation, TypeError, ValueError):
-            continue
-        if parsed.is_finite():
-            return parsed
+    candidates: list[Mapping[str, Any]] = [row]
+    details = row.get("details")
+    if isinstance(details, Mapping):
+        candidates.append(details)
+    for candidate in candidates:
+        for name in names:
+            value = candidate.get(name)
+            if value in (None, ""):
+                continue
+            try:
+                parsed = Decimal(str(value))
+            except (InvalidOperation, TypeError, ValueError):
+                continue
+            if parsed.is_finite():
+                return parsed
     return None
 
 
@@ -322,8 +338,11 @@ class ClosedTradeSync:
         )
         if not new:
             return 0
+        # Activity is diagnostic enrichment only.  Request the full one-day window so
+        # a delayed broker row can still be matched without blocking result delivery.
+        activity_start = end - timedelta(days=1)
         try:
-            activities = self._client.get_activity(start, end)
+            activities = self._client.get_activity(activity_start, end)
         except Exception:  # noqa: BLE001 - the reason is a nice-to-have
             LOGGER.warning("closed-trade reasons unavailable", exc_info=True)
             activities = []
@@ -333,13 +352,20 @@ class ClosedTradeSync:
         enriched: list[tuple[ClosedLeg, str]] = []
         for leg in new:
             reason = closing_reason(leg, activities)
-            activity = _activity_for_leg(leg, activities)
-            if activity is not None:
+            match = _activity_match(leg, activities, 120)
+            if match is None:
+                # Capital.com may deliver activity after the transaction line.  A
+                # same-deal row within one day is safe to use for enrichment, but
+                # retain the gap so reports can distinguish a delayed match.
+                match = _activity_match(leg, activities, 24 * 60 * 60)
+            if match is not None:
+                activity, gap_seconds = match
                 leg = replace(
                     leg,
                     close_price=leg.close_price
                     or _decimal_field(activity, "level", "closePrice", "close_price"),
                     size=leg.size or _decimal_field(activity, "size", "dealSize", "quantity"),
+                    activity_gap_seconds=gap_seconds,
                 )
             enriched.append((leg, reason))
             self._ledger.record(leg, reason)
