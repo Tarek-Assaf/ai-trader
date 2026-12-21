@@ -360,3 +360,41 @@ def test_redis_limiter_includes_session_budget_and_fails_closed() -> None:
     with pytest.raises(RateLimitError, match="unavailable") as error:
         RedisRateLimiter(unavailable).acquire()
     assert "secret" not in str(error.value)
+
+
+def test_timing_log_for_open_request_is_sanitized(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.method == "POST":
+            return response(request, headers={"CST": "cst", "X-SECURITY-TOKEN": "token"})
+        return response(request, {"ok": True})
+
+    import logging
+
+    with CapitalComClient(
+        make_settings(),
+        limiter=AllowAllLimiter(),
+        http_client=httpx.Client(transport=httpx.MockTransport(handler)),
+    ) as client:
+        with caplog.at_level(logging.INFO, logger="trader.integrations.capital_com.client"):
+            result = client._send(
+                "POST",
+                "positions",
+                json={"size": 1},
+                headers={},
+                retry_429=False,
+                timing_label="open",
+            )
+
+    assert result.status_code == 200
+    records = [record.message for record in caplog.records if "capital request timing" in record.message]
+    assert len(records) == 1
+    assert "op=open" in records[0]
+    assert "thread=" in records[0]
+    assert "limiter_before_ms=" in records[0]
+    assert "request_sent_ms=" in records[0]
+    assert "response_received_ms=" in records[0]
+    assert "connection=unknown" in records[0]
+    assert "key-secret" not in records[0]
+    assert "password-secret" not in records[0]
