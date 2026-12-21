@@ -411,6 +411,40 @@ def test_scale_out_and_stop_to_entry_bookkeeping():
     assert gateway.closed == ["deal-1"]
 
 
+def test_target_close_keeps_final_retention_path_after_managed_state_is_removed():
+    gateway = Gateway()
+    journal: list[dict[str, object]] = []
+    instance, _ = runner(gateway, journal=journal.append)
+
+    assert instance.on_bar(bar()).action == "SUBMITTED"
+    instance._managed["deal-1"].retention["signal_bar"] = {"at": bar().at.isoformat()}
+    instance.on_bar(bar(high="103"))
+
+    exit_event = next(event for event in journal if event.get("event") == "exit")
+    retained = exit_event["trade_retention"]
+    assert isinstance(retained, dict)
+    assert retained["candle_path"]
+
+
+def test_broker_reconciliation_close_keeps_retention_for_break_even_autopsy():
+    gateway = Gateway()
+    journal: list[dict[str, object]] = []
+    instance, _ = runner(gateway, journal=journal.append)
+
+    assert instance.on_bar(bar()).action == "SUBMITTED"
+    instance._managed["deal-1"].retention["signal_bar"] = {"at": bar().at.isoformat()}
+    instance.on_bar(bar(high="101"))  # TP1 and break-even protection
+    gateway.positions.clear()  # broker closes the protected position later
+    instance.on_bar(bar())
+
+    close_event = next(
+        event for event in journal if event.get("event") == "reconcile_closed"
+    )
+    retained = close_event["trade_retention"]
+    assert isinstance(retained, dict)
+    assert retained["candle_path"]
+
+
 def test_runtime_rebuild_restores_open_position_management():
     gateway = Gateway()
     first, _ = runner(gateway)
