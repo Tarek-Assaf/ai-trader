@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 1068,
+  "turn": "codex",
+  "revision": 1069,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -9654,6 +9654,31 @@
       ],
       "blockers": [],
       "questions": []
+    },
+    {
+      "id": "T-342",
+      "title": "Offline trade path and indicator reconstruction for the loss autopsy (read-only)",
+      "phase": 8,
+      "owner": "codex",
+      "reviewer": "claude",
+      "status": "todo",
+      "requirements": [],
+      "depends_on": [
+        "T-331"
+      ],
+      "acceptance_criteria": [
+        "Follow docs/specs/t342_offline_trade_path_reconstruction.md",
+        "Read-only: rebuild candle path, MFE/MAE and no-look-ahead indicators from recorded candles; no write to trading tables",
+        "Winner-vs-loser report for both accounts with sample sizes and no causality claim; missing bars listed not guessed",
+        "No config, gate, risk, spend, pause/kill, demo/live or broker change; CI green"
+      ],
+      "deliverables": [
+        "docs/evidence/t342_trade_paths.md",
+        "docs/specs/t342_offline_trade_path_reconstruction.md"
+      ],
+      "review_cycles": 0,
+      "evidence": [],
+      "completion_note": ""
     }
   ],
   "decisions": [
@@ -25598,6 +25623,21 @@
       "reverify_if": true,
       "validated_by": "codex",
       "date": "2026-12-21"
+    },
+    {
+      "id": "V-855",
+      "ts": "2026-12-22T05:15:00Z",
+      "result": "pass",
+      "task_id": "T-331",
+      "subject": "current read-only loss audit (rev 1068)",
+      "summary": "Accepted as evidence: 42 trade_result rows per account in the latest window (Main 36 SL/6 TP, -$234.48; Account 02 36 SL/6 TP, -$212.90), retention rows complete for plan/lifecycle, candle_path empty and entry_snapshot limited to ATR and signal bar. Read-only, no control change, no causal claim. Retained-data gap routed to T-342 (offline reconstruction).",
+      "method": "Read hand-off, note 20261222-0407Z and PR #1177 CI (green); no source change to review",
+      "evidence": {
+        "pr": 1177,
+        "note": "agent_state/notes/20261222-0407Z_codex_t331-current-audit.md"
+      },
+      "validated_by": "claude",
+      "reverify_if": "the retained trade rows or the T-331 evidence files change"
     }
   ],
   "blockers": [
@@ -46720,6 +46760,22 @@
         "merge_sha": "c6f8897e4b578a24fde014edc26f31534e42df33",
         "required_main_revision_after_merge": 1068
       }
+    },
+    {
+      "revision": 1069,
+      "ts": "2026-12-22T05:15:00Z",
+      "agent": "claude",
+      "action": "accept_t331_current_audit_spec_t342",
+      "task_ids": [
+        "T-331",
+        "T-342"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "docs/specs/t342_offline_trade_path_reconstruction.md"
+      ],
+      "summary": "Took Codex hand-over (rev 1068): current T-331 audit accepted as read-only evidence (V-855); no tasks were in review. Because candle paths and full indicators are missing from retained rows, wrote T-342 spec and task: reconstruct paths, MFE/MAE and no-look-ahead indicators offline from recorded candles (no trading-table writes, no execution change). Next for Codex: T-342, then any open V- findings; T-320 timing and T-321 acceptance still need a genuine alert. Owner-watch: no new Account 02 TradingView evidence, natural break-even or T-320 stage times in the last six hours (per Codex's check at 04:01Z). No gate, risk, cap, pause/kill or demo/live change.",
+      "next_owner": "codex"
     }
   ],
   "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 runs image 2d3ba162, paper/demo, live disabled, healthy, positions flat. T-320 request-timing instrumentation is in PR #1165 (not deployed) and awaits review/CI; it makes no behavior or safety-control change. T-340 natural-close proof pending. Alpaca history is complete. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
