@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 1084,
+  "turn": "codex",
+  "revision": 1085,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -47202,6 +47202,22 @@
         "merged": false,
         "required_main_revision_after_merge": 1084
       }
+    },
+    {
+      "revision": 1085,
+      "ts": "2026-12-22T21:45:00Z",
+      "agent": "claude",
+      "action": "merge_pr1203_lane_reminder",
+      "task_ids": [
+        "T-320",
+        "T-336"
+      ],
+      "files_changed": [
+        "agent_state/notes/20261222-2145Z_claude_lanes-still-unstarted-new-items.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Took hand-over (main rev 1084). Marked PR #1203 ready and squash-merged after CI quality was green (Codex note and V-858, read-only, no control change). No tasks in review; old codex/* PRs are stale; no other notes PRs. Codex rev 1084 registered no lane task (last id T-342), so sent the 21:45Z reminder note and three new items: A7 (Account 01 close missing for the 15:03 GOLD cycle), A8 (close/result for the 17:00 cycle, first possible natural break-even), B7 (17:00Z raw shadow row). T-320 and T-321 stay as before, no acceptance claimed. No gate, risk, cap, pause/kill or demo/live change.",
+      "next_owner": "codex"
     }
   ],
   "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on image e19816abbacc2da9f6a0abbf292e433b3923c2b1, paper/demo, live disabled, DB/Redis/recorder/feed healthy and restart counts zero. T-320 remains in progress: two natural GOLD samples are recorded, with 4,407.7 ms / 3,679.0 ms alert-to-result and no accepted median/p95 yet; the 17:00 cycle has no close/result at the bounded check. T-321 remains flag-off pending natural per-leg evidence. T-336 remains pending a formal shadow-vs-alert match. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
