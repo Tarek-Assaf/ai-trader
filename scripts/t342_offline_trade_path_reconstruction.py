@@ -106,7 +106,7 @@ def _copy_unescape(value: str) -> str | None:
 
 
 def _json_or_empty(value: Any) -> dict[str, Any] | list[Any]:
-    if isinstance(value, (dict, list)):
+    if isinstance(value, dict | list):
         return value
     if not value:
         return {}
@@ -114,7 +114,7 @@ def _json_or_empty(value: Any) -> dict[str, Any] | list[Any]:
         decoded = json.loads(str(value))
     except (TypeError, ValueError):
         return {}
-    return decoded if isinstance(decoded, (dict, list)) else {}
+    return decoded if isinstance(decoded, dict | list) else {}
 
 
 def load_dump(path: Path) -> list[dict[str, Any]]:
@@ -234,14 +234,14 @@ def risk_points(trade: dict[str, Any]) -> float | None:
     plan = trade["plan"]
     for key in ("sl", "stop", "stop_loss", "stop_price"):
         value = plan.get(key)
-        if isinstance(value, (int, float)):
+        if isinstance(value, int | float):
             distance = abs(entry - float(value))
             if distance > 0:
                 return distance
     snapshot = trade["entry_snapshot"]
     for key in ("stop", "sl", "stop_price"):
         value = snapshot.get(key)
-        if isinstance(value, (int, float)):
+        if isinstance(value, int | float):
             distance = abs(entry - float(value))
             if distance > 0:
                 return distance
@@ -271,7 +271,7 @@ def _target_hits(trade: dict[str, Any], bars: list[Bar]) -> list[str]:
     hits: list[str] = []
     for name in ("tp1", "tp2", "tp3"):
         value = plan.get(name)
-        if not isinstance(value, (int, float)):
+        if not isinstance(value, int | float):
             continue
         hit = any((bar.high >= value if direction == "BUY" else bar.low <= value) for bar in bars)
         if hit:
