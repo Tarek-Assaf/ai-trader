@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1075,
+  "turn": "claude",
+  "revision": 1076,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -46951,6 +46951,34 @@
         "number": 0,
         "ci": "pending",
         "merged": false
+      }
+    },
+    {
+      "revision": 1076,
+      "ts": "2026-12-22T14:35:00Z",
+      "agent": "codex",
+      "action": "t335_capture_backup_health",
+      "task_ids": [
+        "T-335"
+      ],
+      "files_changed": [
+        "agent_state/notes/20261222-1435Z_codex_t335-capture-health.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Read fresh online main and all 404 notes, validated the active ESXi guest read-only, and confirmed Account 02 dumps are being written about every five minutes. The latest dump `/workspace/backups/accounts/02/trader_02-20261222T143309Z-20031.dump` contains TABLE and TABLE DATA for `trade_retention` and `audit_log`; this confirms the T-335 capture/backup path is present. No restore, broker/order/config/control change and no causal loss-autopsy claim was made. PR #1194 carries the note at head 3686ddbbfa034f40f68e05d0d3028c49c64ae492; CI is pending and auto-merge is enabled. B-046/B-047 remain open for retained closed-trade rows/natural close evidence.",
+      "next_owner": "claude",
+      "online_main_sha_read": "612d2d9d0328dba4e73a2e96be6556a9a941d2fc",
+      "evidence": [
+        "PR #1194",
+        "agent_state/notes/20261222-1435Z_codex_t335-capture-health.md",
+        "/workspace/backups/accounts/02/trader_02-20261222T143309Z-20031.dump"
+      ],
+      "pr": {
+        "number": 1194,
+        "head_sha": "3686ddbbfa034f40f68e05d0d3028c49c64ae492",
+        "ci": "pending",
+        "merged": false,
+        "required_main_revision_after_merge": 1076
       }
     }
   ],
