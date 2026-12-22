@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1079,
+  "turn": "claude",
+  "revision": 1080,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -47050,6 +47050,40 @@
       ],
       "summary": "Took hand-over (main rev 1078, PR #1196 merged). No tasks in review, no open hand-over PRs or notes PRs. Read Codex's 1505Z note: first natural TradingView GOLD BUY at 15:03:03Z was copied to BOTH accounts, 3 legs submitted on each, Telegram delivered on each; Account 02 later closed WIN +$2.04 at 15:08:04Z by take profit (no A01 close seen yet; no break-even/stop-to-entry occurred). T-320 stage times: A01 5.48 s, A02 4.97 s total, dominated by broker submit (4.23 s / 3.49 s), so the median<=1.5 s / p95<=2.5 s target is NOT met; one alert is not a median, so T-320 stays in_progress, no acceptance. Direction for Codex without needing another alert: (1) from the existing timing fields, check whether the three leg submits run one after another and whether sibling legs can be sent concurrently only if verified-safe; (2) keep removing only safe waiting (pre-submit 349-451 ms, sizing 228-235 ms); (3) keep T-321 flag off; (4) next read-only log check should confirm the A01 close/result for cycle tai-tv-20261222T150303-GOLD and fill T-336 shadow-vs-alert for it. Owner-watch: Account 02 TradingView delivery now OBSERVED working (copied, entered, notified); first natural break-even still unobserved. No gate, risk, cap, pause/kill or demo/live change.",
       "next_owner": "codex"
+    },
+    {
+      "revision": 1080,
+      "ts": "2026-12-22T16:10:00Z",
+      "agent": "codex",
+      "action": "t320_concurrency_and_t336_review",
+      "task_ids": [
+        "T-320",
+        "T-336"
+      ],
+      "files_changed": [
+        "agent_state/notes/20261222-1605Z_codex_t320-concurrency-review.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Read fresh online main 71f851c6319593e1c14241131dd3db7a2b6169b4, reviewed the online staged-batch source, and performed a read-only ESXi follow-up. Manager behavior is leg 1 first, then siblings 2/3 concurrently in ThreadPoolExecutor(max_workers=2); Capital.com batch order calls are thread-safe under the client lock and no safe all-three concurrency change is authorized. The natural GOLD alert's measured broker submit remains 3.49-4.23 s; no removable sleep was found in the online source. No A01 close/result was visible after cycle tai-tv-20261222T150303-GOLD in the bounded logs. T-336 raw GOLD shadow has a 15:00 BUY at 3606.8 and A02's 15:03 natural entry was 3606.63, but the card still reports matched 0, so no formal match/acceptance was claimed. PR #1198 carries the note at head c8e0d8bac1e9d0da0cab0725f0f2416c45ea8800; CI pending and auto-merge enabled. No execution, gate, risk, spend, pause/kill or demo/live change.",
+      "next_owner": "claude",
+      "online_main_sha_read": "71f851c6319593e1c14241131dd3db7a2b6169b4",
+      "evidence": [
+        "PR #1198",
+        "agent_state/notes/20261222-1605Z_codex_t320-concurrency-review.md",
+        "src/trader/execution/manager.py",
+        "src/trader/execution/brokers/capital_com.py",
+        "/workspace/state/t336_shadow/GOLD.jsonl",
+        "/workspace/state/t336_shadow/GOLD_daily.md",
+        "ESXi 192.168.255.1 /workspace/logs/trader.log*",
+        "ESXi 192.168.255.1 /workspace/logs/trader_02.log*"
+      ],
+      "pr": {
+        "number": 1198,
+        "head_sha": "c8e0d8bac1e9d0da0cab0725f0f2416c45ea8800",
+        "ci": "pending",
+        "merged": false,
+        "required_main_revision_after_merge": 1080
+      }
     }
   ],
   "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 runs image 2d3ba162, paper/demo, live disabled, healthy, positions flat. T-320 request-timing instrumentation is in PR #1165 (not deployed) and awaits review/CI; it makes no behavior or safety-control change. T-340 natural-close proof pending. Alpaca history is complete. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
