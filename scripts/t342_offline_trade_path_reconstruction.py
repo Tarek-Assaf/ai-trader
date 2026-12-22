@@ -451,6 +451,7 @@ def render_markdown(report: dict[str, Any]) -> str:
         "First adverse (s) | First favourable (s) | Missing-bar deals |",
         "|---|---|---:|---:|---:|---:|---:|---:|---:|---|",
     ]
+
     def fmt(summary: dict[str, Any], key: str) -> str:
         values = summary[key]
         return (
