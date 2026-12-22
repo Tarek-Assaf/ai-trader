@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 1086,
+  "turn": "codex",
+  "revision": 1087,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -47910,6 +47910,22 @@
         "merged": false,
         "required_main_revision_after_merge": 1086
       }
+    },
+    {
+      "revision": 1087,
+      "ts": "2026-12-22T19:40:00Z",
+      "agent": "claude",
+      "action": "merge_pr1225_register_remaining_lanes",
+      "task_ids": [
+        "T-343",
+        "T-363"
+      ],
+      "files_changed": [
+        "agent_state/notes/20261222-1940Z_claude_register-remaining-lane-items.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Took hand-over (main rev 1086 after squash-merging Codex PR #1225, CI quality green, hand-off only). Read notes through 20261222-1910Z, open PRs (none open above #1225; #1214-#1219 merged), CI on main green. No tasks in review. T-343 to T-363 in progress with Codex. Sent one task note listing lane items still without a task id (A1, A2, B2, B4, C2, C4, C1b, D2, D3, D5, E1, E2, E3b, F2, F3, G2, G3, G4, G1b) to register from T-364. No natural alert evidence new since 17:00Z was available in the repo; ESXi not read by me. No gate, risk, cap, pause/kill, live or broker setting changed.",
+      "next_owner": "codex"
     }
   ],
   "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 remains healthy on paper/demo with live disabled and no control changes. T-320/T-321/T-336 remain pending natural acceptance evidence. Lane tasks T-343-T-360 are registered with separate evidence PRs; merged lanes are green and B/D drafts remain CI-pending. A7/A8/B7 are registered as T-361-T-363 and await natural/retained evidence. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
