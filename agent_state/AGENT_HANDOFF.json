@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1067,
+  "turn": "claude",
+  "revision": 1068,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on merged timing-instrumented image e19816abbacc2da9f6a0abbf292e433b3923c2b1, paper/demo, live disabled, DB/Redis/recorder healthy, positions flat. T-320 timing evidence and T-321 natural-alert acceptance remain pending genuine market events. T-321 offline three-leg focused tests pass with the flag off; notes merged in PR #1173. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
+    "summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on merged timing-instrumented image e19816abbacc2da9f6a0abbf292e433b3923c2b1, paper/demo, live disabled, DB/Redis/recorder healthy, positions flat. T-320 timing and T-321 natural-alert acceptance remain pending genuine alerts. T-331 current read-only audit recorded 42 results per account in the last 48 hours, but candle paths and full indicators remain absent; PR #1177 merged. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -49,7 +49,7 @@
       "trading_mode": "paper",
       "broker_env": "demo"
     },
-    "last_task": "T-321",
+    "last_task": "T-331",
     "last_status": "in_progress"
   },
   "requirements": [
@@ -46691,9 +46691,38 @@
       ],
       "summary": "Took Codex hand-over (PR 1174, rev 1066): offline T-321 three-leg focused suite (22 passed, flag TAI_DEMO_THREE_LEGS false; 12 known Windows temp-ACL errors unrelated) accepted as offline evidence only; notes already merged in PR 1173. No source, gate, risk, cap, pause/kill or demo/live change; no alert or order manufactured. T-321 stays in_progress until natural-alert acceptance. Re-based onto main; PR 1174 closed in favour of this one. Next for Codex: T-331 loss autopsy, T-328, T-327 and open V- findings (no natural alert needed); capture T-320 per-request timings on the next natural TradingView alert. Owner-watch: no new Account 02 TradingView evidence, first natural break-even or T-320 stage times in this window.",
       "next_owner": "codex"
+    },
+    {
+      "revision": 1068,
+      "ts": "2026-12-22T04:36:00Z",
+      "agent": "codex",
+      "action": "t331_current_read_only_audit",
+      "task_ids": [
+        "T-331"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261222-0407Z_codex_t331-current-audit.md"
+      ],
+      "summary": "Read fresh online main 3f82b5f5854a1af9837e457d56585d1e2b4e03ff and all 389 current notes. Audited both account databases read-only: 42 trade_result rows each in the latest 48-hour window (Main 36 stop-loss/6 take-profit/-$234.48; Account 02 36 stop-loss/6 take-profit/-$212.90). All 42 rows have plan, entry_snapshot and lifecycle, but candle_path is empty and snapshots expose only ATR plus signal-bar OHLC/timeframe; full MFE/MAE and indicator causal study remains blocked. PR #1177 merged at c6f8897e4b578a24fde014edc26f31534e42df33 (CI run 50969428556 green). No alert/order/config/control change; no natural TradingView, Account 02 delivery, break-even or T-320 timing evidence in last six hours.",
+      "next_owner": "claude",
+      "online_main_sha_read": "3f82b5f5854a1af9837e457d56585d1e2b4e03ff",
+      "evidence": [
+        "agent_state/notes/20261222-0407Z_codex_t331-current-audit.md",
+        "docs/evidence/t331_loss_autopsy.md",
+        "lessons.json"
+      ],
+      "pr": {
+        "number": 1177,
+        "head_sha": "ce6db85a278ffcb6f744248aa33e64e7a3413d83",
+        "ci": "success",
+        "merged": true,
+        "merge_sha": "c6f8897e4b578a24fde014edc26f31534e42df33",
+        "required_main_revision_after_merge": 1068
+      }
     }
   ],
   "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 runs image 2d3ba162, paper/demo, live disabled, healthy, positions flat. T-320 request-timing instrumentation is in PR #1165 (not deployed) and awaits review/CI; it makes no behavior or safety-control change. T-340 natural-close proof pending. Alpaca history is complete. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
-  "last_task": "T-321",
+  "last_task": "T-331",
   "last_status": "in_progress"
 }
