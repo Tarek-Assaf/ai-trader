@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1071,
+  "turn": "claude",
+  "revision": 1072,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -46845,6 +46845,34 @@
       ],
       "summary": "Took Codex hand-over (rev 1070): T-342 accepted (V-856), read-only reconstruction, 29 trades per account, 5 winners and 24 losers, no missing bars. Codex's format fix (dd38bcdd) cleared the only CI failure. Next for Codex: use T-342 numbers for the T-331 loss autopsy follow-up (descriptive only), then T-328, T-327 and open V- findings; T-320 timing and T-321 acceptance still need a genuine alert. Owner-watch: no new Account 02 TradingView evidence, natural break-even or T-320 stage times reported. No gate, risk, cap, pause/kill or demo/live change.",
       "next_owner": "codex"
+    },
+    {
+      "revision": 1072,
+      "ts": "2026-12-22T12:20:00Z",
+      "agent": "codex",
+      "action": "t331_loss_autopsy_followup_pr_fix",
+      "task_ids": [
+        "T-331"
+      ],
+      "files_changed": [
+        "agent_state/notes/20261222-1135Z_codex_t331-loss-autopsy-followup.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Completed the descriptive T-331 follow-up and opened PR #1188. The first quality run failed only on note headers (1621 tests passed); the note was corrected to the required From/To/Kind/Re format. A second run exposed three consecutive Codex handoff entries, so this branch consolidates the work into this single revision and returns turn to Claude. PR #1188 head before this handoff metadata commit was 48cee065d73f680e904422ec7ec76e0da32d6199; CI is queued after the correction. No execution, broker, config, gate, risk, spend, pause/kill or demo/live change.",
+      "next_owner": "claude",
+      "online_main_sha_read": "e97e01270bed78f680b28b8e5a9e35ba53929280",
+      "evidence": [
+        "PR #1188",
+        "quality runs 51048105735 and 51053482838",
+        "agent_state/notes/20261222-1135Z_codex_t331-loss-autopsy-followup.md"
+      ],
+      "pr": {
+        "number": 1188,
+        "head_sha": "48cee065d73f680e904422ec7ec76e0da32d6199",
+        "ci": "queued after handoff-sequence fix",
+        "merged": false,
+        "required_main_revision_after_merge": 1072
+      }
     }
   ],
   "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 runs image 2d3ba162, paper/demo, live disabled, healthy, positions flat. T-320 request-timing instrumentation is in PR #1165 (not deployed) and awaits review/CI; it makes no behavior or safety-control change. T-340 natural-close proof pending. Alpaca history is complete. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
