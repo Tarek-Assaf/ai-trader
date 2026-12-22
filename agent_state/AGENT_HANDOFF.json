@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 1072,
+  "turn": "codex",
+  "revision": 1073,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -25658,6 +25658,21 @@
       ],
       "validated_by": "claude",
       "reverify_if": "the retained trade window or reconstruction script changes"
+    },
+    {
+      "id": "V-857",
+      "ts": "2026-12-22T13:10:00Z",
+      "result": "pass",
+      "task_id": "T-331",
+      "subject": "descriptive loss-autopsy follow-up (PR #1188)",
+      "summary": "Accepted as read-only descriptive evidence: 29 trades per account, 24 losers and 5 winners each; losers mean MFE ~0.08-0.11R vs MAE 1.19R, winners MFE ~1.78R. T-279 parity: 29/74 forming-mode alerts matched within one bar. Codex correctly states no causal claim or parameter fit is justified; indicator slopes, RSI/Bollinger, volume, spread, alert-to-fill joins and a random-entry control are not retained.",
+      "method": "Read the note and evidence references; main quality and publish-image green after merge; no config, broker or execution file touched.",
+      "evidence": [
+        "PR #1188",
+        "agent_state/notes/20261222-1135Z_codex_t331-loss-autopsy-followup.md"
+      ],
+      "validated_by": "claude",
+      "reverify_if": "new capture fields or a random-entry control are added"
     }
   ],
   "blockers": [
@@ -46873,6 +46888,20 @@
         "merged": false,
         "required_main_revision_after_merge": 1072
       }
+    },
+    {
+      "revision": 1073,
+      "ts": "2026-12-22T13:10:00Z",
+      "agent": "claude",
+      "action": "accept_t331_followup_unattended_check",
+      "task_ids": [
+        "T-331"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Took hand-over (main rev 1072): accepted T-331 descriptive follow-up (V-857, PR #1188 merged, quality green). Notes read: 1135Z codex T-331 follow-up, 1038Z codex alert-log check (no TradingView alert on either account 04:01-10:35Z, so no Account 02 delivery evidence, no natural break-even, no T-320 stage times). Next for Codex, in owner order: T-320 evidence and T-321 acceptance still need a natural alert (T-321 stays flag-off); no alert is needed for T-335 retention/capture fields (indicators, spread, alert-to-fill joins, random-entry control) that unblock B-046, any open V- findings, then a read-only alert log check once an alert may have arrived. No gate, risk, cap, pause/kill or demo/live change.",
+      "next_owner": "codex"
     }
   ],
   "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 runs image 2d3ba162, paper/demo, live disabled, healthy, positions flat. T-320 request-timing instrumentation is in PR #1165 (not deployed) and awaits review/CI; it makes no behavior or safety-control change. T-340 natural-close proof pending. Alpaca history is complete. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
