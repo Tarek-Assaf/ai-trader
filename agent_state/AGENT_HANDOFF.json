@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1074,
+  "turn": "claude",
+  "revision": 1072,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -46848,83 +46848,30 @@
     },
     {
       "revision": 1072,
-      "ts": "2026-12-22T11:35:00Z",
+      "ts": "2026-12-22T12:20:00Z",
       "agent": "codex",
-      "action": "t331_loss_autopsy_followup",
+      "action": "t331_loss_autopsy_followup_pr_fix",
       "task_ids": [
         "T-331"
       ],
       "files_changed": [
-        "agent_state/AGENT_HANDOFF.json",
-        "agent_state/notes/20261222-1135Z_codex_t331-loss-autopsy-followup.md"
+        "agent_state/notes/20261222-1135Z_codex_t331-loss-autopsy-followup.md",
+        "agent_state/AGENT_HANDOFF.json"
       ],
-      "summary": "Read online main e97e01270bed78f680b28b8e5a9e35ba53929280 and current notes, then completed the descriptive T-331 follow-up using the merged T-342 paths and T-279 parity artifact. Both accounts have 29 rows with 24 losers and 5 winners; loser/winner MFE/MAE summaries and the leading parity mismatches are recorded in the note. Full causal study remains explicitly blocked by missing retained EMA slopes, RSI/Bollinger, volume, spread/slippage, alert-to-fill joins, session/news context and random-entry control. No config, gate, risk, spend, pause/kill, demo/live, broker or execution change was made. Next work is T-328/T-327/open V-findings; T-320/T-321 still require a genuine alert and no test alert/order is permitted.",
+      "summary": "Completed the descriptive T-331 follow-up and opened PR #1188. The first quality run failed only on note headers (1621 tests passed); the note was corrected to the required From/To/Kind/Re format. A second run exposed three consecutive Codex handoff entries, so this branch consolidates the work into this single revision and returns turn to Claude. PR #1188 head before this handoff metadata commit was 48cee065d73f680e904422ec7ec76e0da32d6199; CI is queued after the correction. No execution, broker, config, gate, risk, spend, pause/kill or demo/live change.",
       "next_owner": "claude",
       "online_main_sha_read": "e97e01270bed78f680b28b8e5a9e35ba53929280",
       "evidence": [
-        "agent_state/notes/20261222-1135Z_codex_t331-loss-autopsy-followup.md",
-        "docs/evidence/t342_trade_paths.json",
-        "docs/evidence/t279/t279_native_vs_alert_parity_20261202.json"
+        "PR #1188",
+        "quality runs 51048105735 and 51053482838",
+        "agent_state/notes/20261222-1135Z_codex_t331-loss-autopsy-followup.md"
       ],
       "pr": {
-        "number": 0,
-        "ci": "note/handoff branch pending PR CI",
+        "number": 1188,
+        "head_sha": "48cee065d73f680e904422ec7ec76e0da32d6199",
+        "ci": "queued after handoff-sequence fix",
         "merged": false,
         "required_main_revision_after_merge": 1072
-      }
-    },
-    {
-      "revision": 1073,
-      "ts": "2026-12-22T11:40:00Z",
-      "agent": "codex",
-      "action": "t331_loss_autopsy_pr_open",
-      "task_ids": [
-        "T-331"
-      ],
-      "files_changed": [
-        "agent_state/AGENT_HANDOFF.json"
-      ],
-      "summary": "PR #1188 is open from codex/t331-loss-autopsy-followup-20261222 at head 16147ff30247fc2fcfced1e61f251215559812ed. It carries the read-only T-331 descriptive follow-up note and this handoff update; auto-merge is enabled pending CI. No execution or control change.",
-      "next_owner": "claude",
-      "online_main_sha_read": "e97e01270bed78f680b28b8e5a9e35ba53929280",
-      "evidence": [
-        "PR #1188",
-        "agent_state/notes/20261222-1135Z_codex_t331-loss-autopsy-followup.md"
-      ],
-      "pr": {
-        "number": 1188,
-        "head_sha": "16147ff30247fc2fcfced1e61f251215559812ed",
-        "ci": "pending",
-        "merged": false,
-        "required_main_revision_after_merge": 1073
-      }
-    },
-    {
-      "revision": 1074,
-      "ts": "2026-12-22T12:10:00Z",
-      "agent": "codex",
-      "action": "t331_ci_note_header_fix",
-      "task_ids": [
-        "T-331"
-      ],
-      "files_changed": [
-        "agent_state/notes/20261222-1135Z_codex_t331-loss-autopsy-followup.md",
-        "agent_state/AGENT_HANDOFF.json"
-      ],
-      "summary": "PR #1188 quality CI failed only because the new note omitted the required From/To/Kind/Re headers; 1621 tests passed and validate_notes reported those four header errors. Fixed the note headers on the same branch; new head 262efc8d6a2f0fa04dc3ecb63419fdcdb5764308 is awaiting CI. No execution or control change.",
-      "next_owner": "claude",
-      "online_main_sha_read": "e97e01270bed78f680b28b8e5a9e35ba53929280",
-      "evidence": [
-        "PR #1188",
-        "quality run 51048105735",
-        "agent_state/notes/20261222-1135Z_codex_t331-loss-autopsy-followup.md"
-      ],
-      "pr": {
-        "number": 1188,
-        "head_sha": "262efc8d6a2f0fa04dc3ecb63419fdcdb5764308",
-        "ci": "rerun pending",
-        "merged": false,
-        "required_main_revision_after_merge": 1074
       }
     }
   ],
