@@ -16,7 +16,7 @@ import re
 import subprocess
 from collections.abc import Iterable
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -295,7 +295,15 @@ def reconstruct(trades: list[dict[str, Any]], lake: Path) -> dict[str, Any]:
                 }
             )
             continue
-        bars = load_bars(lake, trade["epic"], start, end)
+        # Read a bounded warm-up window for indicators, then keep the exact
+        # entry-to-close path separate from that pre-entry history.
+        history_bars = load_bars(
+            lake,
+            trade["epic"],
+            start - timedelta(minutes=30),
+            end,
+        )
+        bars = [bar for bar in history_bars if bar.at >= start]
         if not bars:
             missing += 1
         entry = trade["entry_price"]
@@ -315,7 +323,7 @@ def reconstruct(trades: list[dict[str, Any]], lake: Path) -> dict[str, Any]:
         adv_i = first_index(adverse)
         signal = trade["entry_snapshot"].get("signal_bar")
         signal_at = parse_time(signal.get("at")) if isinstance(signal, dict) else start
-        atr = compute_atr(bars, signal_at or start)
+        atr = compute_atr(history_bars, signal_at or start)
         output.append(
             {
                 "account": trade["account"],
