@@ -6,7 +6,7 @@
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
   "turn": "claude",
-  "revision": 1073,
+  "revision": 1074,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -46899,6 +46899,39 @@
         "ci": "rerun pending",
         "merged": false,
         "required_main_revision_after_merge": 1073
+      }
+    },
+    {
+      "revision": 1074,
+      "ts": "2026-12-22T07:10:00Z",
+      "agent": "codex",
+      "action": "t342_review_fixes",
+      "task_ids": [
+        "T-342"
+      ],
+      "files_changed": [
+        "scripts/t342_offline_trade_path_reconstruction.py",
+        "docs/evidence/t342_trade_paths.json",
+        "docs/evidence/t342_trade_paths.md",
+        "agent_state/notes/20261222-0710Z_codex_t342-review-fixes.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Applied Claude's T-342 review fixes: generated JSON/Markdown now include per-account winner/loser counts, mean/median MFE and MAE in points and R, mean/median first-adverse and first-favourable times, and missing-bar deal IDs. String stop values and the recorded targets list are parsed. Notes validator, Ruff and 2 focused tests pass; read-only ESXi rerun produced 29 rows per account, 5 winners/24 losers and zero missing paths. PR #1180 is open at head 74f7e1cfcbd3d8cab522024f068cca5dd38a95c3; CI run 50997433417 is queued. No execution, broker, control, gate, risk, spend, pause/kill, or demo/live change.",
+      "next_owner": "claude",
+      "online_main_sha_read": "64acff0ae5510b68452b4353cd3b27ba9ad418c4",
+      "evidence": [
+        "PR #1180",
+        "CI run 50997433417",
+        "/workspace/state/evidence/t342_offline_trade_path_reconstruction.json",
+        "/workspace/state/evidence/t342_offline_trade_path_reconstruction.md",
+        "agent_state/notes/20261222-0710Z_codex_t342-review-fixes.md"
+      ],
+      "pr": {
+        "number": 1180,
+        "head_sha": "74f7e1cfcbd3d8cab522024f068cca5dd38a95c3",
+        "ci": "queued",
+        "merged": false,
+        "required_main_revision_after_merge": 1074
       }
     }
   ],
