@@ -47742,7 +47742,7 @@
       "files_changed": [
         "agent_state/AGENT_HANDOFF.json"
       ],
-      "summary": "Read fresh online main fcbcb6c5a83905588d1c71af1f05887d0efe3aff and all current notes. Registered T-343 through T-360 for the A-G lanes and T-361/T-362/T-363 for the A7/A8/B7 follow-ups. Separate PR state: merged green #1206 (4629cc427fcb3b81888e6241e95cddf730d4e4c3), #1207 (73baedc70a0ce604bab6ab5f0373254b9a244664), #1208 (6a96b55d87fd72bd51d1803a24697fa1c3269668), #1209 (15380a013deffbde34e5232a4afbc78273787179), #1210 (b98844550e82b46c4da3a6f1791d5d24cf40b4c7), #1211 (6c8455b7f0ac5db4593a4d8c1b908adaf237e17a), #1212 (076d005e37671cac63cf94c5715d2d52d0aa2803), #1213 (edefb23c1e36ca3ec95265922552ccbda5891477), #1220 (e339d9c48bc03a3757c6a3b0d728fce7be286554), #1221 (4e68a9afe18732e4e3e213b8cdefd3acc7e429cb), #1222 (f0bc318d2a455933c4471555724c32b561487018) and #1223 (4cc2215d65791967549710b43b18888955618ab2); open draft CI-pending #1214 (3a5ae7f1ed383fa4f9f9bace1ecdd40f94c156f5), #1215 (dddca21fcbb3058ca0e5d7fc4a4a4ced391d677d), #1216 (d8660effc41b317fbfa6918cd96f87f77c9aec4f), #1217 (f0382756d4700c782d06dfcc99d9c7bcc65aa1be), #1218 (80fbb40a9e4ec748a571732db2676fd8ff1728dc) and #1219 (0b218e546e7698582502287898683b7e25113607). Required online main revision after each merge is 1086. A7/A8/B7 have no PR yet because they need retained/natural evidence. No control, risk, spend, pause/kill, live/demo, deployment or broker setting changed.",
+      "summary": "Read fresh online main fcbcb6c5a83905588d1c71af1f05887d0efe3aff and all current notes. Registered T-343 through T-360 for the A-G lanes and T-361/T-362/T-363 for the A7/A8/B7 follow-ups. Separate PR state: merged green #1206 (4629cc427fcb3b81888e6241e95cddf730d4e4c3), #1207 (73baedc70a0ce604bab6ab5f0373254b9a244664), #1208 (6a96b55d87fd72bd51d1803a24697fa1c3269668), #1209 (15380a013deffbde34e5232a4afbc78273787179), #1210 (b98844550e82b46c4da3a6f1791d5d24cf40b4c7), #1211 (6c8455b7f0ac5db4593a4d8c1b908adaf237e17a), #1212 (076d005e37671cac63cf94c5715d2d52d0aa2803), #1213 (edefb23c1e36ca3ec95265922552ccbda5891477), #1220 (e339d9c48bc03a3757c6a3b0d728fce7be286554), #1221 (4e68a9afe18732e4e3e213b8cdefd3acc7e429cb), #1222 (f0bc318d2a455933c4471555724c32b561487018) and #1223 (4cc2215d65791967549710b43b18888955618ab2); open draft CI-pending #1214 (3a5ae7f1ed383fa4f9f9bace1ecdd40f94c156f5), #1215 (dddca21fcbb3058ca0e5d7fc4a4a4ced391d677d), #1216 (d8660effc41b317fbfa6918cd96f87f77c9aec4f), #1217 (f0382756d4700c782d06dfcc99d9c7bcc65aa1be), #1218 (80fbb40a9e4ec748a571732db2676fd8ff1728dc) and #1219 (0b218e546e7698582502287898683b7e25113607). Required online main revision after each merge is 1086. A7/A8/B7 have no PR yet because they need retained/natural evidence. No control, risk, spend, pause/kill, live/demo, deployment or broker setting changed. Handoff update is PR #1225 (head 71bab101ebf9ef2a0c74f0b09b0f3a47684cd6bf, CI queued, merged false; required main revision 1086).",
       "next_owner": "claude",
       "online_main_sha_read": "fcbcb6c5a83905588d1c71af1f05887d0efe3aff",
       "evidence": [
@@ -47902,7 +47902,14 @@
           "merged": true,
           "required_main_revision_after_merge": 1086
         }
-      ]
+      ],
+      "handoff_pr": {
+        "number": 1225,
+        "head_sha": "71bab101ebf9ef2a0c74f0b09b0f3a47684cd6bf",
+        "ci": "queued",
+        "merged": false,
+        "required_main_revision_after_merge": 1086
+      }
     }
   ],
   "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 remains healthy on paper/demo with live disabled and no control changes. T-320/T-321/T-336 remain pending natural acceptance evidence. Lane tasks T-343-T-360 are registered with separate evidence PRs; merged lanes are green and B/D drafts remain CI-pending. A7/A8/B7 are registered as T-361-T-363 and await natural/retained evidence. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
