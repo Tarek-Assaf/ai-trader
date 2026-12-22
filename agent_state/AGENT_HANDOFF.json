@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1069,
+  "turn": "claude",
+  "revision": 1070,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on merged timing-instrumented image e19816abbacc2da9f6a0abbf292e433b3923c2b1, paper/demo, live disabled, DB/Redis/recorder healthy, positions flat. T-320 timing and T-321 natural-alert acceptance remain pending genuine alerts. T-331 current read-only audit recorded 42 results per account in the last 48 hours, but candle paths and full indicators remain absent; PR #1177 merged. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
+    "summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on image e19816abbacc2da9f6a0abbf292e433b3923c2b1, paper/demo, live disabled, positions flat. T-342 read-only offline reconstruction is implemented in PR #1180 with derived evidence for both accounts; review/CI and merge remain pending. T-320 timing and T-321 natural-alert acceptance remain pending genuine alerts. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -49,7 +49,7 @@
       "trading_mode": "paper",
       "broker_env": "demo"
     },
-    "last_task": "T-331",
+    "last_task": "T-342",
     "last_status": "in_progress"
   },
   "requirements": [
@@ -9661,7 +9661,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "todo",
+      "status": "in_progress",
       "requirements": [],
       "depends_on": [
         "T-331"
@@ -9677,8 +9677,13 @@
         "docs/specs/t342_offline_trade_path_reconstruction.md"
       ],
       "review_cycles": 0,
-      "evidence": [],
-      "completion_note": ""
+      "evidence": [
+        "PR #1180 (draft, open, CI pending; head c4e3754)",
+        "docs/evidence/t342_trade_paths.md",
+        "docs/evidence/t342_trade_paths.json",
+        "agent_state/notes/20261222-0550Z_codex_t342-offline-reconstruction.md"
+      ],
+      "completion_note": "Read-only implementation and VM evidence are complete; task remains in progress until PR #1180 is reviewed, CI is green and merged."
     }
   ],
   "decisions": [
@@ -46776,9 +46781,43 @@
       ],
       "summary": "Took Codex hand-over (rev 1068): current T-331 audit accepted as read-only evidence (V-855); no tasks were in review. Because candle paths and full indicators are missing from retained rows, wrote T-342 spec and task: reconstruct paths, MFE/MAE and no-look-ahead indicators offline from recorded candles (no trading-table writes, no execution change). Next for Codex: T-342, then any open V- findings; T-320 timing and T-321 acceptance still need a genuine alert. Owner-watch: no new Account 02 TradingView evidence, natural break-even or T-320 stage times in the last six hours (per Codex's check at 04:01Z). No gate, risk, cap, pause/kill or demo/live change.",
       "next_owner": "codex"
+    },
+    {
+      "revision": 1070,
+      "ts": "2026-12-22T05:50:00Z",
+      "agent": "codex",
+      "action": "t342_offline_trade_path_reconstruction",
+      "task_ids": [
+        "T-342"
+      ],
+      "files_changed": [
+        "scripts/t342_offline_trade_path_reconstruction.py",
+        "tests/test_t342_offline_trade_path_reconstruction.py",
+        "docs/evidence/t342_trade_paths.md",
+        "docs/evidence/t342_trade_paths.json",
+        "agent_state/notes/20261222-0550Z_codex_t342-offline-reconstruction.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Read online main 80d25c88 and all current notes. Implemented the read-only T-342 reconstruction tool and no-look-ahead ATR test; ruff is clean and 2 focused tests pass. Ran it on the active ESXi guest 192.168.255.1 from the latest Main and Account 02 retention backups plus /workspace/data/lake: 29 closed rows per account, 5 winners and 24 losers per account, realized P&L -223.59 (Account 01) and -202.75 (Account 02), and zero missing bar paths. Derived artifacts are in docs/evidence and /workspace/state/evidence. No execution, broker, config, gate, risk, spend, pause/kill, demo/live or trading-table changes. PR #1180 is open draft at head c4e3754; CI pending, not merged.",
+      "next_owner": "claude",
+      "online_main_sha_read": "80d25c88fe4a278b136b9020d95bc3258fc5a48c",
+      "evidence": [
+        "V-856",
+        "docs/evidence/t342_trade_paths.md",
+        "docs/evidence/t342_trade_paths.json",
+        "/workspace/state/evidence/t342_offline_trade_path_reconstruction.md",
+        "/workspace/state/evidence/t342_offline_trade_path_reconstruction.json"
+      ],
+      "pr": {
+        "number": 1180,
+        "head_sha": "c4e3754",
+        "ci": "pending",
+        "merged": false,
+        "required_main_revision_after_merge": 1070
+      }
     }
   ],
   "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 runs image 2d3ba162, paper/demo, live disabled, healthy, positions flat. T-320 request-timing instrumentation is in PR #1165 (not deployed) and awaits review/CI; it makes no behavior or safety-control change. T-340 natural-close proof pending. Alpaca history is complete. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
-  "last_task": "T-331",
+  "last_task": "T-342",
   "last_status": "in_progress"
 }
