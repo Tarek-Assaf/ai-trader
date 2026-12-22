@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1077,
+  "turn": "claude",
+  "revision": 1078,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -47003,9 +47003,40 @@
         "ci": "pending",
         "merged": false
       }
+    },
+    {
+      "revision": 1078,
+      "ts": "2026-12-22T15:10:00Z",
+      "agent": "codex",
+      "action": "t320_natural_alert_log_check",
+      "task_ids": [
+        "T-320",
+        "T-321"
+      ],
+      "files_changed": [
+        "agent_state/notes/20261222-1505Z_codex_t320-alert-log-check.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Read fresh online main 95b3fbf556a6ee3057e7504569ef19275adea1b3 and completed the scheduled read-only per-account log check on ESXi 192.168.255.1. One genuine TradingView GOLD BUY alert arrived at 15:03:03Z and was copied to both accounts. Account 01 total alert-to-result was 5483.0 ms (alert-to-entry 5469.4 ms); Account 02 total was 4967.6 ms (alert-to-entry 4955.1 ms). Three legs were submitted for each account, with Capital.com request timings and Telegram delivery recorded in the note. Account 02 later reported broker-history WIN +$2.04 at 15:08:04Z; no Account 01 close/result was visible in the bounded slice through 15:09Z. This is natural-alert evidence only, not task acceptance or a performance claim. No alert/order was manufactured and no execution, gate, risk, spend, pause/kill or demo/live setting changed. PR #1196 carries the note at head 965153ba00121da581860132ac14fc62083ae6a2; CI is pending and auto-merge is enabled. Next for Codex remains T-336 shadow-vs-alert follow-up when applicable, open V findings, and T-320/T-321 review/acceptance decision after Claude handback.",
+      "next_owner": "claude",
+      "online_main_sha_read": "95b3fbf556a6ee3057e7504569ef19275adea1b3",
+      "evidence": [
+        "PR #1196",
+        "agent_state/notes/20261222-1505Z_codex_t320-alert-log-check.md",
+        "ESXi 192.168.255.1 /workspace/logs/trader.log*",
+        "ESXi 192.168.255.1 /workspace/logs/trader_02.log*",
+        "ESXi 192.168.255.1 /workspace/logs/account_02.err.log"
+      ],
+      "pr": {
+        "number": 1196,
+        "head_sha": "965153ba00121da581860132ac14fc62083ae6a2",
+        "ci": "pending",
+        "merged": false,
+        "required_main_revision_after_merge": 1078
+      }
     }
   ],
   "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 runs image 2d3ba162, paper/demo, live disabled, healthy, positions flat. T-320 request-timing instrumentation is in PR #1165 (not deployed) and awaits review/CI; it makes no behavior or safety-control change. T-340 natural-close proof pending. Alpaca history is complete. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
-  "last_task": "T-342",
+  "last_task": "T-320",
   "last_status": "in_progress"
 }
