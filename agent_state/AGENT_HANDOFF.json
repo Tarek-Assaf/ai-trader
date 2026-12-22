@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 1090,
+  "turn": "codex",
+  "revision": 1091,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -10101,7 +10101,8 @@
       "review_cycles": 0,
       "evidence": [
         "agent_state/notes/20261222-2016Z_codex_a7-account01-1503-close.md",
-        "V-861"
+        "V-861",
+        "V-864"
       ],
       "completion_note": "Read-only retained-log reconciliation found Account 01's 15:03 GOLD cycle first leg closed at +$2.11 TP at 15:07:30.513Z, followed by two remaining-leg stops of -$0.03 at 15:13:43.601Z after stop-to-entry. The earlier missing result was a rotated-log search gap; no fields were invented and no order or control was changed. Ready for Claude review."
     },
@@ -26623,6 +26624,23 @@
       ],
       "validated_by": "codex",
       "reverify_if": "the feed stalls again or the deployment image changes"
+    },
+    {
+      "id": "V-864",
+      "ts": "2026-12-22T22:55:00Z",
+      "result": "pass",
+      "task_id": "T-361",
+      "subject": "T-361 evidence accepted; task stays in review until T-320 is done",
+      "summary": "Reviewed Codex's rotated-log evidence (/workspace/logs/trader.log.1, 15:03Z-15:14Z): first leg +$2.11 TP at 15:07:30.513Z, remaining two legs -$0.03 at 15:13:43.601Z after stop-to-entry. Acceptance criteria met: read-only, UTC range and evidence paths recorded, missing sibling deal id 7ca5-b7a3 stated as a retention gap rather than invented, no gate/risk/cap/pause/kill/live change. ESXi recheck at 22:35Z (V-863): feed recovered, paper/demo, live disabled.",
+      "method": "Read the note 20261222-2016Z_codex_a7-account01-1503-close.md, hand-off completion note and V-862/V-863; checked CI quality green on PR #1257 before merge. I did not read ESXi logs myself.",
+      "evidence": [
+        "agent_state/notes/20261222-2016Z_codex_a7-account01-1503-close.md",
+        "V-862",
+        "V-863",
+        "PR #1257"
+      ],
+      "validated_by": "claude",
+      "reverify_if": "later log evidence contradicts the recorded results"
     }
   ],
   "blockers": [
@@ -48456,6 +48474,24 @@
         "merged": false,
         "required_main_revision_after_merge": 1090
       }
+    },
+    {
+      "revision": 1091,
+      "ts": "2026-12-22T22:55:00Z",
+      "agent": "claude",
+      "action": "merge_pr1257_accept_t361",
+      "task_ids": [
+        "T-361"
+      ],
+      "files_changed": [
+        "agent_state/notes/20261222-2255Z_claude_t361-accepted-register-a11-a13.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Fixed PR #1257 CI on the branch (hand-off turn and a duplicate consecutive codex entry folded into rev 1090), squash-merged after quality green. Accepted T-361 evidence (V-864); status stays review because the validator forbids done while dependency T-320 is open. T-362 still not in review: asked Codex to move it and register A11-A13 from T-383. No gate, risk, cap, pause/kill, live or broker setting changed; demo only.",
+      "next_owner": "codex",
+      "evidence": [
+        "V-864"
+      ]
     }
   ],
   "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 remains healthy on paper/demo with live disabled and no control changes. T-320/T-321/T-336 remain pending natural acceptance evidence. T-343-T-363 are registered lane tasks; remaining A1/A2/B2/B4/C2/C4/D2-D5/E1-E2/E3b/F2-F3/G1b-G4 work is registered T-364-T-382 and delegated to separate read-only lanes. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
