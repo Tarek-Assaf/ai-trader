@@ -18,6 +18,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from statistics import mean, median
 from typing import Any
 
 try:
@@ -230,19 +231,26 @@ def load_bars(root: Path, epic: str, start: datetime, end: datetime) -> list[Bar
 
 
 def risk_points(trade: dict[str, Any]) -> float | None:
+    def numeric(value: Any) -> float | None:
+        try:
+            parsed = float(value)
+        except (TypeError, ValueError):
+            return None
+        return parsed if parsed > 0 else None
+
     entry = trade["entry_price"]
     plan = trade["plan"]
     for key in ("sl", "stop", "stop_loss", "stop_price"):
-        value = plan.get(key)
-        if isinstance(value, int | float):
-            distance = abs(entry - float(value))
+        value = numeric(plan.get(key))
+        if value is not None:
+            distance = abs(entry - value)
             if distance > 0:
                 return distance
     snapshot = trade["entry_snapshot"]
     for key in ("stop", "sl", "stop_price"):
-        value = snapshot.get(key)
-        if isinstance(value, int | float):
-            distance = abs(entry - float(value))
+        value = numeric(snapshot.get(key))
+        if value is not None:
+            distance = abs(entry - value)
             if distance > 0:
                 return distance
     return None
@@ -269,13 +277,20 @@ def _target_hits(trade: dict[str, Any], bars: list[Bar]) -> list[str]:
     plan = trade["plan"]
     direction = trade["direction"]
     hits: list[str] = []
-    for name in ("tp1", "tp2", "tp3"):
-        value = plan.get(name)
-        if not isinstance(value, int | float):
+    targets = plan.get("targets")
+    target_values: list[tuple[str, Any]] = (
+        [(f"TP{index}", value) for index, value in enumerate(targets, 1)]
+        if isinstance(targets, list)
+        else [(name.upper(), plan.get(name)) for name in ("tp1", "tp2", "tp3")]
+    )
+    for name, value in target_values:
+        try:
+            target = float(value)
+        except (TypeError, ValueError):
             continue
-        hit = any((bar.high >= value if direction == "BUY" else bar.low <= value) for bar in bars)
+        hit = any((bar.high >= target if direction == "BUY" else bar.low <= target) for bar in bars)
         if hit:
-            hits.append(name.upper())
+            hits.append(name)
     return hits
 
 
@@ -354,14 +369,43 @@ def reconstruct(trades: list[dict[str, Any]], lake: Path) -> dict[str, Any]:
             }
         )
     by_account: dict[str, Any] = {}
+
+    def metric(rows: list[dict[str, Any]], key: str) -> dict[str, float | int | None]:
+        values = [float(item[key]) for item in rows if item.get(key) is not None]
+        return {
+            "count": len(values),
+            "mean": round(mean(values), 8) if values else None,
+            "median": round(median(values), 8) if values else None,
+        }
+
+    def outcome_summary(rows: list[dict[str, Any]]) -> dict[str, Any]:
+        return {
+            "count": len(rows),
+            "mfe_points": metric(rows, "mfe_points"),
+            "mae_points": metric(rows, "mae_points"),
+            "mfe_r": metric(rows, "mfe_r"),
+            "mae_r": metric(rows, "mae_r"),
+            "time_to_first_adverse_seconds": metric(rows, "time_to_first_adverse_seconds"),
+            "time_to_first_favourable_seconds": metric(rows, "time_to_first_favourable_seconds"),
+        }
+
     for account in sorted({item["account"] for item in output}):
         rows = [item for item in output if item["account"] == account]
+        winners = [item for item in rows if item.get("pnl", 0) > 0]
+        losers = [item for item in rows if item.get("pnl", 0) < 0]
         by_account[account] = {
             "sample_size": len(rows),
-            "winners": sum(item.get("pnl", 0) > 0 for item in rows),
-            "losers": sum(item.get("pnl", 0) < 0 for item in rows),
+            "winners": len(winners),
+            "losers": len(losers),
             "missing_bar_paths": sum(item.get("missing_bars", False) for item in rows),
+            "missing_bar_deals": [
+                item.get("deal_id") for item in rows if item.get("missing_bars", False)
+            ],
             "realized_pnl": round(sum(item.get("pnl", 0) for item in rows), 8),
+            "outcomes": {
+                "winners": outcome_summary(winners),
+                "losers": outcome_summary(losers),
+            },
         }
     return {
         "method": "read-only offline reconstruction from retention backup and 1m Parquet bars",
@@ -398,8 +442,35 @@ def render_markdown(report: dict[str, Any]) -> str:
         "",
         f"Trades with missing timestamps or paths: {report['missing_trade_count']}",
         "",
-        "Per-trade details are in the JSON artifact.",
+        "## Winner versus loser path summary",
+        "",
+        "Values are mean / median; times are seconds from entry. "
+        "Null means no value was available.",
+        "",
+        "| Account | Outcome | Count | MFE points | MAE points | MFE R | MAE R | "
+        "First adverse (s) | First favourable (s) | Missing-bar deals |",
+        "|---|---|---:|---:|---:|---:|---:|---:|---:|---|",
     ]
+    def fmt(summary: dict[str, Any], key: str) -> str:
+        values = summary[key]
+        return (
+            f"{values['mean']:.2f} / {values['median']:.2f}"
+            if values["mean"] is not None
+            else "null"
+        )
+
+    for account, account_summary in report["accounts"].items():
+        for outcome in ("winners", "losers"):
+            summary = account_summary["outcomes"][outcome]
+            missing = ", ".join(account_summary["missing_bar_deals"]) or "none"
+            lines.append(
+                f"| {account} | {outcome} | {summary['count']} | {fmt(summary, 'mfe_points')} | "
+                f"{fmt(summary, 'mae_points')} | {fmt(summary, 'mfe_r')} | "
+                f"{fmt(summary, 'mae_r')} | "
+                f"{fmt(summary, 'time_to_first_adverse_seconds')} | "
+                f"{fmt(summary, 'time_to_first_favourable_seconds')} | {missing} |"
+            )
+    lines += ["", "Per-trade details are in the JSON artifact."]
     return "\n".join(lines) + "\n"
 
 
