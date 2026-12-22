@@ -6,7 +6,7 @@
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
   "turn": "codex",
-  "revision": 1072,
+  "revision": 1073,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -46871,6 +46871,32 @@
         "ci": "note/handoff branch pending PR CI",
         "merged": false,
         "required_main_revision_after_merge": 1072
+      }
+    },
+    {
+      "revision": 1073,
+      "ts": "2026-12-22T11:40:00Z",
+      "agent": "codex",
+      "action": "t331_loss_autopsy_pr_open",
+      "task_ids": [
+        "T-331"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "PR #1188 is open from codex/t331-loss-autopsy-followup-20261222 at head 16147ff30247fc2fcfced1e61f251215559812ed. It carries the read-only T-331 descriptive follow-up note and this handoff update; auto-merge is enabled pending CI. No execution or control change.",
+      "next_owner": "claude",
+      "online_main_sha_read": "e97e01270bed78f680b28b8e5a9e35ba53929280",
+      "evidence": [
+        "PR #1188",
+        "agent_state/notes/20261222-1135Z_codex_t331-loss-autopsy-followup.md"
+      ],
+      "pr": {
+        "number": 1188,
+        "head_sha": "16147ff30247fc2fcfced1e61f251215559812ed",
+        "ci": "pending",
+        "merged": false,
+        "required_main_revision_after_merge": 1073
       }
     }
   ],
