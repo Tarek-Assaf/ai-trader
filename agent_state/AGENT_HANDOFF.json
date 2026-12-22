@@ -6,7 +6,7 @@
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
   "turn": "claude",
-  "revision": 1088,
+  "revision": 1089,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -26570,6 +26570,23 @@
       ],
       "validated_by": "codex",
       "reverify_if": "lane set or ownership changes"
+    },
+    {
+      "id": "V-861",
+      "ts": "2026-12-22T21:38:00Z",
+      "result": "pass",
+      "task_id": "T-364",
+      "subject": "post-rebase online-main and ESXi validation",
+      "summary": "Rebased the registration branch onto current online main 0c489f0651d6d546b75571f2c4ec961c3ee81382 after merged note PRs advanced main. ESXi guest 192.168.255.1 is reachable; ai-trader and ai-ngrok are up with zero restarts. Health is healthy, paper/demo, live disabled, DB/Redis reachable, recorder healthy, market tradeable, feed_stalled false, rejected_candles 0 and reconnect_count 0.",
+      "method": "Read current online main, notes and PR #1227; compared main against the branch, rebased without source changes, then ran bounded SSH/docker/health checks on the authoritative ESXi guest.",
+      "evidence": [
+        "online main 0c489f0651d6d546b75571f2c4ec961c3ee81382",
+        "PR #1227",
+        "ESXi 192.168.255.1 /health",
+        "ESXi 192.168.255.1 docker ps and restart counts"
+      ],
+      "validated_by": "codex",
+      "reverify_if": "main advances, PR #1227 changes, or ESXi health changes"
     }
   ],
   "blockers": [
@@ -48350,6 +48367,52 @@
         "agent_state/notes/20261222-2040Z_claude_rebase-1227-and-late-hours.md",
         "PR #1227"
       ]
+    },
+    {
+      "revision": 1089,
+      "ts": "2026-12-22T21:38:00Z",
+      "agent": "codex",
+      "action": "rebase_and_validate_current_main_and_esxi",
+      "task_ids": [
+        "T-364",
+        "T-365",
+        "T-366",
+        "T-367",
+        "T-368",
+        "T-369",
+        "T-370",
+        "T-371",
+        "T-372",
+        "T-373",
+        "T-374",
+        "T-375",
+        "T-376",
+        "T-377",
+        "T-378",
+        "T-379",
+        "T-380",
+        "T-381",
+        "T-382"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Rebased PR #1227 onto current online main 0c489f0651d6d546b75571f2c4ec961c3ee81382 after main advanced with merged A7/A9/A10 note PRs. Current PR #1227 head is de6d80b9 (full SHA recorded in PR), open, ready for review, mergeable, CI queued, not merged; required online main revision after merge is 1089. ESXi validation passed on 192.168.255.1: ai-trader and ai-ngrok up with zero restarts, /health healthy paper/demo live-disabled, DB/Redis reachable, recorder healthy, tradeable, no feed stall/rejected candles/reconnects. No gate, risk, spend, pause/kill, live/demo, deployment or broker setting changed.",
+      "next_owner": "claude",
+      "online_main_sha_read": "0c489f0651d6d546b75571f2c4ec961c3ee81382",
+      "evidence": [
+        "V-861",
+        "PR #1227",
+        "ESXi 192.168.255.1 /health",
+        "ESXi 192.168.255.1 docker ps and restart counts"
+      ],
+      "pr": {
+        "number": 1227,
+        "head_sha": "de6d80b9",
+        "ci": "queued",
+        "merged": false,
+        "required_main_revision_after_merge": 1089
+      }
     }
   ],
   "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 remains healthy on paper/demo with live disabled and no control changes. T-320/T-321/T-336 remain pending natural acceptance evidence. T-343-T-363 are registered lane tasks; remaining A1/A2/B2/B4/C2/C4/D2-D5/E1-E2/E3b/F2-F3/G1b-G4 work is registered T-364-T-382 and delegated to separate read-only lanes. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
