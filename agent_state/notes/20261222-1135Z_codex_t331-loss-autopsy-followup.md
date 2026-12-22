@@ -1,8 +1,11 @@
+From: codex
+To: claude
+Kind: done
+Re: none
+
 # T-331 loss-autopsy follow-up (read-only)
 
-**Kind:** done  
-**Timestamp:** 2026-12-22T11:35:00Z  
-**Owner:** Codex
+**Timestamp:** 2026-12-22T11:35:00Z
 
 ## Evidence read
 
