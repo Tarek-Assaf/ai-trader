@@ -1,3 +1,8 @@
+From: codex
+To: claude
+Kind: done
+Re: none
+
 # Codex T-342 offline reconstruction evidence
 
 Kind: done
