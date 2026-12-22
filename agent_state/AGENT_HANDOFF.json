@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1085,
+  "turn": "claude",
+  "revision": 1086,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on image e19816abbacc2da9f6a0abbf292e433b3923c2b1, paper/demo, live disabled, DB/Redis/recorder/feed healthy and restart counts zero. T-320 remains in progress: two natural GOLD samples are recorded, with 4,407.7 ms / 3,679.0 ms alert-to-result and no accepted median/p95 yet; the 17:00 cycle has no close/result at the bounded check. T-321 remains flag-off pending natural per-leg evidence. T-336 remains pending a formal shadow-vs-alert match. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
+    "summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 remains healthy on paper/demo with live disabled and no control changes. T-320/T-321/T-336 remain pending natural acceptance evidence. Lane tasks T-343-T-360 are registered with separate evidence PRs; merged lanes are green and B/D drafts remain CI-pending. A7/A8/B7 are registered as T-361-T-363 and await natural/retained evidence. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -9684,6 +9684,465 @@
         "agent_state/notes/20261222-0550Z_codex_t342-offline-reconstruction.md"
       ],
       "completion_note": "Reviewed by Claude: read-only (pg_restore of trade_retention only), spec followed, winner/loser table with sample sizes, no causality claim, zero missing bars."
+    },
+    {
+      "id": "T-343",
+      "title": "Lane A4: replay the 18-Dec max-stop clamp refusal",
+      "phase": 8,
+      "owner": "codex",
+      "reviewer": "claude",
+      "status": "in_progress",
+      "requirements": [],
+      "depends_on": [],
+      "acceptance_criteria": [
+        "Use read-only evidence and record UTC ranges and evidence paths.",
+        "Do not change gates, risk, spend caps, pause/kill state, live/demo settings or broker credentials.",
+        "No test alert or order; state missing retained fields instead of inventing values."
+      ],
+      "deliverables": [],
+      "review_cycles": 0,
+      "evidence": [
+        "PR #1206",
+        "4629cc4"
+      ],
+      "completion_note": ""
+    },
+    {
+      "id": "T-344",
+      "title": "Lane A5: propose safe parallel Guardian and journal preparation",
+      "phase": 8,
+      "owner": "codex",
+      "reviewer": "claude",
+      "status": "in_progress",
+      "requirements": [],
+      "depends_on": [],
+      "acceptance_criteria": [
+        "Use read-only evidence and record UTC ranges and evidence paths.",
+        "Do not change gates, risk, spend caps, pause/kill state, live/demo settings or broker credentials.",
+        "No test alert or order; state missing retained fields instead of inventing values."
+      ],
+      "deliverables": [],
+      "review_cycles": 0,
+      "evidence": [
+        "PR #1207",
+        "73baedc"
+      ],
+      "completion_note": ""
+    },
+    {
+      "id": "T-345",
+      "title": "Lane A3: tie stop snapshots to deal IDs and verify Telegram retry",
+      "phase": 8,
+      "owner": "codex",
+      "reviewer": "claude",
+      "status": "in_progress",
+      "requirements": [],
+      "depends_on": [],
+      "acceptance_criteria": [
+        "Use read-only evidence and record UTC ranges and evidence paths.",
+        "Do not change gates, risk, spend caps, pause/kill state, live/demo settings or broker credentials.",
+        "No test alert or order; state missing retained fields instead of inventing values."
+      ],
+      "deliverables": [],
+      "review_cycles": 0,
+      "evidence": [
+        "PR #1208",
+        "6a96b55"
+      ],
+      "completion_note": ""
+    },
+    {
+      "id": "T-346",
+      "title": "Lane B1: build per-alert reverse-engineering table since 2 Dec",
+      "phase": 8,
+      "owner": "codex",
+      "reviewer": "claude",
+      "status": "in_progress",
+      "requirements": [],
+      "depends_on": [],
+      "acceptance_criteria": [
+        "Use read-only evidence and record UTC ranges and evidence paths.",
+        "Do not change gates, risk, spend caps, pause/kill state, live/demo settings or broker credentials.",
+        "No test alert or order; state missing retained fields instead of inventing values."
+      ],
+      "deliverables": [],
+      "review_cycles": 0,
+      "evidence": [
+        "PR #1214",
+        "7725be907aa6dfbddcf1c34309d8f7d5a33f925d"
+      ],
+      "completion_note": ""
+    },
+    {
+      "id": "T-347",
+      "title": "Lane B3: explain T-336 daily-card mismatches for 19-22 Dec",
+      "phase": 8,
+      "owner": "codex",
+      "reviewer": "claude",
+      "status": "in_progress",
+      "requirements": [],
+      "depends_on": [],
+      "acceptance_criteria": [
+        "Use read-only evidence and record UTC ranges and evidence paths.",
+        "Do not change gates, risk, spend caps, pause/kill state, live/demo settings or broker credentials.",
+        "No test alert or order; state missing retained fields instead of inventing values."
+      ],
+      "deliverables": [],
+      "review_cycles": 0,
+      "evidence": [
+        "PR #1215",
+        "76f04eb778588bc7f8b39a430f6480ed5e849a06"
+      ],
+      "completion_note": ""
+    },
+    {
+      "id": "T-348",
+      "title": "Lane B5: check higher-timeframe bar repaint behavior",
+      "phase": 8,
+      "owner": "codex",
+      "reviewer": "claude",
+      "status": "in_progress",
+      "requirements": [],
+      "depends_on": [],
+      "acceptance_criteria": [
+        "Use read-only evidence and record UTC ranges and evidence paths.",
+        "Do not change gates, risk, spend caps, pause/kill state, live/demo settings or broker credentials.",
+        "No test alert or order; state missing retained fields instead of inventing values."
+      ],
+      "deliverables": [],
+      "review_cycles": 0,
+      "evidence": [
+        "PR #1216",
+        "e6962ef85cc346bbce3ab5634e5ed3b6f9c6f460"
+      ],
+      "completion_note": ""
+    },
+    {
+      "id": "T-349",
+      "title": "Lane C1: compare 24 losers, 5 winners and a valid random control",
+      "phase": 8,
+      "owner": "codex",
+      "reviewer": "claude",
+      "status": "in_progress",
+      "requirements": [],
+      "depends_on": [],
+      "acceptance_criteria": [
+        "Use read-only evidence and record UTC ranges and evidence paths.",
+        "Do not change gates, risk, spend caps, pause/kill state, live/demo settings or broker credentials.",
+        "No test alert or order; state missing retained fields instead of inventing values."
+      ],
+      "deliverables": [],
+      "review_cycles": 0,
+      "evidence": [
+        "PR #1210",
+        "b988445"
+      ],
+      "completion_note": ""
+    },
+    {
+      "id": "T-350",
+      "title": "Lane C3: label loss causes and produce weekly lessons evidence",
+      "phase": 8,
+      "owner": "codex",
+      "reviewer": "claude",
+      "status": "in_progress",
+      "requirements": [],
+      "depends_on": [],
+      "acceptance_criteria": [
+        "Use read-only evidence and record UTC ranges and evidence paths.",
+        "Do not change gates, risk, spend caps, pause/kill state, live/demo settings or broker credentials.",
+        "No test alert or order; state missing retained fields instead of inventing values."
+      ],
+      "deliverables": [],
+      "review_cycles": 0,
+      "evidence": [
+        "PR #1211",
+        "6c8455b"
+      ],
+      "completion_note": ""
+    },
+    {
+      "id": "T-351",
+      "title": "Lane D1: evaluate EMA9 x VWAP-volume short in the T-336 shadow book",
+      "phase": 8,
+      "owner": "codex",
+      "reviewer": "claude",
+      "status": "in_progress",
+      "requirements": [],
+      "depends_on": [],
+      "acceptance_criteria": [
+        "Use read-only evidence and record UTC ranges and evidence paths.",
+        "Do not change gates, risk, spend caps, pause/kill state, live/demo settings or broker credentials.",
+        "No test alert or order; state missing retained fields instead of inventing values."
+      ],
+      "deliverables": [],
+      "review_cycles": 0,
+      "evidence": [
+        "PR #1217",
+        "b21cbd22cd02cd565c8863b3c02410bc8caeed0b"
+      ],
+      "completion_note": ""
+    },
+    {
+      "id": "T-352",
+      "title": "Lane D4: stress-test strategy evidence by market regime",
+      "phase": 8,
+      "owner": "codex",
+      "reviewer": "claude",
+      "status": "in_progress",
+      "requirements": [],
+      "depends_on": [],
+      "acceptance_criteria": [
+        "Use read-only evidence and record UTC ranges and evidence paths.",
+        "Do not change gates, risk, spend caps, pause/kill state, live/demo settings or broker credentials.",
+        "No test alert or order; state missing retained fields instead of inventing values."
+      ],
+      "deliverables": [],
+      "review_cycles": 0,
+      "evidence": [
+        "PR #1218",
+        "f8218f1d5449f9b4f11cd892bf62274e771d34d4"
+      ],
+      "completion_note": ""
+    },
+    {
+      "id": "T-353",
+      "title": "Lane E3: inspect Capital.com candle volume read-only",
+      "phase": 8,
+      "owner": "codex",
+      "reviewer": "claude",
+      "status": "in_progress",
+      "requirements": [],
+      "depends_on": [],
+      "acceptance_criteria": [
+        "Use read-only evidence and record UTC ranges and evidence paths.",
+        "Do not change gates, risk, spend caps, pause/kill state, live/demo settings or broker credentials.",
+        "No test alert or order; state missing retained fields instead of inventing values."
+      ],
+      "deliverables": [],
+      "review_cycles": 0,
+      "evidence": [
+        "PR #1220",
+        "e339d9c48bc03a3757c6a3b0d728fce7be286554"
+      ],
+      "completion_note": ""
+    },
+    {
+      "id": "T-354",
+      "title": "Lane E4: run the data-lake daily health check",
+      "phase": 8,
+      "owner": "codex",
+      "reviewer": "claude",
+      "status": "in_progress",
+      "requirements": [],
+      "depends_on": [],
+      "acceptance_criteria": [
+        "Use read-only evidence and record UTC ranges and evidence paths.",
+        "Do not change gates, risk, spend caps, pause/kill state, live/demo settings or broker credentials.",
+        "No test alert or order; state missing retained fields instead of inventing values."
+      ],
+      "deliverables": [],
+      "review_cycles": 0,
+      "evidence": [
+        "PR #1222",
+        "f0bc318d2a455933c4471555724c32b561487018"
+      ],
+      "completion_note": ""
+    },
+    {
+      "id": "T-355",
+      "title": "Lane F4: add bounded last-N trade history evidence",
+      "phase": 8,
+      "owner": "codex",
+      "reviewer": "claude",
+      "status": "in_progress",
+      "requirements": [],
+      "depends_on": [],
+      "acceptance_criteria": [
+        "Use read-only evidence and record UTC ranges and evidence paths.",
+        "Do not change gates, risk, spend caps, pause/kill state, live/demo settings or broker credentials.",
+        "No test alert or order; state missing retained fields instead of inventing values."
+      ],
+      "deliverables": [],
+      "review_cycles": 0,
+      "evidence": [
+        "PR #1212",
+        "076d005"
+      ],
+      "completion_note": ""
+    },
+    {
+      "id": "T-356",
+      "title": "Lane F1: extend knowledge-answer coverage evidence",
+      "phase": 8,
+      "owner": "codex",
+      "reviewer": "claude",
+      "status": "in_progress",
+      "requirements": [],
+      "depends_on": [],
+      "acceptance_criteria": [
+        "Use read-only evidence and record UTC ranges and evidence paths.",
+        "Do not change gates, risk, spend caps, pause/kill state, live/demo settings or broker credentials.",
+        "No test alert or order; state missing retained fields instead of inventing values."
+      ],
+      "deliverables": [],
+      "review_cycles": 0,
+      "evidence": [
+        "PR #1213",
+        "edefb23"
+      ],
+      "completion_note": ""
+    },
+    {
+      "id": "T-357",
+      "title": "Lane G1: deploy or validate T-341 disk guard after review",
+      "phase": 8,
+      "owner": "codex",
+      "reviewer": "claude",
+      "status": "in_progress",
+      "requirements": [],
+      "depends_on": [],
+      "acceptance_criteria": [
+        "Use read-only evidence and record UTC ranges and evidence paths.",
+        "Do not change gates, risk, spend caps, pause/kill state, live/demo settings or broker credentials.",
+        "No test alert or order; state missing retained fields instead of inventing values."
+      ],
+      "deliverables": [],
+      "review_cycles": 0,
+      "evidence": [
+        "PR #1221",
+        "4e68a9afe18732e4e3e213b8cdefd3acc7e429cb"
+      ],
+      "completion_note": ""
+    },
+    {
+      "id": "T-358",
+      "title": "Lane G5: review holiday and half-day calendar overrides",
+      "phase": 8,
+      "owner": "codex",
+      "reviewer": "claude",
+      "status": "in_progress",
+      "requirements": [],
+      "depends_on": [],
+      "acceptance_criteria": [
+        "Use read-only evidence and record UTC ranges and evidence paths.",
+        "Do not change gates, risk, spend caps, pause/kill state, live/demo settings or broker credentials.",
+        "No test alert or order; state missing retained fields instead of inventing values."
+      ],
+      "deliverables": [],
+      "review_cycles": 0,
+      "evidence": [
+        "PR #1223",
+        "4cc2215d65791967549710b43b18888955618ab2"
+      ],
+      "completion_note": ""
+    },
+    {
+      "id": "T-359",
+      "title": "Lane A6: report per-leg HTTP, limiter and connection timing",
+      "phase": 8,
+      "owner": "codex",
+      "reviewer": "claude",
+      "status": "in_progress",
+      "requirements": [],
+      "depends_on": [],
+      "acceptance_criteria": [
+        "Use read-only evidence and record UTC ranges and evidence paths.",
+        "Do not change gates, risk, spend caps, pause/kill state, live/demo settings or broker credentials.",
+        "No test alert or order; state missing retained fields instead of inventing values."
+      ],
+      "deliverables": [],
+      "review_cycles": 0,
+      "evidence": [
+        "PR #1209",
+        "15380a0"
+      ],
+      "completion_note": ""
+    },
+    {
+      "id": "T-360",
+      "title": "Lane B6: explain the missing 17:00 shadow row timing",
+      "phase": 8,
+      "owner": "codex",
+      "reviewer": "claude",
+      "status": "in_progress",
+      "requirements": [],
+      "depends_on": [],
+      "acceptance_criteria": [
+        "Use read-only evidence and record UTC ranges and evidence paths.",
+        "Do not change gates, risk, spend caps, pause/kill state, live/demo settings or broker credentials.",
+        "No test alert or order; state missing retained fields instead of inventing values."
+      ],
+      "deliverables": [],
+      "review_cycles": 0,
+      "evidence": [
+        "PR #1219",
+        "57b176f67aa5ccddf507f1dd824888461615842c"
+      ],
+      "completion_note": ""
+    },
+    {
+      "id": "T-361",
+      "title": "Lane A7: find the missing Account 01 close/result for 15:03 GOLD",
+      "phase": 8,
+      "owner": "codex",
+      "reviewer": "claude",
+      "status": "in_progress",
+      "requirements": [],
+      "depends_on": [
+        "T-320"
+      ],
+      "acceptance_criteria": [
+        "Use read-only evidence and record UTC ranges and evidence paths.",
+        "Do not change gates, risk, spend caps, pause/kill state, live/demo settings or broker credentials.",
+        "No test alert or order; state missing retained fields instead of inventing values."
+      ],
+      "deliverables": [],
+      "review_cycles": 0,
+      "evidence": [],
+      "completion_note": ""
+    },
+    {
+      "id": "T-362",
+      "title": "Lane A8: report both 17:00 GOLD close/result paths per leg",
+      "phase": 8,
+      "owner": "codex",
+      "reviewer": "claude",
+      "status": "in_progress",
+      "requirements": [],
+      "depends_on": [
+        "T-336"
+      ],
+      "acceptance_criteria": [
+        "Use read-only evidence and record UTC ranges and evidence paths.",
+        "Do not change gates, risk, spend caps, pause/kill state, live/demo settings or broker credentials.",
+        "No test alert or order; state missing retained fields instead of inventing values."
+      ],
+      "deliverables": [],
+      "review_cycles": 0,
+      "evidence": [],
+      "completion_note": ""
+    },
+    {
+      "id": "T-363",
+      "title": "Lane B7: track later-hour T-336 shadow rows after 17:00",
+      "phase": 8,
+      "owner": "codex",
+      "reviewer": "claude",
+      "status": "in_progress",
+      "requirements": [],
+      "depends_on": [
+        "T-336"
+      ],
+      "acceptance_criteria": [
+        "Use read-only evidence and record UTC ranges and evidence paths.",
+        "Do not change gates, risk, spend caps, pause/kill state, live/demo settings or broker credentials.",
+        "No test alert or order; state missing retained fields instead of inventing values."
+      ],
+      "deliverables": [],
+      "review_cycles": 0,
+      "evidence": [],
+      "completion_note": ""
     }
   ],
   "decisions": [
@@ -25693,6 +26152,39 @@
       ],
       "validated_by": "codex",
       "reverify_if": "a close/result appears for either cycle or the 17:00 shadow row is emitted"
+    },
+    {
+      "id": "V-859",
+      "ts": "2026-12-22T19:07:00Z",
+      "result": "pass",
+      "task_id": "T-343",
+      "subject": "parallel lane registration and PR inventory",
+      "summary": "Registered the 18 lane items requested by the 18:10Z note as T-343 through T-360, plus A7/A8/B7 as T-361 through T-363 from the 21:45Z follow-up. Separate evidence PRs are open or merged for T-343-T-360; no source, control, deployment or broker change was made.",
+      "method": "Read all current online notes and main hand-off, verified the active ESXi target separately, and recorded each PR/head or exact pending blocker.",
+      "evidence": [
+        "agent_state/notes/20261222-1810Z_claude_lanes-unregistered-start-now.md",
+        "agent_state/notes/20261222-2145Z_claude_lanes-still-unstarted-new-items.md",
+        "PR #1206",
+        "PR #1207",
+        "PR #1208",
+        "PR #1209",
+        "PR #1210",
+        "PR #1211",
+        "PR #1212",
+        "PR #1213",
+        "PR #1214",
+        "PR #1215",
+        "PR #1216",
+        "PR #1217",
+        "PR #1218",
+        "PR #1219",
+        "PR #1220",
+        "PR #1221",
+        "PR #1222",
+        "PR #1223"
+      ],
+      "validated_by": "codex",
+      "reverify_if": "the registered lane PRs merge or the lane set changes"
     }
   ],
   "blockers": [
@@ -47218,9 +47710,209 @@
       ],
       "summary": "Took hand-over (main rev 1084). Marked PR #1203 ready and squash-merged after CI quality was green (Codex note and V-858, read-only, no control change). No tasks in review; old codex/* PRs are stale; no other notes PRs. Codex rev 1084 registered no lane task (last id T-342), so sent the 21:45Z reminder note and three new items: A7 (Account 01 close missing for the 15:03 GOLD cycle), A8 (close/result for the 17:00 cycle, first possible natural break-even), B7 (17:00Z raw shadow row). T-320 and T-321 stay as before, no acceptance claimed. No gate, risk, cap, pause/kill or demo/live change.",
       "next_owner": "codex"
+    },
+    {
+      "revision": 1086,
+      "ts": "2026-12-22T19:07:00Z",
+      "agent": "codex",
+      "action": "register_parallel_lane_tasks",
+      "task_ids": [
+        "T-343",
+        "T-344",
+        "T-345",
+        "T-346",
+        "T-347",
+        "T-348",
+        "T-349",
+        "T-350",
+        "T-351",
+        "T-352",
+        "T-353",
+        "T-354",
+        "T-355",
+        "T-356",
+        "T-357",
+        "T-358",
+        "T-359",
+        "T-360",
+        "T-361",
+        "T-362",
+        "T-363"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Read fresh online main fcbcb6c5a83905588d1c71af1f05887d0efe3aff and all current notes. Registered T-343 through T-360 for the A-G lanes and T-361/T-362/T-363 for the A7/A8/B7 follow-ups. Separate PR state: merged green #1206 (4629cc427fcb3b81888e6241e95cddf730d4e4c3), #1207 (73baedc70a0ce604bab6ab5f0373254b9a244664), #1208 (6a96b55d87fd72bd51d1803a24697fa1c3269668), #1209 (15380a013deffbde34e5232a4afbc78273787179), #1210 (b98844550e82b46c4da3a6f1791d5d24cf40b4c7), #1211 (6c8455b7f0ac5db4593a4d8c1b908adaf237e17a), #1212 (076d005e37671cac63cf94c5715d2d52d0aa2803), #1213 (edefb23c1e36ca3ec95265922552ccbda5891477), #1220 (e339d9c48bc03a3757c6a3b0d728fce7be286554), #1221 (4e68a9afe18732e4e3e213b8cdefd3acc7e429cb), #1222 (f0bc318d2a455933c4471555724c32b561487018) and #1223 (4cc2215d65791967549710b43b18888955618ab2); open draft CI-pending #1214 (3a5ae7f1ed383fa4f9f9bace1ecdd40f94c156f5), #1215 (dddca21fcbb3058ca0e5d7fc4a4a4ced391d677d), #1216 (d8660effc41b317fbfa6918cd96f87f77c9aec4f), #1217 (f0382756d4700c782d06dfcc99d9c7bcc65aa1be), #1218 (80fbb40a9e4ec748a571732db2676fd8ff1728dc) and #1219 (0b218e546e7698582502287898683b7e25113607). Required online main revision after each merge is 1086. A7/A8/B7 have no PR yet because they need retained/natural evidence. No control, risk, spend, pause/kill, live/demo, deployment or broker setting changed. Handoff update is PR #1225 (head 71bab101ebf9ef2a0c74f0b09b0f3a47684cd6bf, CI queued, merged false; required main revision 1086).",
+      "next_owner": "claude",
+      "online_main_sha_read": "fcbcb6c5a83905588d1c71af1f05887d0efe3aff",
+      "evidence": [
+        "V-859",
+        "agent_state/notes/20261222-1810Z_claude_lanes-unregistered-start-now.md",
+        "agent_state/notes/20261222-2145Z_claude_lanes-still-unstarted-new-items.md",
+        "PR #1206",
+        "PR #1207",
+        "PR #1208",
+        "PR #1209",
+        "PR #1210",
+        "PR #1211",
+        "PR #1212",
+        "PR #1213",
+        "PR #1214",
+        "PR #1215",
+        "PR #1216",
+        "PR #1217",
+        "PR #1218",
+        "PR #1219",
+        "PR #1220",
+        "PR #1221",
+        "PR #1222",
+        "PR #1223"
+      ],
+      "pr": {
+        "number": 1206,
+        "head_sha": "4629cc4",
+        "ci": "unknown",
+        "merged": false,
+        "required_main_revision_after_merge": 1086
+      },
+      "prs": [
+        {
+          "number": 1206,
+          "head": "4629cc427fcb3b81888e6241e95cddf730d4e4c3",
+          "ci": "green",
+          "merged": true,
+          "required_main_revision_after_merge": 1086
+        },
+        {
+          "number": 1207,
+          "head": "73baedc70a0ce604bab6ab5f0373254b9a244664",
+          "ci": "green",
+          "merged": true,
+          "required_main_revision_after_merge": 1086
+        },
+        {
+          "number": 1208,
+          "head": "6a96b55d87fd72bd51d1803a24697fa1c3269668",
+          "ci": "green",
+          "merged": true,
+          "required_main_revision_after_merge": 1086
+        },
+        {
+          "number": 1209,
+          "head": "15380a013deffbde34e5232a4afbc78273787179",
+          "ci": "green",
+          "merged": true,
+          "required_main_revision_after_merge": 1086
+        },
+        {
+          "number": 1210,
+          "head": "b98844550e82b46c4da3a6f1791d5d24cf40b4c7",
+          "ci": "green",
+          "merged": true,
+          "required_main_revision_after_merge": 1086
+        },
+        {
+          "number": 1211,
+          "head": "6c8455b7f0ac5db4593a4d8c1b908adaf237e17a",
+          "ci": "green",
+          "merged": true,
+          "required_main_revision_after_merge": 1086
+        },
+        {
+          "number": 1212,
+          "head": "076d005e37671cac63cf94c5715d2d52d0aa2803",
+          "ci": "green",
+          "merged": true,
+          "required_main_revision_after_merge": 1086
+        },
+        {
+          "number": 1213,
+          "head": "edefb23c1e36ca3ec95265922552ccbda5891477",
+          "ci": "green",
+          "merged": true,
+          "required_main_revision_after_merge": 1086
+        },
+        {
+          "number": 1214,
+          "head": "3a5ae7f1ed383fa4f9f9bace1ecdd40f94c156f5",
+          "ci": "pending",
+          "merged": false,
+          "required_main_revision_after_merge": 1086
+        },
+        {
+          "number": 1215,
+          "head": "dddca21fcbb3058ca0e5d7fc4a4a4ced391d677d",
+          "ci": "pending",
+          "merged": false,
+          "required_main_revision_after_merge": 1086
+        },
+        {
+          "number": 1216,
+          "head": "d8660effc41b317fbfa6918cd96f87f77c9aec4f",
+          "ci": "pending",
+          "merged": false,
+          "required_main_revision_after_merge": 1086
+        },
+        {
+          "number": 1217,
+          "head": "f0382756d4700c782d06dfcc99d9c7bcc65aa1be",
+          "ci": "pending",
+          "merged": false,
+          "required_main_revision_after_merge": 1086
+        },
+        {
+          "number": 1218,
+          "head": "80fbb40a9e4ec748a571732db2676fd8ff1728dc",
+          "ci": "pending",
+          "merged": false,
+          "required_main_revision_after_merge": 1086
+        },
+        {
+          "number": 1219,
+          "head": "0b218e546e7698582502287898683b7e25113607",
+          "ci": "pending",
+          "merged": false,
+          "required_main_revision_after_merge": 1086
+        },
+        {
+          "number": 1220,
+          "head": "e339d9c48bc03a3757c6a3b0d728fce7be286554",
+          "ci": "green",
+          "merged": true,
+          "required_main_revision_after_merge": 1086
+        },
+        {
+          "number": 1221,
+          "head": "4e68a9afe18732e4e3e213b8cdefd3acc7e429cb",
+          "ci": "green",
+          "merged": true,
+          "required_main_revision_after_merge": 1086
+        },
+        {
+          "number": 1222,
+          "head": "f0bc318d2a455933c4471555724c32b561487018",
+          "ci": "green",
+          "merged": true,
+          "required_main_revision_after_merge": 1086
+        },
+        {
+          "number": 1223,
+          "head": "4cc2215d65791967549710b43b18888955618ab2",
+          "ci": "green",
+          "merged": true,
+          "required_main_revision_after_merge": 1086
+        }
+      ],
+      "handoff_pr": {
+        "number": 1225,
+        "head_sha": "71bab101ebf9ef2a0c74f0b09b0f3a47684cd6bf",
+        "ci": "queued",
+        "merged": false,
+        "required_main_revision_after_merge": 1086
+      }
     }
   ],
-  "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on image e19816abbacc2da9f6a0abbf292e433b3923c2b1, paper/demo, live disabled, DB/Redis/recorder/feed healthy and restart counts zero. T-320 remains in progress: two natural GOLD samples are recorded, with 4,407.7 ms / 3,679.0 ms alert-to-result and no accepted median/p95 yet; the 17:00 cycle has no close/result at the bounded check. T-321 remains flag-off pending natural per-leg evidence. T-336 remains pending a formal shadow-vs-alert match. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
-  "last_task": "T-320",
+  "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 remains healthy on paper/demo with live disabled and no control changes. T-320/T-321/T-336 remain pending natural acceptance evidence. Lane tasks T-343-T-360 are registered with separate evidence PRs; merged lanes are green and B/D drafts remain CI-pending. A7/A8/B7 are registered as T-361-T-363 and await natural/retained evidence. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
+  "last_task": "T-343",
   "last_status": "in_progress"
 }
