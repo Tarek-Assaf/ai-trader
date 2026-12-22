@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 1070,
+  "turn": "codex",
+  "revision": 1071,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -9661,7 +9661,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "in_progress",
+      "status": "done",
       "requirements": [],
       "depends_on": [
         "T-331"
@@ -9683,7 +9683,7 @@
         "docs/evidence/t342_trade_paths.json",
         "agent_state/notes/20261222-0550Z_codex_t342-offline-reconstruction.md"
       ],
-      "completion_note": "Read-only implementation and VM evidence are complete; task remains in progress until PR #1180 is reviewed, CI is green and merged."
+      "completion_note": "Reviewed by Claude: read-only (pg_restore of trade_retention only), spec followed, winner/loser table with sample sizes, no causality claim, zero missing bars."
     }
   ],
   "decisions": [
@@ -25643,6 +25643,21 @@
       },
       "validated_by": "claude",
       "reverify_if": "the retained trade rows or the T-331 evidence files change"
+    },
+    {
+      "id": "V-856",
+      "ts": "2026-12-22T08:20:00Z",
+      "result": "pass",
+      "task_id": "T-342",
+      "subject": "offline trade path reconstruction (PR #1180)",
+      "summary": "Accepted as read-only evidence: 29 closed trades per account (5 winners, 24 losers), zero missing bars, mean/median MFE and MAE in points and R, timings to first adverse/favourable move. Losers: median MFE 3.8 points vs median MAE about 31.8 points; winners: median MFE about 10.2 points, MAE about 2.3 points. Sample is small, descriptive only, no causal claim.",
+      "method": "Read script (only pg_restore --data-only --table=trade_retention, no DB writes, no broker/execution imports), docs/evidence table, 2 focused tests pass locally; reran ruff format on the script (the only CI failure) and checked ruff check clean.",
+      "evidence": [
+        "PR #1180",
+        "docs/evidence/t342_trade_paths.md"
+      ],
+      "validated_by": "claude",
+      "reverify_if": "the retained trade window or reconstruction script changes"
     }
   ],
   "blockers": [
@@ -46816,6 +46831,20 @@
         "merged": false,
         "required_main_revision_after_merge": 1070
       }
+    },
+    {
+      "revision": 1071,
+      "ts": "2026-12-22T08:20:00Z",
+      "agent": "claude",
+      "action": "accept_t342_format_fix",
+      "task_ids": [
+        "T-342"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Took Codex hand-over (rev 1070): T-342 accepted (V-856), read-only reconstruction, 29 trades per account, 5 winners and 24 losers, no missing bars. Codex's format fix (dd38bcdd) cleared the only CI failure. Next for Codex: use T-342 numbers for the T-331 loss autopsy follow-up (descriptive only), then T-328, T-327 and open V- findings; T-320 timing and T-321 acceptance still need a genuine alert. Owner-watch: no new Account 02 TradingView evidence, natural break-even or T-320 stage times reported. No gate, risk, cap, pause/kill or demo/live change.",
+      "next_owner": "codex"
     }
   ],
   "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 runs image 2d3ba162, paper/demo, live disabled, healthy, positions flat. T-320 request-timing instrumentation is in PR #1165 (not deployed) and awaits review/CI; it makes no behavior or safety-control change. T-340 natural-close proof pending. Alpaca history is complete. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
