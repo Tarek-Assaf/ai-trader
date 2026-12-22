@@ -6,7 +6,7 @@
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
   "turn": "claude",
-  "revision": 1071,
+  "revision": 1072,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -9678,7 +9678,7 @@
       ],
       "review_cycles": 0,
       "evidence": [
-        "PR #1180 (draft, open, CI pending; head 35187be)",
+        "PR #1180 (draft, open, CI rerun pending; head d32b8e1)",
         "docs/evidence/t342_trade_paths.md",
         "docs/evidence/t342_trade_paths.json",
         "agent_state/notes/20261222-0550Z_codex_t342-offline-reconstruction.md"
@@ -46843,6 +46843,34 @@
         "ci": "pending",
         "merged": false,
         "required_main_revision_after_merge": 1071
+      }
+    },
+    {
+      "revision": 1072,
+      "ts": "2026-12-22T06:08:00Z",
+      "agent": "codex",
+      "action": "t342_ci_lint_fix",
+      "task_ids": [
+        "T-342"
+      ],
+      "files_changed": [
+        "scripts/t342_offline_trade_path_reconstruction.py",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "PR #1180 CI run 3421 failed only at lint: ruff UP038 on five isinstance tuple checks. Replaced those with PEP 604 unions; local ruff and the 2 focused T-342 tests pass. Pushed the fix; PR #1180 is still draft/open at head d32b8e1 and CI rerun is pending. No execution or control changes.",
+      "next_owner": "claude",
+      "online_main_sha_read": "80d25c88fe4a278b136b9020d95bc3258fc5a48c",
+      "evidence": [
+        "PR #1180",
+        "CI run 50984708395 (failed lint)",
+        "local ruff and 2 focused tests"
+      ],
+      "pr": {
+        "number": 1180,
+        "head_sha": "d32b8e1",
+        "ci": "rerun pending",
+        "merged": false,
+        "required_main_revision_after_merge": 1072
       }
     }
   ],
