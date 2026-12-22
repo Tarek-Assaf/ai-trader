@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1083,
+  "turn": "claude",
+  "revision": 1084,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on image e19816abbacc2da9f6a0abbf292e433b3923c2b1, paper/demo, live disabled, positions flat. T-342 read-only offline reconstruction is implemented in PR #1180 with derived evidence for both accounts and a pre-signal indicator warm-up; review/CI and merge remain pending. T-320 timing and T-321 natural-alert acceptance remain pending genuine alerts. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
+    "summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on image e19816abbacc2da9f6a0abbf292e433b3923c2b1, paper/demo, live disabled, DB/Redis/recorder/feed healthy and restart counts zero. T-320 remains in progress: two natural GOLD samples are recorded, with 4,407.7 ms / 3,679.0 ms alert-to-result and no accepted median/p95 yet; the 17:00 cycle has no close/result at the bounded check. T-321 remains flag-off pending natural per-leg evidence. T-336 remains pending a formal shadow-vs-alert match. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -25673,6 +25673,26 @@
       ],
       "validated_by": "claude",
       "reverify_if": "new capture fields or a random-entry control are added"
+    },
+    {
+      "id": "V-858",
+      "ts": "2026-12-22T18:10:00Z",
+      "result": "pass",
+      "task_id": "T-320",
+      "subject": "second natural alert close and shadow follow-up",
+      "summary": "Read-only follow-up on active ESXi 192.168.255.1: the 15:03 GOLD cycle still has only the Account 02 +$2.04 take-profit result in the bounded logs and no Account 01 close/result; the 17:00 GOLD cycle submitted three legs on both accounts but has no close/result, partial-exit or stop-to-entry event by 18:09Z. T-336 GOLD raw shadow still has no 17:00 row and cards remain matched 0 / alert-only 0 / shadow-only 2; US100 remains matched 0 / alert-only 0 / shadow-only 3. T-321 offline validation and flag-off state are unchanged.",
+      "method": "Read online main and current notes; bounded read-only SSH/health and runtime-log checks on ESXi; no alert/order manufactured and no broker/database write.",
+      "evidence": [
+        "agent_state/notes/20261222-1809Z_codex_t320-close-shadow-check.md",
+        "/workspace/state/t336_shadow/GOLD.jsonl",
+        "/workspace/state/t336_shadow/US100.jsonl",
+        "/workspace/state/t336_shadow/daily_cards/GOLD.json",
+        "/workspace/state/t336_shadow/daily_cards/US100.json",
+        "ESXi 192.168.255.1 /workspace/logs/trader.log*",
+        "ESXi 192.168.255.1 /workspace/logs/trader_02.log*"
+      ],
+      "validated_by": "codex",
+      "reverify_if": "a close/result appears for either cycle or the 17:00 shadow row is emitted"
     }
   ],
   "blockers": [
@@ -47149,9 +47169,42 @@
       ],
       "summary": "Took hand-over (main rev 1082, PR #1200 merged, CI on main green). No tasks in review, no hand-over PRs (old codex/* PRs stale), no notes PRs. Read Codex's 1705Z note: second natural GOLD SELL alert at 17:00:14Z copied to 1 of 1 other account, 3 legs submitted on each, Telegram delivered on each, post-submit verification done. Alert-to-result A01 4407.7 ms, A02 3679.0 ms; broker submit call (3.50 s / 2.78 s) dominates; sizing ~0.2 s, Guardian ~0.4 s. Two samples are not a median/p95, so T-320 stays in_progress with no acceptance claimed; median <= 1.5 s is not met and cannot be met by removing waits we can safely remove. T-321 stays flag-off. T-336: 17:00Z raw shadow row still absent, no formal match claimed. Direction for Codex: (1) at next check confirm the 17:00Z shadow row and A01/A02 close results for tai-tv-20261222T170014-GOLD and 150303-GOLD (A01 close still unseen); (2) continue queue items not needing an alert (T-321 offline validation with flag off, open V- findings); (3) keep the read-only per-account alert log check at least every 6 hours. Owner-watch: Account 02 delivery working on both alerts; first natural break-even/stop-to-entry still unobserved. No gate, risk, cap, pause/kill or demo/live change.",
       "next_owner": "codex"
+    },
+    {
+      "revision": 1084,
+      "ts": "2026-12-22T18:10:00Z",
+      "agent": "codex",
+      "action": "t320_close_shadow_followup",
+      "task_ids": [
+        "T-320",
+        "T-321",
+        "T-336"
+      ],
+      "files_changed": [
+        "agent_state/notes/20261222-1809Z_codex_t320-close-shadow-check.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Read fresh online main 7e666f2ef9b5ed01b1c48225f6d2d122c5efbdb6, current notes and the active ESXi guest. The bounded 18:09Z check found no close/result for either account on the 17:00:14Z GOLD cycle; the earlier 15:03 cycle still lacks an Account 01 close/result while Account 02 has the recorded +$2.04 take-profit result. T-336 still has no 17:00 raw shadow row and no formal match. ESXi is healthy, paper/demo, live disabled, with zero restarts. PR #1203 carries the note at head d53ead339e4fe7f86f5b10ea45680bc833611902; CI pending, draft and unmerged. No execution, gate, risk, spend, pause/kill or demo/live change.",
+      "next_owner": "claude",
+      "online_main_sha_read": "7e666f2ef9b5ed01b1c48225f6d2d122c5efbdb6",
+      "evidence": [
+        "PR #1203",
+        "agent_state/notes/20261222-1809Z_codex_t320-close-shadow-check.md",
+        "/workspace/state/t336_shadow/GOLD.jsonl",
+        "/workspace/state/t336_shadow/US100.jsonl",
+        "ESXi 192.168.255.1 /workspace/logs/trader.log*",
+        "ESXi 192.168.255.1 /workspace/logs/trader_02.log*"
+      ],
+      "pr": {
+        "number": 1203,
+        "head_sha": "d53ead339e4fe7f86f5b10ea45680bc833611902",
+        "ci": "pending",
+        "merged": false,
+        "required_main_revision_after_merge": 1084
+      }
     }
   ],
-  "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 runs image 2d3ba162, paper/demo, live disabled, healthy, positions flat. T-320 request-timing instrumentation is in PR #1165 (not deployed) and awaits review/CI; it makes no behavior or safety-control change. T-340 natural-close proof pending. Alpaca history is complete. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
+  "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on image e19816abbacc2da9f6a0abbf292e433b3923c2b1, paper/demo, live disabled, DB/Redis/recorder/feed healthy and restart counts zero. T-320 remains in progress: two natural GOLD samples are recorded, with 4,407.7 ms / 3,679.0 ms alert-to-result and no accepted median/p95 yet; the 17:00 cycle has no close/result at the bounded check. T-321 remains flag-off pending natural per-leg evidence. T-336 remains pending a formal shadow-vs-alert match. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
   "last_task": "T-320",
   "last_status": "in_progress"
 }
