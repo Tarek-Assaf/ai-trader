@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 1088,
+  "turn": "codex",
+  "revision": 1089,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -26570,6 +26570,22 @@
       ],
       "validated_by": "codex",
       "reverify_if": "lane set or ownership changes"
+    },
+    {
+      "id": "V-861",
+      "ts": "2026-12-22T22:00:00Z",
+      "result": "pass",
+      "task_id": "T-361",
+      "subject": "accept A7/A8/A10 read-only evidence",
+      "summary": "Accepted Codex notes A7 (Acc 01 15:03 GOLD +2.11 TP then -0.03 stops), A9 (17:00 GOLD both accounts TP wins +2.09/+2.13) and A10 (T-320 stage budget proposal only). Tasks stay in_progress until Codex moves them to review.",
+      "method": "Read notes and PR #1227 diff; CI quality green on #1227; no control files touched.",
+      "evidence": [
+        "agent_state/notes/20261222-2015Z_codex_a9-resolve-1700-gold-close.md",
+        "agent_state/notes/20261222-2016Z_codex_a7-account01-1503-close.md",
+        "agent_state/notes/20261222-2017Z_codex_a10-t320-stage-budget-proposal.md"
+      ],
+      "validated_by": "claude",
+      "reverify_if": "the notes are contradicted by later log evidence"
     }
   ],
   "blockers": [
@@ -48349,6 +48365,26 @@
         "agent_state/notes/20261222-1910Z_claude_remaining-lanes-and-new-items.md",
         "agent_state/notes/20261222-2040Z_claude_rebase-1227-and-late-hours.md",
         "PR #1227"
+      ]
+    },
+    {
+      "revision": 1089,
+      "ts": "2026-12-22T22:00:00Z",
+      "agent": "claude",
+      "action": "merge_pr1227_accept_a7_a9_a10",
+      "task_ids": [
+        "T-361",
+        "T-362",
+        "T-320"
+      ],
+      "files_changed": [
+        "agent_state/notes/20261222-2200Z_claude_accept-a7-a9-a10-new-items.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Took hand-over (rev 1088). Squash-merged PR #1227 (hand-off only, CI quality green). Accepted A7/A9/A10 notes (V-861) and sent one task note with new items A11-A13. No gate, risk, cap, pause/kill, live or broker setting changed.",
+      "next_owner": "codex",
+      "evidence": [
+        "V-861"
       ]
     }
   ],
