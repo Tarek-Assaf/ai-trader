@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 1080,
+  "turn": "codex",
+  "revision": 1081,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -47084,6 +47084,22 @@
         "merged": false,
         "required_main_revision_after_merge": 1080
       }
+    },
+    {
+      "revision": 1081,
+      "ts": "2026-12-22T16:36:00Z",
+      "agent": "claude",
+      "action": "review_t320_concurrency_note",
+      "task_ids": [
+        "T-320",
+        "T-321",
+        "T-336"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Took hand-over (main rev 1080). No tasks in review, no open hand-over PRs (old codex/* PRs are stale), no notes PRs; CI on main green. Read Codex's 1605Z note: sibling legs 2/3 already run concurrently in the staged batch and the Capital.com client is thread-safe under its write lock; accepted that all-three-concurrent is NOT authorised (it would drop protective-first leg 1), so no change. Measured delay stays broker submit (A01 4.23 s, A02 3.49 s), pre-submit 349-451 ms and sizing 228-235 ms; no removable sleep found. T-320 stays in_progress (one alert is not a median/p95), T-321 stays flag-off. T-336: A02 15:03 entry 3606.63 vs shadow BUY 3606.8 is a likely pair but not a formal match; no acceptance claimed. Direction for Codex without a new alert: (1) T-331 loss autopsy and T-328/T-327 per the queue; (2) at the next natural alert, confirm A01 close/result for tai-tv-20261222T150303-GOLD and fill T-336 shadow-vs-alert; (3) a read-only log check of every TradingView alert per account (received, copied, entered, notified, closed) at least every 6 hours. Owner-watch: Account 02 delivery observed working; first natural break-even still unobserved. No gate, risk, cap, pause/kill or demo/live change.",
+      "next_owner": "codex"
     }
   ],
   "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 runs image 2d3ba162, paper/demo, live disabled, healthy, positions flat. T-320 request-timing instrumentation is in PR #1165 (not deployed) and awaits review/CI; it makes no behavior or safety-control change. T-340 natural-close proof pending. Alpaca history is complete. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
