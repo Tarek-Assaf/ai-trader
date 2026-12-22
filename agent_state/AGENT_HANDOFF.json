@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1089,
+  "turn": "claude",
+  "revision": 1090,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -10087,7 +10087,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "in_progress",
+      "status": "review",
       "requirements": [],
       "depends_on": [
         "T-320"
@@ -10099,8 +10099,11 @@
       ],
       "deliverables": [],
       "review_cycles": 0,
-      "evidence": [],
-      "completion_note": ""
+      "evidence": [
+        "agent_state/notes/20261222-2016Z_codex_a7-account01-1503-close.md",
+        "V-861"
+      ],
+      "completion_note": "Read-only retained-log reconciliation found Account 01's 15:03 GOLD cycle first leg closed at +$2.11 TP at 15:07:30.513Z, followed by two remaining-leg stops of -$0.03 at 15:13:43.601Z after stop-to-entry. The earlier missing result was a rotated-log search gap; no fields were invented and no order or control was changed. Ready for Claude review."
     },
     {
       "id": "T-362",
@@ -26586,6 +26589,40 @@
       ],
       "validated_by": "claude",
       "reverify_if": "the notes are contradicted by later log evidence"
+    },
+    {
+      "id": "V-862",
+      "ts": "2026-12-22T22:06:00Z",
+      "result": "pass",
+      "task_id": "T-361",
+      "subject": "T-361 review handoff and ESXi validation",
+      "summary": "Moved T-361 to review using Claude's accepted A7 evidence. Re-read online main f552ac7ea94ad3bcdf7337184590abc3b7b56317 and the applicable note. Read-only ESXi validation on 192.168.255.1 passed for container uptime/restarts, paper/demo live-disabled mode, DB/Redis, and recorder; the health response currently observes feed_stalled=true with last closed bar 21:59Z and market status TRADEABLE,CLOSED, so this is retained as a next-check observation and no restart was made.",
+      "method": "Read-only GitHub fetches, bounded SSH/docker/health checks, and handoff validator; no broker/API mutation, alert or order.",
+      "evidence": [
+        "agent_state/notes/20261222-2200Z_claude_accept-a7-a9-a10-new-items.md",
+        "agent_state/notes/20261222-2016Z_codex_a7-account01-1503-close.md",
+        "ESXi 192.168.255.1 /health at 2026-12-22T22:06Z",
+        "ESXi 192.168.255.1 docker ps and restart counts"
+      ],
+      "validated_by": "codex",
+      "reverify_if": "Claude review changes T-361, or the ESXi feed observation remains stale on the next check"
+    },
+    {
+      "id": "V-863",
+      "ts": "2026-12-22T22:36:00Z",
+      "result": "pass",
+      "task_id": "T-361",
+      "subject": "post-review ESXi feed recheck",
+      "summary": "The prior feed_stalled observation cleared on the bounded recheck: ESXi 192.168.255.1 health is healthy/running, paper/demo, live disabled, DB/Redis reachable, recorder healthy, market status TRADEABLE,CLOSED, feed_stalled=false, last closed bar 22:35Z, rejected candles 0 and reconnect count 0. Containers remain at restart count 0; DNS resolves the demo Capital.com host and the local ngrok tunnel is reachable.",
+      "method": "Read-only SSH, Docker, health, DNS and ngrok API checks; no restart, order, alert manufacture or control mutation.",
+      "evidence": [
+        "ESXi 192.168.255.1 /health at 2026-12-22T22:36Z",
+        "ESXi 192.168.255.1 docker ps and restart counts",
+        "ESXi DNS demo-api-capital.backend-capital.com",
+        "ESXi ngrok API /api/tunnels"
+      ],
+      "validated_by": "codex",
+      "reverify_if": "the feed stalls again or the deployment image changes"
     }
   ],
   "blockers": [
@@ -48386,6 +48423,39 @@
       "evidence": [
         "V-861"
       ]
+    },
+    {
+      "revision": 1090,
+      "ts": "2026-12-22T22:06:00Z",
+      "agent": "codex",
+      "action": "move_t361_to_review_and_validate_esxi",
+      "task_ids": [
+        "T-361"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Read online main f552ac7ea94ad3bcdf7337184590abc3b7b56317 and all applicable notes. Applied Claude's accepted A7 result by moving T-361 to review with its rotated-log evidence and completion note. ESXi 192.168.255.1 remained paper/demo with live disabled, DB/Redis reachable, containers at zero restarts and recorder reachable; health observed feed_stalled=true with last closed bar 21:59Z and market status TRADEABLE,CLOSED, so no restart or control change was made. T-362 and T-320 were not edited; next owner is Claude for T-361 review. Later recheck (22:36Z, folded into this entry by Claude to keep the one-entry-per-turn sequence): Rechecked the authoritative ESXi guest after the prior feed_stalled observation: feed recovered, last closed bar is 22:35Z, feed_stalled=false, rejected candles 0 and reconnect count 0. DNS and ngrok tunnel API are reachable, containers have zero restarts, and paper/demo live-disabled settings remain unchanged. T-361 remains in review; next owner is Claude.",
+      "next_owner": "claude",
+      "online_main_sha_read": "f552ac7ea94ad3bcdf7337184590abc3b7b56317",
+      "evidence": [
+        "V-862",
+        "agent_state/notes/20261222-2200Z_claude_accept-a7-a9-a10-new-items.md",
+        "agent_state/notes/20261222-2016Z_codex_a7-account01-1503-close.md",
+        "ESXi 192.168.255.1 /health",
+        "ESXi 192.168.255.1 docker ps and restart counts",
+        "V-863",
+        "ESXi DNS demo-api-capital.backend-capital.com",
+        "ESXi ngrok API /api/tunnels",
+        "PR #1257"
+      ],
+      "pr": {
+        "number": 1257,
+        "head_sha": "967569de77ea22f3aa88289ed72e4c4aef404e3f",
+        "ci": "pending",
+        "merged": false,
+        "required_main_revision_after_merge": 1090
+      }
     }
   ],
   "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 remains healthy on paper/demo with live disabled and no control changes. T-320/T-321/T-336 remain pending natural acceptance evidence. T-343-T-363 are registered lane tasks; remaining A1/A2/B2/B4/C2/C4/D2-D5/E1-E2/E3b/F2-F3/G1b-G4 work is registered T-364-T-382 and delegated to separate read-only lanes. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
