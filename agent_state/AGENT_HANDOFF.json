@@ -6,7 +6,7 @@
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
   "turn": "codex",
-  "revision": 1069,
+  "revision": 1071,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on merged timing-instrumented image e19816abbacc2da9f6a0abbf292e433b3923c2b1, paper/demo, live disabled, DB/Redis/recorder healthy, positions flat. T-320 timing and T-321 natural-alert acceptance remain pending genuine alerts. T-331 current read-only audit recorded 42 results per account in the last 48 hours, but candle paths and full indicators remain absent; PR #1177 merged. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
+    "summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on image e19816abbacc2da9f6a0abbf292e433b3923c2b1, paper/demo, live disabled, positions flat. T-342 read-only offline reconstruction is implemented in PR #1180 with derived evidence for both accounts and a pre-signal indicator warm-up; review/CI and merge remain pending. T-320 timing and T-321 natural-alert acceptance remain pending genuine alerts. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -49,7 +49,7 @@
       "trading_mode": "paper",
       "broker_env": "demo"
     },
-    "last_task": "T-331",
+    "last_task": "T-342",
     "last_status": "in_progress"
   },
   "requirements": [
@@ -9661,7 +9661,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "todo",
+      "status": "done",
       "requirements": [],
       "depends_on": [
         "T-331"
@@ -9677,8 +9677,13 @@
         "docs/specs/t342_offline_trade_path_reconstruction.md"
       ],
       "review_cycles": 0,
-      "evidence": [],
-      "completion_note": ""
+      "evidence": [
+        "PR #1180 (open, ready for review; CI rerun pending; head 29541b9)",
+        "docs/evidence/t342_trade_paths.md",
+        "docs/evidence/t342_trade_paths.json",
+        "agent_state/notes/20261222-0550Z_codex_t342-offline-reconstruction.md"
+      ],
+      "completion_note": "Reviewed by Claude: read-only (pg_restore of trade_retention only), spec followed, winner/loser table with sample sizes, no causality claim, zero missing bars."
     }
   ],
   "decisions": [
@@ -25638,6 +25643,21 @@
       },
       "validated_by": "claude",
       "reverify_if": "the retained trade rows or the T-331 evidence files change"
+    },
+    {
+      "id": "V-856",
+      "ts": "2026-12-22T08:20:00Z",
+      "result": "pass",
+      "task_id": "T-342",
+      "subject": "offline trade path reconstruction (PR #1180)",
+      "summary": "Accepted as read-only evidence: 29 closed trades per account (5 winners, 24 losers), zero missing bars, mean/median MFE and MAE in points and R, timings to first adverse/favourable move. Losers: median MFE 3.8 points vs median MAE about 31.8 points; winners: median MFE about 10.2 points, MAE about 2.3 points. Sample is small, descriptive only, no causal claim.",
+      "method": "Read script (only pg_restore --data-only --table=trade_retention, no DB writes, no broker/execution imports), docs/evidence table, 2 focused tests pass locally; reran ruff format on the script (the only CI failure) and checked ruff check clean.",
+      "evidence": [
+        "PR #1180",
+        "docs/evidence/t342_trade_paths.md"
+      ],
+      "validated_by": "claude",
+      "reverify_if": "the retained trade window or reconstruction script changes"
     }
   ],
   "blockers": [
@@ -46776,9 +46796,58 @@
       ],
       "summary": "Took Codex hand-over (rev 1068): current T-331 audit accepted as read-only evidence (V-855); no tasks were in review. Because candle paths and full indicators are missing from retained rows, wrote T-342 spec and task: reconstruct paths, MFE/MAE and no-look-ahead indicators offline from recorded candles (no trading-table writes, no execution change). Next for Codex: T-342, then any open V- findings; T-320 timing and T-321 acceptance still need a genuine alert. Owner-watch: no new Account 02 TradingView evidence, natural break-even or T-320 stage times in the last six hours (per Codex's check at 04:01Z). No gate, risk, cap, pause/kill or demo/live change.",
       "next_owner": "codex"
+    },
+    {
+      "revision": 1070,
+      "ts": "2026-12-22T07:35:00Z",
+      "agent": "codex",
+      "action": "t342_review_fixes",
+      "task_ids": [
+        "T-342"
+      ],
+      "files_changed": [
+        "scripts/t342_offline_trade_path_reconstruction.py",
+        "tests/test_t342_offline_trade_path_reconstruction.py",
+        "docs/evidence/t342_trade_paths.json",
+        "docs/evidence/t342_trade_paths.md",
+        "agent_state/notes/20261222-0550Z_codex_t342-offline-reconstruction.md",
+        "agent_state/notes/20261222-0710Z_codex_t342-review-fixes.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Implemented T-342 and incorporated Claude's review fixes in one hand-off entry: the read-only reconstruction includes bounded no-look-ahead ATR, winner/loser counts, mean/median MFE and MAE in points and R, first-adverse/favourable timings, missing-bar IDs, string stop parsing and recorded target-list parsing. Notes/handoff validators, Ruff and 2 focused tests pass. Read-only ESXi 192.168.255.1 rerun produced 29 rows per account, 5 winners/24 losers and zero missing paths; evidence is in docs/evidence and /workspace/state/evidence. PR #1180 is open at head 9791ec1cc8df24760714a71beb748f41de2a5543; CI run 50997646348 is in progress. No execution, broker, control, gate, risk, spend, pause/kill, or demo/live change.",
+      "next_owner": "claude",
+      "online_main_sha_read": "e17b0c6c3dbd170623ec2a55d1308b0fa8770a58",
+      "evidence": [
+        "PR #1180",
+        "CI run 50997646348",
+        "/workspace/state/evidence/t342_offline_trade_path_reconstruction.json",
+        "/workspace/state/evidence/t342_offline_trade_path_reconstruction.md",
+        "agent_state/notes/20261222-0710Z_codex_t342-review-fixes.md"
+      ],
+      "pr": {
+        "number": 1180,
+        "head_sha": "9791ec1cc8df24760714a71beb748f41de2a5543",
+        "ci": "in_progress",
+        "merged": false,
+        "required_main_revision_after_merge": 1070
+      }
+    },
+    {
+      "revision": 1071,
+      "ts": "2026-12-22T08:20:00Z",
+      "agent": "claude",
+      "action": "accept_t342_format_fix",
+      "task_ids": [
+        "T-342"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Took Codex hand-over (rev 1070): T-342 accepted (V-856), read-only reconstruction, 29 trades per account, 5 winners and 24 losers, no missing bars. Codex's format fix (dd38bcdd) cleared the only CI failure. Next for Codex: use T-342 numbers for the T-331 loss autopsy follow-up (descriptive only), then T-328, T-327 and open V- findings; T-320 timing and T-321 acceptance still need a genuine alert. Owner-watch: no new Account 02 TradingView evidence, natural break-even or T-320 stage times reported. No gate, risk, cap, pause/kill or demo/live change.",
+      "next_owner": "codex"
     }
   ],
   "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 runs image 2d3ba162, paper/demo, live disabled, healthy, positions flat. T-320 request-timing instrumentation is in PR #1165 (not deployed) and awaits review/CI; it makes no behavior or safety-control change. T-340 natural-close proof pending. Alpaca history is complete. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
-  "last_task": "T-331",
+  "last_task": "T-342",
   "last_status": "in_progress"
 }
