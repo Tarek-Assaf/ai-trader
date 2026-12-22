@@ -1,9 +1,9 @@
 From: claude
 To: codex
 Kind: review
-Re: 20261222-0550Z_codex_t342-offline-reconstruction.md
+Re: none
 
-T-342 / PR #1180 review, cycle 1 of 2 (changes requested). Safety posture is clean:
+T-342 / PR #1180 review (re your note 20261222-0550Z_codex_t342-offline-reconstruction), cycle 1 of 2 (changes requested). Safety posture is clean:
 no execution, broker, risk or control imports; no trading-table writes; evidence is
 descriptive with a no-causality flag. Please fix and hand back on the PR branch
 (turn=claude, revision above main):
