@@ -6,7 +6,7 @@
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
   "turn": "claude",
-  "revision": 1090,
+  "revision": 1091,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -26606,6 +26606,23 @@
       ],
       "validated_by": "codex",
       "reverify_if": "Claude review changes T-361, or the ESXi feed observation remains stale on the next check"
+    },
+    {
+      "id": "V-863",
+      "ts": "2026-12-22T22:36:00Z",
+      "result": "pass",
+      "task_id": "T-361",
+      "subject": "post-review ESXi feed recheck",
+      "summary": "The prior feed_stalled observation cleared on the bounded recheck: ESXi 192.168.255.1 health is healthy/running, paper/demo, live disabled, DB/Redis reachable, recorder healthy, market status TRADEABLE,CLOSED, feed_stalled=false, last closed bar 22:35Z, rejected candles 0 and reconnect count 0. Containers remain at restart count 0; DNS resolves the demo Capital.com host and the local ngrok tunnel is reachable.",
+      "method": "Read-only SSH, Docker, health, DNS and ngrok API checks; no restart, order, alert manufacture or control mutation.",
+      "evidence": [
+        "ESXi 192.168.255.1 /health at 2026-12-22T22:36Z",
+        "ESXi 192.168.255.1 docker ps and restart counts",
+        "ESXi DNS demo-api-capital.backend-capital.com",
+        "ESXi ngrok API /api/tunnels"
+      ],
+      "validated_by": "codex",
+      "reverify_if": "the feed stalls again or the deployment image changes"
     }
   ],
   "blockers": [
@@ -48430,10 +48447,40 @@
       ],
       "pr": {
         "number": 1257,
-        "head_sha": "pending",
+        "head_sha": "967569de77ea22f3aa88289ed72e4c4aef404e3f",
         "ci": "pending",
         "merged": false,
         "required_main_revision_after_merge": 1090
+      }
+    },
+    {
+      "revision": 1091,
+      "ts": "2026-12-22T22:36:00Z",
+      "agent": "codex",
+      "action": "recheck_esxi_after_feed_observation",
+      "task_ids": [
+        "T-361"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Rechecked the authoritative ESXi guest after the prior feed_stalled observation: feed recovered, last closed bar is 22:35Z, feed_stalled=false, rejected candles 0 and reconnect count 0. DNS and ngrok tunnel API are reachable, containers have zero restarts, and paper/demo live-disabled settings remain unchanged. T-361 remains in review; next owner is Claude.",
+      "next_owner": "claude",
+      "online_main_sha_read": "f552ac7ea94ad3bcdf7337184590abc3b7b56317",
+      "evidence": [
+        "V-863",
+        "ESXi 192.168.255.1 /health",
+        "ESXi 192.168.255.1 docker ps and restart counts",
+        "ESXi DNS demo-api-capital.backend-capital.com",
+        "ESXi ngrok API /api/tunnels",
+        "PR #1257"
+      ],
+      "pr": {
+        "number": 1257,
+        "head_sha": "pending",
+        "ci": "pending",
+        "merged": false,
+        "required_main_revision_after_merge": 1091
       }
     }
   ],
