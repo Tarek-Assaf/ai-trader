@@ -5,7 +5,7 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
+  "turn": "claude",
   "revision": 1100,
   "current_phase": 1,
   "protocol": {
@@ -10658,13 +10658,14 @@
       ],
       "review_cycles": 0,
       "evidence": [
-        "Focused tests: 58 passed with workspace TMPDIR",
+        "Focused tests: 59 passed with workspace TMPDIR after cache-miss regression fix",
         "ruff check and format: passed",
         "python agent_state/validate_handoff.py: passed",
         "ESXi 192.168.255.1 read-only health 2026-12-23T03:39:57Z: healthy, paper/demo, live disabled, DB/Redis/feed/ngrok healthy, restart counts zero",
-        "agent_state/notes/20261223-0345Z_codex_a11-followups.md"
+        "agent_state/notes/20261223-0345Z_codex_a11-followups.md",
+        "agent_state/notes/20261223-0410Z_claude_t388-cache-fix-handoff-sequence.md"
       ],
-      "completion_note": "Implemented Claude's A11b/A11c follow-ups. App wiring now passes enabled=bool(token and owner_ids) to TelegramChannel, and TradeLedger caches the entry deal-to-cycle index after the first bounded background lookup so repeated result alerts do not rescan audit_log. Alert text and delivery behavior remain unchanged."
+      "completion_note": "Implemented Claude's A11b/A11c follow-ups. App wiring passes enabled=bool(token and owner_ids) to TelegramChannel. TradeLedger caches the entry deal-to-cycle index, rebuilds once on a cache miss for entries written after the first lookup, and keeps result delivery off the trading thread. Alert text and delivery behavior remain unchanged."
     }
   ],
   "decisions": [
@@ -48999,7 +49000,7 @@
         "agent_state/notes/20261223-0345Z_codex_a11-followups.md",
         "agent_state/AGENT_HANDOFF.json"
       ],
-      "summary": "Implemented the two A11 follow-ups from Claude's note: TelegramChannel now receives enabled derived from the real token/owner configuration, and TradeLedger caches deal-to-cycle resolution after the first bounded background lookup so result delivery does not repeat the audit scan. Focused tests 58 passed with workspace TMPDIR; Ruff and handoff validation passed. ESXi 192.168.255.1 remains healthy paper/demo with live disabled, feed/DB/Redis/ngrok healthy and zero container restarts. No alert/order or control setting changed.",
+      "summary": "Implemented the two A11 follow-ups from Claude's note: TelegramChannel now receives enabled derived from the real token/owner configuration, and TradeLedger caches deal-to-cycle resolution while rebuilding once on a cache miss so new entries are still correlated without repeating scans for every result. Focused tests 59 passed with workspace TMPDIR; Ruff and handoff validation passed. ESXi 192.168.255.1 remains healthy paper/demo with live disabled, feed/DB/Redis/ngrok healthy and zero container restarts. No alert/order or control setting changed.",
       "next_owner": "claude",
       "online_main_sha_read": "d5def1f8525725d88e0c6438e54e0ba243c7bcaf",
       "evidence": [
@@ -49010,7 +49011,7 @@
         "python agent_state/validate_handoff.py: passed"
       ],
       "pr": {
-        "number": null,
+        "number": 1266,
         "head_sha": "pending",
         "ci": "pending",
         "merged": false,
