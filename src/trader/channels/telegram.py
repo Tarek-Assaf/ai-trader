@@ -341,9 +341,9 @@ class TelegramChannel:
         self._nonces = nonce_store or NonceStore()
         self._proposal_nonces = proposal_nonce_store or NonceStore(ttl_seconds=7 * 24 * 60 * 60)
         self._alerts = alert_limiter or AlertLimiter()
-        self._queue: deque[
-            tuple[str, str, Mapping[str, Any] | None, Mapping[str, Any] | None]
-        ] = deque(maxlen=max_queue)
+        self._queue: deque[tuple[str, str, Mapping[str, Any] | None, Mapping[str, Any] | None]] = (
+            deque(maxlen=max_queue)
+        )
         self._result_attempts: dict[tuple[str, str], int] = {}
         self._seen_result_ids: set[str] = set()
         self._offset: int | None = None

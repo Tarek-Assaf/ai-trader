@@ -1507,9 +1507,7 @@ async def lifespan(_app: FastAPI) -> Any:
                 transport,
                 owner_ids,
                 control_writer=writer,
-                audit=(getattr(_app.state, "runtime_services", None) or {}).get(
-                    "audit_writer"
-                ),
+                audit=(getattr(_app.state, "runtime_services", None) or {}).get("audit_writer"),
                 current_mode=current_mode,
                 router=router,
                 render=_command_renderer(command_handlers, lambda: _extra_accounts(_app)),

@@ -385,8 +385,9 @@ def test_result_rows_survive_channel_restart_in_durable_audit_writer() -> None:
     # A new channel instance cannot erase the append-only audit row.
     with engine.connect() as connection:
         rows = connection.execute(
-            select(tables["audit_log"].c.event_type)
-            .where(tables["audit_log"].c.event_type == "telegram_trade_alert_delivery")
+            select(tables["audit_log"].c.event_type).where(
+                tables["audit_log"].c.event_type == "telegram_trade_alert_delivery"
+            )
         ).all()
     assert len(rows) == 1
     assert second is not first
