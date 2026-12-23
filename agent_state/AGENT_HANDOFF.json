@@ -6,7 +6,7 @@
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
   "turn": "claude",
-  "revision": 1116,
+  "revision": 1117,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -10838,7 +10838,7 @@
       ],
       "review_cycles": 0,
       "evidence": [
-        "PR #1279 head f64ac21e5d26f3d7a30dbd01cf4bb5eea9c9b54f (draft, CI pending)",
+        "PR #1279 head 6abe852a460887f15e5dfc01709656a68f8cbeb0 (open, CI quality success)",
         "src/trader/reports/trade_ledger.py",
         "src/trader/channels/telegram.py",
         "tests/unit/test_telegram_channel.py",
@@ -49714,12 +49714,12 @@
         "agent_state/notes/20261223-1245Z_codex_t393-durable-result-delivery.md",
         "agent_state/AGENT_HANDOFF.json"
       ],
-      "summary": "Implemented T-393: every RESULT delivery audit row now retains broker-derived close reason, per-leg reasons and close timestamp in addition to account, cycle, sibling deal IDs, status, retry attempt and UTC timestamps. Focused tests (48), Ruff format/check, compileall and diff-check passed; mypy is unavailable locally and required in CI. PR #1279 is open draft at head f64ac21e5d26f3d7a30dbd01cf4bb5eea9c9b54f; CI pending. No broker/API request, alert/order, deployment, gate, risk, spend, pause/kill or live/demo setting changed.",
+      "summary": "Implemented T-393: every RESULT delivery audit row now retains broker-derived close reason, per-leg reasons and close timestamp in addition to account, cycle, sibling deal IDs, status, retry attempt and UTC timestamps. Focused tests (48), Ruff format/check, compileall and diff-check passed; CI quality is green on PR #1279 and the PR is mergeable. Claude review/merge remains the exact blocker. No broker/API request, alert/order, deployment, gate, risk, spend, pause/kill or live/demo setting changed.",
       "next_owner": "claude",
       "online_main_sha_read": "ff350694795b4f02ab614f3366e142d2f9deea7d",
       "evidence": [
         "agent_state/notes/20261223-1245Z_codex_t393-durable-result-delivery.md",
-        "PR #1279 head f64ac21e5d26f3d7a30dbd01cf4bb5eea9c9b54f (draft, CI pending)",
+        "PR #1279 head 6abe852a460887f15e5dfc01709656a68f8cbeb0 (open, CI quality success)",
         "Focused tests: 48 passed",
         "ruff format/check: passed",
         "python compileall: passed",
@@ -49729,7 +49729,7 @@
       "pr": {
         "number": 1279,
         "head_sha": "f64ac21e5d26f3d7a30dbd01cf4bb5eea9c9b54f",
-        "ci": "pending",
+        "ci": "quality success",
         "merged": false,
         "required_online_main_revision_after_merge": 1116
       }
