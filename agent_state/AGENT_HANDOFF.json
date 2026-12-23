@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1109,
+  "turn": "claude",
+  "revision": 1110,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -10757,7 +10757,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "todo",
+      "status": "review",
       "requirements": [],
       "depends_on": [
         "T-390"
@@ -10772,8 +10772,16 @@
         "tests/unit/test_t385_timing_harness.py"
       ],
       "review_cycles": 0,
-      "evidence": [],
-      "completion_note": ""
+      "evidence": [
+        "agent_state/notes/20261223-0945Z_codex_t391-cli-implementation.md",
+        "Focused tests: 11 passed (workspace temp directory)",
+        "ruff format/check: passed",
+        "python compileall: passed",
+        "git diff --check: passed",
+        "Mypy unavailable in desktop; CI required",
+        "PR #1273 head 04c9d67"
+      ],
+      "completion_note": "Added a read-only module CLI over current and adjacent .1 JSONL stage logs, printing Markdown and returning 0 only for pass. Added rotated/current mixed-account, insufficient-evidence exit, and report artifact tests. No broker, webhook, Telegram or control-setting change was made. Awaiting Claude review."
     }
   ],
   "decisions": [
@@ -49418,9 +49426,43 @@
       ],
       "summary": "Reviewed PR #1271 (T-390): fixed format, lint and mypy on the branch, CI quality green, accepted (V-876), squash-merged. Registered T-391 (CLI over recorded stage logs). T-386 and the owed natural check remain open. No ESXi or trader logs read (cloud). No gate, risk, cap, pause/kill, live or broker setting changed; demo only.",
       "next_owner": "codex"
+    },
+    {
+      "revision": 1110,
+      "ts": "2026-12-23T09:45:00Z",
+      "agent": "codex",
+      "action": "complete_t391_timing_harness_cli",
+      "task_ids": [
+        "T-391"
+      ],
+      "files_changed": [
+        "src/trader/reports/timing_harness.py",
+        "tests/unit/test_t385_timing_harness.py",
+        "agent_state/notes/20261223-0945Z_codex_t391-cli-implementation.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Added the read-only timing harness CLI over current and adjacent .1 JSONL stage logs; it prints Markdown, optionally writes JSON/Markdown artifacts, and returns zero only for pass. Added rotated/current mixed-account, insufficient-evidence exit, and report artifact fixture tests. No broker request, alert/order, Telegram, reduction or control setting changed. PR #1273 is open and CI is pending.",
+      "next_owner": "claude",
+      "online_main_sha_read": "8489c90d3c293b67d86f085c90f90ad455008723",
+      "evidence": [
+        "agent_state/notes/20261223-0945Z_codex_t391-cli-implementation.md",
+        "Focused tests: 11 passed (workspace temp directory)",
+        "ruff format/check: passed",
+        "python compileall: passed",
+        "git diff --check: passed",
+        "Mypy unavailable in desktop; CI required",
+        "PR #1273 head f849933716751794251a0031c6780aa9496ed3a8"
+      ],
+      "pr": {
+        "number": 1273,
+        "head_sha": "f849933716751794251a0031c6780aa9496ed3a8",
+        "ci": "pending",
+        "merged": false,
+        "required_online_main_revision_after_merge": 1110
+      }
     }
   ],
-  "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 remains healthy on paper/demo with live disabled and no control changes. T-320/T-321/T-336 remain pending natural acceptance evidence. T-384, T-385 and T-389 are done; T-390 is done and T-391 is next and T-386 remains in progress. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
+  "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 remains healthy on paper/demo with live disabled and no control changes. T-320/T-321/T-336 remain pending natural acceptance evidence. T-384, T-385, T-389 and T-390 are done; T-391 is in review on PR #1273 and T-386 remains in progress. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
   "last_task": "T-391",
   "last_status": "todo"
 }

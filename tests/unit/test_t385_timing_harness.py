@@ -113,3 +113,38 @@ def test_malformed_jsonl_and_stable_output(tmp_path: Path) -> None:
     report = harness.report()
     assert report["errors"][0]["line"] == 2
     assert harness.markdown().endswith("\n")
+
+
+def test_cli_reads_rotated_and_current_files_for_mixed_accounts(tmp_path: Path, capsys) -> None:
+    current = tmp_path / "stage.jsonl"
+    rotated = tmp_path / "stage.jsonl.1"
+    _write(current, [_record("current", "account_02", 2_000_000_000, 1000)])
+    _write(rotated, [_record("rotated", "account_01", 0, 1200)])
+    from trader.reports.timing_harness import main
+
+    assert main([str(current), "--minimum-sample", "2"]) == 0
+    output = capsys.readouterr().out
+    assert "account_01" in output and "account_02" in output
+
+
+def test_cli_returns_nonzero_for_insufficient_evidence(tmp_path: Path, capsys) -> None:
+    current = tmp_path / "stage.jsonl"
+    _write(current, [_record("only", "account_01", 0)])
+    from trader.reports.timing_harness import main
+
+    assert main([str(current), "--minimum-sample", "2"]) == 1
+    assert "insufficient_evidence" in capsys.readouterr().out
+
+
+def test_cli_writes_json_and_markdown_outputs(tmp_path: Path, capsys) -> None:
+    current = tmp_path / "stage.jsonl"
+    json_out = tmp_path / "report.json"
+    markdown_out = tmp_path / "report.md"
+    _write(current, [_record("c1", "account_01", 0), _record("c2", "account_02", 2_000_000_000)])
+    from trader.reports.timing_harness import main
+
+    assert (
+        main([str(current), "--json-out", str(json_out), "--markdown-out", str(markdown_out)]) == 0
+    )
+    assert json.loads(json_out.read_text(encoding="utf-8"))["verdict"] == "pass"
+    assert "Recorded timing harness" in markdown_out.read_text(encoding="utf-8")
