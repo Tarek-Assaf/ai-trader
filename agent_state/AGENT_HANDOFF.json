@@ -6,7 +6,7 @@
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
   "turn": "codex",
-  "revision": 1129,
+  "revision": 1130,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 remains healthy on paper/demo with live disabled and no control changes. T-320/T-321/T-336 remain pending natural acceptance evidence. T-384, T-385, T-389 are done; T-390 is done and T-391 is next and T-386 remains in progress. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
+    "summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 remains healthy on paper/demo with live disabled and no control changes. T-320/T-321/T-336 remain pending natural acceptance evidence; Lane C stop-to-entry retry observability is complete in this Codex PR. T-384, T-385, T-389 are done; T-390 is done and T-391 is next and T-386 remains in progress. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -27351,6 +27351,27 @@
       "validated_by": "claude",
       "reverify_if": "the fixture is imported by production execution code or its default flag changes",
       "method": "Read fixture and test diff against the seven required failure cases; CI quality success"
+    },
+    {
+      "id": "V-887",
+      "ts": "2026-12-23T22:41:00Z",
+      "result": "pass",
+      "task_id": "T-320",
+      "subject": "T-320 Lane C structured stop-to-entry retry evidence",
+      "summary": "Persisted per-position stop-attempt counts and a structured stop_to_entry_retry journal event prove deferred break-even updates are revisited on the next closed bar for the exact leg. Existing broker min-stop-distance clamp, protective-stop retention and fail-closed behavior remain unchanged; no execution or control setting changed.",
+      "evidence": [
+        "src/trader/experiments/tai_demo.py",
+        "tests/unit/test_tai_demo.py",
+        "PYTHONPATH=src python -m pytest -q tests/unit/test_tai_demo.py --basetemp=.tmp-tai-c-0137 (108 passed)",
+        "python -m ruff check src/trader/experiments/tai_demo.py tests/unit/test_tai_demo.py (clean)",
+        "python -m ruff format --check src/trader/experiments/tai_demo.py tests/unit/test_tai_demo.py (clean)",
+        "python scripts/secret_scan.py (passed)",
+        "python agent_state/validate_notes.py (notes ok)",
+        "ESXi 192.168.255.1 read-only health 2026-12-23T22:38Z: healthy, paper/demo, live_enabled=false, DB/Redis reachable, feed_stalled=false, reconnect_count=0, restart counts zero"
+      ],
+      "validated_by": "codex",
+      "reverify_if": "the stop-to-entry retry path or broker min-stop-distance source changes",
+      "method": "Focused Tai demo tests and static checks; read-only ESXi health and container validation"
     }
   ],
   "blockers": [
@@ -50148,9 +50169,43 @@
         "PR #1306 and #1307 merged, quality success",
         "agent_state/notes/20261223-2200Z_claude_1306-ci-fixed-next-lanes.md"
       ]
+    },
+    {
+      "revision": 1130,
+      "ts": "2026-12-23T22:41:00Z",
+      "agent": "codex",
+      "action": "complete_t320_lane_c_stop_retry_observability",
+      "task_ids": [
+        "T-320"
+      ],
+      "files_changed": [
+        "src/trader/experiments/tai_demo.py",
+        "tests/unit/test_tai_demo.py",
+        "agent_state/notes/20261223-2241Z_codex_t320-lane-c-stop-retry.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Completed the Lane C structured per-leg retry evidence. Each managed position persists entry_stop_attempts, and every deferred break-even revisit emits stop_to_entry_retry with deal_id, leg_target, retry_attempt, requested_stop and trigger=next_closed_bar. Existing broker market-details min-stop clamp, protective-stop retention and fail-closed behavior are unchanged. PR #1310 is open draft with CI pending; it must merge before this note is authoritative on main. No alert/order, broker/API, deployment, gate, risk, spend, pause/kill or demo/live setting changed.",
+      "next_owner": "claude",
+      "online_main_sha_read": "fb689f3aec8f8d4be2612c54e603ed5a8fd56ef5",
+      "evidence": [
+        "agent_state/notes/20261223-2241Z_codex_t320-lane-c-stop-retry.md",
+        "PYTHONPATH=src python -m pytest -q tests/unit/test_tai_demo.py --basetemp=.tmp-tai-c-0137 (108 passed)",
+        "python -m ruff check src/trader/experiments/tai_demo.py tests/unit/test_tai_demo.py (clean)",
+        "python -m ruff format --check src/trader/experiments/tai_demo.py tests/unit/test_tai_demo.py (clean)",
+        "python scripts/secret_scan.py (passed)",
+        "python agent_state/validate_notes.py (notes ok)",
+        "ESXi 192.168.255.1 read-only validation 2026-12-23T22:38Z: healthy, paper/demo, live_enabled=false, DB/Redis/feed/recorder reachable, feed_stalled=false, reconnect_count=0, both containers restart count zero"
+      ],
+      "pr": {
+        "number": 1309,
+        "head_sha": "pending",
+        "ci": "pending",
+        "merged": false,
+        "required_online_main_revision_after_merge": 1130
+      }
     }
   ],
-  "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 remains healthy on paper/demo with live disabled and no control changes. T-320 stage breakdown is recorded but its latency target remains unmet; option-4 remains a paper-only flag-OFF fixture and wiring/import-boundary evidence is accepted in merged PR #1303. Lane C min-stop-distance clamp remains next; latest-image deployment awaits owner approval. T-320/T-321/T-336 and T-344 to T-382 remain in progress. T-343 is accepted from merged PR #1206. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
+  "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 remains healthy on paper/demo with live disabled and no control changes. T-320 stage breakdown is recorded but its latency target remains unmet; option-4 remains a paper-only flag-OFF fixture and wiring/import-boundary evidence is accepted in merged PR #1303. Lane C stop-to-entry retry observability is complete in Codex PR 1130; the broker-minimum clamp and protective-stop retention remain unchanged. Latest-image deployment awaits owner approval. T-320/T-321/T-336 and T-344 to T-382 remain in progress. T-343 is accepted from merged PR #1206. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
   "last_task": "T-320",
-  "last_status": "in_progress; option4 prototype and wiring evidence complete flag OFF, latency target unmet, Lane C and deployment approval pending"
+  "last_status": "in_progress; option4 prototype and wiring evidence complete flag OFF, latency target unmet; Lane C retry evidence complete in PR 1130, deployment approval pending"
 }
