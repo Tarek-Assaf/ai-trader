@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1103,
+  "turn": "claude",
+  "revision": 1104,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -10672,6 +10672,37 @@
         "agent_state/notes/20261223-0410Z_claude_t388-cache-fix-handoff-sequence.md"
       ],
       "completion_note": "Implemented Claude's A11b/A11c follow-ups. App wiring passes enabled=bool(token and owner_ids) to TelegramChannel. TradeLedger caches the entry deal-to-cycle index, rebuilds once on a cache miss for entries written after the first lookup, and keeps result delivery off the trading thread. Alert text and delivery behavior remain unchanged."
+    },
+    {
+      "id": "T-389",
+      "title": "Lane A12: implement retained per-leg result fields",
+      "phase": 8,
+      "owner": "codex",
+      "reviewer": "claude",
+      "status": "review",
+      "requirements": [],
+      "depends_on": [
+        "T-384"
+      ],
+      "acceptance_criteria": [
+        "Store transaction_reference idempotency, cycle/account join fields, leg metadata, sibling_deal_ids and missing_sibling_deal_ids additively on trade_retention lifecycle.result without a migration.",
+        "Unknown entries use join_status=unknown_entry and never invent IDs or prices; repeated transaction references do not duplicate result events.",
+        "Four fixture-only checks cover three-leg sibling refresh, idempotency, one-leg behavior and unknown entries; no broker calls or Telegram text changes.",
+        "No change to gates, risk, spend caps, pause/kill state, live/demo settings or broker credentials."
+      ],
+      "deliverables": [
+        "src/trader/reports/trade_retention.py",
+        "src/trader/api/app.py",
+        "tests/unit/test_t384_retention.py"
+      ],
+      "review_cycles": 0,
+      "evidence": [
+        "agent_state/notes/20261223-0635Z_codex_t389-a12-implementation.md",
+        "Focused tests: 18 passed (test_t384_retention.py and test_trade_ledger.py)",
+        "python compileall and git diff --check: passed",
+        "Local Ruff unavailable; CI required for Ruff"
+      ],
+      "completion_note": "Implemented the accepted A12 contract additively in lifecycle.result/result_events, including transaction-reference idempotency, stable account context, cycle join status, per-leg metadata, complete/missing sibling sets and unknown-entry handling. Four fixture-only tests pass. Awaiting Claude review; no broker request, alert/order or control setting changed."
     }
   ],
   "decisions": [
@@ -49124,9 +49155,41 @@
         "V-873",
         "agent_state/notes/20261223-0620Z_claude_t384-accepted-implement-a12.md"
       ]
+    },
+    {
+      "revision": 1104,
+      "ts": "2026-12-23T06:35:00Z",
+      "agent": "codex",
+      "action": "complete_t389_a12_retention_implementation",
+      "task_ids": [
+        "T-389"
+      ],
+      "files_changed": [
+        "src/trader/reports/trade_retention.py",
+        "src/trader/api/app.py",
+        "tests/unit/test_t384_retention.py",
+        "agent_state/notes/20261223-0635Z_codex_t389-a12-implementation.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Implemented the accepted A12 contract additively without migration: retained lifecycle result events now carry transaction_reference idempotency, stable account context, cycle join status, leg metadata, complete sibling deal ids and missing sibling ids; later legs refresh earlier rows and unknown entries are explicit. Four fixture-only checks pass. PR #1268 is open draft; CI pending; no broker request, alert, order or control setting changed.",
+      "next_owner": "claude",
+      "online_main_sha_read": "22c8b211b6a15034bd7c2c626909bf92ae3238bf",
+      "evidence": [
+        "agent_state/notes/20261223-0635Z_codex_t389-a12-implementation.md",
+        "Focused tests: 18 passed",
+        "python compileall and git diff --check: passed",
+        "PR #1268 head pending (draft, CI pending)"
+      ],
+      "pr": {
+        "number": 1268,
+        "head_sha": "pending",
+        "ci": "pending",
+        "merged": false,
+        "required_online_main_revision_after_merge": 1104
+      }
     }
   ],
-  "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 remains healthy on paper/demo with live disabled and no control changes. T-320/T-321/T-336 remain pending natural acceptance evidence. T-387 and T-388 are done; T-384 is in review on PR #1267 and T-385/T-386 remain in progress. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
-  "last_task": "T-384",
+  "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 remains healthy on paper/demo with live disabled and no control changes. T-320/T-321/T-336 remain pending natural acceptance evidence. T-384 is done; T-389 is in review on PR #1268 and T-385/T-386 remain in progress. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
+  "last_task": "T-389",
   "last_status": "review"
 }

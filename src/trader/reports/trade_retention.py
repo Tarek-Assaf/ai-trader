@@ -45,8 +45,24 @@ def _datetime(value: object) -> datetime | None:
 class TradeRetentionStore:
     """Join one broker result to its immutable entry context and candle path."""
 
-    def __init__(self, engine: Engine) -> None:
+    def __init__(
+        self,
+        engine: Engine,
+        *,
+        account_id: str | None = None,
+        account_label: str | None = None,
+    ) -> None:
         self._engine = engine
+        self._account_id = (
+            account_id.strip()
+            if isinstance(account_id, str) and account_id.strip()
+            else None
+        )
+        self._account_label = (
+            account_label.strip()
+            if isinstance(account_label, str) and account_label.strip()
+            else None
+        )
 
     def _entry(self, deal_id: str) -> tuple[datetime, dict[str, Any]] | None:
         audit = tables["audit_log"]
@@ -91,10 +107,128 @@ class TradeRetentionStore:
                 return list(path)
         return None
 
+    def _entry_rows(self) -> list[tuple[datetime, dict[str, Any]]]:
+        """Read entry context once for the cycle/account join."""
+        audit = tables["audit_log"]
+        with self._engine.connect() as connection:
+            rows = connection.execute(
+                select(audit.c.created_at, audit.c.payload)
+                .where(audit.c.event_type == "entry")
+                .order_by(audit.c.sequence.desc())
+                .limit(5000)
+            ).all()
+        entries: list[tuple[datetime, dict[str, Any]]] = []
+        for created_at, raw in rows:
+            try:
+                payload = json.loads(raw)
+            except (TypeError, ValueError):
+                continue
+            if isinstance(payload, Mapping):
+                entries.append((created_at, dict(payload)))
+        return entries
+
+    def _entry_context(
+        self, deal_id: str
+    ) -> tuple[datetime | None, dict[str, Any], str | None, str | None, str | None]:
+        """Return entry, account and cycle context without guessing missing values."""
+        for created_at, entry in self._entry_rows():
+            if str(entry.get("deal_id", "")) != deal_id:
+                continue
+            retained = entry.get("trade_retention")
+            retained_map = retained if isinstance(retained, Mapping) else {}
+            trade = retained_map.get("trade")
+            trade_map = trade if isinstance(trade, Mapping) else {}
+            cycle = trade_map.get("cycle_id") or entry.get("cycle_id")
+            account_id = entry.get("account_id") or trade_map.get("account_id") or self._account_id
+            account_label = (
+                entry.get("account_label")
+                or trade_map.get("account_label")
+                or self._account_label
+            )
+            return (
+                created_at,
+                entry,
+                str(cycle) if isinstance(cycle, str) and cycle else None,
+                str(account_id) if isinstance(account_id, str) and account_id else None,
+                str(account_label) if isinstance(account_label, str) and account_label else None,
+            )
+        return None, {}, None, self._account_id, self._account_label
+
+    @staticmethod
+    def _leg_count(
+        trade: Mapping[str, Any], plan: Mapping[str, Any] | None, sibling_count: int
+    ) -> int:
+        for source in (trade, plan or {}):
+            for key in ("leg_count", "legs", "expected_legs"):
+                value = source.get(key)
+                try:
+                    count = int(value)
+                except (TypeError, ValueError):
+                    continue
+                if count > 0:
+                    return count
+        return sibling_count if sibling_count > 1 else 1
+
+    def _sibling_ids(
+        self,
+        entries: Sequence[tuple[datetime, dict[str, Any]]],
+        cycle_id: str | None,
+        account_id: str | None,
+    ) -> list[str]:
+        if not cycle_id:
+            return []
+        sibling_ids: set[str] = set()
+        for _, entry in entries:
+            retained = entry.get("trade_retention")
+            retained_map = retained if isinstance(retained, Mapping) else {}
+            trade = retained_map.get("trade")
+            trade_map = trade if isinstance(trade, Mapping) else {}
+            entry_cycle = trade_map.get("cycle_id") or entry.get("cycle_id")
+            entry_account = entry.get("account_id") or trade_map.get("account_id") or account_id
+            if entry_cycle != cycle_id or (account_id and entry_account != account_id):
+                continue
+            deal_id = entry.get("deal_id")
+            if isinstance(deal_id, str) and deal_id:
+                sibling_ids.add(deal_id)
+        return sorted(sibling_ids)
+
+    def _refresh_sibling_sets(
+        self,
+        cycle_id: str,
+        account_id: str | None,
+        expected: Sequence[str],
+    ) -> None:
+        """Update derived missing-sibling metadata without changing result events."""
+        table = tables["trade_retention"]
+        with self._engine.begin() as connection:
+            rows = connection.execute(select(table.c.id, table.c.deal_id, table.c.lifecycle)).all()
+            matching: list[tuple[str, str, dict[str, Any]]] = []
+            for row_id, deal_id, raw_lifecycle in rows:
+                lifecycle = raw_lifecycle if isinstance(raw_lifecycle, Mapping) else {}
+                result = lifecycle.get("result")
+                result_map = result if isinstance(result, Mapping) else {}
+                if result_map.get("cycle_id") != cycle_id:
+                    continue
+                if account_id and result_map.get("account_id") != account_id:
+                    continue
+                matching.append((str(row_id), str(deal_id), dict(lifecycle)))
+            observed = {deal_id for _, deal_id, _ in matching}
+            missing = sorted(set(expected) - observed)
+            for row_id, _, lifecycle in matching:
+                result = lifecycle.get("result")
+                if not isinstance(result, Mapping):
+                    continue
+                updated_result = dict(result)
+                updated_result["sibling_deal_ids"] = list(expected)
+                updated_result["missing_sibling_deal_ids"] = missing
+                lifecycle["result"] = updated_result
+                connection.execute(
+                    update(table).where(table.c.id == row_id).values(lifecycle=lifecycle)
+                )
+
     def record_result(self, leg: Any, reason: str) -> None:
         """Persist derived retention data; missing context is retained as NULL."""
-        found = self._entry(str(leg.deal_id))
-        entry_at, entry = found if found is not None else (None, {})
+        entry_at, entry, cycle_id, account_id, account_label = self._entry_context(str(leg.deal_id))
         retained = entry.get("trade_retention")
         retained_map = retained if isinstance(retained, Mapping) else {}
         latest_path = self._latest_candle_path(str(leg.deal_id))
@@ -110,8 +244,21 @@ class TradeRetentionStore:
         if candle_path is None:
             entry_path = retained_map.get("candle_path")
             candle_path = entry_path if isinstance(entry_path, list) and entry_path else None
+        entries = self._entry_rows() if cycle_id else []
+        sibling_deal_ids = self._sibling_ids(entries, cycle_id, account_id)
+        leg_count = self._leg_count(trade_map, plan_map, len(sibling_deal_ids))
+        join_status = "joined" if entry and cycle_id else "unknown_entry"
         result_payload = {
             "deal_id": str(leg.deal_id),
+            "transaction_reference": str(leg.reference),
+            "cycle_id": cycle_id,
+            "account_id": account_id,
+            "account_label": account_label,
+            "join_status": join_status,
+            "leg": trade_map.get("leg"),
+            "leg_count": leg_count,
+            "sibling_deal_ids": sibling_deal_ids,
+            "missing_sibling_deal_ids": list(sibling_deal_ids),
             "closed_at": leg.closed_at.isoformat(),
             "close_price": (
                 None if getattr(leg, "close_price", None) is None else str(leg.close_price)
@@ -121,7 +268,11 @@ class TradeRetentionStore:
             "pnl": str(leg.pnl),
             "reason": reason,
         }
-        lifecycle = {"entry": entry or None, "result": result_payload}
+        lifecycle = {
+            "entry": entry or None,
+            "result": result_payload,
+            "result_events": [result_payload],
+        }
         values: dict[str, object] = {
             "created_at": datetime.now(UTC),
             "cycle_id": trade_map.get("cycle_id") or entry.get("cycle_id"),
@@ -144,9 +295,27 @@ class TradeRetentionStore:
         table = tables["trade_retention"]
         with self._engine.begin() as connection:
             existing = connection.execute(
-                select(table.c.id).where(table.c.deal_id == str(leg.deal_id))
+                select(table.c.id, table.c.lifecycle).where(table.c.deal_id == str(leg.deal_id))
             ).scalar_one_or_none()
             if existing is None:
                 connection.execute(insert(table).values(id=str(uuid4()), **values))
             else:
-                connection.execute(update(table).where(table.c.id == existing).values(**values))
+                row_id, raw_lifecycle = existing
+                prior = raw_lifecycle if isinstance(raw_lifecycle, Mapping) else {}
+                events = prior.get("result_events")
+                result_events = list(events) if isinstance(events, list) else []
+                references = {
+                    str(item.get("transaction_reference"))
+                    for item in result_events
+                    if isinstance(item, Mapping)
+                }
+                if str(leg.reference) not in references:
+                    result_events.append(result_payload)
+                lifecycle["result_events"] = result_events
+                connection.execute(
+                    update(table)
+                    .where(table.c.id == row_id)
+                    .values(**{**values, "lifecycle": lifecycle})
+                )
+        if cycle_id:
+            self._refresh_sibling_sets(cycle_id, account_id, sibling_deal_ids)

@@ -625,7 +625,15 @@ def _closed_trade_sync(
         return None
     return ClosedTradeSync(
         capital_client,
-        TradeLedger(engine, writer, TradeRetentionStore(engine)),
+        TradeLedger(
+            engine,
+            writer,
+            TradeRetentionStore(
+                engine,
+                account_id=current_account_id(),
+                account_label=account_label,
+            ),
+        ),
         alert,
         account_label=account_label,
         alert_metadata=lambda message, metadata: _send_tai_telegram_alert(
