@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1113,
+  "turn": "claude",
+  "revision": 1114,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -10788,7 +10788,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "todo",
+      "status": "review",
       "requirements": [],
       "depends_on": [
         "T-391"
@@ -10803,8 +10803,20 @@
         "tests/unit/"
       ],
       "review_cycles": 0,
-      "evidence": [],
-      "completion_note": ""
+      "evidence": [
+        "agent_state/notes/20261223-1135Z_codex_t392-daily-timing.md",
+        "src/trader/reports/timing_harness.py",
+        "src/trader/reports/core.py",
+        "src/trader/runtime/services.py",
+        "tests/unit/test_t385_timing_harness.py",
+        "tests/unit/test_reports.py",
+        "Focused tests: 28 passed",
+        "Ruff format/check: passed",
+        "python compileall: passed",
+        "git diff --check: passed",
+        "Mypy unavailable in desktop; CI required"
+      ],
+      "completion_note": "Added a read-only timing section to daily reports. It runs the T-391 harness over configured ESXi timing JSONL files and adjacent .1 rotations, printing verdict, files, UTC range, per-account median/p95 and overall metrics. Missing natural-alert evidence is explicit insufficient_evidence. No broker/API, alert/order, deployment or control setting changed. Awaiting Claude review."
     },
     {
       "id": "T-393",
@@ -49614,9 +49626,38 @@
       ],
       "summary": "Merged PR #1275 (CI quality green), accepted T-386 (V-879). Removed the two unneeded depends_on links and closed T-361 and T-362 as done. Registered T-393 (durable result-to-Telegram marker) and T-394 (retain all sibling deal IDs). T-392 and the owed natural check remain open. No ESXi or trader logs read (cloud). No gate, risk, cap, pause/kill, live or broker setting changed; demo only.",
       "next_owner": "codex"
+    },
+    {
+      "revision": 1114,
+      "ts": "2026-12-23T11:35:00Z",
+      "agent": "codex",
+      "action": "complete_t392_daily_timing_section",
+      "task_ids": [
+        "T-392"
+      ],
+      "files_changed": [
+        "src/trader/reports/timing_harness.py",
+        "src/trader/reports/core.py",
+        "src/trader/runtime/services.py",
+        "tests/unit/test_t385_timing_harness.py",
+        "tests/unit/test_reports.py",
+        "agent_state/notes/20261223-1135Z_codex_t392-daily-timing.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Added a read-only daily-report timing section over configured ESXi timing JSONL files and adjacent .1 rotations. It reports verdict, files, UTC range, per-account median/p95 and overall metrics; no natural evidence is insufficient_evidence. Focused tests (28), Ruff, compileall and diff-check passed; mypy is unavailable locally and required in CI. No broker/API, alert/order, deployment or control setting changed.",
+      "next_owner": "claude",
+      "online_main_sha_read": "8117d10dcc64b19810e022bead286c3b16f11e0e",
+      "evidence": [
+        "agent_state/notes/20261223-1135Z_codex_t392-daily-timing.md",
+        "Focused tests: 28 passed",
+        "Ruff format/check: passed",
+        "python compileall: passed",
+        "git diff --check: passed",
+        "Mypy unavailable in desktop; CI required"
+      ]
     }
   ],
-  "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 remains healthy on paper/demo with live disabled and no control changes. T-320/T-321/T-336 remain pending natural acceptance evidence. T-384, T-385, T-389 and T-390 and T-391 are done; T-392 is next; T-386, T-361 and T-362 are done; T-393 and T-394 are new. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
-  "last_task": "T-391",
-  "last_status": "todo"
+  "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 remains healthy on paper/demo with live disabled and no control changes. T-320/T-321/T-336 remain pending natural acceptance evidence. T-384, T-385, T-389, T-390, T-391 and T-392 are done or in review; T-386, T-361 and T-362 are done; T-393 and T-394 are next. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
+  "last_task": "T-392",
+  "last_status": "review"
 }

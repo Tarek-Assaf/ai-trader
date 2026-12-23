@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import math
+import os
 import re
 import sys
 from argparse import ArgumentParser
@@ -335,6 +336,76 @@ def _input_paths(arguments: list[str]) -> list[Path]:
             if candidate.exists() and candidate not in paths:
                 paths.append(candidate)
     return paths
+
+
+def _configured_timing_paths() -> list[Path]:
+    """Return sanitized timing JSONL paths for the owner-facing report.
+
+    The runtime records are mounted on the ESXi guest.  The path list is
+    injectable for deployments and fixtures, while the defaults are deliberately
+    bounded to the two timing evidence locations.  ``_input_paths`` adds the
+    adjacent ``.1`` rotation for every existing current file.
+    """
+
+    configured = os.getenv("TRADER_TIMING_JSONL_PATHS", "").strip()
+    if configured:
+        candidates = [Path(item) for item in configured.split(os.pathsep) if item.strip()]
+    else:
+        candidates = [
+            Path("/workspace/state/evidence/timing.jsonl"),
+            Path("/workspace/state/evidence/timing_02.jsonl"),
+        ]
+    return _input_paths([str(path) for path in candidates])
+
+
+def daily_timing_section(
+    paths: list[Path] | None = None, *, minimum_sample: int = 2
+) -> tuple[str, ...]:
+    """Render the read-only timing block used by the daily report.
+
+    Missing natural-alert evidence is explicit ``insufficient_evidence``; it is
+    never converted into a pass and no alert, broker call or order is created.
+    """
+
+    selected = (
+        _input_paths([str(path) for path in paths])
+        if paths is not None
+        else _configured_timing_paths()
+    )
+    if selected:
+        harness = TimingHarness.from_jsonl_paths(selected, minimum_sample=minimum_sample)
+    else:
+        harness = TimingHarness(
+            records=[],
+            duplicates=[],
+            errors=[{"error": "no timing JSONL files found"}],
+            fixture_path=None,
+            minimum_sample=minimum_sample,
+        )
+    report = harness.report()
+    files = ", ".join(f"`{path}`" for path in selected) or "none"
+    utc_range = report["utc_range"]
+    lines = [
+        f"Verdict: {report['verdict']}",
+        f"Files read: {files}",
+        f"UTC range: {utc_range['start'] or 'unavailable'} to {utc_range['end'] or 'unavailable'}",
+    ]
+    accounts = report["accounts"]
+    if accounts:
+        for account, stats in accounts.items():
+            lines.append(
+                f"{account}: n={stats['sample_count']}, "
+                f"median={stats['median_receipt_to_entry_ms']} ms, "
+                f"p95={stats['p95_receipt_to_entry_ms']} ms"
+            )
+    else:
+        lines.append("Per-account: insufficient evidence")
+    overall = report["overall"]
+    lines.append(
+        f"Overall: n={overall['sample_count']}, median={overall['median_receipt_to_entry_ms']} ms, "
+        f"p95={overall['p95_receipt_to_entry_ms']} ms"
+    )
+    return tuple(lines)
 
 
 def main(argv: list[str] | None = None) -> int:
