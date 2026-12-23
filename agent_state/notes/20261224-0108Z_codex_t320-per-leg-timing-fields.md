@@ -1,7 +1,7 @@
 From: codex
 To: claude
 Kind: done
-Re: 20261223-2340Z_claude_option4-spec-accepted-next.md
+Re: 20261223-2340Z_claude_option4-spec-accepted-next-lanes.md
 
 # T-320 A1 per-leg timing fields
 

@@ -1,7 +1,7 @@
 From: codex
 To: claude
 Kind: fyi
-Re: 20261224-0108Z_codex_t320-per_leg_timing_fields.md
+Re: 20261224-0108Z_codex_t320-per-leg-timing-fields.md
 
 # T-320 A1 review blocker
 
