@@ -1,7 +1,7 @@
 import json
 from pathlib import Path
 
-from trader.reports.timing_harness import TimingHarness, nearest_rank
+from trader.reports.timing_harness import TimingHarness, daily_timing_section, nearest_rank
 
 
 def _record(cycle: str, account: str, start: int, entry_ms: int = 1000) -> dict:
@@ -148,3 +148,18 @@ def test_cli_writes_json_and_markdown_outputs(tmp_path: Path, capsys) -> None:
     )
     assert json.loads(json_out.read_text(encoding="utf-8"))["verdict"] == "pass"
     assert "Recorded timing harness" in markdown_out.read_text(encoding="utf-8")
+
+
+def test_daily_timing_section_reports_fixture_metrics_and_files(tmp_path: Path) -> None:
+    path = tmp_path / "timing.jsonl"
+    _write(path, [_record("c1", "account_01", 0)])
+    lines = daily_timing_section([path], minimum_sample=1)
+    assert lines[0] == "Verdict: pass"
+    assert "Files read:" in lines[1]
+    assert "account_01: n=1" in "\n".join(lines)
+
+
+def test_daily_timing_section_is_explicit_when_no_natural_alert(tmp_path: Path) -> None:
+    lines = daily_timing_section([tmp_path / "missing.jsonl"])
+    assert lines[0] == "Verdict: insufficient_evidence"
+    assert lines[-2] == "Per-account: insufficient evidence"

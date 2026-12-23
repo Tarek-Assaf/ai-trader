@@ -997,6 +997,7 @@ def _build_report_snapshot_provider(
 ) -> Any:
     """Compose a report snapshot without manufacturing missing facts."""
     from trader.reports.core import ReportSnapshot
+    from trader.reports.timing_harness import daily_timing_section
 
     def provider(period: str) -> ReportSnapshot:
         if not callable(pnl_provider):
@@ -1042,6 +1043,7 @@ def _build_report_snapshot_provider(
             risk_events=risk_events,
             data_health=_recorder_health(recorder),
             backup_health=backup,
+            timing_section=daily_timing_section(),
             issues=issues,
         )
 

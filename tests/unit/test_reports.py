@@ -17,7 +17,7 @@ from trader.reports import (
 )
 
 
-def _snapshot(*, charts: tuple[bytes, ...] = ()) -> ReportSnapshot:
+def _snapshot(*, charts: tuple[bytes, ...] = (), timing: tuple[str, ...] = ()) -> ReportSnapshot:
     now = datetime(2026, 10, 6, 12, tzinfo=UTC)
     broker = BrokerAccountFigures(
         balance=Decimal("1000"),
@@ -48,6 +48,7 @@ def _snapshot(*, charts: tuple[bytes, ...] = ()) -> ReportSnapshot:
         risk_events=("daily loss limit monitored",),
         data_health="healthy",
         backup_health="fresh",
+        timing_section=timing,
         llm_spend=Decimal("0.40"),
         llm_cap=Decimal("2.00"),
         llm_currency="USD",
@@ -67,6 +68,14 @@ def test_report_renders_deterministic_plain_and_html_outputs() -> None:
     assert "Data: healthy" in document.plain_text
     assert "&lt;carefully&gt;" in document.html
     assert "USD 0.00" in document.html
+
+
+def test_report_renders_timing_section() -> None:
+    document = build_report(
+        _snapshot(timing=("Verdict: insufficient_evidence", "Files read: none"))
+    )
+    assert "Timing" in document.plain_text
+    assert "Verdict: insufficient_evidence" in document.plain_text
 
 
 class _FakeTelegram:

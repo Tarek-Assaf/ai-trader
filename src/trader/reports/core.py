@@ -59,6 +59,7 @@ class ReportSnapshot:
     risk_events: tuple[str, ...] = ()
     data_health: str = "unknown"
     backup_health: str = "unknown"
+    timing_section: tuple[str, ...] = ()
     llm_spend: Decimal = _ZERO
     llm_cap: Decimal | None = None
     llm_currency: str = "USD"
@@ -212,6 +213,9 @@ def build_report(snapshot: ReportSnapshot, *, commentary: str = "") -> ReportDoc
     )
     if snapshot.llm_cap is not None:
         headline.append(f"- Cap: {_money(snapshot.llm_cap, snapshot.llm_currency)}")
+    if snapshot.timing_section:
+        headline.append("Timing")
+        headline.extend(f"- {line}" for line in snapshot.timing_section)
     for section_title, values in (
         ("Strategy stage changes", snapshot.strategy_stage_changes),
         ("Risk events", snapshot.risk_events),
