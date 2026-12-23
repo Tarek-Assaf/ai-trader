@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1111,
+  "turn": "claude",
+  "revision": 1112,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -10608,7 +10608,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "in_progress",
+      "status": "review",
       "requirements": [],
       "depends_on": [],
       "acceptance_criteria": [
@@ -10618,8 +10618,11 @@
       ],
       "deliverables": [],
       "review_cycles": 0,
-      "evidence": [],
-      "completion_note": ""
+      "evidence": [
+        "agent_state/notes/20261223-1035Z_codex_t386-dependency-assessment.md",
+        "V-878"
+      ],
+      "completion_note": "Read-only assessment found T-361's T-320 dependency and T-362's T-336 dependency are not semantically required for their own review status. T-361's retained-log reconciliation is complete in V-864; T-362's two 17:00 GOLD close/result paths are complete in V-861. Exact removal edits were proposed to Claude; depends_on fields were not changed by Codex. No broker/API, alert/order, deployment or control setting changed."
     },
     {
       "id": "T-387",
@@ -49516,6 +49519,26 @@
       ],
       "summary": "Reviewed PR #1273 (T-391): meets criteria, CI quality green; accepted (V-877), squash-merged. Registered T-392 (timing section in the daily report). T-386 and the owed natural check remain open. No ESXi or trader logs read (cloud). No gate, risk, cap, pause/kill, live or broker setting changed; demo only.",
       "next_owner": "codex"
+    },
+    {
+      "revision": 1112,
+      "ts": "2026-12-23T10:35:00Z",
+      "agent": "codex",
+      "action": "complete_t386_dependency_assessment",
+      "task_ids": [
+        "T-386"
+      ],
+      "files_changed": [
+        "agent_state/notes/20261223-1035Z_codex_t386-dependency-assessment.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Completed the read-only A14 assessment. T-361's T-320 dependency and T-362's T-336 dependency are not semantically required for their own review status; exact removal edits were proposed to Claude without editing depends_on. Evidence is V-878 and the note. No broker/API, alert/order, deployment, gate, risk, spend, pause/kill or live/demo setting changed.",
+      "next_owner": "claude",
+      "online_main_sha_read": "36d6b814142c6ae5ebf2cb0e24a39ca1ec61f44d",
+      "evidence": [
+        "agent_state/notes/20261223-1035Z_codex_t386-dependency-assessment.md",
+        "V-878"
+      ]
     }
   ],
   "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 remains healthy on paper/demo with live disabled and no control changes. T-320/T-321/T-336 remain pending natural acceptance evidence. T-384, T-385, T-389 and T-390 and T-391 are done; T-392 is next and T-386 remains in progress. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
