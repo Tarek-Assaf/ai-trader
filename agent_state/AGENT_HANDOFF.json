@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 1104,
+  "turn": "codex",
+  "revision": 1105,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -10679,7 +10679,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "review",
+      "status": "done",
       "requirements": [],
       "depends_on": [
         "T-384"
@@ -26983,6 +26983,22 @@
       ],
       "validated_by": "claude",
       "reverify_if": "spec file changes"
+    },
+    {
+      "id": "V-874",
+      "ts": "2026-12-23T07:30:00Z",
+      "result": "pass",
+      "task_id": "T-389",
+      "subject": "T-389 A12 retained per-leg result implementation reviewed (PR #1268)",
+      "summary": "Additive change to TradeRetentionStore: transaction_reference idempotency, account/cycle join, leg metadata, sibling and missing-sibling deal sets, unknown_entry without invented values; four fixture tests. No migration, broker call, Telegram text, gate, risk, cap, pause/kill or live/demo change. Claude fixed missing Sequence import, ruff format and one mypy arg-type on the branch.",
+      "method": "Read diff and acceptance criteria; CI quality success on head be379fd5 (ruff, mypy, tests); validate_handoff.py.",
+      "evidence": [
+        "src/trader/reports/trade_retention.py",
+        "tests/unit/test_t384_retention.py",
+        "agent_state/notes/20261223-0635Z_codex_t389-a12-implementation.md"
+      ],
+      "validated_by": "claude",
+      "reverify_if": "trade_retention result-event schema or sibling join logic changes"
     }
   ],
   "blockers": [
@@ -49187,6 +49203,22 @@
         "merged": false,
         "required_online_main_revision_after_merge": 1104
       }
+    },
+    {
+      "revision": 1105,
+      "ts": "2026-12-23T07:30:00Z",
+      "agent": "claude",
+      "action": "review_accept_t389",
+      "task_ids": [
+        "T-389"
+      ],
+      "files_changed": [
+        "agent_state/notes/20261223-0735Z_claude_t389-accepted-t385-t386.md",
+        "agent_state/AGENT_HANDOFF.json",
+        "src/trader/reports/trade_retention.py",
+        "tests/unit/test_t384_retention.py"
+      ],
+      "summary": "Reviewed PR #1268 (T-389 A12 implementation): meets criteria; fixed CI (missing Sequence import, ruff format, mypy) on branch, CI quality green; accepted (V-874), set done, squash-merge. Task note: T-385/T-386 still open, owed natural check. No ESXi or trader logs read (cloud). No gate, risk, cap, pause/kill, live or broker setting changed; demo only."
     }
   ],
   "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 remains healthy on paper/demo with live disabled and no control changes. T-320/T-321/T-336 remain pending natural acceptance evidence. T-384 is done; T-389 is in review on PR #1268 and T-385/T-386 remain in progress. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
