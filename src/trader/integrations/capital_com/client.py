@@ -48,11 +48,11 @@ _NO_PRICES_CODE = "error.prices.not-found"
 @contextmanager
 def order_timing_context(client_order_id: str) -> Iterator[None]:
     """Correlate per-leg broker timing logs without adding data to requests."""
-    token = _ORDER_TIMING_CONTEXT.set(client_order_id)
+    ctx_reset = _ORDER_TIMING_CONTEXT.set(client_order_id)
     try:
         yield
     finally:
-        _ORDER_TIMING_CONTEXT.reset(token)
+        _ORDER_TIMING_CONTEXT.reset(ctx_reset)
 
 
 class CapitalComError(RuntimeError):
