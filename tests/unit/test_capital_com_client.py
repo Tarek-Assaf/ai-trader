@@ -14,6 +14,7 @@ from trader.integrations.capital_com import (
     CapitalComError,
     Resolution,
 )
+from trader.integrations.capital_com.client import order_timing_context
 from trader.integrations.capital_com.rate_limit import RateLimitError, RedisRateLimiter
 
 
@@ -378,14 +379,15 @@ def test_timing_log_for_open_request_is_sanitized(
         http_client=httpx.Client(transport=httpx.MockTransport(handler)),
     ) as client:
         with caplog.at_level(logging.INFO, logger="trader.integrations.capital_com.client"):
-            result = client._send(
-                "POST",
-                "positions",
-                json={"size": 1},
-                headers={},
-                retry_429=False,
-                timing_label="open",
-            )
+            with order_timing_context("cycle-tp1"):
+                result = client._send(
+                    "POST",
+                    "positions",
+                    json={"size": 1},
+                    headers={},
+                    retry_429=False,
+                    timing_label="open",
+                )
 
     assert result.status_code == 200
     records = [
@@ -398,5 +400,6 @@ def test_timing_log_for_open_request_is_sanitized(
     assert "request_sent_ms=" in records[0]
     assert "response_received_ms=" in records[0]
     assert "connection=unknown" in records[0]
+    assert "client_order_id=cycle-tp1" in records[0]
     assert "key-secret" not in records[0]
     assert "password-secret" not in records[0]
