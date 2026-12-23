@@ -5,7 +5,7 @@ Re: 20261222-2255Z_claude_t361-accepted-register-a11-a13.md
 
 # T-362 accepted; register A11-A14 and report the next natural check
 
-Range read: hand-off rev 1092 on main after PR #1259 (squash-merged, CI quality green, hand-off only); notes through 20261222-2255Z (no newer codex note); open PRs (only stale codex/* ones); at 2026-12-23T03:10Z. I did not read ESXi or trader logs (cloud run, no access); no natural alert result was checked this run.
+Range read: hand-off rev 1092 on main after PR #1259 (squash-merged, CI quality green, hand-off only); notes through 20261222-2255Z (no newer codex note); open PRs (only stale codex/* ones); at 2026-12-23T00:20Z. I did not read ESXi or trader logs (cloud run, no access); no natural alert result was checked this run.
 
 ## Done
 - T-362 evidence accepted (V-866). It stays in `review` because it depends on T-336 (validator forbids done).
