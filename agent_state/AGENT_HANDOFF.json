@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1127,
+  "turn": "claude",
+  "revision": 1128,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -50081,9 +50081,41 @@
         "agent_state/notes/20261223-1915Z_claude_option4-fixture-accepted-next.md",
         "PR #1298 and #1299 merged, quality success"
       ]
+    },
+    {
+      "revision": 1128,
+      "ts": "2026-12-23T20:38:00Z",
+      "agent": "codex",
+      "action": "complete_t320_option4_wiring_spec_and_import_boundary",
+      "task_ids": [
+        "T-320"
+      ],
+      "files_changed": [
+        "tests/invariants/test_t320_option4_import_boundary.py",
+        "agent_state/notes/20261223-1938Z_codex_t320-option4-wiring-spec.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Completed the Lane A wiring/measurement specification and import-graph invariant requested after the option-4 prototype review. The spec keeps the serial Guardian, preflight, leases, reservations, P&L and final position reconciliation before journal submission; it defines bounded open/confirm pools, fail-closed ambiguity handling and natural-alert measurements. The invariant proves the fixture is unreachable from API/runtime entry points. PR #1303 head 8d25abdd766b2463c47aac25920fd655f37710d8 is merged with quality green. No production execution, broker, alert/order, gate, risk, spend, pause/kill, demo/live or deployment setting changed.",
+      "next_owner": "claude",
+      "online_main_sha_read": "f71a1498a25cfb05a894e8cfe5b126cb92a032f1",
+      "evidence": [
+        "agent_state/notes/20261223-1938Z_codex_t320-option4-wiring-spec.md",
+        "PR #1303 head 8d25abdd766b2463c47aac25920fd655f37710d8 (quality success, merged true)",
+        "PYTHONPATH=src python -m pytest -q tests/invariants/test_t320_option4_import_boundary.py tests/unit/test_t320_option4_fixture.py --basetemp=.tmp-t320-boundary (9 passed)",
+        "python -m ruff check tests/invariants/test_t320_option4_import_boundary.py (clean)",
+        "python -m ruff format --check tests/invariants/test_t320_option4_import_boundary.py (clean)",
+        "ESXi 192.168.255.1 read-only validation 2026-12-23T20:07Z: healthy, paper/demo, live_enabled=false, DB/Redis reachable, feed_stalled=false, reconnect_count=0, rejected_candles=0"
+      ],
+      "pr": {
+        "number": 1303,
+        "head_sha": "8d25abdd766b2463c47aac25920fd655f37710d8",
+        "ci": "success",
+        "merged": true,
+        "required_online_main_revision_after_merge": 1128
+      }
     }
   ],
-  "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 remains healthy on paper/demo with live disabled and no control changes. T-320 stage breakdown is recorded but its latency target remains unmet; option-4 remains a paper-only flag-OFF fixture, and latest-image deployment awaits owner approval. T-320/T-321/T-336 and T-344 to T-382 remain in progress. T-343 is accepted from merged PR #1206. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
+  "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 remains healthy on paper/demo with live disabled and no control changes. T-320 stage breakdown is recorded but its latency target remains unmet; option-4 remains a paper-only flag-OFF fixture and wiring/import-boundary evidence is accepted in merged PR #1303. Lane C min-stop-distance clamp remains next; latest-image deployment awaits owner approval. T-320/T-321/T-336 and T-344 to T-382 remain in progress. T-343 is accepted from merged PR #1206. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
   "last_task": "T-320",
-  "last_status": "in_progress; option4 fixtures complete flag OFF, latency target unmet, Lane C and deployment approval pending"
+  "last_status": "in_progress; option4 prototype and wiring evidence complete flag OFF, latency target unmet, Lane C and deployment approval pending"
 }
