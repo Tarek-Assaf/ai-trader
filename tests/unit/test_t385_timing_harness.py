@@ -21,7 +21,7 @@ def _record(cycle: str, account: str, start: int, entry_ms: int = 1000) -> dict:
     stages = {
         name: {"monotonic_ns": start + index * 10_000_000} for index, name in enumerate(names)
     }
-    entry = start + entry_ms * 1_000_000
+    entry = int(start + entry_ms * 1_000_000)
     stages["broker_receipt_validation"]["monotonic_ns"] = entry
     stages["journal_write"]["monotonic_ns"] = entry + 10_000_000
     stages["post_submit_verification"]["monotonic_ns"] = entry + 20_000_000
@@ -49,6 +49,39 @@ def test_complete_two_account_metrics_and_markdown(tmp_path: Path) -> None:
     assert report["verdict"] == "pass"
     assert report["overall"]["sample_count"] == 2
     assert "Per account" in TimingHarness.from_jsonl(path).markdown()
+
+
+def test_t320_replays_seven_natural_cycle_timings_and_gate(tmp_path: Path) -> None:
+    """The accepted seven-cycle sample must reproduce the published gate numbers.
+
+    This is a fixture-only replay: it never calls a broker, sends an alert, or
+    changes the execution path.  The values are the receipt-to-entry timings
+    recorded on the active ESXi guest for the seven natural cycles documented
+    in ``20261223-1505Z_codex_t320-stage-breakdown.md``.
+    """
+
+    entry_ms = (3747.1, 3819.6, 3933.8, 4087.9, 4141.0, 4144.8, 4564.1)
+    path = tmp_path / "t320-seven-natural-cycles.jsonl"
+    _write(
+        path,
+        [
+            _record(
+                f"natural-{index}",
+                "account_01" if index % 2 else "account_02",
+                index * 2_000_000_000,
+                value,
+            )
+            for index, value in enumerate(entry_ms, start=1)
+        ],
+    )
+
+    report = TimingHarness.from_jsonl(path).report()
+
+    assert report["overall"]["sample_count"] == 7
+    assert report["overall"]["median_receipt_to_entry_ms"] == 4087.9
+    assert report["overall"]["p95_receipt_to_entry_ms"] == 4564.1
+    assert report["verdict"] == "fail"
+    assert report["overall"]["thresholds"] == {"median_ms": 1500.0, "p95_ms": 2500.0}
 
 
 def test_nearest_rank_boundary_values() -> None:
