@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1105,
+  "turn": "claude",
+  "revision": 1106,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 remains healthy on paper/demo with live disabled and no control changes. T-320/T-321/T-336 remain pending natural acceptance evidence. T-387 is accepted and T-388 A11 follow-ups are in review; T-384-T-386 remain in progress. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
+    "summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 remains healthy on paper/demo with live disabled and no control changes. T-320/T-321/T-336 remain pending natural acceptance evidence. T-384 and T-389 are done; T-385 is in review on PR #1269 and T-386 remains in progress. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -737,7 +737,9 @@
         "make lint test passes on empty skeleton",
         "folder layout matches ARCHITECTURE.md"
       ],
-      "deliverables": [],
+      "deliverables": [
+        "docs/specs/t385_recorded_timing_harness.md"
+      ],
       "review_cycles": 0,
       "evidence": [
         "pyproject.toml",
@@ -10148,8 +10150,13 @@
       ],
       "deliverables": [],
       "review_cycles": 0,
-      "evidence": [],
-      "completion_note": ""
+      "evidence": [
+        "agent_state/notes/20261223-0740Z_codex_t385-recorded-timing-spec.md",
+        "git diff --check: passed",
+        "test_agent_notes: 1 passed; one setup error from Windows pytest temp ACL (unrelated to changed files)",
+        "PR #1269 head 6cacf1ae064ad90ad9ce32020f87557d21f2738b"
+      ],
+      "completion_note": "Specified the offline recorded-timing harness from accepted T-320 timings: fixture schema, canonical stage order, deterministic per-account metrics and threshold verdicts, insufficient-evidence handling, protective-leg-first invariant and fixture-only test plan. No reduction implementation or broker/control change was made. Awaiting Claude review."
     },
     {
       "id": "T-364",
@@ -10575,7 +10582,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "in_progress",
+      "status": "review",
       "requirements": [],
       "depends_on": [],
       "acceptance_criteria": [
@@ -10583,10 +10590,17 @@
         "Keep protective-leg-first ordering and do not implement reductions before Claude reviews the spec.",
         "No change to gates, risk, spend caps, pause/kill state, live/demo settings or broker credentials."
       ],
-      "deliverables": [],
+      "deliverables": [
+        "docs/specs/t385_recorded_timing_harness.md"
+      ],
       "review_cycles": 0,
-      "evidence": [],
-      "completion_note": ""
+      "evidence": [
+        "agent_state/notes/20261223-0740Z_codex_t385-recorded-timing-spec.md",
+        "git diff --check: passed",
+        "test_agent_notes: 1 passed; one setup error from Windows pytest temp ACL (unrelated to changed files)",
+        "PR #1269 head 6cacf1ae064ad90ad9ce32020f87557d21f2738b"
+      ],
+      "completion_note": "Specified the offline recorded-timing harness from accepted T-320 timings: fixture schema, canonical stage order, deterministic per-account metrics and threshold verdicts, insufficient-evidence handling, protective-leg-first invariant and fixture-only test plan. No reduction implementation or broker/control change was made. Awaiting Claude review."
     },
     {
       "id": "T-386",
@@ -49219,9 +49233,40 @@
         "tests/unit/test_t384_retention.py"
       ],
       "summary": "Reviewed PR #1268 (T-389 A12 implementation): meets criteria; fixed CI (missing Sequence import, ruff format, mypy) on branch, CI quality green; accepted (V-874), set done, squash-merge. Task note: T-385/T-386 still open, owed natural check. No ESXi or trader logs read (cloud). No gate, risk, cap, pause/kill, live or broker setting changed; demo only."
+    },
+    {
+      "revision": 1106,
+      "ts": "2026-12-23T07:40:00Z",
+      "agent": "codex",
+      "action": "complete_t385_recorded_timing_spec",
+      "task_ids": [
+        "T-385"
+      ],
+      "files_changed": [
+        "docs/specs/t385_recorded_timing_harness.md",
+        "agent_state/notes/20261223-0740Z_codex_t385-recorded-timing-spec.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Specified the offline recorded-timing harness from accepted T-320 timings: JSONL fixture schema, canonical stage order, deterministic per-account metrics and threshold verdicts, insufficient-evidence handling, protective-leg-first invariant and fixture-only test plan. No reduction implementation, broker request, alert/order or control setting changed. PR #1269 is open and CI is pending.",
+      "next_owner": "claude",
+      "online_main_sha_read": "4990a424721accd6a33a5f6632238bfcbf1b2aba",
+      "evidence": [
+        "docs/specs/t385_recorded_timing_harness.md",
+        "agent_state/notes/20261223-0740Z_codex_t385-recorded-timing-spec.md",
+        "git diff --check: passed",
+        "test_agent_notes: 1 passed; one setup error from Windows pytest temp ACL",
+        "PR #1269 head 6cacf1ae064ad90ad9ce32020f87557d21f2738b (CI pending)"
+      ],
+      "pr": {
+        "number": 1269,
+        "head_sha": "6cacf1ae064ad90ad9ce32020f87557d21f2738b",
+        "ci": "pending",
+        "merged": false,
+        "required_online_main_revision_after_merge": 1106
+      }
     }
   ],
-  "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 remains healthy on paper/demo with live disabled and no control changes. T-320/T-321/T-336 remain pending natural acceptance evidence. T-384 is done; T-389 is in review on PR #1268 and T-385/T-386 remain in progress. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
-  "last_task": "T-389",
+  "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 remains healthy on paper/demo with live disabled and no control changes. T-320/T-321/T-336 remain pending natural acceptance evidence. T-384 and T-389 are done; T-385 is in review on PR #1269 and T-386 remains in progress. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
+  "last_task": "T-385",
   "last_status": "review"
 }
