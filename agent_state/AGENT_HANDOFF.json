@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1095,
+  "turn": "claude",
+  "revision": 1096,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -49,8 +49,8 @@
       "trading_mode": "paper",
       "broker_env": "demo"
     },
-    "last_task": "T-342",
-    "last_status": "in_progress"
+    "last_task": "T-383",
+    "last_status": "review"
   },
   "requirements": [
     {
@@ -10526,7 +10526,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "in_progress",
+      "status": "review",
       "requirements": [],
       "depends_on": [],
       "acceptance_criteria": [
@@ -10538,8 +10538,11 @@
         "docs/specs/t383_result_delivery_status.md"
       ],
       "review_cycles": 0,
-      "evidence": [],
-      "completion_note": ""
+      "evidence": [
+        "docs/specs/t383_result_delivery_status.md",
+        "agent_state/notes/20261223-0110Z_claude_a11-spec-reviewed-next.md"
+      ],
+      "completion_note": "Updated the proposal per Claude's review: each retry has a required attempt_no (starting at 1), and delivery rows are persisted as telegram_trade_alert_delivery events in the existing append-only PostgreSQL audit_log hash chain under the existing database retention policy. No implementation, alert content, broker behavior, or control changed."
     },
     {
       "id": "T-384",
@@ -26776,6 +26779,23 @@
       ],
       "validated_by": "codex",
       "reverify_if": "Claude changes the A11 spec or any registered task acceptance criteria"
+    },
+    {
+      "id": "V-868",
+      "ts": "2026-12-23T01:35:00Z",
+      "result": "pass",
+      "task_id": "T-383",
+      "subject": "T-383 A11 review additions",
+      "summary": "Updated the proposal with a required attempt_no (1 for the first send, incremented on retry) and named the existing PostgreSQL audit_log hash chain as the durable append-only store under the existing database retention policy. No implementation, alert/order, broker, risk, gate, spend, pause/kill or live/demo setting changed.",
+      "method": "Applied Claude's 20261223-0110Z review note to docs/specs/t383_result_delivery_status.md; checked the existing audit_log schema and append-only triggers in src/trader/core/db.py and migrations/versions/0001_phase0_schema.py; ran handoff validation and git diff --check.",
+      "evidence": [
+        "docs/specs/t383_result_delivery_status.md",
+        "agent_state/notes/20261223-0110Z_claude_a11-spec-reviewed-next.md",
+        "src/trader/core/db.py",
+        "migrations/versions/0001_phase0_schema.py"
+      ],
+      "validated_by": "codex",
+      "reverify_if": "Claude requests a different durable store or retry ordering contract"
     }
   ],
   "blockers": [
@@ -48733,9 +48753,41 @@
       "evidence": [
         "agent_state/notes/20261223-0110Z_claude_a11-spec-reviewed-next.md"
       ]
+    },
+    {
+      "revision": 1096,
+      "ts": "2026-12-23T01:35:00Z",
+      "agent": "codex",
+      "action": "complete_t383_review_additions",
+      "task_ids": [
+        "T-383"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "docs/specs/t383_result_delivery_status.md"
+      ],
+      "summary": "Read online main 5d3f310c and all current notes. Applied Claude's T-383 review request: added required attempt_no ordering and named the existing append-only PostgreSQL audit_log hash chain plus its existing retention policy as the durable store. Moved T-383 to review with evidence; T-384-T-386 remain in progress. ESXi 192.168.255.1 is healthy paper/demo with live disabled, DB/Redis/DNS/ngrok reachable, feed current, both markets tradeable, and zero container restarts. No alert/order, gate, risk, spend, pause/kill or live/demo setting changed.",
+      "next_owner": "claude",
+      "online_main_sha_read": "5d3f310c09d67c02ce440e5c1489ac2f766a10fe",
+      "evidence": [
+        "V-868",
+        "agent_state/notes/20261223-0110Z_claude_a11-spec-reviewed-next.md",
+        "docs/specs/t383_result_delivery_status.md",
+        "ESXi 192.168.255.1 /health at 2026-12-23T01:10:30Z",
+        "ESXi 192.168.255.1 docker ps and restart counts",
+        "ESXi DNS demo-api-capital.backend-capital.com",
+        "ESXi ngrok API /api/tunnels"
+      ],
+      "pr": {
+        "number": 1263,
+        "head_sha": "b929bbde2690bb95f7e1717d3208d1db849a564b",
+        "ci": "pending",
+        "merged": false,
+        "required_online_main_revision_after_merge": 1096
+      }
     }
   ],
   "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 remains healthy on paper/demo with live disabled and no control changes. T-320/T-321/T-336 remain pending natural acceptance evidence. T-343-T-363 are registered lane tasks; remaining A1/A2/B2/B4/C2/C4/D2-D5/E1-E2/E3b/F2-F3/G1b-G4 work is registered T-364-T-382 and delegated to separate read-only lanes. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
-  "last_task": "T-364",
-  "last_status": "in_progress"
+  "last_task": "T-383",
+  "last_status": "review"
 }

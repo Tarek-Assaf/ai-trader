@@ -33,8 +33,15 @@ adapter returns, using UTC and a monotonic attempt timestamp where available:
 - `content_hash` for deduplication without storing alert content.
 
 Rows must be append-only, survive normal log rotation, and be queryable by
-`cycle_id`, account and result id. A retry writes a new attempt row linked by
-the same result correlation id; it must not overwrite the previous outcome.
+`cycle_id`, account and result id. Persist them as
+`telegram_trade_alert_delivery` events in the existing PostgreSQL `audit_log`
+table (its hash-chain and no-update/no-delete triggers provide the durability
+and retention contract; the existing database backup/retention policy applies).
+Do not add a second service or a log-file-only store. A retry writes a new
+attempt row linked by the same result correlation id; it must not overwrite the
+previous outcome. Include `attempt_no` as a required integer: `1` for the first
+send and incremented by one for each retry of that result correlation id.
+Ordering must not depend on wall-clock timestamps.
 
 ## Test contract
 
