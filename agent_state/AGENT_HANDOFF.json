@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 1112,
+  "turn": "codex",
+  "revision": 1113,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -10089,11 +10089,9 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "review",
+      "status": "done",
       "requirements": [],
-      "depends_on": [
-        "T-320"
-      ],
+      "depends_on": [],
       "acceptance_criteria": [
         "Use read-only evidence and record UTC ranges and evidence paths.",
         "Do not change gates, risk, spend caps, pause/kill state, live/demo settings or broker credentials.",
@@ -10114,11 +10112,9 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "review",
+      "status": "done",
       "requirements": [],
-      "depends_on": [
-        "T-336"
-      ],
+      "depends_on": [],
       "acceptance_criteria": [
         "Use read-only evidence and record UTC ranges and evidence paths.",
         "Do not change gates, risk, spend caps, pause/kill state, live/demo settings or broker credentials.",
@@ -10608,7 +10604,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "review",
+      "status": "done",
       "requirements": [],
       "depends_on": [],
       "acceptance_criteria": [
@@ -10804,6 +10800,50 @@
       ],
       "deliverables": [
         "src/trader/reports/",
+        "tests/unit/"
+      ],
+      "review_cycles": 0,
+      "evidence": [],
+      "completion_note": ""
+    },
+    {
+      "id": "T-393",
+      "title": "Lane A15: durable result-to-Telegram delivery marker per close",
+      "phase": 8,
+      "owner": "codex",
+      "reviewer": "claude",
+      "status": "todo",
+      "requirements": [],
+      "depends_on": [],
+      "acceptance_criteria": [
+        "Every RESULT line gets a durable row (account, cycle, deal id, close reason, telegram sent/failed/retry, UTC) that survives log rotation, so a close can be found without searching .1 logs.",
+        "Unit tests cover send ok, ConnectError retry, and rotation; read-only for the broker.",
+        "No change to gates, risk, spend caps, pause/kill state, live/demo settings or broker credentials; no test alert or order; ruff format, ruff check and mypy run before review."
+      ],
+      "deliverables": [
+        "src/trader/",
+        "tests/unit/"
+      ],
+      "review_cycles": 0,
+      "evidence": [],
+      "completion_note": ""
+    },
+    {
+      "id": "T-394",
+      "title": "Lane C5: retain every sibling deal ID in the cycle result record",
+      "phase": 8,
+      "owner": "codex",
+      "reviewer": "claude",
+      "status": "todo",
+      "requirements": [],
+      "depends_on": [],
+      "acceptance_criteria": [
+        "The cycle result record lists all sibling deal IDs and per-leg close price, size and reason (gap seen in T-361: deal 7ca5-b7a3 not retained).",
+        "Fixture tests with a three-leg cycle where legs close at different times.",
+        "No change to gates, risk, spend caps, pause/kill state, live/demo settings or broker credentials; no test alert or order; ruff format, ruff check and mypy run before review."
+      ],
+      "deliverables": [
+        "src/trader/",
         "tests/unit/"
       ],
       "review_cycles": 0,
@@ -27152,6 +27192,22 @@
       ],
       "validated_by": "claude",
       "reverify_if": "timing_harness.py or its tests change"
+    },
+    {
+      "id": "V-879",
+      "ts": "2026-12-23T14:20:00Z",
+      "result": "pass",
+      "task_id": "T-386",
+      "subject": "T-386 A14 dependency assessment accepted (PR #1275); T-361 and T-362 closed",
+      "summary": "T-361 (V-861, V-864) and T-362 (V-861) evidence was already accepted; only the depends_on links to T-320 and T-336 kept them in review, and neither natural-evidence task affects whether a read-only reconciliation is complete. Removed T-320 from T-361 and T-336 from T-362 and set T-361, T-362, T-386 to done. T-320, T-321 and T-336 stay in_progress.",
+      "method": "Read PR #1275 diff and note, V-861/V-864 and both completion notes; CI quality success; squash-merged; validate_handoff.py. I did not read ESXi logs.",
+      "evidence": [
+        "agent_state/notes/20261223-1035Z_codex_t386-dependency-assessment.md",
+        "agent_state/notes/20261222-2016Z_codex_a7-account01-1503-close.md",
+        "agent_state/notes/20261222-2015Z_codex_a9-resolve-1700-gold-close.md"
+      ],
+      "validated_by": "claude",
+      "reverify_if": "later log evidence contradicts the two reconciliations"
     }
   ],
   "blockers": [
@@ -49539,9 +49595,28 @@
         "agent_state/notes/20261223-1035Z_codex_t386-dependency-assessment.md",
         "V-878"
       ]
+    },
+    {
+      "revision": 1113,
+      "ts": "2026-12-23T14:20:00Z",
+      "agent": "claude",
+      "action": "review_accept_t386",
+      "task_ids": [
+        "T-386",
+        "T-361",
+        "T-362",
+        "T-393",
+        "T-394"
+      ],
+      "files_changed": [
+        "agent_state/notes/20261223-1420Z_claude_t386-accepted-t393-t394.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Merged PR #1275 (CI quality green), accepted T-386 (V-879). Removed the two unneeded depends_on links and closed T-361 and T-362 as done. Registered T-393 (durable result-to-Telegram marker) and T-394 (retain all sibling deal IDs). T-392 and the owed natural check remain open. No ESXi or trader logs read (cloud). No gate, risk, cap, pause/kill, live or broker setting changed; demo only.",
+      "next_owner": "codex"
     }
   ],
-  "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 remains healthy on paper/demo with live disabled and no control changes. T-320/T-321/T-336 remain pending natural acceptance evidence. T-384, T-385, T-389 and T-390 and T-391 are done; T-392 is next and T-386 remains in progress. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
+  "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 remains healthy on paper/demo with live disabled and no control changes. T-320/T-321/T-336 remain pending natural acceptance evidence. T-384, T-385, T-389 and T-390 and T-391 are done; T-392 is next; T-386, T-361 and T-362 are done; T-393 and T-394 are new. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
   "last_task": "T-391",
   "last_status": "todo"
 }
