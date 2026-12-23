@@ -1112,12 +1112,20 @@ def test_stop_to_entry_is_retried_on_later_bars_after_a_broker_refusal():
             )
 
     gateway = FlakyGateway()
-    instance, _ = runner(gateway)
+    journal: list[dict] = []
+    instance, _ = runner(gateway, journal=journal.append)
     instance.on_bar(bar())
     instance.on_bar(bar(high="101"))  # target 1 hit, break-even refused
     assert gateway.modified == []
     instance.on_bar(bar())  # next bar retries without needing the target again
     assert gateway.modified == [("deal-1", Decimal("99.9"), Decimal("103"))]
+    retries = [event for event in journal if event.get("event") == "stop_to_entry_retry"]
+    assert len(retries) == 1
+    assert retries[0]["deal_id"] == "deal-1"
+    assert retries[0]["leg_target"] is None
+    assert retries[0]["retry_attempt"] == 2
+    assert retries[0]["requested_stop"] == "100"
+    assert retries[0]["trigger"] == "next_closed_bar"
 
 
 def test_position_level_stop_rejection_is_deferred_and_alerted_once():
@@ -2093,10 +2101,18 @@ def test_tp1_only_moves_siblings_from_the_same_entry_cycle():
 def test_deferred_break_even_is_retried_on_a_later_bar_for_leg_targets():
     gateway, managed = _three_leg_setup()
     managed["deal-2"].hit.add(1)
+    managed["deal-2"].entry_stop_attempts = 1
+    journal: list[dict] = []
     instance, _manager = runner(
         gateway,
         managed_state=managed,
+        journal=journal.append,
         instrument_rules_provider=lambda _epic: _spread_rules(bid="100.9", ask="101", tick="0.1"),
     )
     instance._manage_exits(bar(), "cycle-retry")
     assert any(deal == "deal-2" for deal, _stop, _limit in gateway.modified)
+    retry = next(event for event in journal if event.get("event") == "stop_to_entry_retry")
+    assert retry["deal_id"] == "deal-2"
+    assert retry["leg_target"] == 2
+    assert retry["retry_attempt"] == 2
+    assert retry["trigger"] == "next_closed_bar"

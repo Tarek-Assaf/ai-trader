@@ -325,6 +325,9 @@ class _ManagedPosition:
     # requested buffer.  Keep the original protective stop and re-check on a
     # later bar without sending the same invalid request repeatedly.
     entry_stop_blocked: bool = False
+    # Count protective-stop attempts so a deferred break-even update can be
+    # correlated with the later closed-bar retry in the structured journal.
+    entry_stop_attempts: int = 0
     shadow: bool = False
     remaining_size: Decimal | None = None
     leg_target: int | None = None
@@ -499,6 +502,7 @@ class TaiDemoRunner:
                     blocked_exits={int(index) for index in raw.get("blocked_exits", [])},
                     entry_stop_moved=bool(raw.get("entry_stop_moved", False)),
                     entry_stop_blocked=bool(raw.get("entry_stop_blocked", False)),
+                    entry_stop_attempts=int(raw.get("entry_stop_attempts", 0)),
                     shadow=bool(raw.get("shadow", False)),
                     remaining_size=(
                         Decimal(str(raw["remaining_size"]))
@@ -617,6 +621,7 @@ class TaiDemoRunner:
                     ),
                     "entry_stop_moved": state.entry_stop_moved,
                     "entry_stop_blocked": state.entry_stop_blocked,
+                    "entry_stop_attempts": state.entry_stop_attempts,
                     "shadow": state.shadow,
                     "remaining_size": (
                         str(state.remaining_size) if state.remaining_size is not None else None
@@ -2034,7 +2039,24 @@ class TaiDemoRunner:
         retraced through the requested break-even level, retain the original
         protective stop and defer the update until a later bar is valid.
         """
+        retry_attempt = state.entry_stop_attempts + 1
+        is_retry = state.entry_stop_attempts > 0
+        state.entry_stop_attempts = retry_attempt
         stop = state.entry
+        if is_retry:
+            # Keep the retry as a structured, per-leg lifecycle event.  The
+            # human alert is intentionally throttled, but this record proves
+            # that a deferred break-even request was revisited on a later bar
+            # for the exact leg rather than silently being dropped.
+            self._journal_event(
+                cycle_id,
+                "stop_to_entry_retry",
+                deal_id=position.deal_id,
+                leg_target=state.leg_target,
+                retry_attempt=retry_attempt,
+                requested_stop=str(stop),
+                trigger="next_closed_bar",
+            )
         # Capital.com requires a BUY stop to be strictly below the position
         # level (and a SELL stop strictly above it).  An exact entry stop was
         # therefore rejected after TP1.  When instrument rules are available,
