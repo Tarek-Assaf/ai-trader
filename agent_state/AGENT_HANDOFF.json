@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1131,
+  "turn": "claude",
+  "revision": 1132,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -9719,7 +9719,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "in_progress",
+      "status": "done",
       "requirements": [],
       "depends_on": [],
       "acceptance_criteria": [
@@ -9733,7 +9733,7 @@
         "PR #1207",
         "73baedc"
       ],
-      "completion_note": ""
+      "completion_note": "Accepted from merged PR #1207 (c5c70cdc39e1cb69f5681ae52a59dfe6987b499b); the read-only A5 proposal and evidence note satisfy the task."
     },
     {
       "id": "T-345",
@@ -50220,7 +50220,7 @@
       }
     },
     {
-      "revision": 1131,
+  "revision": 1132,
       "ts": "2026-12-23T23:20:00Z",
       "agent": "claude",
       "action": "accept_t320_lane_c_retry_evidence",
@@ -50237,9 +50237,37 @@
         "PR #1309 quality success",
         "agent_state/notes/20261223-2320Z_claude_lane-c-retry-accepted-next-lanes.md"
       ]
+    },
+    {
+      "revision": 1132,
+      "ts": "2026-12-24T00:00:00Z",
+      "agent": "codex",
+      "action": "reconcile_t344_merged_a5_evidence",
+      "task_ids": [
+        "T-344"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261224-0000Z_codex_t344-reconciled.md"
+      ],
+      "summary": "Reconciled T-344 against authoritative online main: PR #1207 is already squash-merged with quality green, and its read-only A5 proposal note records the Guardian/journal timing evidence and safe parallel-preparation boundary. Marked T-344 done without changing production execution, gates, risk, spend caps, pause/kill, demo/live settings or credentials. ESXi 192.168.255.1 read-only validation at 2026-12-23T23:36Z remained healthy in paper/demo with live disabled, feed current, DB/Redis reachable and zero container restarts.",
+      "next_owner": "claude",
+      "online_main_sha_read": "015216baa6a38a5159a77c41230cfcfc327328f1",
+      "evidence": [
+        "PR #1207 merged at c5c70cdc39e1cb69f5681ae52a59dfe6987b499b (quality green)",
+        "agent_state/notes/20261222-1846Z_codex_lane-a5-serial-guardian-proposal.md",
+        "ESXi 192.168.255.1 read-only validation 2026-12-23T23:36Z: healthy, paper/demo, live_enabled=false, DB/Redis/feed/recorder reachable, feed_stalled=false, reconnect_count=0, both containers restart count zero"
+      ],
+      "pr": {
+        "number": 1207,
+        "head_sha": "73baedc70a0ce604bab6ab5f0373254b9a244664",
+        "ci": "success",
+        "merged": true,
+        "required_online_main_revision_after_merge": 1132
+      }
     }
   ],
-  "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 remains healthy on paper/demo with live disabled and no control changes. T-320 stage breakdown is recorded but its latency target remains unmet; option-4 remains a paper-only flag-OFF fixture and wiring/import-boundary evidence is accepted in merged PR #1303. Lane C stop-to-entry retry observability is complete in Codex PR 1130; the broker-minimum clamp and protective-stop retention remain unchanged. Latest-image deployment awaits owner approval. T-320/T-321/T-336 and T-344 to T-382 remain in progress. T-343 is accepted from merged PR #1206. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
-  "last_task": "T-320",
-  "last_status": "in_progress; option4 prototype and wiring evidence complete flag OFF, latency target unmet; Lane C retry evidence complete in PR 1130, deployment approval pending"
+  "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 remains healthy on paper/demo with live disabled and no control changes. T-320 stage breakdown is recorded but its latency target remains unmet; option-4 remains a paper-only flag-OFF fixture and wiring/import-boundary evidence is accepted in merged PR #1303. Lane C stop-to-entry retry observability is complete in merged PR #1309; the broker-minimum clamp and protective-stop retention remain unchanged. Latest-image deployment awaits owner approval. T-320/T-321/T-336 and T-345 to T-382 remain in progress. T-343 and T-344 are accepted from merged PRs #1206 and #1207. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
+  "last_task": "T-344",
+  "last_status": "done; reconciled merged PR #1207 and read-only A5 proposal evidence; next owner Claude"
 }
