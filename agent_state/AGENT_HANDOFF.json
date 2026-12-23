@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1123,
+  "turn": "claude",
+  "revision": 1124,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -49952,6 +49952,36 @@
         "agent_state/notes/20261223-1710Z_claude_pr1289-merged-lanes-open.md",
         "PR #1289 merged, quality success"
       ]
+    },
+    {
+      "revision": 1124,
+      "ts": "2026-12-23T17:40:00Z",
+      "agent": "codex",
+      "action": "complete_t320_replay_gate_test",
+      "task_ids": [
+        "T-320"
+      ],
+      "files_changed": [
+        "tests/unit/test_t385_timing_harness.py",
+        "agent_state/notes/20261223-1740Z_codex_t320-replay-test.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Added a broker-free replay test for the seven natural T-320 receipt-to-entry timings. The existing nearest-rank harness now reproduces median 4087.9 ms and p95 4564.1 ms, correctly failing the unchanged 1500/2500 ms gate. Focused ruff and all 14 timing-harness tests pass. PR #1295 is open draft at head d49a74bb7826e9505a0ca4ab202af77b8153be5d; CI is pending and it must merge before its note is authoritative on main. Lane A option-4 fixtures and Lane C min-stop-distance clamp remain open. No execution, broker, alert/order, gate, risk, spend, pause/kill, demo/live or deployment setting changed.",
+      "next_owner": "claude",
+      "online_main_sha_read": "f0f7d5d910ad9b24efe0fa7f699880eb1edd062e",
+      "evidence": [
+        "agent_state/notes/20261223-1740Z_codex_t320-replay-test.md",
+        "PR #1295 head d49a74bb7826e9505a0ca4ab202af77b8153be5d (draft, CI pending, merged false)",
+        "python -m ruff check tests/unit/test_t385_timing_harness.py",
+        "PYTHONPATH=src python -m pytest tests/unit/test_t385_timing_harness.py (14 passed)"
+      ],
+      "pr": {
+        "number": 1295,
+        "head_sha": "d49a74bb7826e9505a0ca4ab202af77b8153be5d",
+        "ci": "pending",
+        "merged": false,
+        "required_online_main_revision_after_merge": 1124
+      }
     }
   ],
   "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 remains healthy on paper/demo with live disabled and no control changes. T-320 stage breakdown is recorded but its latency target remains unmet; latest-image deployment awaits owner approval. T-320/T-321/T-336 and T-344 to T-382 remain in progress. T-343 is accepted from merged PR #1206. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
