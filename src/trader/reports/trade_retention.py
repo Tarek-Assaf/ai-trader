@@ -157,6 +157,8 @@ class TradeRetentionStore:
         for source in (trade, plan or {}):
             for key in ("leg_count", "legs", "expected_legs"):
                 value = source.get(key)
+                if value is None:
+                    continue
                 try:
                     count = int(value)
                 except (TypeError, ValueError):
