@@ -5,7 +5,7 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
+  "turn": "claude",
   "revision": 1122,
   "current_phase": 1,
   "protocol": {
@@ -49921,15 +49921,15 @@
       "online_main_sha_read": "fa35daca78a29ae605cc71d5d9c5bdd3924d36b3",
       "evidence": [
         "agent_state/notes/20261223-1505Z_codex_t320-stage-breakdown.md",
-        "PR #1287 head 2480dbc8f04272cd50c8007b2ffe57d63231249d (quality in progress, merged false)",
+        "PR #1287 head 2480dbc8f04272cd50c8007b2ffe57d63231249d (quality success, merged true)",
         "ESXi /workspace/logs/trader.log and rotations .1-.3",
         "ESXi health 2026-12-23T15:13Z: healthy, paper/demo, live_enabled=false, DB/Redis reachable, feed_stalled=false, reconnect_count=0, rejected_candles=0"
       ],
       "pr": {
         "number": 1287,
         "head_sha": "2480dbc8f04272cd50c8007b2ffe57d63231249d",
-        "ci": "in_progress",
-        "merged": false,
+        "ci": "success",
+        "merged": true,
         "required_online_main_revision_after_merge": 1122
       }
     }
