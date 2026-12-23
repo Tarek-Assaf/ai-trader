@@ -92,6 +92,18 @@ def test_cycle_lookup_is_cached_before_result_alert_delivery() -> None:
     assert calls == 1
 
 
+def test_cycle_lookup_finds_entries_written_after_first_lookup() -> None:
+    ledger, writer = _ledger()
+    writer.append(
+        AuditEvent("entry", {"event": "entry", "deal_id": "deal-a", "cycle_id": "cycle-a"})
+    )
+    assert ledger.cycle_id_for_deals(("deal-a",)) == "cycle-a"
+    writer.append(
+        AuditEvent("entry", {"event": "entry", "deal_id": "deal-b", "cycle_id": "cycle-b"})
+    )
+    assert ledger.cycle_id_for_deals(("deal-b",)) == "cycle-b"
+
+
 def test_parse_keeps_only_closed_trade_lines_with_real_results() -> None:
     legs = parse_transactions(ROWS)
     assert [(leg.deal_id, leg.pnl) for leg in legs] == [

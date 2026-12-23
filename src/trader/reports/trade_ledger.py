@@ -208,17 +208,21 @@ class TradeLedger:
         wanted = {str(item) for item in deal_ids if str(item)}
         if not wanted:
             return None
-        if self._cycle_by_deal is None:
-            self._cycle_by_deal = {}
-            for _, payload in self._events("entry"):
-                deal_id = str(payload.get("deal_id", ""))
-                cycle = payload.get("cycle_id")
-                if deal_id and isinstance(cycle, str) and cycle:
-                    self._cycle_by_deal[deal_id] = cycle
-        for deal_id in wanted:
-            cycle = self._cycle_by_deal.get(deal_id)
-            if cycle:
-                return cycle
+        for attempt in range(2):
+            if self._cycle_by_deal is None or attempt:
+                # Build on first use, and rebuild once on a miss so entries
+                # written after the first lookup are still found.
+                index: dict[str, str] = {}
+                for _, payload in self._events("entry"):
+                    deal_id = str(payload.get("deal_id", ""))
+                    cycle = payload.get("cycle_id")
+                    if deal_id and isinstance(cycle, str) and cycle:
+                        index[deal_id] = cycle
+                self._cycle_by_deal = index
+            for deal_id in wanted:
+                cycle = self._cycle_by_deal.get(deal_id)
+                if cycle:
+                    return cycle
         return None
 
     def record(self, leg: ClosedLeg, reason: str) -> None:
