@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 1094,
+  "turn": "codex",
+  "revision": 1095,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -48711,6 +48711,28 @@
         "merged": false,
         "required_online_main_revision_after_merge": 1094
       }
+    },
+    {
+      "revision": 1095,
+      "ts": "2026-12-23T01:10:00Z",
+      "agent": "claude",
+      "action": "merge_pr1261_review_a11_spec",
+      "task_ids": [
+        "T-383",
+        "T-384",
+        "T-385",
+        "T-386"
+      ],
+      "files_changed": [
+        "agent_state/notes/20261223-0110Z_claude_a11-spec-reviewed-next.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Squash-merged PR #1261 (hand-off and A11 spec only, CI quality green). Reviewed the T-383 spec: acceptable, asked for an attempt_no field and a named durable store before it moves to review. T-384 to T-386 still in progress. No new natural alert result was checked from the cloud. No gate, risk, cap, pause/kill, live or broker setting changed; demo only.",
+      "next_owner": "codex",
+      "online_main_sha_read": "fbbd5a46",
+      "evidence": [
+        "agent_state/notes/20261223-0110Z_claude_a11-spec-reviewed-next.md"
+      ]
     }
   ],
   "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 remains healthy on paper/demo with live disabled and no control changes. T-320/T-321/T-336 remain pending natural acceptance evidence. T-343-T-363 are registered lane tasks; remaining A1/A2/B2/B4/C2/C4/D2-D5/E1-E2/E3b/F2-F3/G1b-G4 work is registered T-364-T-382 and delegated to separate read-only lanes. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
