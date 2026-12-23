@@ -11,10 +11,10 @@ import json
 import math
 import re
 from collections import defaultdict
+from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Mapping
-
+from typing import Any
 
 STAGE_ORDER: tuple[str, ...] = (
     "webhook_receipt",
@@ -76,15 +76,24 @@ class TimingRecord:
     reduction_events: tuple[Mapping[str, Any], ...]
 
     @classmethod
-    def from_mapping(cls, raw: Mapping[str, Any]) -> "TimingRecord":
+    def from_mapping(cls, raw: Mapping[str, Any]) -> TimingRecord:
         _reject_secret_keys(raw)
         cycle_id = raw.get("cycle_id")
         account_id = raw.get("account_id")
         receipt_utc = raw.get("receipt_utc")
         stages_raw = raw.get("stages")
         reductions_raw = raw.get("reduction_events", [])
-        if not all(isinstance(value, str) and value for value in (cycle_id, account_id, receipt_utc)):
-            raise TimingFixtureError("cycle_id, account_id and receipt_utc must be non-empty strings")
+        if not (
+            isinstance(cycle_id, str)
+            and cycle_id
+            and isinstance(account_id, str)
+            and account_id
+            and isinstance(receipt_utc, str)
+            and receipt_utc
+        ):
+            raise TimingFixtureError(
+                "cycle_id, account_id and receipt_utc must be non-empty strings"
+            )
         if not isinstance(stages_raw, Mapping):
             raise TimingFixtureError("stages must be an object")
         if not isinstance(reductions_raw, list) or not all(
@@ -98,7 +107,9 @@ class TimingRecord:
                 raise TimingFixtureError("each stage must be an object")
             timestamp = stage.get("monotonic_ns")
             if isinstance(timestamp, bool) or not isinstance(timestamp, int) or timestamp < 0:
-                raise TimingFixtureError(f"stage {name} monotonic_ns must be a non-negative integer")
+                raise TimingFixtureError(
+                    f"stage {name} monotonic_ns must be a non-negative integer"
+                )
             stages[name] = timestamp
 
         previous: int | None = None
@@ -141,7 +152,7 @@ class TimingRecord:
 
         adjacent: dict[str, float] = {}
         present = [(name, self.stages[name]) for name in STAGE_ORDER if name in self.stages]
-        for (left_name, left), (right_name, right) in zip(present, present[1:]):
+        for (left_name, left), (right_name, right) in zip(present, present[1:], strict=False):
             adjacent[f"{left_name}_to_{right_name}_ms"] = (right - left) / 1_000_000
         return {
             "cycle_id": self.cycle_id,
@@ -150,9 +161,13 @@ class TimingRecord:
             "missing_stages": missing,
             "protective_leg_order_violation": violation,
             "adjacent_ms": adjacent,
-            "receipt_to_entry_ms": None if receipt is None or entry is None else (entry - receipt) / 1_000_000,
+            "receipt_to_entry_ms": None
+            if receipt is None or entry is None
+            else (entry - receipt) / 1_000_000,
             "receipt_to_protective_submit_ms": (
-                None if receipt is None or protective is None else (protective - receipt) / 1_000_000
+                None
+                if receipt is None or protective is None
+                else (protective - receipt) / 1_000_000
             ),
             "receipt_to_journal_ms": self._elapsed(receipt, "journal_write"),
             "receipt_to_post_submit_ms": self._elapsed(receipt, "post_submit_verification"),
@@ -176,7 +191,7 @@ class TimingHarness:
     p95_target_ms: float = 2_500.0
 
     @classmethod
-    def from_jsonl(cls, path: Path, **kwargs: Any) -> "TimingHarness":
+    def from_jsonl(cls, path: Path, **kwargs: Any) -> TimingHarness:
         records: list[TimingRecord] = []
         duplicates: list[dict[str, Any]] = []
         errors: list[dict[str, Any]] = []
@@ -191,7 +206,11 @@ class TimingHarness:
                 record = TimingRecord.from_mapping(raw)
                 if record.key in seen:
                     duplicates.append(
-                        {"line": line_number, "cycle_id": record.cycle_id, "account_id": record.account_id}
+                        {
+                            "line": line_number,
+                            "cycle_id": record.cycle_id,
+                            "account_id": record.account_id,
+                        }
                     )
                     continue
                 seen.add(record.key)
@@ -201,7 +220,11 @@ class TimingHarness:
         return cls(records, duplicates, errors, fixture_path=str(path), **kwargs)
 
     def _stats(self, metrics: list[dict[str, Any]]) -> dict[str, Any]:
-        values = [float(item["receipt_to_entry_ms"]) for item in metrics if item["receipt_to_entry_ms"] is not None]
+        values = [
+            float(item["receipt_to_entry_ms"])
+            for item in metrics
+            if item["receipt_to_entry_ms"] is not None
+        ]
         median = nearest_rank(values, 0.5)
         p95 = nearest_rank(values, 0.95)
         return {
@@ -222,7 +245,9 @@ class TimingHarness:
             grouped[item["account_id"]].append(item)
         account_stats = {account: self._stats(items) for account, items in sorted(grouped.items())}
         overall = self._stats(valid)
-        insufficient = bool(self.duplicates or self.errors or invalid or len(valid) < self.minimum_sample)
+        insufficient = bool(
+            self.duplicates or self.errors or invalid or len(valid) < self.minimum_sample
+        )
         passed = (
             not insufficient
             and overall["median_receipt_to_entry_ms"] is not None
@@ -256,7 +281,10 @@ class TimingHarness:
             f"- Fixture: `{report['fixture_path'] or 'inline'}`",
             f"- UTC range: `{report['utc_range']['start']}` to `{report['utc_range']['end']}`",
             f"- Verdict: **{report['verdict']}**",
-            f"- Records: {len(report['records'])}; valid sample: {overall['sample_count']}; minimum: {report['minimum_sample']}",
+            (
+                f"- Records: {len(report['records'])}; valid sample: "
+                f"{overall['sample_count']}; minimum: {report['minimum_sample']}"
+            ),
             "",
             "## Overall",
             "",
@@ -264,7 +292,10 @@ class TimingHarness:
             "|---|---:|",
             f"| median receipt-to-entry | {overall['median_receipt_to_entry_ms']} ms |",
             f"| p95 receipt-to-entry | {overall['p95_receipt_to_entry_ms']} ms |",
-            f"| min / max | {overall['min_receipt_to_entry_ms']} / {overall['max_receipt_to_entry_ms']} ms |",
+            (
+                f"| min / max | {overall['min_receipt_to_entry_ms']} / "
+                f"{overall['max_receipt_to_entry_ms']} ms |"
+            ),
             "",
             "## Per account",
             "",
@@ -273,7 +304,8 @@ class TimingHarness:
         ]
         for account, stats in report["accounts"].items():
             lines.append(
-                f"| {account} | {stats['sample_count']} | {stats['median_receipt_to_entry_ms']} | {stats['p95_receipt_to_entry_ms']} |"
+                f"| {account} | {stats['sample_count']} | "
+                f"{stats['median_receipt_to_entry_ms']} | {stats['p95_receipt_to_entry_ms']} |"
             )
         if report["duplicates"]:
             lines.extend(["", "Duplicates (first record wins):", ""])

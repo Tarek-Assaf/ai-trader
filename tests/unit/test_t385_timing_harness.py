@@ -1,8 +1,6 @@
 import json
 from pathlib import Path
 
-import pytest
-
 from trader.reports.timing_harness import TimingHarness, nearest_rank
 
 
@@ -20,7 +18,9 @@ def _record(cycle: str, account: str, start: int, entry_ms: int = 1000) -> dict:
         "post_submit_verification",
         "telegram_send",
     ]
-    stages = {name: {"monotonic_ns": start + index * 10_000_000} for index, name in enumerate(names)}
+    stages = {
+        name: {"monotonic_ns": start + index * 10_000_000} for index, name in enumerate(names)
+    }
     entry = start + entry_ms * 1_000_000
     stages["broker_receipt_validation"]["monotonic_ns"] = entry
     stages["journal_write"]["monotonic_ns"] = entry + 10_000_000
@@ -41,7 +41,10 @@ def _write(path: Path, rows: list[dict]) -> None:
 
 def test_complete_two_account_metrics_and_markdown(tmp_path: Path) -> None:
     path = tmp_path / "timing.jsonl"
-    _write(path, [_record("c1", "account_01", 0, 1000), _record("c2", "account_02", 2_000_000_000, 2200)])
+    _write(
+        path,
+        [_record("c1", "account_01", 0, 1000), _record("c2", "account_02", 2_000_000_000, 2200)],
+    )
     report = TimingHarness.from_jsonl(path).report()
     assert report["verdict"] == "pass"
     assert report["overall"]["sample_count"] == 2
@@ -110,5 +113,3 @@ def test_malformed_jsonl_and_stable_output(tmp_path: Path) -> None:
     report = harness.report()
     assert report["errors"][0]["line"] == 2
     assert harness.markdown().endswith("\n")
-
-
