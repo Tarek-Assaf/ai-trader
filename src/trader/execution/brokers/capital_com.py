@@ -24,7 +24,7 @@ from trader.execution.brokers.base import (
     Position,
     TradingDisabledError,
 )
-from trader.integrations.capital_com.client import CapitalComError
+from trader.integrations.capital_com.client import CapitalComError, order_timing_context
 
 _REFUSED_STATUS = frozenset({400, 403, 404, 422})
 LOGGER = logging.getLogger(__name__)
@@ -211,6 +211,7 @@ class CapitalComBroker:
         )
         receipts: dict[str, OrderReceipt] = {}
         failures: list[tuple[OrderRequest, Exception]] = []
+        pool_started = time.perf_counter()
         with ThreadPoolExecutor(max_workers=3, thread_name_prefix="capital-order") as pool:
             futures = {
                 order.client_order_id: pool.submit(self.place_order_batch, order)
@@ -221,6 +222,15 @@ class CapitalComBroker:
                     receipts[order.client_order_id] = futures[order.client_order_id].result()
                 except Exception as exc:  # noqa: BLE001 - classify below
                     failures.append((order, exc))
+        pool_wall_ms = (time.perf_counter() - pool_started) * 1000
+        LOGGER.info(
+            "capital batch open_confirm pool timing legs=%s pool_wall_ms=%.1f "
+            "accepted=%s failed=%s",
+            len(orders),
+            pool_wall_ms,
+            len(receipts),
+            len(failures),
+        )
 
         missing: list[tuple[OrderRequest, Exception]] = []
         ambiguous: list[tuple[OrderRequest, Exception]] = []
@@ -316,7 +326,8 @@ class CapitalComBroker:
         request_build_ms = (time.perf_counter() - request_build_started) * 1000
         request_started = time.perf_counter()
         try:
-            created = self._client.open_position(payload)
+            with order_timing_context(order.client_order_id):
+                created = self._client.open_position(payload)
         except Exception as exc:
             # A 4xx on the order request itself means Capital.com did not accept it, so no
             # position exists. Anything else (timeout, 5xx) may have been accepted, so it
@@ -329,7 +340,8 @@ class CapitalComBroker:
         open_position_ms = (time.perf_counter() - request_started) * 1000
         confirm_started = time.perf_counter()
         try:
-            confirmation = self._client.confirm_deal(reference)
+            with order_timing_context(order.client_order_id):
+                confirmation = self._client.confirm_deal(reference)
         except CapitalComError as exc:
             # Capital.com's demo confirmation endpoint can return 404 after the
             # position was accepted.  Never retry the mutation: prove acceptance
@@ -351,9 +363,14 @@ class CapitalComBroker:
             ) from None
         confirm_ms = (time.perf_counter() - confirm_started) * 1000
         LOGGER.info(
-            "capital order leg timing request_build_ms=%.1f open_position_ms=%.1f "
-            "confirm_ms=%.1f total_ms=%.1f",
+            "capital order leg timing client_order_id=%s request_build_ms=%.1f "
+            "open_http_ms=%.1f confirm_http_ms=%.1f leg_total_ms=%.1f "
+            "open_position_ms=%.1f confirm_ms=%.1f total_ms=%.1f",
+            order.client_order_id,
             request_build_ms,
+            open_position_ms,
+            confirm_ms,
+            (time.perf_counter() - request_started) * 1000,
             open_position_ms,
             confirm_ms,
             (time.perf_counter() - request_started) * 1000,

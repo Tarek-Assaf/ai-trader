@@ -9,6 +9,8 @@ import threading
 import time
 import weakref
 from collections.abc import Callable, Iterator, Mapping
+from contextlib import contextmanager
+from contextvars import ContextVar
 from datetime import UTC, datetime, timedelta
 from email.utils import parsedate_to_datetime
 from enum import StrEnum
@@ -35,9 +37,22 @@ _TRANSPORT_RETRY_BASE_SECONDS = 1.0
 _KEEPALIVE_SECONDS = 300.0
 _SHARED_SESSION_LOCK = threading.RLock()
 _SHARED_SESSIONS: dict[tuple[str, str, object], dict[str, object]] = {}
+_ORDER_TIMING_CONTEXT: ContextVar[str | None] = ContextVar(
+    "capital_order_timing_context", default=None
+)
 
 
 _NO_PRICES_CODE = "error.prices.not-found"
+
+
+@contextmanager
+def order_timing_context(client_order_id: str) -> Iterator[None]:
+    """Correlate per-leg broker timing logs without adding data to requests."""
+    token = _ORDER_TIMING_CONTEXT.set(client_order_id)
+    try:
+        yield
+    finally:
+        _ORDER_TIMING_CONTEXT.reset(token)
 
 
 class CapitalComError(RuntimeError):
@@ -223,7 +238,7 @@ class CapitalComClient:
                         "limiter_before_ms=%.1f limiter_after_ms=%.1f "
                         "request_sent_ms=%.1f response_received_ms=%.1f "
                         "limiter_wait_ms=%.1f http_roundtrip_ms=%.1f "
-                        "total_ms=%.1f connection=%s status=%s",
+                        "total_ms=%.1f connection=%s status=%s client_order_id=%s",
                         timing_label,
                         threading.current_thread().name,
                         attempt,
@@ -236,6 +251,7 @@ class CapitalComClient:
                         (request_finished - limiter_started) * 1000,
                         connection_state,
                         response.status_code,
+                        _ORDER_TIMING_CONTEXT.get() or "na",
                     )
             except httpx.HTTPError as exc:
                 transport_attempt += 1
