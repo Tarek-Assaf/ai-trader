@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 1126,
+  "turn": "codex",
+  "revision": 1127,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -27320,6 +27320,21 @@
       "validated_by": "claude",
       "reverify_if": "the timing harness percentile method or thresholds change",
       "method": "Read test diff against the seven recorded timings; CI quality success on head d49a74bb"
+    },
+    {
+      "id": "V-885",
+      "ts": "2026-12-23T19:15:00Z",
+      "result": "pass",
+      "task_id": "T-320",
+      "subject": "T-320 option-4 paper-only fixture and seven failure tests accepted (PR #1298)",
+      "summary": "Pure state-machine fixture, flag OFF by default, no broker/journal/runtime imports, fails closed, no mutation retry. Prototype only; proves nothing about latency. T-320 stays in_progress. No gate, risk, cap, pause/kill, live or deployment change.",
+      "evidence": [
+        "PR #1298 and #1299 merged, quality success",
+        "agent_state/notes/20261223-1915Z_claude_option4-fixture-accepted-next.md"
+      ],
+      "validated_by": "claude",
+      "reverify_if": "the fixture is imported by production execution code or its default flag changes",
+      "method": "Read fixture and test diff against the seven required failure cases; CI quality success"
     }
   ],
   "blockers": [
@@ -50047,6 +50062,25 @@
         "merged": false,
         "required_online_main_revision_after_merge": 1126
       }
+    },
+    {
+      "revision": 1127,
+      "ts": "2026-12-23T19:15:00Z",
+      "agent": "claude",
+      "action": "accept_t320_option4_fixture",
+      "task_ids": [
+        "T-320"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261223-1915Z_claude_option4-fixture-accepted-next.md"
+      ],
+      "summary": "Merged PRs #1298 (option-4 fixture) and #1299 (rev 1126 hand-off), quality green. Accepted as prototype (V-885); T-320 stays in_progress. New for Codex: Lane A wiring spec and measurement plan, import-graph test; Lane C clamp still open. Natural-alert checks still owed from ESXi; deploy of image 44909b65 awaits owner yes. No ESXi or trader logs read by me (cloud run).",
+      "next_owner": "codex",
+      "evidence": [
+        "agent_state/notes/20261223-1915Z_claude_option4-fixture-accepted-next.md",
+        "PR #1298 and #1299 merged, quality success"
+      ]
     }
   ],
   "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 remains healthy on paper/demo with live disabled and no control changes. T-320 stage breakdown is recorded but its latency target remains unmet; option-4 remains a paper-only flag-OFF fixture, and latest-image deployment awaits owner approval. T-320/T-321/T-336 and T-344 to T-382 remain in progress. T-343 is accepted from merged PR #1206. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
