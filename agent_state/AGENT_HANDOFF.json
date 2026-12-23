@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1097,
+  "turn": "claude",
+  "revision": 1098,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 remains healthy on paper/demo with live disabled and no control changes. T-320/T-321/T-336 remain pending natural acceptance evidence. T-343-T-363 are registered lane tasks; remaining A1/A2/B2/B4/C2/C4/D2-D5/E1-E2/E3b/F2-F3/G1b-G4 work is registered T-364-T-382 and delegated to separate read-only lanes. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
+    "summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 remains healthy on paper/demo with live disabled and no control changes. T-320/T-321/T-336 remain pending natural acceptance evidence. T-387 implements A11 result-to-Telegram delivery audit rows and awaits Claude review/CI; T-384-T-386 remain in progress. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -49,7 +49,7 @@
       "trading_mode": "paper",
       "broker_env": "demo"
     },
-    "last_task": "T-383",
+    "last_task": "T-387",
     "last_status": "review"
   },
   "requirements": [
@@ -10600,6 +10600,38 @@
       "review_cycles": 0,
       "evidence": [],
       "completion_note": ""
+    },
+    {
+      "id": "T-387",
+      "title": "Lane A11: implement durable result-to-Telegram delivery status",
+      "phase": 8,
+      "owner": "codex",
+      "reviewer": "claude",
+      "status": "review",
+      "requirements": [],
+      "depends_on": [
+        "T-383"
+      ],
+      "acceptance_criteria": [
+        "Write one redacted telegram_trade_alert_delivery audit row after every result-alert adapter attempt, including cycle, account, all sibling deal ids, result correlation, timestamps, status and attempt_no.",
+        "Use the existing append-only audit_log store, preserve current alert text and trading behavior, and keep retries append-only.",
+        "Add the seven fixture tests in the accepted T-383 contract; no test alert/order and no change to gates, risk, spend caps, pause/kill, live/demo or broker credentials."
+      ],
+      "deliverables": [
+        "src/trader/channels/telegram.py",
+        "src/trader/core/audit.py",
+        "src/trader/reports/trade_ledger.py",
+        "src/trader/api/app.py",
+        "tests/unit/test_telegram_channel.py"
+      ],
+      "review_cycles": 0,
+      "evidence": [
+        "docs/specs/t383_result_delivery_status.md",
+        "tests/unit/test_telegram_channel.py (7 fixture tests)",
+        "Focused tests: 60 passed",
+        "ruff check: passed"
+      ],
+      "completion_note": "Implemented result-alert delivery correlation through the existing Telegram path. Result attempts write redacted telegram_trade_alert_delivery AuditEvents to the append-only audit_log with cycle/account/deal/result correlation, timestamps, status, latency, error class/status and attempt_no. ClosedTradeSync supplies all sibling deal ids and originating cycle as a side channel without changing alert text. Duplicate and disabled paths are audited without a network send; retries append. No trading, risk, gate, pause/kill or live/demo setting changed. Awaiting Claude review and CI on the PR."
     }
   ],
   "decisions": [
@@ -26811,6 +26843,25 @@
       ],
       "validated_by": "claude",
       "reverify_if": "The spec changes the durable store, attempt_no contract or alert content"
+    },
+    {
+      "id": "V-870",
+      "ts": "2026-12-23T02:35:00Z",
+      "result": "pass",
+      "task_id": "T-387",
+      "subject": "T-387 A11 result-alert delivery implementation",
+      "summary": "Implemented redacted, append-only Telegram result delivery rows with retry attempt numbering, duplicate/disabled statuses, sibling-deal and cycle correlation, and seven fixture tests. Existing result alert text and all trading controls remain unchanged.",
+      "method": "Read the accepted T-383 spec and Claude's implementation note; ran focused Telegram, audit writer and trade ledger tests (60 passed), ruff on changed files (passed), and Python compileall. No alert/order was sent or created.",
+      "evidence": [
+        "docs/specs/t383_result_delivery_status.md",
+        "src/trader/channels/telegram.py",
+        "src/trader/core/audit.py",
+        "src/trader/reports/trade_ledger.py",
+        "src/trader/api/app.py",
+        "tests/unit/test_telegram_channel.py"
+      ],
+      "validated_by": "codex",
+      "reverify_if": "Claude changes T-383 delivery fields or the result-alert adapter path"
     }
   ],
   "blockers": [
@@ -48827,9 +48878,42 @@
         "merged": true,
         "required_online_main_revision_after_merge": 1097
       }
+    },
+    {
+      "revision": 1098,
+      "ts": "2026-12-23T02:35:00Z",
+      "agent": "codex",
+      "action": "implement_t387_a11_result_delivery",
+      "task_ids": [
+        "T-387"
+      ],
+      "files_changed": [
+        "src/trader/channels/telegram.py",
+        "src/trader/core/audit.py",
+        "src/trader/reports/trade_ledger.py",
+        "src/trader/api/app.py",
+        "tests/unit/test_telegram_channel.py",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Implemented T-387/A11: result alerts now write redacted telegram_trade_alert_delivery rows into the existing append-only audit_log after each adapter attempt, with cycle/account/all sibling deals/result id, timestamps, status, latency, attempt_no and sanitized failure class/status. Duplicate and disabled paths are audited without network sends; retries append. ClosedTradeSync supplies correlation metadata without changing Telegram text. Focused tests 60 passed and ruff passed. ESXi target 192.168.255.1 was previously healthy paper/demo; no alert/order was created and no gate, risk, spend, pause/kill or live/demo setting changed.",
+      "next_owner": "claude",
+      "online_main_sha_read": "74ff3a8e1aea366ad19897438de81406a12bbf5e",
+      "evidence": [
+        "V-870",
+        "docs/specs/t383_result_delivery_status.md",
+        "tests/unit/test_telegram_channel.py",
+        "ESXi 192.168.255.1 read-only validation from 2026-12-23T02:07Z"
+      ],
+      "pr": {
+        "number": null,
+        "head_sha": "pending",
+        "ci": "pending",
+        "merged": false,
+        "required_online_main_revision_after_merge": 1099
+      }
     }
   ],
-  "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 remains healthy on paper/demo with live disabled and no control changes. T-320/T-321/T-336 remain pending natural acceptance evidence. T-343-T-363 are registered lane tasks; remaining A1/A2/B2/B4/C2/C4/D2-D5/E1-E2/E3b/F2-F3/G1b-G4 work is registered T-364-T-382 and delegated to separate read-only lanes. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
-  "last_task": "T-383",
+  "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 remains healthy on paper/demo with live disabled and no control changes. T-320/T-321/T-336 remain pending natural acceptance evidence. T-387 implements A11 result-to-Telegram delivery audit rows and awaits Claude review/CI; T-384-T-386 remain in progress. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
+  "last_task": "T-387",
   "last_status": "review"
 }

@@ -30,6 +30,10 @@ LOGGER = logging.getLogger(__name__)
 RESUME_CODE_SECONDS = 120
 RESUME_CODE_ATTEMPTS = 3
 _TRADE_CYCLE_LINE = re.compile(r"^Cycle: (tai-[a-z]+-\d{8}T\d{6}-[A-Z0-9_]{1,20})$", re.MULTILINE)
+_DEALS_LINE = re.compile(r"^Deals?:\s*(.+)$", re.MULTILINE)
+_ACCOUNT_LINE = re.compile(r"^Account:\s*(.+)$", re.MULTILINE)
+_RESULT_LINE = re.compile(r"^RESULT\b", re.MULTILINE)
+_DEAL_ID = re.compile(r"^[A-Za-z0-9:_-]{3,160}$")
 
 
 def _closed_market_feed_warning(text: str) -> bool:
@@ -109,6 +113,10 @@ class Alert:
 
     alert_key: str
     text: str
+    # Optional side-channel metadata for durable delivery correlation.  It is
+    # never rendered or sent to Telegram; result alerts use it for sibling deal
+    # ids and the originating cycle without changing owner-facing text.
+    metadata: Mapping[str, Any] | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -302,6 +310,7 @@ class TelegramChannel:
         alert_limiter: AlertLimiter | None = None,
         max_queue: int = 128,
         accounts: AccountPanel | None = None,
+        enabled: bool = True,
     ) -> None:
         ids = frozenset(value.strip() for value in owner_chat_ids if value.strip())
         if not ids:
@@ -323,6 +332,7 @@ class TelegramChannel:
         self._totp_secret = (resume_totp_secret or "").strip()
         self._risk_override_handler = risk_override_handler
         self._proposal_decision_handler = proposal_decision_handler
+        self._enabled = bool(enabled)
         # chat id -> (expires at, failed attempts); the code itself is never stored or logged.
         self._awaiting_code: dict[str, tuple[float, int, str | None]] = {}
         self._awaiting_override_code: dict[str, tuple[float, int, str | None, bool]] = {}
@@ -331,7 +341,11 @@ class TelegramChannel:
         self._nonces = nonce_store or NonceStore()
         self._proposal_nonces = proposal_nonce_store or NonceStore(ttl_seconds=7 * 24 * 60 * 60)
         self._alerts = alert_limiter or AlertLimiter()
-        self._queue: deque[tuple[str, str, Mapping[str, Any] | None]] = deque(maxlen=max_queue)
+        self._queue: deque[
+            tuple[str, str, Mapping[str, Any] | None, Mapping[str, Any] | None]
+        ] = deque(maxlen=max_queue)
+        self._result_attempts: dict[tuple[str, str], int] = {}
+        self._seen_result_ids: set[str] = set()
         self._offset: int | None = None
         self._lock = Lock()
         # Worker accounts do not run the Telegram polling loop. Serialize their
@@ -514,10 +528,50 @@ class TelegramChannel:
 
     def send_alert(self, alert: Alert, *, chat_id: str | None = None) -> bool:
         """Queue a rate-limited alert; returns false when suppressed."""
-        if not self._alerts.allow(alert.alert_key):
+        result = self._result_details(alert.text, alert.metadata)
+        owners = [chat_id] if chat_id is not None else list(self._owner_ids)
+        if not self._enabled:
+            if result is not None:
+                for owner in owners:
+                    self._record_result_delivery(
+                        owner,
+                        result,
+                        status="disabled",
+                        attempted_at=datetime.now(UTC),
+                        completed_at=datetime.now(UTC),
+                        elapsed_ms=0.0,
+                    )
             return False
-        for owner in [chat_id] if chat_id is not None else self._owner_ids:
-            self._enqueue(owner, alert.text, None)
+        if not self._alerts.allow(alert.alert_key):
+            if result is not None:
+                for owner in owners:
+                    self._record_result_delivery(
+                        owner,
+                        result,
+                        status="skipped_duplicate",
+                        attempted_at=datetime.now(UTC),
+                        completed_at=datetime.now(UTC),
+                        elapsed_ms=0.0,
+                    )
+            return False
+        if result is not None:
+            with self._lock:
+                duplicate = result["result_id"] in self._seen_result_ids
+                if not duplicate:
+                    self._seen_result_ids.add(result["result_id"])
+            if duplicate:
+                for owner in owners:
+                    self._record_result_delivery(
+                        owner,
+                        result,
+                        status="skipped_duplicate",
+                        attempted_at=datetime.now(UTC),
+                        completed_at=datetime.now(UTC),
+                        elapsed_ms=0.0,
+                    )
+                return False
+        for owner in owners:
+            self._enqueue(owner, alert.text, None, result)
         return True
 
     def flush(self) -> None:
@@ -526,18 +580,39 @@ class TelegramChannel:
             with self._lock:
                 pending = list(self._queue)
                 self._queue.clear()
-            for chat_id, text, markup in pending:
+            for chat_id, text, markup, result in pending:
+                attempted_at = datetime.now(UTC)
+                started = time.monotonic()
                 try:
                     self._transport.send_message(chat_id, text, reply_markup=markup)
-                except Exception:
+                except Exception as exc:
                     with self._lock:
-                        self._queue.append((chat_id, text, markup))
+                        self._queue.append((chat_id, text, markup, result))
                     LOGGER.warning(
                         "telegram delivery failed", extra={"chat_hash": self._hash(chat_id)}
                     )
                     self._log_trade_delivery(chat_id, text, "failed")
+                    if result is not None:
+                        self._record_result_delivery(
+                            chat_id,
+                            result,
+                            status="failed",
+                            attempted_at=attempted_at,
+                            completed_at=datetime.now(UTC),
+                            elapsed_ms=(time.monotonic() - started) * 1000,
+                            error=exc,
+                        )
                 else:
                     self._log_trade_delivery(chat_id, text, "delivered")
+                    if result is not None:
+                        self._record_result_delivery(
+                            chat_id,
+                            result,
+                            status="delivered",
+                            attempted_at=attempted_at,
+                            completed_at=datetime.now(UTC),
+                            elapsed_ms=(time.monotonic() - started) * 1000,
+                        )
 
     def flush_with_retry(
         self,
@@ -590,6 +665,118 @@ class TelegramChannel:
             self._hash(chat_id),
             status,
         )
+
+    def _result_details(
+        self, text: str, metadata: Mapping[str, Any] | None
+    ) -> dict[str, Any] | None:
+        """Build redacted correlation data for a result alert only."""
+        if _RESULT_LINE.search(text) is None:
+            return None
+        cycle_match = _TRADE_CYCLE_LINE.search(text)
+        cycle_id = cycle_match.group(1) if cycle_match else None
+        deal_ids: list[str] = []
+        if isinstance(metadata, Mapping):
+            raw_deals = metadata.get("deal_ids")
+            if isinstance(raw_deals, Sequence) and not isinstance(raw_deals, str):
+                deal_ids.extend(str(item).strip() for item in raw_deals)
+            raw_cycle = metadata.get("cycle_id")
+            if cycle_id is None and isinstance(raw_cycle, str) and raw_cycle.strip():
+                cycle_id = raw_cycle.strip()[:160]
+        if not deal_ids:
+            deals_match = _DEALS_LINE.search(text)
+            if deals_match:
+                deal_ids = [part.strip() for part in deals_match.group(1).split(",")]
+            else:
+                deal_match = re.search(r"^Deal:\s*(.+)$", text, re.MULTILINE)
+                if deal_match:
+                    deal_ids = [deal_match.group(1).strip()]
+        deal_ids = sorted({item for item in deal_ids if _DEAL_ID.fullmatch(item)})
+        if cycle_id is None and deal_ids:
+            cycle_id = self._cycle_for_deals(deal_ids)
+        if cycle_id is None:
+            cycle_id = "unknown"
+        account_match = _ACCOUNT_LINE.search(text)
+        account = account_match.group(1).strip() if account_match else None
+        if not account:
+            try:
+                account = current_account_id()
+            except ValueError:
+                account = "unknown"
+        content_hash = self._hash(text)
+        identity = "|".join((cycle_id, account, *deal_ids, content_hash))
+        result_id = "result-" + hashlib.sha256(identity.encode("utf-8")).hexdigest()[:32]
+        return {
+            "cycle_id": cycle_id,
+            "account_label": account[:160],
+            "deal_ids": deal_ids,
+            "result_id": result_id,
+            "content_hash": content_hash,
+            "occurred_at_utc": datetime.now(UTC).isoformat(),
+        }
+
+    def _cycle_for_deals(self, deal_ids: Sequence[str]) -> str | None:
+        finder = getattr(self._audit, "cycle_id_for_deals", None)
+        if not callable(finder):
+            return None
+        try:
+            found = finder(tuple(deal_ids))
+        except Exception:  # noqa: BLE001 - audit lookup must not affect delivery
+            LOGGER.warning("telegram result cycle lookup failed", exc_info=True)
+            return None
+        return found if isinstance(found, str) and found else None
+
+    def _record_result_delivery(
+        self,
+        chat_id: str,
+        result: Mapping[str, Any],
+        *,
+        status: str,
+        attempted_at: datetime,
+        completed_at: datetime,
+        elapsed_ms: float,
+        error: BaseException | None = None,
+    ) -> None:
+        if self._audit is None:
+            return
+        key = (str(result["result_id"]), self._hash(chat_id))
+        with self._lock:
+            attempt_no = self._result_attempts.get(key, 0) + 1
+            self._result_attempts[key] = attempt_no
+        payload: dict[str, Any] = {
+            "event": "telegram_trade_alert_delivery",
+            "cycle_id": result["cycle_id"],
+            "account_label": result["account_label"],
+            "deal_ids": list(result["deal_ids"]),
+            "result_id": result["result_id"],
+            "occurred_at_utc": result["occurred_at_utc"],
+            "attempted_at_utc": attempted_at.isoformat(),
+            "completed_at_utc": completed_at.isoformat(),
+            "channel": "telegram",
+            "status": status,
+            "latency_ms": max(0.0, float(elapsed_ms)),
+            "content_hash": result["content_hash"],
+            "attempt_no": attempt_no,
+        }
+        if error is not None:
+            payload["error_class"] = type(error).__name__
+            status_code = getattr(error, "status_code", None)
+            response = getattr(error, "response", None)
+            if status_code is None and response is not None:
+                status_code = getattr(response, "status_code", None)
+            if isinstance(status_code, int) and 100 <= status_code <= 599:
+                payload["http_status"] = status_code
+        try:
+            from trader.core.audit import AuditEvent
+
+            self._audit.append(
+                AuditEvent(
+                    event_type="telegram_trade_alert_delivery",
+                    payload=payload,
+                    cycle_id=str(result["cycle_id"]),
+                )
+            )
+        except Exception:  # noqa: BLE001 - audit must never block Telegram/trading
+            LOGGER.warning("telegram result delivery audit write failed", exc_info=True)
 
     def _resolve_account(
         self, chat_id: str, command: str, argument: str
@@ -918,7 +1105,7 @@ class TelegramChannel:
     def _send(
         self, chat_id: str, text: str, *, reply_markup: Mapping[str, Any] | None = None
     ) -> None:
-        self._enqueue(chat_id, text, reply_markup)
+        self._enqueue(chat_id, text, reply_markup, None)
         self.flush()
 
     def send_proposal(self, proposal_id: str, text: str, chat_id: str | None = None) -> None:
@@ -930,9 +1117,15 @@ class TelegramChannel:
         nonce = self._proposal_nonces.issue(f"proposal:{safe_id}")
         self._send(target, text, reply_markup=self._proposal_buttons(nonce))
 
-    def _enqueue(self, chat_id: str, text: str, markup: Mapping[str, Any] | None) -> None:
+    def _enqueue(
+        self,
+        chat_id: str,
+        text: str,
+        markup: Mapping[str, Any] | None,
+        result: Mapping[str, Any] | None = None,
+    ) -> None:
         with self._lock:
-            self._queue.append((chat_id, text, markup))
+            self._queue.append((chat_id, text, markup, result))
 
     @staticmethod
     def _parse_command(text: str) -> tuple[str | None, str]:

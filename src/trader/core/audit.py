@@ -105,3 +105,29 @@ class SqlAuditWriter:
                     int(previous_row["sequence"]) + 1 if previous_row is not None else 1
                 )
             connection.execute(insert(audit_table).values(**values))
+
+    def cycle_id_for_deals(self, deal_ids: tuple[str, ...]) -> str | None:
+        """Resolve a result's deal ids back to its Tai cycle without storing alert text."""
+        wanted = {str(item) for item in deal_ids if str(item)}
+        if not wanted:
+            return None
+        audit_table = tables["audit_log"]
+        with self._engine.connect() as connection:
+            rows = connection.execute(
+                select(audit_table.c.payload)
+                .where(audit_table.c.event_type == "entry")
+                .order_by(audit_table.c.sequence.desc())
+                .limit(2000)
+            ).scalars()
+            for raw in rows:
+                try:
+                    payload = json.loads(raw)
+                except (TypeError, ValueError):
+                    continue
+                if not isinstance(payload, Mapping):
+                    continue
+                if str(payload.get("deal_id", "")) in wanted:
+                    cycle_id = payload.get("cycle_id")
+                    if isinstance(cycle_id, str) and cycle_id:
+                        return cycle_id
+        return None

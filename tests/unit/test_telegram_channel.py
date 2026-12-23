@@ -265,6 +265,133 @@ def test_worker_flush_with_retry_delivers_after_transient_failure() -> None:
     assert sleeps == [0.25]
 
 
+def _result_alert(*, account: str = "01 Main Account", deals=("deal-a",)) -> Alert:
+    return Alert(
+        "result-alert",
+        f"Account: {account}\nRESULT US100: WIN +$1.00\nDeal: {deals[0]}",
+        metadata={"cycle_id": "tai-tv-20261223T020000-US100", "deal_ids": deals},
+    )
+
+
+def _delivery_events(audit: FakeAudit) -> list[object]:
+    return [item for item in audit.events if item.event_type == "telegram_trade_alert_delivery"]
+
+
+def test_result_delivery_success_writes_one_complete_row() -> None:
+    transport = FakeTransport()
+    audit = FakeAudit()
+    channel, _ = make_channel(transport, audit=audit)
+    assert channel.send_alert(_result_alert())
+    channel.flush()
+    event = _delivery_events(audit)[0]
+    assert event.payload["status"] == "delivered"
+    assert event.payload["attempt_no"] == 1
+    assert event.payload["cycle_id"].startswith("tai-tv-")
+    assert event.payload["deal_ids"] == ["deal-a"]
+    assert event.payload["latency_ms"] >= 0
+    assert event.payload["channel"] == "telegram"
+
+
+def test_result_delivery_failure_is_redacted() -> None:
+    transport = FakeTransport()
+    transport.fail = True
+    audit = FakeAudit()
+    channel, _ = make_channel(transport, audit=audit)
+    channel.send_alert(_result_alert())
+    channel.flush()
+    event = _delivery_events(audit)[0]
+    assert event.payload["status"] == "failed"
+    assert event.payload["error_class"] == "RuntimeError"
+    assert "delivery failed" not in str(event.payload)
+    assert "owner" not in str(event.payload)
+
+
+def test_disabled_result_delivery_records_without_network_call() -> None:
+    transport = FakeTransport()
+    audit = FakeAudit()
+    channel, _ = make_channel(transport, audit=audit, enabled=False)
+    assert not channel.send_alert(_result_alert())
+    assert transport.messages == []
+    assert _delivery_events(audit)[0].payload["status"] == "disabled"
+
+
+def test_duplicate_result_is_recorded_and_not_sent_twice() -> None:
+    transport = FakeTransport()
+    audit = FakeAudit()
+    channel, _ = make_channel(transport, audit=audit)
+    assert channel.send_alert(_result_alert())
+    assert not channel.send_alert(_result_alert())
+    channel.flush()
+    assert len(transport.messages) == 1
+    assert {event.payload["status"] for event in _delivery_events(audit)} == {
+        "delivered",
+        "skipped_duplicate",
+    }
+
+
+def test_result_retry_appends_attempt_without_overwriting_failure() -> None:
+    transport = FakeTransport()
+    transport.fail = True
+    audit = FakeAudit()
+    channel, _ = make_channel(transport, audit=audit)
+    channel.send_alert(_result_alert())
+    channel.flush()
+    transport.fail = False
+    channel.flush()
+    events = _delivery_events(audit)
+    assert [event.payload["status"] for event in events] == ["failed", "delivered"]
+    assert [event.payload["attempt_no"] for event in events] == [1, 2]
+
+
+def test_result_delivery_keeps_accounts_and_sibling_deals_separate() -> None:
+    transport = FakeTransport()
+    audit = FakeAudit()
+    channel, _ = make_channel(transport, audit=audit)
+    channel.send_alert(
+        _result_alert(account="01 Main Account", deals=("deal-a", "deal-b", "deal-c"))
+    )
+    channel.send_alert(
+        Alert(
+            "result-alert-02",
+            "Account: 02 Demo\nRESULT US100: WIN +$2.00\nDeals: deal-x, deal-y, deal-z",
+            metadata={
+                "cycle_id": "tai-tv-20261223T020100-US100",
+                "deal_ids": ("deal-x", "deal-y", "deal-z"),
+            },
+        )
+    )
+    channel.flush()
+    rows = _delivery_events(audit)
+    assert {row.payload["account_label"] for row in rows} == {"01 Main Account", "02 Demo"}
+    assert {tuple(row.payload["deal_ids"]) for row in rows} == {
+        ("deal-a", "deal-b", "deal-c"),
+        ("deal-x", "deal-y", "deal-z"),
+    }
+
+
+def test_result_rows_survive_channel_restart_in_durable_audit_writer() -> None:
+    from sqlalchemy import create_engine, select
+
+    from trader.core.audit import SqlAuditWriter
+    from trader.core.db import metadata, tables
+
+    engine = create_engine("sqlite://")
+    metadata.create_all(engine)
+    writer = SqlAuditWriter(engine)
+    first, _ = make_channel(FakeTransport(), audit=writer)
+    first.send_alert(_result_alert())
+    first.flush()
+    second, _ = make_channel(FakeTransport(), audit=writer)
+    # A new channel instance cannot erase the append-only audit row.
+    with engine.connect() as connection:
+        rows = connection.execute(
+            select(tables["audit_log"].c.event_type)
+            .where(tables["audit_log"].c.event_type == "telegram_trade_alert_delivery")
+        ).all()
+    assert len(rows) == 1
+    assert second is not first
+
+
 def test_transport_sanitizes_token_errors_and_logs(monkeypatch, caplog) -> None:
     token = "123:secret-token"
 
