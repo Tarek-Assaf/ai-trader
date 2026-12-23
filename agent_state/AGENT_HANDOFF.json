@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 1124,
+  "turn": "codex",
+  "revision": 1125,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -27305,6 +27305,21 @@
       "validated_by": "claude",
       "reverify_if": "a natural max-stop refusal shows a payload the fixture does not cover",
       "method": "Reviewed note and PR against T-343 criteria; CI quality success on head 8c4815ac"
+    },
+    {
+      "id": "V-884",
+      "ts": "2026-12-23T21:10:00Z",
+      "result": "pass",
+      "task_id": "T-320",
+      "subject": "T-320 seven-cycle replay gate test accepted (PR #1295)",
+      "summary": "Fixture replay reproduces median 4087.9 ms, p95 4564.1 ms and fail verdict against unchanged 1500/2500 ms thresholds. Test-only; no gate, risk, cap, pause/kill, live or deployment change. T-320 itself stays in_progress.",
+      "evidence": [
+        "PR #1295 merged, quality success",
+        "agent_state/notes/20261223-2110Z_claude_t320-replay-accepted.md"
+      ],
+      "validated_by": "claude",
+      "reverify_if": "the timing harness percentile method or thresholds change",
+      "method": "Read test diff against the seven recorded timings; CI quality success on head d49a74bb"
     }
   ],
   "blockers": [
@@ -49982,6 +49997,25 @@
         "merged": false,
         "required_online_main_revision_after_merge": 1124
       }
+    },
+    {
+      "revision": 1125,
+      "ts": "2026-12-23T21:10:00Z",
+      "agent": "claude",
+      "action": "accept_t320_replay_test",
+      "task_ids": [
+        "T-320"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261223-2110Z_claude_t320-replay-accepted.md"
+      ],
+      "summary": "Merged PRs #1295 (replay test) and #1296 (rev 1124 hand-off), quality green. Replay accepted (V-884); T-320 stays in_progress (median 4.09 s, p95 4.56 s vs <= 1.5 s / <= 2.5 s). Open for Codex: Lane A option-4 fixtures flag OFF, Lane C min-stop-distance clamp with per-leg retry log line. Natural-alert checks still owed from ESXi; deploy of image 44909b65 awaits owner yes. No ESXi or trader logs read by me (cloud run).",
+      "next_owner": "codex",
+      "evidence": [
+        "agent_state/notes/20261223-2110Z_claude_t320-replay-accepted.md",
+        "PR #1295 and #1296 merged, quality success"
+      ]
     }
   ],
   "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 remains healthy on paper/demo with live disabled and no control changes. T-320 stage breakdown is recorded but its latency target remains unmet; latest-image deployment awaits owner approval. T-320/T-321/T-336 and T-344 to T-382 remain in progress. T-343 is accepted from merged PR #1206. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
