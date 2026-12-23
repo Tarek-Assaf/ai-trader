@@ -10,6 +10,8 @@ from __future__ import annotations
 import json
 import math
 import re
+import sys
+from argparse import ArgumentParser
 from collections import defaultdict
 from collections.abc import Mapping
 from dataclasses import dataclass
@@ -192,32 +194,38 @@ class TimingHarness:
 
     @classmethod
     def from_jsonl(cls, path: Path, **kwargs: Any) -> TimingHarness:
+        return cls.from_jsonl_paths([path], **kwargs)
+
+    @classmethod
+    def from_jsonl_paths(cls, paths: list[Path], **kwargs: Any) -> TimingHarness:
         records: list[TimingRecord] = []
         duplicates: list[dict[str, Any]] = []
         errors: list[dict[str, Any]] = []
         seen: set[tuple[str, str]] = set()
-        for line_number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
-            if not line.strip():
-                continue
-            try:
-                raw = json.loads(line)
-                if not isinstance(raw, Mapping):
-                    raise TimingFixtureError("record must be an object")
-                record = TimingRecord.from_mapping(raw)
-                if record.key in seen:
-                    duplicates.append(
-                        {
-                            "line": line_number,
-                            "cycle_id": record.cycle_id,
-                            "account_id": record.account_id,
-                        }
-                    )
+        for path in paths:
+            for line_number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+                if not line.strip():
                     continue
-                seen.add(record.key)
-                records.append(record)
-            except (json.JSONDecodeError, TimingFixtureError, TypeError, ValueError) as exc:
-                errors.append({"line": line_number, "error": str(exc)})
-        return cls(records, duplicates, errors, fixture_path=str(path), **kwargs)
+                try:
+                    raw = json.loads(line)
+                    if not isinstance(raw, Mapping):
+                        raise TimingFixtureError("record must be an object")
+                    record = TimingRecord.from_mapping(raw)
+                    if record.key in seen:
+                        duplicates.append(
+                            {
+                                "file": str(path),
+                                "line": line_number,
+                                "cycle_id": record.cycle_id,
+                                "account_id": record.account_id,
+                            }
+                        )
+                        continue
+                    seen.add(record.key)
+                    records.append(record)
+                except (json.JSONDecodeError, TimingFixtureError, TypeError, ValueError) as exc:
+                    errors.append({"file": str(path), "line": line_number, "error": str(exc)})
+        return cls(records, duplicates, errors, fixture_path=",".join(map(str, paths)), **kwargs)
 
     def _stats(self, metrics: list[dict[str, Any]]) -> dict[str, Any]:
         values = [
@@ -314,3 +322,47 @@ class TimingHarness:
             lines.extend(["", "Fixture errors:", ""])
             lines.extend(f"- `{item}`" for item in report["errors"])
         return "\n".join(lines) + "\n"
+
+
+def _input_paths(arguments: list[str]) -> list[Path]:
+    """Resolve an existing current log and its adjacent ``.1`` rotation."""
+
+    paths: list[Path] = []
+    for argument in arguments:
+        path = Path(argument)
+        candidates = [path.with_name(f"{path.name}.1"), path] if path.exists() else [path]
+        for candidate in candidates:
+            if candidate.exists() and candidate not in paths:
+                paths.append(candidate)
+    return paths
+
+
+def main(argv: list[str] | None = None) -> int:
+    """Print a report and return zero only when its verdict is ``pass``."""
+
+    parser = ArgumentParser(description="Analyze recorded T-320 timing JSONL fixtures")
+    parser.add_argument(
+        "paths", nargs="+", help="current JSONL stage log(s); an existing .1 is included"
+    )
+    parser.add_argument("--minimum-sample", type=int, default=2)
+    parser.add_argument("--json-out", type=Path)
+    parser.add_argument("--markdown-out", type=Path)
+    args = parser.parse_args(argv)
+    paths = _input_paths(args.paths)
+    if not paths:
+        parser.error(f"fixture file not found: {', '.join(args.paths)}")
+    harness = TimingHarness.from_jsonl_paths(paths, minimum_sample=args.minimum_sample)
+    report = harness.report()
+    markdown = harness.markdown()
+    print(markdown, end="")
+    if args.json_out:
+        args.json_out.write_text(
+            json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+        )
+    if args.markdown_out:
+        args.markdown_out.write_text(markdown, encoding="utf-8")
+    return 0 if report["verdict"] == "pass" else 1
+
+
+if __name__ == "__main__":  # pragma: no cover - exercised by the CLI entry point
+    sys.exit(main())
