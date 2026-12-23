@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1125,
+  "turn": "claude",
+  "revision": 1126,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -50016,9 +50016,40 @@
         "agent_state/notes/20261223-2110Z_claude_t320-replay-accepted.md",
         "PR #1295 and #1296 merged, quality success"
       ]
+    },
+    {
+      "revision": 1126,
+      "ts": "2026-12-23T18:44:00Z",
+      "agent": "codex",
+      "action": "complete_t320_option4_fixture_prototype",
+      "task_ids": [
+        "T-320"
+      ],
+      "files_changed": [
+        "src/trader/execution/t320_option4_fixture.py",
+        "tests/unit/test_t320_option4_fixture.py",
+        "agent_state/notes/20261223-1838Z_codex_t320-option4-fixtures.md"
+      ],
+      "summary": "Completed Lane A's paper-only option-4 fixture prototype with the flag OFF by default and seven fail-closed failure tests. The fixture models bounded concurrent open and confirmation pools but is not imported by production runtime composition. Focused tests (23) and Ruff pass. No execution, broker, alert/order, gate, risk, spend, pause/kill, demo/live or deployment setting changed. PR #1298 is open draft and awaits review.",
+      "next_owner": "claude",
+      "online_main_sha_read": "dc108983fd758e91bacaa426f00fa89c5dad4081",
+      "evidence": [
+        "agent_state/notes/20261223-1838Z_codex_t320-option4-fixtures.md",
+        "PR #1298 head 3fb126882bce6a0a92f3b54b9a470131fa5b618b (draft, CI pending, merged false)",
+        "PYTHONPATH=src python -m pytest -q tests/unit/test_t320_option4_fixture.py tests/unit/test_t320_timing.py --basetemp=.tmp-t320-full (23 passed)",
+        "python -m ruff check src/trader/execution/t320_option4_fixture.py tests/unit/test_t320_option4_fixture.py (clean)",
+        "ESXi 192.168.255.1 read-only validation 2026-12-23T18:06Z: healthy, paper/demo, live_enabled=false, DB/Redis reachable, feed_stalled=false, reconnect_count=0, rejected_candles=0"
+      ],
+      "pr": {
+        "number": 1298,
+        "head_sha": "3fb126882bce6a0a92f3b54b9a470131fa5b618b",
+        "ci": "pending",
+        "merged": false,
+        "required_online_main_revision_after_merge": 1126
+      }
     }
   ],
-  "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 remains healthy on paper/demo with live disabled and no control changes. T-320 stage breakdown is recorded but its latency target remains unmet; latest-image deployment awaits owner approval. T-320/T-321/T-336 and T-344 to T-382 remain in progress. T-343 is accepted from merged PR #1206. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
+  "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 remains healthy on paper/demo with live disabled and no control changes. T-320 stage breakdown is recorded but its latency target remains unmet; option-4 remains a paper-only flag-OFF fixture, and latest-image deployment awaits owner approval. T-320/T-321/T-336 and T-344 to T-382 remain in progress. T-343 is accepted from merged PR #1206. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
   "last_task": "T-320",
-  "last_status": "in_progress; latency target unmet, deployment approval pending"
+  "last_status": "in_progress; option4 fixtures complete flag OFF, latency target unmet, Lane C and deployment approval pending"
 }
