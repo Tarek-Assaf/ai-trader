@@ -1507,6 +1507,10 @@ async def lifespan(_app: FastAPI) -> Any:
                 transport,
                 owner_ids,
                 control_writer=writer,
+                # The audit needs to distinguish an intentionally disabled
+                # channel from a failed delivery; derive this from the real
+                # token/owner configuration without changing either setting.
+                enabled=bool(token and owner_ids),
                 audit=(getattr(_app.state, "runtime_services", None) or {}).get("audit_writer"),
                 current_mode=current_mode,
                 router=router,
