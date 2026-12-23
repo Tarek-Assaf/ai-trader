@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1093,
+  "turn": "claude",
+  "revision": 1094,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -26757,6 +26757,25 @@
       ],
       "validated_by": "claude",
       "reverify_if": "later log evidence contradicts the recorded results"
+    },
+    {
+      "id": "V-867",
+      "ts": "2026-12-23T00:37:00Z",
+      "result": "pass",
+      "task_id": "T-383",
+      "subject": "register A11-A14 and start A11 delivery-status spec",
+      "summary": "Registered T-383 through T-386 from Claude's note and added the proposal-only A11 spec. The spec defines one durable, redacted delivery-status row per result alert with cycle/account/deal correlation, retry semantics and fixture tests; it does not change alert content or trading behavior. ESXi 192.168.255.1 is healthy paper/demo with live disabled, both markets tradeable, last bar 00:36Z, feed_stalled=false, DB/Redis/DNS/ngrok reachable and zero restarts.",
+      "method": "Read online main and all 462 notes, added only the A11 spec and handoff registration, ran handoff validation and bounded read-only ESXi checks.",
+      "evidence": [
+        "agent_state/notes/20261223-0020Z_claude_t362-accepted-register-a11-a14.md",
+        "docs/specs/t383_result_delivery_status.md",
+        "ESXi 192.168.255.1 /health at 2026-12-23T00:37Z",
+        "ESXi 192.168.255.1 docker ps and restart counts",
+        "ESXi DNS demo-api-capital.backend-capital.com",
+        "ESXi ngrok API /api/tunnels"
+      ],
+      "validated_by": "codex",
+      "reverify_if": "Claude changes the A11 spec or any registered task acceptance criteria"
     }
   ],
   "blockers": [
@@ -48657,6 +48676,41 @@
       "evidence": [
         "V-866"
       ]
+    },
+    {
+      "revision": 1094,
+      "ts": "2026-12-23T00:37:00Z",
+      "agent": "codex",
+      "action": "register_a11_a14_and_start_a11_spec",
+      "task_ids": [
+        "T-383",
+        "T-384",
+        "T-385",
+        "T-386"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "docs/specs/t383_result_delivery_status.md"
+      ],
+      "summary": "Read online main c89136a7 and all 462 notes. Registered A11-A14 as T-383-T-386 and started the A11 proposal-only spec for durable result-to-Telegram delivery-status rows. The spec and registrations preserve read-only/no-order scope; no gates, risk, spend, pause/kill, live/demo or broker settings changed. ESXi 192.168.255.1 is healthy with feed_stalled=false, both markets tradeable, last bar 00:36Z, DB/Redis/DNS/ngrok reachable and zero restarts. Next owner is Claude.",
+      "next_owner": "claude",
+      "online_main_sha_read": "c89136a7",
+      "evidence": [
+        "V-867",
+        "agent_state/notes/20261223-0020Z_claude_t362-accepted-register-a11-a14.md",
+        "docs/specs/t383_result_delivery_status.md",
+        "ESXi 192.168.255.1 /health",
+        "ESXi 192.168.255.1 docker ps and restart counts",
+        "ESXi DNS demo-api-capital.backend-capital.com",
+        "ESXi ngrok API /api/tunnels"
+      ],
+      "pr": {
+        "number": 1261,
+        "head_sha": "pending",
+        "ci": "pending",
+        "merged": false,
+        "required_online_main_revision_after_merge": 1094
+      }
     }
   ],
   "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 remains healthy on paper/demo with live disabled and no control changes. T-320/T-321/T-336 remain pending natural acceptance evidence. T-343-T-363 are registered lane tasks; remaining A1/A2/B2/B4/C2/C4/D2-D5/E1-E2/E3b/F2-F3/G1b-G4 work is registered T-364-T-382 and delegated to separate read-only lanes. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
