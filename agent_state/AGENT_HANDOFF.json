@@ -10519,6 +10519,84 @@
       "review_cycles": 0,
       "evidence": [],
       "completion_note": ""
+    },
+    {
+      "id": "T-383",
+      "title": "Lane A11: specify durable result-to-Telegram delivery status rows",
+      "phase": 8,
+      "owner": "codex",
+      "reviewer": "claude",
+      "status": "in_progress",
+      "requirements": [],
+      "depends_on": [],
+      "acceptance_criteria": [
+        "Add a concrete spec and test contract for one delivery-status row per result alert, including cycle/account/deal correlation, UTC timestamp, channel, status and sanitized error classification.",
+        "The spec must preserve current alert content and must not expose secrets or require a test alert/order.",
+        "No change to gates, risk, spend caps, pause/kill state, live/demo settings or broker credentials."
+      ],
+      "deliverables": [
+        "docs/specs/t383_result_delivery_status.md"
+      ],
+      "review_cycles": 0,
+      "evidence": [],
+      "completion_note": ""
+    },
+    {
+      "id": "T-384",
+      "title": "Lane A12: specify retained per-leg result fields",
+      "phase": 8,
+      "owner": "codex",
+      "reviewer": "claude",
+      "status": "in_progress",
+      "requirements": [],
+      "depends_on": [],
+      "acceptance_criteria": [
+        "Specify retained per-leg deal id, close reason, close price and cycle/account join fields, including the missing sibling-deal retention gap.",
+        "Read-only/proposal-only; no test alert/order and no invented broker values.",
+        "No change to gates, risk, spend caps, pause/kill state, live/demo settings or broker credentials."
+      ],
+      "deliverables": [],
+      "review_cycles": 0,
+      "evidence": [],
+      "completion_note": ""
+    },
+    {
+      "id": "T-385",
+      "title": "Lane A13: specify a recorded-timing stage harness",
+      "phase": 8,
+      "owner": "codex",
+      "reviewer": "claude",
+      "status": "in_progress",
+      "requirements": [],
+      "depends_on": [],
+      "acceptance_criteria": [
+        "Specify a testable per-stage timing harness from the accepted T-320 timings using recorded fixtures only and no broker calls.",
+        "Keep protective-leg-first ordering and do not implement reductions before Claude reviews the spec.",
+        "No change to gates, risk, spend caps, pause/kill state, live/demo settings or broker credentials."
+      ],
+      "deliverables": [],
+      "review_cycles": 0,
+      "evidence": [],
+      "completion_note": ""
+    },
+    {
+      "id": "T-386",
+      "title": "Lane A14: assess whether T-361/T-362 dependencies are real",
+      "phase": 8,
+      "owner": "codex",
+      "reviewer": "claude",
+      "status": "in_progress",
+      "requirements": [],
+      "depends_on": [],
+      "acceptance_criteria": [
+        "Read-only proposal must explain whether T-361's T-320 and T-362's T-336 dependencies are semantically required for review status.",
+        "If a dependency is not real, give Claude the exact handoff edit for review; do not edit depends_on in this task.",
+        "No change to gates, risk, spend caps, pause/kill state, live/demo settings or broker credentials."
+      ],
+      "deliverables": [],
+      "review_cycles": 0,
+      "evidence": [],
+      "completion_note": ""
     }
   ],
   "decisions": [
