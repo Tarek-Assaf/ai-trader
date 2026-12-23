@@ -705,7 +705,7 @@ class TelegramChannel:
         content_hash = self._hash(text)
         identity = "|".join((cycle_id, account, *deal_ids, content_hash))
         result_id = "result-" + hashlib.sha256(identity.encode("utf-8")).hexdigest()[:32]
-        return {
+        details: dict[str, Any] = {
             "cycle_id": cycle_id,
             "account_label": account[:160],
             "deal_ids": deal_ids,
@@ -713,6 +713,17 @@ class TelegramChannel:
             "content_hash": content_hash,
             "occurred_at_utc": datetime.now(UTC).isoformat(),
         }
+        if isinstance(metadata, Mapping):
+            close_reason = metadata.get("close_reason")
+            if isinstance(close_reason, str) and close_reason.strip():
+                details["close_reason"] = close_reason.strip()[:160]
+            leg_reasons = metadata.get("leg_reasons")
+            if isinstance(leg_reasons, Sequence) and not isinstance(leg_reasons, str):
+                details["leg_reasons"] = [str(item).strip()[:160] for item in leg_reasons]
+            closed_at = metadata.get("closed_at_utc")
+            if isinstance(closed_at, str) and closed_at.strip():
+                details["closed_at_utc"] = closed_at.strip()[:64]
+        return details
 
     def _cycle_for_deals(self, deal_ids: Sequence[str]) -> str | None:
         finder = getattr(self._audit, "cycle_id_for_deals", None)
@@ -757,6 +768,9 @@ class TelegramChannel:
             "content_hash": result["content_hash"],
             "attempt_no": attempt_no,
         }
+        for field in ("close_reason", "leg_reasons", "closed_at_utc"):
+            if field in result:
+                payload[field] = result[field]
         if error is not None:
             payload["error_class"] = type(error).__name__
             status_code = getattr(error, "status_code", None)

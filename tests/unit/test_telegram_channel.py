@@ -269,7 +269,13 @@ def _result_alert(*, account: str = "01 Main Account", deals=("deal-a",)) -> Ale
     return Alert(
         "result-alert",
         f"Account: {account}\nRESULT US100: WIN +$1.00\nDeal: {deals[0]}",
-        metadata={"cycle_id": "tai-tv-20261223T020000-US100", "deal_ids": deals},
+        metadata={
+            "cycle_id": "tai-tv-20261223T020000-US100",
+            "deal_ids": deals,
+            "close_reason": "take profit",
+            "leg_reasons": ("take profit",) * len(deals),
+            "closed_at_utc": "2026-12-23T02:01:00+00:00",
+        },
     )
 
 
@@ -290,6 +296,9 @@ def test_result_delivery_success_writes_one_complete_row() -> None:
     assert event.payload["deal_ids"] == ["deal-a"]
     assert event.payload["latency_ms"] >= 0
     assert event.payload["channel"] == "telegram"
+    assert event.payload["close_reason"] == "take profit"
+    assert event.payload["leg_reasons"] == ["take profit"]
+    assert event.payload["closed_at_utc"] == "2026-12-23T02:01:00+00:00"
 
 
 def test_result_delivery_failure_is_redacted() -> None:
