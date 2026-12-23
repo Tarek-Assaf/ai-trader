@@ -70,6 +70,28 @@ def _ledger():
     return TradeLedger(engine, writer), writer
 
 
+def test_cycle_lookup_is_cached_before_result_alert_delivery() -> None:
+    ledger, writer = _ledger()
+    writer.append(
+        AuditEvent(
+            "entry",
+            {"event": "entry", "deal_id": "deal-cycle", "cycle_id": "cycle-1"},
+        )
+    )
+    calls = 0
+    original = ledger._events
+
+    def tracked(event_type: str, limit: int = 1000):
+        nonlocal calls
+        calls += 1
+        return original(event_type, limit)
+
+    ledger._events = tracked
+    assert ledger.cycle_id_for_deals(("deal-cycle",)) == "cycle-1"
+    assert ledger.cycle_id_for_deals(("deal-cycle",)) == "cycle-1"
+    assert calls == 1
+
+
 def test_parse_keeps_only_closed_trade_lines_with_real_results() -> None:
     legs = parse_transactions(ROWS)
     assert [(leg.deal_id, leg.pnl) for leg in legs] == [

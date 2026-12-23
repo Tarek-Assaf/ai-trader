@@ -119,6 +119,7 @@ def test_lifespan_keeps_telegram_startup_alive_when_runtime_services_fail(monkey
     class _Channel:
         def __init__(self, transport, *_args, **_kwargs):
             self.transport = transport
+            self.kwargs = _kwargs
 
         def run(self, *, stop):
             del stop
@@ -151,6 +152,7 @@ def test_lifespan_keeps_telegram_startup_alive_when_runtime_services_fail(monkey
             assert isinstance(app.state.telegram_channel.transport, app_module.TelegramBotTransport)
             assert app.state.report_telegram_transport is None
             assert len(attempts) == 1
+            assert app.state.telegram_channel.kwargs["enabled"] is True
 
     asyncio.run(exercise())
 

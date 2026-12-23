@@ -164,6 +164,10 @@ class TradeLedger:
         self._engine = engine
         self._writer = writer
         self._retention_store = retention_store
+        # Closed-trade polling runs in the bounded background thread before
+        # handing metadata to Telegram. Cache the entry index after its first
+        # lookup so result delivery never repeats a 1,000-row audit scan.
+        self._cycle_by_deal: dict[str, str] | None = None
 
     def _events(self, event_type: str, limit: int = 1000) -> list[tuple[datetime, dict[str, Any]]]:
         table = tables["audit_log"]
@@ -204,11 +208,17 @@ class TradeLedger:
         wanted = {str(item) for item in deal_ids if str(item)}
         if not wanted:
             return None
-        for _, payload in self._events("entry"):
-            if str(payload.get("deal_id", "")) in wanted:
+        if self._cycle_by_deal is None:
+            self._cycle_by_deal = {}
+            for _, payload in self._events("entry"):
+                deal_id = str(payload.get("deal_id", ""))
                 cycle = payload.get("cycle_id")
-                if isinstance(cycle, str) and cycle:
-                    return cycle
+                if deal_id and isinstance(cycle, str) and cycle:
+                    self._cycle_by_deal[deal_id] = cycle
+        for deal_id in wanted:
+            cycle = self._cycle_by_deal.get(deal_id)
+            if cycle:
+                return cycle
         return None
 
     def record(self, leg: ClosedLeg, reason: str) -> None:
