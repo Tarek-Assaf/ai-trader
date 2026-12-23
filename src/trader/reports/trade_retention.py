@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import json
 import logging
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from datetime import UTC, datetime
 from decimal import Decimal, InvalidOperation
 from typing import Any
@@ -54,9 +54,7 @@ class TradeRetentionStore:
     ) -> None:
         self._engine = engine
         self._account_id = (
-            account_id.strip()
-            if isinstance(account_id, str) and account_id.strip()
-            else None
+            account_id.strip() if isinstance(account_id, str) and account_id.strip() else None
         )
         self._account_label = (
             account_label.strip()
@@ -141,9 +139,7 @@ class TradeRetentionStore:
             cycle = trade_map.get("cycle_id") or entry.get("cycle_id")
             account_id = entry.get("account_id") or trade_map.get("account_id") or self._account_id
             account_label = (
-                entry.get("account_label")
-                or trade_map.get("account_label")
-                or self._account_label
+                entry.get("account_label") or trade_map.get("account_label") or self._account_label
             )
             return (
                 created_at,

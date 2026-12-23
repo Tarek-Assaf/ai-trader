@@ -43,9 +43,15 @@ def _entry(writer: SqlAuditWriter, deal_id: str, leg: int, *, cycle: str = "cycl
 
 def _row(engine, deal_id: str):
     with engine.connect() as connection:
-        return connection.execute(
-            select(tables["trade_retention"]).where(tables["trade_retention"].c.deal_id == deal_id)
-        ).mappings().one()
+        return (
+            connection.execute(
+                select(tables["trade_retention"]).where(
+                    tables["trade_retention"].c.deal_id == deal_id
+                )
+            )
+            .mappings()
+            .one()
+        )
 
 
 def test_three_leg_fixture_retains_siblings_and_updates_missing_set() -> None:
