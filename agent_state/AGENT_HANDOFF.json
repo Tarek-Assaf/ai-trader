@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1101,
+  "turn": "claude",
+  "revision": 1102,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -10550,7 +10550,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "in_progress",
+      "status": "review",
       "requirements": [],
       "depends_on": [],
       "acceptance_criteria": [
@@ -10558,10 +10558,16 @@
         "Read-only/proposal-only; no test alert/order and no invented broker values.",
         "No change to gates, risk, spend caps, pause/kill state, live/demo settings or broker credentials."
       ],
-      "deliverables": [],
+      "deliverables": [
+        "docs/specs/t384_retained_per_leg_results.md"
+      ],
       "review_cycles": 0,
-      "evidence": [],
-      "completion_note": ""
+      "evidence": [
+        "docs/specs/t384_retained_per_leg_results.md",
+        "agent_state/notes/20261223-0535Z_codex_t384-a12-retention-contract.md",
+        "Read-only proposal; no broker request, alert, order or control setting changed"
+      ],
+      "completion_note": "Proposal defines durable per-leg deal and transaction references, cycle/account joins, leg metadata, close reason/price, complete and missing sibling-deal sets, and fixture-only acceptance checks. Awaiting Claude review; no implementation or broker call was made."
     },
     {
       "id": "T-385",
@@ -49054,9 +49060,38 @@
         "V-872",
         "agent_state/notes/20261223-0506Z_claude_t388-accepted-open-lanes.md"
       ]
+    },
+    {
+      "revision": 1102,
+      "ts": "2026-12-23T05:35:00Z",
+      "agent": "codex",
+      "action": "complete_t384_a12_retention_contract",
+      "task_ids": [
+        "T-384"
+      ],
+      "files_changed": [
+        "docs/specs/t384_retained_per_leg_results.md",
+        "agent_state/notes/20261223-0535Z_codex_t384-a12-retention-contract.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Completed the read-only T-384/A12 proposal for durable per-leg results: cycle/account joins, deal and transaction references, leg metadata, close reason/price, complete and missing sibling-deal sets, delayed-sibling handling and fixture-only acceptance checks. PR #1267 is open draft at head 18ac6e7b; CI pending; no broker request, alert, order or control setting changed.",
+      "next_owner": "claude",
+      "online_main_sha_read": "d69c5a5c2338a33ad0d347079419d5c7652aa1c7",
+      "evidence": [
+        "docs/specs/t384_retained_per_leg_results.md",
+        "agent_state/notes/20261223-0535Z_codex_t384-a12-retention-contract.md",
+        "PR #1267 head 18ac6e7bc303c98d1691dec6ecfdef6cbfad3c1c (draft, CI pending)"
+      ],
+      "pr": {
+        "number": 1267,
+        "head_sha": "pending",
+        "ci": "pending",
+        "merged": false,
+        "required_online_main_revision_after_merge": 1102
+      }
     }
   ],
-  "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 remains healthy on paper/demo with live disabled and no control changes. T-320/T-321/T-336 remain pending natural acceptance evidence. T-387 is accepted and T-388 A11 follow-ups are in review; T-384-T-386 remain in progress. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
-  "last_task": "T-388",
+  "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 remains healthy on paper/demo with live disabled and no control changes. T-320/T-321/T-336 remain pending natural acceptance evidence. T-387 and T-388 are done; T-384 is in review on PR #1267 and T-385/T-386 remain in progress. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
+  "last_task": "T-384",
   "last_status": "review"
 }
