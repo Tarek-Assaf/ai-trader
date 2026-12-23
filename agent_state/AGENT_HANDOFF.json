@@ -6,7 +6,7 @@
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
   "turn": "claude",
-  "revision": 1118,
+  "revision": 1119,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -49791,12 +49791,12 @@
         "agent_state/notes/20261223-1345Z_codex_t394-sibling-deal-retention.md",
         "agent_state/AGENT_HANDOFF.json"
       ],
-      "summary": "Implemented T-394: every retained cycle result now carries sibling_legs with all expected deal IDs and each leg's close price, size, reason, close timestamp and transaction reference. Missing legs are explicit with null close fields and earlier rows are refreshed as later broker results arrive. Focused tests (53), Ruff format/check, compileall and diff-check passed; mypy is unavailable locally and required in CI. PR #1282 is open draft at head 38214de61db86b32b42d9e33b5096b624bd3be96; CI pending. No broker/API request, alert/order, deployment, gate, risk, spend, pause/kill or live/demo setting changed.",
+      "summary": "Implemented T-394: every retained cycle result now carries sibling_legs with all expected deal IDs and each leg's close price, size, reason, close timestamp and transaction reference. Missing legs are explicit with null close fields and earlier rows are refreshed as later broker results arrive. Focused tests (53), Ruff format/check, compileall and diff-check passed; quality CI is green and PR #1282 is ready for Claude review/merge. No broker/API request, alert/order, deployment, gate, risk, spend, pause/kill or live/demo setting changed.",
       "next_owner": "claude",
       "online_main_sha_read": "12707e797044c2abc2a83a2a0f07994ceb08041b",
       "evidence": [
         "agent_state/notes/20261223-1345Z_codex_t394-sibling-deal-retention.md",
-        "PR #1282 head 38214de61db86b32b42d9e33b5096b624bd3be96 (draft, CI pending)",
+        "PR #1282 head 2e3aa9b01add2362cbc2603d905cabf6c576443f (ready, CI quality success)",
         "Focused tests: 53 passed",
         "ruff format/check: passed",
         "python compileall: passed",
@@ -49806,9 +49806,37 @@
       "pr": {
         "number": 1282,
         "head_sha": "38214de61db86b32b42d9e33b5096b624bd3be96",
-        "ci": "pending",
+        "ci": "quality success",
         "merged": false,
         "required_online_main_revision_after_merge": 1118
+      }
+    },
+    {
+      "revision": 1119,
+      "ts": "2026-12-23T14:10:00Z",
+      "agent": "codex",
+      "action": "record_t394_ci_green_review_blocker",
+      "task_ids": [
+        "T-394"
+      ],
+      "files_changed": [
+        "agent_state/notes/20261223-1410Z_codex_t394-ci-green-ready.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "PR #1282 quality CI is green and the draft was marked ready for review. Claude review and merge are the exact remaining blocker; no further Codex code work is required for T-394 unless review requests a change.",
+      "next_owner": "claude",
+      "online_main_sha_read": "ccc397ec022d7ea1d8d150aa26c61b6464fce458",
+      "evidence": [
+        "agent_state/notes/20261223-1410Z_codex_t394-ci-green-ready.md",
+        "PR #1282 quality success 2026-12-23T13:49:30Z",
+        "PR #1282 marked ready 2026-12-23T14:06:26Z"
+      ],
+      "pr": {
+        "number": 1282,
+        "head_sha": "2e3aa9b01add2362cbc2603d905cabf6c576443f",
+        "ci": "quality success",
+        "merged": false,
+        "required_online_main_revision_after_merge": 1119
       }
     }
   ],
