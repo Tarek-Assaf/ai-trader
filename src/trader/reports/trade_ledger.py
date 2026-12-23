@@ -199,6 +199,18 @@ class TradeLedger:
                     continue
         return values
 
+    def cycle_id_for_deals(self, deal_ids: Sequence[str]) -> str | None:
+        """Return the originating cycle for any known entry deal id."""
+        wanted = {str(item) for item in deal_ids if str(item)}
+        if not wanted:
+            return None
+        for _, payload in self._events("entry"):
+            if str(payload.get("deal_id", "")) in wanted:
+                cycle = payload.get("cycle_id")
+                if isinstance(cycle, str) and cycle:
+                    return cycle
+        return None
+
     def record(self, leg: ClosedLeg, reason: str) -> None:
         self._writer.append(
             AuditEvent(
@@ -313,12 +325,14 @@ class ClosedTradeSync:
         *,
         now: Callable[[], datetime] = lambda: datetime.now(UTC),
         account_label: str = "01 Main Account",
+        alert_metadata: Callable[[str, Mapping[str, object]], None] | None = None,
     ) -> None:
         self._client = client
         self._ledger = ledger
         self._alert = alert
         self._now = now
         self._account_label = account_label.strip() or "01 Main Account"
+        self._alert_metadata = alert_metadata
 
     def poll(self) -> int:
         end = self._now() - timedelta(seconds=END_MARGIN_SECONDS)
@@ -398,13 +412,21 @@ class ClosedTradeSync:
             if all(
                 (end - leg.closed_at).total_seconds() <= FRESH_ALERT_SECONDS for leg in batch_legs
             ):
-                self._alert(
-                    result_summary_text(
-                        batch_legs,
-                        batch_reason,
-                        day_total,
-                        account_label=self._account_label,
-                        leg_reasons=[item[1] for item in batch],
-                    )
+                result_message = result_summary_text(
+                    batch_legs,
+                    batch_reason,
+                    day_total,
+                    account_label=self._account_label,
+                    leg_reasons=[item[1] for item in batch],
                 )
+                metadata = {
+                    "deal_ids": tuple(leg.deal_id for leg in batch_legs),
+                    "cycle_id": self._ledger.cycle_id_for_deals(
+                        tuple(leg.deal_id for leg in batch_legs)
+                    ),
+                }
+                if self._alert_metadata is not None:
+                    self._alert_metadata(result_message, metadata)
+                else:
+                    self._alert(result_message)
         return len(new)

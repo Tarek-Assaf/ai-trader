@@ -122,7 +122,9 @@ def _telegram_polling_enabled() -> bool:
     }
 
 
-def _send_tai_telegram_alert(app: Any, message: str) -> None:
+def _send_tai_telegram_alert(
+    app: Any, message: str, *, metadata: Mapping[str, object] | None = None
+) -> None:
     """Deliver a Tai alert from either the main process or an account worker."""
     channel = getattr(app.state, "telegram_channel", None)
     send_alert = getattr(channel, "send_alert", None)
@@ -130,7 +132,7 @@ def _send_tai_telegram_alert(app: Any, message: str) -> None:
         return
     from trader.channels.telegram import Alert
 
-    sent = send_alert(Alert(f"tai_demo:{time.time_ns()}", message[:900]))
+    sent = send_alert(Alert(f"tai_demo:{time.time_ns()}", message[:900], metadata=metadata))
     # Account workers do not poll Telegram.  Flush their bounded alert queue immediately
     # so TP, SL, stop-to-entry and result notifications are delivered with the account label.
     # Do this off the trading thread: Telegram outages must never add network latency to
@@ -626,6 +628,9 @@ def _closed_trade_sync(
         TradeLedger(engine, writer, TradeRetentionStore(engine)),
         alert,
         account_label=account_label,
+        alert_metadata=lambda message, metadata: _send_tai_telegram_alert(
+            app, message, metadata=metadata
+        ),
     )
 
 
@@ -1502,6 +1507,7 @@ async def lifespan(_app: FastAPI) -> Any:
                 transport,
                 owner_ids,
                 control_writer=writer,
+                audit=(getattr(_app.state, "runtime_services", None) or {}).get("audit_writer"),
                 current_mode=current_mode,
                 router=router,
                 render=_command_renderer(command_handlers, lambda: _extra_accounts(_app)),
