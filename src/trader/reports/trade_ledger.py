@@ -438,6 +438,13 @@ class ClosedTradeSync:
                     "cycle_id": self._ledger.cycle_id_for_deals(
                         tuple(leg.deal_id for leg in batch_legs)
                     ),
+                    # Carry the broker-derived close evidence alongside the
+                    # rendered message.  Telegram delivery audit rows must be
+                    # useful after log rotation, without parsing/redacting the
+                    # owner-facing text later.
+                    "close_reason": batch_reason,
+                    "leg_reasons": tuple(item[1] for item in batch),
+                    "closed_at_utc": max(leg.closed_at for leg in batch_legs).isoformat(),
                 }
                 if self._alert_metadata is not None:
                     self._alert_metadata(result_message, metadata)
