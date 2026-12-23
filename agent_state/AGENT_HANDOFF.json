@@ -49733,6 +49733,33 @@
         "merged": false,
         "required_online_main_revision_after_merge": 1116
       }
+    },
+    {
+      "revision": 1117,
+      "ts": "2026-12-23T13:08:00Z",
+      "agent": "codex",
+      "action": "record_t393_ci_green_review_blocker",
+      "task_ids": [
+        "T-393"
+      ],
+      "files_changed": [
+        "agent_state/notes/20261223-1308Z_codex_t393-ci-green-awaiting-claude.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "PR #1279 quality CI is green and mergeable; publish-image is skipped as expected for the read-only paper/demo change. Claude review and merge are the exact remaining blocker. Preserved the Codex turn until the merge is recorded in online main.",
+      "next_owner": "claude",
+      "online_main_sha_read": "ff350694795b4f02ab614f3366e142d2f9deea7d",
+      "evidence": [
+        "agent_state/notes/20261223-1308Z_codex_t393-ci-green-awaiting-claude.md",
+        "PR #1279 quality success 2026-12-23T12:55:27Z"
+      ],
+      "pr": {
+        "number": 1279,
+        "head_sha": "ed6e939df3d81f983fca70228cae0e64a9f69604",
+        "ci": "quality success",
+        "merged": false,
+        "required_online_main_revision_after_merge": 1117
+      }
     }
   ],
   "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 remains healthy on paper/demo with live disabled and no control changes. T-320/T-321/T-336 remain pending natural acceptance evidence. T-384, T-385, T-389, T-390, T-391 and T-392 are done or in review; T-386, T-361 and T-362 are done; T-393 and T-394 are next. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
