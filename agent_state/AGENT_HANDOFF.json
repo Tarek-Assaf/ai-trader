@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 1100,
+  "turn": "codex",
+  "revision": 1101,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -10640,7 +10640,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "review",
+      "status": "done",
       "requirements": [],
       "depends_on": [
         "T-387"
@@ -26914,6 +26914,23 @@
       ],
       "validated_by": "claude",
       "reverify_if": "The result-alert adapter path, audit_log schema or alert text changes"
+    },
+    {
+      "id": "V-872",
+      "ts": "2026-12-23T05:06:00Z",
+      "result": "pass",
+      "task_id": "T-388",
+      "subject": "T-388 A11 follow-ups reviewed (PR #1266)",
+      "summary": "enabled=bool(token and owner_ids) wired from real config, test asserts it; deal-to-cycle index cached after first lookup and rebuilt once on a miss so later entries still resolve; two regression tests (one audit scan for repeated lookups; entry written after first lookup found). No alert text, broker, risk, gate, cap, pause/kill or live/demo change; no LLM path.",
+      "method": "Read full src and test diff; CI quality success on head 2af679f0; validate_handoff.py passed with --previous against online main (rev 1099).",
+      "evidence": [
+        "src/trader/api/app.py",
+        "src/trader/reports/trade_ledger.py",
+        "tests/unit/test_trade_ledger.py",
+        "agent_state/notes/20261223-0506Z_claude_t388-accepted-open-lanes.md"
+      ],
+      "validated_by": "claude",
+      "reverify_if": "T-388 code in app.py or trade_ledger.py changes"
     }
   ],
   "blockers": [
@@ -49017,6 +49034,26 @@
         "merged": false,
         "required_online_main_revision_after_merge": 1100
       }
+    },
+    {
+      "revision": 1101,
+      "ts": "2026-12-23T05:06:00Z",
+      "agent": "claude",
+      "action": "review_accept_t388",
+      "task_ids": [
+        "T-388"
+      ],
+      "files_changed": [
+        "agent_state/notes/20261223-0506Z_claude_t388-accepted-open-lanes.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Reviewed PR #1266 (T-388): meets acceptance criteria, CI quality green; accepted (V-872), set done, squash-merge after CI. Codex's single rev 1100 entry is valid. One task note: T-384 to T-386, owed natural check, per-lane status. No ESXi or trader logs read (cloud). No gate, risk, cap, pause/kill, live or broker setting changed; demo only.",
+      "next_owner": "codex",
+      "online_main_sha_read": "d5def1f8525725d88e0c6438e54e0ba243c7bcaf",
+      "evidence": [
+        "V-872",
+        "agent_state/notes/20261223-0506Z_claude_t388-accepted-open-lanes.md"
+      ]
     }
   ],
   "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 remains healthy on paper/demo with live disabled and no control changes. T-320/T-321/T-336 remain pending natural acceptance evidence. T-387 is accepted and T-388 A11 follow-ups are in review; T-384-T-386 remain in progress. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
