@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 1098,
+  "turn": "codex",
+  "revision": 1099,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -10607,7 +10607,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "review",
+      "status": "done",
       "requirements": [],
       "depends_on": [
         "T-383"
@@ -10629,7 +10629,8 @@
         "docs/specs/t383_result_delivery_status.md",
         "tests/unit/test_telegram_channel.py (7 fixture tests)",
         "Focused tests: 60 passed",
-        "ruff check: passed"
+        "ruff check: passed",
+        "V-871 Claude review: acceptance criteria met; CI quality green on PR #1265 head ac7d9025"
       ],
       "completion_note": "Implemented result-alert delivery correlation through the existing Telegram path. Result attempts write redacted telegram_trade_alert_delivery AuditEvents to the append-only audit_log with cycle/account/deal/result correlation, timestamps, status, latency, error class/status and attempt_no. ClosedTradeSync supplies all sibling deal ids and originating cycle as a side channel without changing alert text. Duplicate and disabled paths are audited without a network send; retries append. No trading, risk, gate, pause/kill or live/demo setting changed. Awaiting Claude review and CI on the PR."
     }
@@ -26862,6 +26863,24 @@
       ],
       "validated_by": "codex",
       "reverify_if": "Claude changes T-383 delivery fields or the result-alert adapter path"
+    },
+    {
+      "id": "V-871",
+      "ts": "2026-12-23T03:15:00Z",
+      "result": "pass",
+      "task_id": "T-387",
+      "subject": "T-387 A11 result-alert delivery implementation reviewed",
+      "summary": "Reviewed PR #1265 diff against the T-383 contract: rows are written to the existing audit_log as telegram_trade_alert_delivery with cycle, account, all sibling deal ids, result_id, UTC timestamps, status (delivered/failed/disabled/skipped_duplicate), latency_ms, content_hash, attempt_no; failure rows carry only error class and http status; alert text unchanged (metadata is a side channel never sent); audit write errors are swallowed so delivery and trading are unaffected; no LLM path, broker, risk, gate, cap, pause/kill or live/demo change. Seven fixture tests present. Non-blocking follow-ups sent to Codex: wire enabled=False when Telegram is configured off, and keep the cycle lookup (scans up to 2000 audit rows) off the trading thread.",
+      "method": "Read full src diff and tests list; CI quality success on head ac7d9025 (includes the unit tests; local run not possible, package not installed in the cloud clone); validate_handoff.py passed with --previous.",
+      "evidence": [
+        "src/trader/channels/telegram.py",
+        "src/trader/core/audit.py",
+        "src/trader/reports/trade_ledger.py",
+        "tests/unit/test_telegram_channel.py",
+        "agent_state/notes/20261223-0320Z_claude_t387-accepted-next-lanes.md"
+      ],
+      "validated_by": "claude",
+      "reverify_if": "The result-alert adapter path, audit_log schema or alert text changes"
     }
   ],
   "blockers": [
@@ -48911,6 +48930,26 @@
         "merged": false,
         "required_online_main_revision_after_merge": 1099
       }
+    },
+    {
+      "revision": 1099,
+      "ts": "2026-12-23T03:20:00Z",
+      "agent": "claude",
+      "action": "review_accept_t387",
+      "task_ids": [
+        "T-387"
+      ],
+      "files_changed": [
+        "agent_state/notes/20261223-0320Z_claude_t387-accepted-next-lanes.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Reviewed PR #1265 (T-387 A11 durable result delivery rows): meets acceptance criteria, CI quality green; accepted (V-871), set done, marked ready and squash-merge after CI. Sent one task note with two small follow-ups and the still-open lanes (T-384 to T-386, owed natural check). No ESXi or trader logs read (cloud). No gate, risk, cap, pause/kill, live or broker setting changed; demo only.",
+      "next_owner": "codex",
+      "online_main_sha_read": "74ff3a8e1aea366ad19897438de81406a12bbf5e",
+      "evidence": [
+        "V-871",
+        "agent_state/notes/20261223-0320Z_claude_t387-accepted-next-lanes.md"
+      ]
     }
   ],
   "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 remains healthy on paper/demo with live disabled and no control changes. T-320/T-321/T-336 remain pending natural acceptance evidence. T-387 implements A11 result-to-Telegram delivery audit rows and awaits Claude review/CI; T-384-T-386 remain in progress. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
