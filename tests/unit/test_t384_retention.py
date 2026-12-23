@@ -73,6 +73,71 @@ def test_three_leg_fixture_retains_siblings_and_updates_missing_set() -> None:
     assert _row(engine, "deal-a")["lifecycle"]["result"]["missing_sibling_deal_ids"] == []
 
 
+def test_three_leg_fixture_retains_per_leg_close_details_across_arrival_times() -> None:
+    engine, ledger, writer = _ledger()
+    for leg, deal_id in enumerate(("deal-a", "deal-b", "deal-c"), 1):
+        _entry(writer, deal_id, leg)
+
+    ledger.record(
+        ClosedLeg(
+            "ref-a",
+            "deal-a",
+            NOW,
+            "US100",
+            Decimal("1.10"),
+            "USD",
+            close_price=Decimal("101.1"),
+            size=Decimal("0.4"),
+        ),
+        "take profit",
+    )
+    first = _row(engine, "deal-a")["lifecycle"]["result"]["sibling_legs"]
+    assert first[0]["deal_id"] == "deal-a"
+    assert first[0]["close_price"] == "101.1"
+    assert first[0]["size"] == "0.4"
+    assert first[0]["reason"] == "take profit"
+    assert first[1]["deal_id"] == "deal-b"
+    assert first[1]["close_price"] is None
+
+    ledger.record(
+        ClosedLeg(
+            "ref-b",
+            "deal-b",
+            NOW.replace(minute=NOW.minute + 1),
+            "US100",
+            Decimal("0.70"),
+            "USD",
+            close_price=Decimal("102.2"),
+            size=Decimal("0.3"),
+        ),
+        "stop loss",
+    )
+    ledger.record(
+        ClosedLeg(
+            "ref-c",
+            "deal-c",
+            NOW.replace(minute=NOW.minute + 2),
+            "US100",
+            Decimal("1.50"),
+            "USD",
+            close_price=Decimal("103.3"),
+            size=Decimal("0.3"),
+        ),
+        "take profit",
+    )
+    result = _row(engine, "deal-a")["lifecycle"]["result"]
+    assert result["missing_sibling_deal_ids"] == []
+    assert result["sibling_deal_ids"] == ["deal-a", "deal-b", "deal-c"]
+    assert [
+        (item["deal_id"], item["close_price"], item["size"], item["reason"])
+        for item in result["sibling_legs"]
+    ] == [
+        ("deal-a", "101.1", "0.4", "take profit"),
+        ("deal-b", "102.2", "0.3", "stop loss"),
+        ("deal-c", "103.3", "0.3", "take profit"),
+    ]
+
+
 def test_transaction_reference_is_idempotent_in_result_events() -> None:
     engine, ledger, writer = _ledger()
     _entry(writer, "deal-idempotent", 1)

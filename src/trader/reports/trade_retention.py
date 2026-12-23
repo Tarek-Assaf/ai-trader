@@ -212,6 +212,38 @@ class TradeRetentionStore:
                 matching.append((str(row_id), str(deal_id), dict(lifecycle)))
             observed = {deal_id for _, deal_id, _ in matching}
             missing = sorted(set(expected) - observed)
+            # Keep a complete, cycle-level leg snapshot on every retained
+            # result row.  A three-leg close can arrive as three broker
+            # transactions at different times; rebuilding this list on each
+            # result keeps earlier rows current without inventing close data
+            # for a leg that has not arrived yet.
+            by_deal: dict[str, dict[str, Any]] = {}
+            for _, deal_id, lifecycle in matching:
+                result = lifecycle.get("result")
+                if not isinstance(result, Mapping):
+                    continue
+                by_deal[deal_id] = {
+                    "deal_id": deal_id,
+                    "transaction_reference": result.get("transaction_reference"),
+                    "closed_at": result.get("closed_at"),
+                    "close_price": result.get("close_price"),
+                    "size": result.get("size"),
+                    "reason": result.get("reason"),
+                }
+            sibling_legs = [
+                by_deal.get(
+                    deal_id,
+                    {
+                        "deal_id": deal_id,
+                        "transaction_reference": None,
+                        "closed_at": None,
+                        "close_price": None,
+                        "size": None,
+                        "reason": None,
+                    },
+                )
+                for deal_id in expected
+            ]
             for row_id, _, lifecycle in matching:
                 result = lifecycle.get("result")
                 if not isinstance(result, Mapping):
@@ -219,6 +251,7 @@ class TradeRetentionStore:
                 updated_result = dict(result)
                 updated_result["sibling_deal_ids"] = list(expected)
                 updated_result["missing_sibling_deal_ids"] = missing
+                updated_result["sibling_legs"] = sibling_legs
                 lifecycle["result"] = updated_result
                 connection.execute(
                     update(table).where(table.c.id == row_id).values(lifecycle=lifecycle)
@@ -257,6 +290,17 @@ class TradeRetentionStore:
             "leg_count": leg_count,
             "sibling_deal_ids": sibling_deal_ids,
             "missing_sibling_deal_ids": list(sibling_deal_ids),
+            "sibling_legs": [
+                {
+                    "deal_id": deal_id,
+                    "transaction_reference": None,
+                    "closed_at": None,
+                    "close_price": None,
+                    "size": None,
+                    "reason": None,
+                }
+                for deal_id in sibling_deal_ids
+            ],
             "closed_at": leg.closed_at.isoformat(),
             "close_price": (
                 None if getattr(leg, "close_price", None) is None else str(leg.close_price)
