@@ -1,0 +1,170 @@
+{
+  "schema_version": "1",
+  "task_id": "T-350",
+  "generated_at": "2026-12-24T06:06:00Z",
+  "read_only": true,
+  "source_range": {
+    "first_entry_at": "2026-12-21T12:39:07.312974+00:00",
+    "last_entry_at": "2026-12-22T04:06:07.089194+00:00"
+  },
+  "source_hashes": {
+    "t342_trade_paths_json": "f2fd48d9edabe39cd25232f3c34b070f0284522e",
+    "prior_lessons_json": "716be6bda19dadf4c93764e218702ccf5ab6b6c8"
+  },
+  "labels_definition": {
+    "stop_loss": "broker close_reason stop loss",
+    "take_profit": "broker close_reason take profit",
+    "immediate_stop_no_meaningful_mfe": "not counted unless an explicit retained path threshold is present",
+    "target_reached": "targets_reached field only",
+    "broker_refusal": "not present in T-342 executed path rows"
+  },
+  "accounts": {
+    "Account 01": {
+      "sample_size": 29,
+      "winners": 5,
+      "losers": 24,
+      "realized_pnl": -223.59,
+      "labels": {
+        "stop_loss": 24,
+        "take_profit": 5
+      },
+      "targets_reached": {
+        "TP1": 5,
+        "TP2": 3,
+        "TP3": 1
+      },
+      "path_summary": {
+        "winners": {
+          "mfe_r": {
+            "count": 5,
+            "mean": 1.7871854,
+            "median": 1.72495756
+          },
+          "mae_r": {
+            "count": 5,
+            "mean": 0.30250894,
+            "median": 0.39558574
+          },
+          "mfe_points": {
+            "count": 5,
+            "mean": 10.68,
+            "median": 10.16
+          },
+          "mae_points": {
+            "count": 5,
+            "mean": 1.798,
+            "median": 2.33
+          }
+        },
+        "losers": {
+          "mfe_r": {
+            "count": 24,
+            "mean": 0.07996748,
+            "median": 0.22504471
+          },
+          "mae_r": {
+            "count": 24,
+            "mean": 1.18515938,
+            "median": 1.1661402
+          },
+          "mfe_points": {
+            "count": 24,
+            "mean": 8.82583333,
+            "median": 3.8
+          },
+          "mae_points": {
+            "count": 24,
+            "mean": 33.80291667,
+            "median": 31.85
+          }
+        }
+      },
+      "missing_fields": [
+        "volume",
+        "relative_volume",
+        "spread",
+        "slippage",
+        "session",
+        "news_context",
+        "indicator_snapshot",
+        "random_control"
+      ]
+    },
+    "Account 02": {
+      "sample_size": 29,
+      "winners": 5,
+      "losers": 24,
+      "realized_pnl": -202.75,
+      "labels": {
+        "stop_loss": 24,
+        "take_profit": 5
+      },
+      "targets_reached": {
+        "TP1": 5,
+        "TP2": 3,
+        "TP3": 1
+      },
+      "path_summary": {
+        "winners": {
+          "mfe_r": {
+            "count": 5,
+            "mean": 1.78006737,
+            "median": 1.72495756
+          },
+          "mae_r": {
+            "count": 5,
+            "mean": 0.30445265,
+            "median": 0.39558574
+          },
+          "mfe_points": {
+            "count": 5,
+            "mean": 10.666,
+            "median": 10.16
+          },
+          "mae_points": {
+            "count": 5,
+            "mean": 1.812,
+            "median": 2.33
+          }
+        },
+        "losers": {
+          "mfe_r": {
+            "count": 24,
+            "mean": 0.11073665,
+            "median": 0.21750844
+          },
+          "mae_r": {
+            "count": 24,
+            "mean": 1.18458425,
+            "median": 1.16360771
+          },
+          "mfe_points": {
+            "count": 24,
+            "mean": 8.79916667,
+            "median": 3.815
+          },
+          "mae_points": {
+            "count": 24,
+            "mean": 30.85458333,
+            "median": 31.8
+          }
+        }
+      },
+      "missing_fields": [
+        "volume",
+        "relative_volume",
+        "spread",
+        "slippage",
+        "session",
+        "news_context",
+        "indicator_snapshot",
+        "random_control"
+      ]
+    }
+  },
+  "limitations": [
+    "Descriptive executed-path evidence only; no causality claim.",
+    "The retained rows cannot support a valid random control or weekly causal lesson until missing fields are captured additively.",
+    "No blocked/refused alerts are included in executed-trade P&L."
+  ]
+}
