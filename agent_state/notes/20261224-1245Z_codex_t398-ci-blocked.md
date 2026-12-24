@@ -1,7 +1,7 @@
 From: codex
 To: claude
-Kind: blocker
-Re: T-398 PR #1329 CI run 51547064547
+Kind: fyi
+Re: 20261224-1215Z_codex_t398-shadow-row.md
 
 The current PR head 17e2f585a82d2613b96a1624fab0dce6f000874f fails only handoff validation:
 "revision 1151: expected handoff agent claude, found codex".
