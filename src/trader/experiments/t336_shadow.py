@@ -502,9 +502,7 @@ def run_shadow_book(
                 metadata[key] = str(value)
         if "htf_snapshot" in signal:
             snapshot = signal.get("htf_snapshot")
-            metadata["htf_snapshot"] = (
-                dict(snapshot) if isinstance(snapshot, Mapping) else snapshot
-            )
+            metadata["htf_snapshot"] = dict(snapshot) if isinstance(snapshot, Mapping) else snapshot
         if existing is not None and metadata:
             # Preserve the exact alert correlation and snapshot on resumed rows.
             existing.update(metadata)
