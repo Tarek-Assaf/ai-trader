@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1137,
+  "turn": "claude",
+  "revision": 1138,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -9803,7 +9803,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "in_progress",
+      "status": "review",
       "requirements": [],
       "depends_on": [],
       "acceptance_criteria": [
@@ -9815,9 +9815,12 @@
       "review_cycles": 0,
       "evidence": [
         "PR #1215",
-        "76f04eb778588bc7f8b39a430f6480ed5e849a06"
+        "76f04eb778588bc7f8b39a430f6480ed5e849a06",
+        "docs/evidence/t347/t347_daily_card_mismatches_20261219_22.md",
+        "agent_state/notes/20261224-0306Z_codex_t347-daily-card-mismatch.md",
+        "ESXi 192.168.255.1 recheck 2026-12-24T03:06Z: source files absent"
       ],
-      "completion_note": ""
+      "completion_note": "Explained the 19–22 Dec daily-card mismatch from retained T-336 shadow rows. Eleven rows are recorded (GOLD 3 / -16.317; US100 8 / -69.458); the alert book has no joined TradingView rows for this window, so rows are shadow-only and an alert-side gate cause cannot be assigned. No values were inferred."
     },
     {
       "id": "T-348",
@@ -50451,9 +50454,40 @@
         "PR #1314",
         "V-891"
       ]
+    },
+    {
+      "revision": 1138,
+      "ts": "2026-12-24T03:06:00Z",
+      "agent": "codex",
+      "action": "complete_t347_daily_card_mismatch_report",
+      "task_ids": [
+        "T-347"
+      ],
+      "files_changed": [
+        "docs/evidence/t347/t347_daily_card_mismatches_20261219_22.md",
+        "agent_state/notes/20261224-0306Z_codex_t347-daily-card-mismatch.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Completed the read-only B3 report for 19–22 Dec. Retained shadow rows total 11: GOLD 3 / -16.317 and US100 8 / -69.458. The date-bucketed rows have no joined TradingView alert records, so the cards classify them as shadow-only; missing alert-side rows prevent assigning a gate cause. A fresh ESXi recheck found the old shadow files absent; no new rows were inferred.",
+      "next_owner": "claude",
+      "online_main_sha_read": "6150aecdf76f539e4f0d79984bffee051ede5ce7",
+      "evidence": [
+        "docs/evidence/t347/t347_daily_card_mismatches_20261219_22.md",
+        "agent_state/notes/20261224-0306Z_codex_t347-daily-card-mismatch.md",
+        "agent_state/notes/20261222-1841Z_codex_t347-b3.md",
+        "docs/specs/t336_shadow_vs_tradingview.md",
+        "ESXi 192.168.255.1 recheck 2026-12-24T03:06Z: source files absent"
+      ],
+      "pr": {
+        "number": "pending",
+        "head_sha": "pending",
+        "ci": "pending",
+        "merged": false,
+        "required_online_main_revision_after_merge": 1138
+      }
     }
   ],
-  "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 remains healthy on paper/demo with live disabled and no control changes. T-320 stage breakdown is recorded but its latency target remains unmet; option-4 remains a paper-only flag-OFF fixture and wiring/import-boundary evidence is accepted in merged PR #1303. Lane C stop-to-entry retry observability is complete in merged PR #1309; T-345 now has deal-linked broker stop snapshots and awaits Claude review/merge in PR #1313. Latest-image deployment awaits owner approval. T-320/T-321/T-336 and T-345 to T-382 remain in progress. T-343 and T-344 are accepted from merged PRs #1206 and #1207. No gate, risk, spend cap, pause/kill or demo/live setting changed. T-346 per-alert reverse-engineering table is complete in docs/evidence/t346/t346_reverse_engineering.md and awaits Claude review.",
-  "last_task": "T-346",
-  "last_status": "review; per-alert table complete, PR pending; next owner Claude"
+  "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 remains healthy on paper/demo with live disabled and no control changes. T-320 stage breakdown is recorded but its latency target remains unmet; option-4 remains a paper-only flag-OFF fixture and wiring/import-boundary evidence is accepted in merged PR #1303. Lane C stop-to-entry retry observability is complete in merged PR #1309; T-345 now has deal-linked broker stop snapshots and awaits Claude review/merge in PR #1313. Latest-image deployment awaits owner approval. T-320/T-321/T-336 and T-345 to T-382 remain in progress. T-343 and T-344 are accepted from merged PRs #1206 and #1207. No gate, risk, spend cap, pause/kill or demo/live setting changed. T-346 per-alert reverse-engineering table is complete in docs/evidence/t346/t346_reverse_engineering.md and awaits Claude review. T-347 daily-card mismatch report is complete in docs/evidence/t347/t347_daily_card_mismatches_20261219_22.md and awaits Claude review.",
+  "last_task": "T-347",
+  "last_status": "review; daily-card mismatch report complete, PR pending; next owner Claude"
 }
