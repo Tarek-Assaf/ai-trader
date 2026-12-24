@@ -254,8 +254,41 @@ async def tradingview_alert(request: Request, background: BackgroundTasks) -> di
         plan,
         accepted_at,
         parse_ms,
+        _htf_snapshot(payload),
     )
     return {"status": "accepted", "signal": signal}
+
+
+def _htf_snapshot(payload: dict[str, Any]) -> dict[str, Any] | None:
+    """Return only an explicit, JSON-safe alert-time HTF snapshot.
+
+    TradingView may include this optional object in the alert. Missing values stay
+    absent/null; the execution path never derives or consumes these fields.
+    """
+    raw = payload.get("htf_snapshot")
+    if not isinstance(raw, dict):
+        return None
+    allowed = {
+        "timeframe",
+        "bar_open_time",
+        "bar_closed",
+        "bar_state",
+        "ha_open",
+        "ha_close",
+        "ema_value",
+        "ema_period",
+        "refresh_ready",
+        "source",
+        "missing_fields",
+    }
+    snapshot = {key: raw[key] for key in allowed if key in raw}
+    missing = snapshot.get("missing_fields")
+    if missing is not None and not (
+        isinstance(missing, list) and all(isinstance(item, str) for item in missing)
+    ):
+        snapshot["missing_fields"] = []
+    snapshot.setdefault("captured_at", _now().isoformat())
+    return snapshot
 
 
 def _close_price(payload: dict[str, Any]) -> Decimal | None:
@@ -314,6 +347,7 @@ def _trade(
     plan: tuple[Decimal, Decimal, tuple[Decimal, ...]] | None = None,
     accepted_at: float | None = None,
     parse_ms: float | None = None,
+    htf_snapshot: dict[str, Any] | None = None,
 ) -> None:
     started = _monotonic()
     try:
@@ -332,6 +366,8 @@ def _trade(
             kwargs["alert_received_at"] = accepted_at
         if parse_ms is not None:
             kwargs["parse_ms"] = parse_ms
+        if htf_snapshot is not None:
+            kwargs["htf_snapshot"] = htf_snapshot
         outcome = runner.on_external_signal(direction, **kwargs)
         completed = _monotonic()
         LOGGER.warning(
