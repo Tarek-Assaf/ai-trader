@@ -411,6 +411,34 @@ def test_scale_out_and_stop_to_entry_bookkeeping():
     assert gateway.closed == ["deal-1"]
 
 
+def test_lifecycle_snapshots_are_keyed_to_deal_and_never_infer_stop_or_close():
+    gateway = Gateway()
+    journal: list[dict[str, object]] = []
+    runner_instance, _ = runner(gateway, journal=journal.append)
+
+    assert runner_instance.on_bar(bar()).action == "SUBMITTED"
+    runner_instance.on_bar(bar(high="101"))
+    runner_instance.on_bar(bar(high="103"))
+
+    snapshots = [event for event in journal if event.get("event") == "broker_position_snapshot"][:4]
+    assert [event["snapshot_phase"] for event in snapshots] == [
+        "entry",
+        "stop_move",
+        "close_request",
+        "close_confirmed",
+    ]
+    assert all(event["cycle_id"] and event["deal_id"] == "deal-1" for event in snapshots)
+    entry, stop_move, close_request, close_confirmed = snapshots
+    assert entry["broker_present"] is True
+    assert entry["broker_stop_level"] == "99"
+    assert stop_move["requested_stop"] == "99.9"
+    # The fake gateway deliberately does not mutate its position on modify; the
+    # snapshot therefore records broker truth rather than claiming the request won.
+    assert stop_move["broker_stop_level"] == "99"
+    assert close_request["broker_present"] is True
+    assert close_confirmed["broker_present"] is False
+
+
 def test_target_close_keeps_final_retention_path_after_managed_state_is_removed():
     gateway = Gateway()
     journal: list[dict[str, object]] = []
@@ -1384,7 +1412,7 @@ def test_external_signal_replaces_the_open_trade_and_respects_kill_and_pause() -
     # Startup reconciliation reads positions once; each external signal then
     # reuses its single snapshot instead of issuing duplicate reads within the
     # signal path.
-    assert gateway.get_positions_calls == 3
+    assert gateway.get_positions_calls == 4
     assert manager.submits[1][1].direction is Direction.SELL
 
 
