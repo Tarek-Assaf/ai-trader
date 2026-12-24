@@ -119,13 +119,13 @@ def _safe(value: object, *, depth: int = 0) -> object:
 
     if depth > 4:
         return None
-    if value is None or isinstance(value, (str, bool, int, float)):
+    if value is None or isinstance(value, str | bool | int | float):
         return value
     if isinstance(value, Decimal):
         return str(value)
     if isinstance(value, Mapping):
         return {str(key): _safe(item, depth=depth + 1) for key, item in value.items()}
-    if isinstance(value, (list, tuple)):
+    if isinstance(value, list | tuple):
         return [_safe(item, depth=depth + 1) for item in value]
     return str(value)
 
@@ -164,9 +164,8 @@ def build_market_context(
     result: dict[str, object] = {
         "captured_at": captured_at or datetime.now(UTC).isoformat(),
         "source": str(source_map.get("source") or source),
-        "timeframe": timeframe or (
-            str(source_map.get("timeframe")) if source_map.get("timeframe") is not None else None
-        ),
+        "timeframe": timeframe
+        or (str(source_map.get("timeframe")) if source_map.get("timeframe") is not None else None),
         "missing_fields": [],
     }
     if alert_id:
@@ -174,7 +173,6 @@ def build_market_context(
     if direction:
         result["direction"] = direction
     for name in _SECTION_FIELDS:
-        section_raw = dict(source_map)
         if name == "indicator_state" and htf_snapshot is not None:
             section_value = _section(source_map, name)
             section_value["htf_snapshot"] = _safe(htf_snapshot)
