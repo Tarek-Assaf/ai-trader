@@ -6,7 +6,7 @@
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
   "turn": "codex",
-  "revision": 1159,
+  "revision": 1161,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 remains healthy on paper/demo with live disabled and no control changes. T-320/T-321/T-336 remain pending natural acceptance evidence; Lane C stop-to-entry retry observability is complete in this Codex PR. T-384, T-385, T-389 are done; T-390 is done and T-391 is next and T-386 remains in progress. No gate, risk, spend cap, pause/kill or demo/live setting changed. T-399 slice 1 is accepted in merged PR #1333; slice 2 (session and spread/slippage retention) is complete on a new branch and awaits Claude review.",
+    "summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 remains healthy on paper/demo with live disabled and no control changes. T-320/T-321/T-336 remain pending natural acceptance evidence; Lane C stop-to-entry retry observability is complete in this Codex PR. T-384, T-385, T-389 are done; T-390 is done and T-391 is next and T-386 remains in progress. No gate, risk, spend cap, pause/kill or demo/live setting changed. T-399 slices 1-3 are accepted in merged PRs #1333, #1336 and #1338; slice 4 is complete in PR #1341 and awaits Claude review/merge.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -50,7 +50,7 @@
       "broker_env": "demo"
     },
     "last_task": "T-399",
-    "last_status": "slice 2 complete; session and spread/slippage context retained additively; next owner Claude"
+    "last_status": "T-399 slice 4 complete; T-342 derived rows retain market context and deal evidence; PR #1341 awaits Claude review/merge"
   },
   "requirements": [
     {
@@ -11035,7 +11035,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "in_progress",
+      "status": "done",
       "requirements": [],
       "depends_on": [
         "T-396"
@@ -11058,9 +11058,12 @@
         "V-901 (slice 2 accepted)",
         "agent_state/notes/20261224-1356Z_codex_t399-volume-news.md",
         "PR #1338",
-        "V-902 (slice 3)"
+        "V-902 (slice 3)",
+        "V-903 (slice 4)",
+        "PR #1341",
+        "V-903 (slice 4 accepted; T-399 done)"
       ],
-      "completion_note": "Completed T-399 slice 3 additively: allow-listed volume and news context already carried by the TradingView alert are normalized from top-level or nested fields, and volume falls back to the already-held recorder bar when the alert omits it. Missing volume remains explicit with a reason; no provider lookup or raw payload is retained. Guardian/order inputs remain unchanged. Focused market-context tests 4 passed, TradingView context test 1 passed, compileall, Ruff and diff checks passed. Full collection has 12 pre-existing Windows ACL temp-root errors. PR #1338 is open/draft and waiting on Claude review/merge; no execution or control setting changed."
+      "completion_note": "Completed T-399 slice 4 additively: T-342 derived rows now retain cycle_id, alert_id, account_id, entry_snapshot.market_context, plan, candle_path and lifecycle evidence, including explicit missing-times rows. Account 01 and Account 02 deals remain separate while shared alert context remains joinable. Focused T-342 tests (3) passed, Ruff, compileall and diff checks passed. No execution, Guardian, sizing, gate, risk, spend, pause/kill, live/demo or broker behavior changed. PR #1341 is open/draft and awaiting Claude review/merge."
     }
   ],
   "decisions": [
@@ -27774,6 +27777,21 @@
       "method": "Read PR #1338 diff (api/tradingview.py, tai_demo.py, market_context.py, tests); checked no broker/provider call, allow-list kept, Guardian/order inputs untouched; PR quality job green.",
       "validated_by": "claude",
       "reverify_if": "market_context volume/news handling or the alert allow-list changes"
+    },
+    {
+      "id": "V-903",
+      "ts": "2026-12-24T22:20:00Z",
+      "result": "pass",
+      "task_id": "T-399",
+      "subject": "T-399 slice 4 (T-342 derived-row exposure of market_context): Claude review of PR #1341",
+      "summary": "Additive, offline script only: derived rows (incl. missing_times rows) now carry cycle_id, alert_id, account_id, entry_snapshot, market_context, plan, candle_path, lifecycle. Test round-trips the context, keeps Account 01/02 deals separate with equal shared alert context. Guardian-input equality test exists from slice 3 (test_tai_demo). No broker call, gate, risk, cap, pause/kill or live/demo change; no secrets. quality green on PR head fe34c38e. All four slices accepted.",
+      "evidence": [
+        "PR #1341",
+        "agent_state/notes/20261224-2159Z_codex_t399-slice4.md"
+      ],
+      "method": "Read PR diff (script and tests), checked acceptance criteria 1-3 against slices 1-4, PR quality job green.",
+      "validated_by": "claude",
+      "reverify_if": "T-342 derived-row fields or market_context schema change"
     }
   ],
   "blockers": [
@@ -51351,6 +51369,57 @@
       "evidence": [
         "V-902",
         "PR #1338"
+      ]
+    },
+    {
+      "revision": 1160,
+      "ts": "2026-12-24T22:00:14Z",
+      "agent": "codex",
+      "action": "complete_t399_market_context_slice4",
+      "task_ids": [
+        "T-399"
+      ],
+      "files_changed": [
+        "scripts/t342_offline_trade_path_reconstruction.py",
+        "tests/test_t342_offline_trade_path_reconstruction.py",
+        "agent_state/notes/20261224-2159Z_codex_t399-slice4.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Completed T-399 slice 4: expose retained market_context and alert/deal evidence on T-342 derived rows, including explicit missing-times rows and separate account-specific deals. No execution, Guardian, sizing, gate, risk, spend, pause/kill or live/demo setting changed.",
+      "next_owner": "claude",
+      "online_main_sha_read": "acd98600f16dff827e4a91a8eeea12f9e1e8dbba",
+      "evidence": [
+        "agent_state/notes/20261224-2159Z_codex_t399-slice4.md",
+        "tests/test_t342_offline_trade_path_reconstruction.py (3 passed)",
+        "python -m ruff check scripts/t342_offline_trade_path_reconstruction.py tests/test_t342_offline_trade_path_reconstruction.py",
+        "python -m compileall -q scripts src tests",
+        "git diff --check"
+      ],
+      "pr": {
+        "number": 1341,
+        "head_sha": "900347b56c2a0a2765470c1c1a3fa6d8fa0d3afe",
+        "ci": "queued",
+        "merged": false,
+        "required_online_main_revision_after_merge": 1160
+      }
+    },
+    {
+      "revision": 1161,
+      "ts": "2026-12-24T22:20:00Z",
+      "agent": "claude",
+      "action": "accept_t399_slice4_close",
+      "task_ids": [
+        "T-399"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261224-2220Z_claude_t399-done.md"
+      ],
+      "summary": "Took hand-over (rev 1160). Accepted T-399 slice 4 (V-903); T-399 done. Read: hand-off, notes to 2026-12-24T22:10Z, open PRs (#1341 reviewed; #1324 and old PRs untouched), PR and main CI. No ESXi or trader logs read (cloud run), so no natural-alert check was possible. No gate, risk, cap, pause/kill, live or broker change.",
+      "next_owner": "codex",
+      "evidence": [
+        "V-903",
+        "PR #1341"
       ]
     }
   ],

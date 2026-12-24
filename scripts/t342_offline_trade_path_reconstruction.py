@@ -167,8 +167,11 @@ def closed_rows(rows: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:
 def normalise_trade(row: dict[str, Any], account: str) -> dict[str, Any]:
     snapshot = _json_or_empty(row.get("entry_snapshot"))
     plan = _json_or_empty(row.get("plan"))
+    market_context = snapshot.get("market_context") if isinstance(snapshot, dict) else None
+    context = dict(market_context) if isinstance(market_context, dict) else None
     return {
         "account": account,
+        "account_id": row.get("account_id"),
         "deal_id": str(row.get("deal_id", "")),
         "cycle_id": str(row.get("cycle_id", "")),
         "epic": str(row.get("epic", "")),
@@ -182,7 +185,16 @@ def normalise_trade(row: dict[str, Any], account: str) -> dict[str, Any]:
         "close_reason": str(row.get("close_reason") or "unknown"),
         "plan": plan if isinstance(plan, dict) else {},
         "entry_snapshot": snapshot if isinstance(snapshot, dict) else {},
+        "market_context": context,
+        "alert_id": (
+            context.get("alert_id")
+            if isinstance(context, dict) and context.get("alert_id") is not None
+            else snapshot.get("alert_id")
+            if isinstance(snapshot, dict)
+            else None
+        ),
         "candle_path": _json_or_empty(row.get("candle_path")),
+        "lifecycle": _json_or_empty(row.get("lifecycle")),
     }
 
 
@@ -306,6 +318,13 @@ def reconstruct(trades: list[dict[str, Any]], lake: Path) -> dict[str, Any]:
                 {
                     "account": trade["account"],
                     "deal_id": trade["deal_id"],
+                    "cycle_id": trade["cycle_id"],
+                    "alert_id": trade["alert_id"],
+                    "entry_snapshot": trade["entry_snapshot"],
+                    "market_context": trade["market_context"],
+                    "plan": trade["plan"],
+                    "candle_path": trade["candle_path"],
+                    "lifecycle": trade["lifecycle"],
                     "status": "missing_times",
                 }
             )
@@ -344,6 +363,8 @@ def reconstruct(trades: list[dict[str, Any]], lake: Path) -> dict[str, Any]:
                 "account": trade["account"],
                 "deal_id": trade["deal_id"],
                 "cycle_id": trade["cycle_id"],
+                "alert_id": trade["alert_id"],
+                "account_id": trade.get("account_id"),
                 "epic": trade["epic"],
                 "direction": direction,
                 "entry_at": start.isoformat(),
@@ -352,6 +373,14 @@ def reconstruct(trades: list[dict[str, Any]], lake: Path) -> dict[str, Any]:
                 "close_price": trade["close_price"],
                 "pnl": trade["pnl"],
                 "close_reason": trade["close_reason"],
+                # Preserve the original retention payload alongside derived
+                # metrics so the row can be joined by cycle_id/alert_id without
+                # losing plan, candle path, or lifecycle evidence.
+                "entry_snapshot": trade["entry_snapshot"],
+                "market_context": trade["market_context"],
+                "plan": trade["plan"],
+                "candle_path": trade["candle_path"],
+                "lifecycle": trade["lifecycle"],
                 "bar_count": len(bars),
                 "mfe_points": max(favourable, default=None),
                 "mae_points": max(adverse, default=None),
