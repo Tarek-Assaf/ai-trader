@@ -889,6 +889,14 @@ class TaiDemoRunner:
                         "alert_received_at": now.isoformat(),
                     },
                 )
+            # Retain the already-closed recorder bar's volume when the alert did
+            # not carry one.  This is observational only; it is never consumed by
+            # sizing, Guardian, gates, or order submission.
+            if not self._context_section_has_data(retained_market_context, "volume"):
+                retained_market_context = enrich_market_context(
+                    retained_market_context,
+                    volume=self._last_bar_volume_context(epic, now),
+                )
             positions_started = time.monotonic()
             positions = None if self._dry_run else tuple(self._positions.get_positions())
             if self._has_open_position(epic, direction, positions):
@@ -2926,6 +2934,45 @@ class TaiDemoRunner:
                 "tick_size": rules.tick_size,
             },
         )
+
+    @staticmethod
+    def _context_section_has_data(context: Mapping[str, object], name: str) -> bool:
+        section = context.get(name)
+        if not isinstance(section, Mapping):
+            return False
+        return any(
+            value is not None
+            for key, value in section.items()
+            if key not in {"value", "missing_reason"}
+        )
+
+    def _last_bar_volume_context(self, epic: str, captured_at: datetime) -> dict[str, object]:
+        bar = self._last_bar
+        if bar is None or bar.epic != epic:
+            return {
+                "volume": None,
+                "bar_closed": None,
+                "is_partial": None,
+                "provider": "recorder",
+                "source": "recorder_last_closed_bar",
+                "captured_at": captured_at.isoformat(),
+                "missing_reason": "recorder_bar_not_available",
+            }
+        value = bar.volume
+        return {
+            "volume": str(value),
+            "relative_volume": None,
+            "lookback_period": None,
+            "baseline_kind": None,
+            "sample_count": 1,
+            "bar_open_time": bar.at.isoformat(),
+            "bar_closed": bar.closed,
+            "is_partial": not bar.closed,
+            "provider": "recorder",
+            "source": "recorder_last_closed_bar",
+            "captured_at": captured_at.isoformat(),
+            "missing_reason": "volume_not_exposed" if value == 0 else None,
+        }
 
     @staticmethod
     def _blank_outcomes() -> _EpicOutcomes:

@@ -2333,3 +2333,23 @@ def test_market_context_captures_session_and_spread_from_alert_path() -> None:
     assert "session" not in retained["missing_fields"]
     assert "spread_slippage" not in retained["missing_fields"]
     assert manager.guardian_inputs[0][4] == Decimal("100.5")
+
+
+def test_external_alert_falls_back_to_the_already_retained_recorder_volume() -> None:
+    journal: list[dict[str, object]] = []
+    tai, _manager = _external_runner(Gateway(), journal=journal.append)
+    tai._last_bar = ClosedBar(
+        datetime(2026, 12, 24, 10, 0, tzinfo=UTC),
+        "NSXUSD",
+        Decimal("100"),
+        Decimal("101"),
+        Decimal("99"),
+        Decimal("100"),
+        volume=Decimal("12"),
+    )
+    assert tai.on_external_signal(Direction.BUY).action == "SUBMITTED"
+    external = next(event for event in journal if event.get("event") == "external_signal")
+    context = external["market_context"]
+    assert context["volume"]["volume"] == "12"
+    assert context["volume"]["bar_open_time"] == "2026-12-24T10:00:00+00:00"
+    assert context["volume"]["source"] == "recorder_last_closed_bar"

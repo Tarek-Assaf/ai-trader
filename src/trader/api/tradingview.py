@@ -256,19 +256,7 @@ async def tradingview_alert(request: Request, background: BackgroundTasks) -> di
         accepted_at,
         parse_ms,
         _htf_snapshot(payload),
-        build_market_context(
-            payload.get("market_context")
-            if isinstance(payload.get("market_context"), dict)
-            else None,
-            captured_at=_now().isoformat(),
-            source=(
-                "alert_payload" if payload.get("market_context") is not None else "unavailable"
-            ),
-            timeframe=(str(payload["timeframe"]) if payload.get("timeframe") is not None else None),
-            alert_id=(str(payload["alert_id"]) if payload.get("alert_id") is not None else None),
-            direction=signal,
-            htf_snapshot=_htf_snapshot(payload),
-        ),
+        _market_context(payload),
     )
     return {"status": "accepted", "signal": signal}
 
@@ -303,6 +291,30 @@ def _htf_snapshot(payload: dict[str, Any]) -> dict[str, Any] | None:
         snapshot["missing_fields"] = []
     snapshot.setdefault("captured_at", _now().isoformat())
     return snapshot
+
+
+def _market_context(payload: dict[str, Any]) -> dict[str, Any]:
+    """Retain only explicit observational context already carried by the alert.
+
+    Some TradingView templates put volume/news beside ``market_context`` while
+    others nest them under it.  Normalize both forms before the allow-listed
+    builder runs; this never performs a provider lookup or retains the raw alert.
+    """
+    raw = payload.get("market_context")
+    context = dict(raw) if isinstance(raw, dict) else {}
+    for name in ("volume", "news"):
+        candidate = payload.get(name)
+        if name not in context and isinstance(candidate, dict):
+            context[name] = candidate
+    return build_market_context(
+        context,
+        captured_at=_now().isoformat(),
+        source="alert_payload" if context else "unavailable",
+        timeframe=(str(payload["timeframe"]) if payload.get("timeframe") is not None else None),
+        alert_id=(str(payload["alert_id"]) if payload.get("alert_id") is not None else None),
+        direction=(str(payload["signal"]).strip().upper() if payload.get("signal") else None),
+        htf_snapshot=_htf_snapshot(payload),
+    )
 
 
 def _close_price(payload: dict[str, Any]) -> Decimal | None:

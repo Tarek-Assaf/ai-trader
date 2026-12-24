@@ -187,6 +187,24 @@ def test_explicit_tradingview_plan_is_forwarded_without_raw_payload(client) -> N
     )
 
 
+def test_alert_context_captures_top_level_volume_and_news_without_raw_payload(client) -> None:
+    response = _post(
+        client,
+        secret=SECRET,
+        signal="BUY",
+        volume={"volume": "12", "relative_volume": "1.4", "payload": "drop-me"},
+        news={"event_id": "calendar-1", "impact": "high", "payload": "drop-me"},
+    )
+    assert response.json()["status"] == "accepted"
+    context = client.runner.plans[0]["market_context"]
+    assert context["volume"]["volume"] == "12"
+    assert context["volume"]["relative_volume"] == "1.4"
+    assert context["news"]["event_id"] == "calendar-1"
+    assert context["news"]["impact"] == "high"
+    assert "payload" not in context["volume"]
+    assert "payload" not in context["news"]
+
+
 def test_partial_or_invalid_tradingview_plan_is_rejected(client) -> None:
     response = _post(client, secret=SECRET, signal="BUY", entry="100")
     assert response.status_code == 400
