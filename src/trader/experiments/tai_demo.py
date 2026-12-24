@@ -809,6 +809,7 @@ class TaiDemoRunner:
         target_prices: Sequence[Decimal] | None = None,
         alert_received_at: float | None = None,
         parse_ms: float | None = None,
+        htf_snapshot: Mapping[str, object] | None = None,
     ) -> DemoOutcome:
         """Enter on a signal produced outside this process (the owner's TradingView alert).
 
@@ -878,7 +879,12 @@ class TaiDemoRunner:
             if self._startup_blocked:
                 return self._outcome(cycle_id, "REJECTED", "startup_reconciliation_failed")
             self._journal_event(
-                cycle_id, "external_signal", epic=epic, source=source, direction=direction.value
+                cycle_id,
+                "external_signal",
+                epic=epic,
+                source=source,
+                direction=direction.value,
+                htf_snapshot=dict(htf_snapshot) if isinstance(htf_snapshot, Mapping) else None,
             )
             rules_started = time.monotonic()
 
@@ -908,6 +914,7 @@ class TaiDemoRunner:
                         rules,
                         alert_received_at,
                         parse_ms,
+                        htf_snapshot,
                     )
             rules = self._rules_provider(epic) if self._rules_provider is not None else None
             log_handling()
@@ -922,6 +929,7 @@ class TaiDemoRunner:
                 rules,
                 alert_received_at,
                 parse_ms,
+                htf_snapshot,
             )
 
     def _build_external_entry(
@@ -936,6 +944,7 @@ class TaiDemoRunner:
         rules: TaiInstrumentRules | None,
         alert_received_at: float | None,
         parse_ms: float | None = None,
+        htf_snapshot: Mapping[str, object] | None = None,
     ) -> DemoOutcome:
         """Build and submit one external entry using one rules snapshot."""
         try:
@@ -973,6 +982,7 @@ class TaiDemoRunner:
             rules=rules,
             alert_received_at=alert_received_at,
             parse_ms=parse_ms,
+            htf_snapshot=htf_snapshot,
         )
 
     def _has_open_position(
@@ -1066,6 +1076,7 @@ class TaiDemoRunner:
         alert_received_at: float | None = None,
         parse_ms: float | None = None,
         requested_size_override: Decimal | None = None,
+        htf_snapshot: Mapping[str, object] | None = None,
     ) -> DemoOutcome:
         attempt_started = time.monotonic()
         try:
@@ -1143,7 +1154,12 @@ class TaiDemoRunner:
                         remaining_size=leg_size,
                         leg_target=index,
                         retention=self._retention_context(
-                            signal, cycle_id, fill=signal.entry, size=leg_size, leg=index
+                            signal,
+                            cycle_id,
+                            fill=signal.entry,
+                            size=leg_size,
+                            leg=index,
+                            htf_snapshot=htf_snapshot,
                         ),
                     )
                 self._persist_state()
@@ -1179,7 +1195,11 @@ class TaiDemoRunner:
                 shadow=True,
                 remaining_size=order.size,
                 retention=self._retention_context(
-                    signal, cycle_id, fill=signal.entry, size=order.size
+                    signal,
+                    cycle_id,
+                    fill=signal.entry,
+                    size=order.size,
+                    htf_snapshot=htf_snapshot,
                 ),
             )
             self._persist_state()
@@ -2663,6 +2683,7 @@ class TaiDemoRunner:
         fill: object | None = None,
         size: object | None = None,
         leg: int | None = None,
+        htf_snapshot: Mapping[str, object] | None = None,
     ) -> dict[str, object]:
         """Return JSON-safe, read-only context for the per-trade loss autopsy."""
         snapshot: Mapping[str, object] = {}
@@ -2693,6 +2714,9 @@ class TaiDemoRunner:
             "signal_bar": snapshot.get("signal_bar"),
             "indicators": snapshot.get("indicators", {}),
             "candle_path": [],
+            "htf_snapshot": (
+                dict(htf_snapshot) if isinstance(htf_snapshot, Mapping) else None
+            ),
         }
 
     @staticmethod
