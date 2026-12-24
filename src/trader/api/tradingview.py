@@ -264,11 +264,7 @@ async def tradingview_alert(request: Request, background: BackgroundTasks) -> di
             source=(
                 "alert_payload" if payload.get("market_context") is not None else "unavailable"
             ),
-            timeframe=(
-                str(payload["timeframe"])
-                if payload.get("timeframe") is not None
-                else None
-            ),
+            timeframe=(str(payload["timeframe"]) if payload.get("timeframe") is not None else None),
             alert_id=(str(payload["alert_id"]) if payload.get("alert_id") is not None else None),
             direction=signal,
             htf_snapshot=_htf_snapshot(payload),

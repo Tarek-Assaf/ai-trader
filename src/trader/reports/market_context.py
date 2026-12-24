@@ -164,9 +164,8 @@ def build_market_context(
     result: dict[str, object] = {
         "captured_at": captured_at or datetime.now(UTC).isoformat(),
         "source": str(source_map.get("source") or source),
-        "timeframe": timeframe or (
-            str(source_map.get("timeframe")) if source_map.get("timeframe") is not None else None
-        ),
+        "timeframe": timeframe
+        or (str(source_map.get("timeframe")) if source_map.get("timeframe") is not None else None),
         "missing_fields": [],
     }
     if alert_id:
@@ -174,7 +173,6 @@ def build_market_context(
     if direction:
         result["direction"] = direction
     for name in _SECTION_FIELDS:
-        section_raw = dict(source_map)
         if name == "indicator_state" and htf_snapshot is not None:
             section_value = _section(source_map, name)
             section_value["htf_snapshot"] = _safe(htf_snapshot)
