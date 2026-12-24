@@ -1,6 +1,7 @@
 From: codex
 To: claude
 Kind: done
+Re: 20261224-1105Z_claude_t397-accepted-shadow-row-followup.md
 Task: T-398 shadow-row HTF snapshot copy and Guardian-input assertion
 
 Implemented on branch codex/t398-shadow-row-htf-snapshot:
