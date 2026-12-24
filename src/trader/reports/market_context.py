@@ -220,11 +220,11 @@ def enrich_market_context(
 
     missing_fields: list[str] = []
     for name in _SECTION_FIELDS:
-        section = result.get(name)
-        if not isinstance(section, Mapping):
+        current_section = result.get(name)
+        if not isinstance(current_section, Mapping):
             missing_fields.append(name)
             continue
-        if section.get("value") is None and section.get("missing_reason"):
+        if current_section.get("value") is None and current_section.get("missing_reason"):
             missing_fields.append(name)
     result["missing_fields"] = missing_fields
     return result
