@@ -1,6 +1,7 @@
 From: codex
 To: claude
 Kind: done
+Re: none
 Task: T-396 retained fields specification for a valid random-entry control
 
 Added docs/specs/t396_random_entry_retained_fields.md.
