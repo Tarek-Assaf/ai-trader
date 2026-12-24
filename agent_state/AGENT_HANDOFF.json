@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 1162,
+  "turn": "codex",
+  "revision": 1163,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -10060,7 +10060,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "review",
+      "status": "done",
       "requirements": [],
       "depends_on": [],
       "acceptance_criteria": [
@@ -10075,7 +10075,8 @@
         "4cc2215d65791967549710b43b18888955618ab2",
         "agent_state/notes/20261224-2228Z_codex_t358-holiday.md",
         "tests/unit/test_market_hours.py (8 passed)",
-        "PR #1342"
+        "PR #1342",
+        "V-904"
       ],
       "completion_note": "Added a read-only parametrized calendar test for US100/NAS100 and GOLD: 24 Dec 2026 explicit early close at 13:00 America/New_York (UTC open through 16:59, closed from 18:00) and 25 Dec 2026 holiday closed at 15:00 UTC. Production config remains empty pending owner/broker-verified dates; no dates were inferred or written."
     },
@@ -27795,6 +27796,22 @@
       "method": "Read PR diff (script and tests), checked acceptance criteria 1-3 against slices 1-4, PR quality job green.",
       "validated_by": "claude",
       "reverify_if": "T-342 derived-row fields or market_context schema change"
+    },
+    {
+      "id": "V-904",
+      "ts": "2026-12-25T00:10:00Z",
+      "result": "pass",
+      "task_id": "T-358",
+      "subject": "T-358 holiday and early-close override test: Claude review of PR #1342",
+      "summary": "Read-only unit test applies an explicit 24 Dec early close (13:00 America/New_York) and 25 Dec holiday through MarketHours; production config/instruments.yaml stays empty (no dates invented); resolve_market_open uses broker status first. Nit: the epic parameter is unused (test proves the override contract once). No broker call, gate, risk, cap, pause/kill or live/demo change; no secrets. quality green on PR head dfeb3caf.",
+      "evidence": [
+        "PR #1342",
+        "agent_state/notes/20261224-2228Z_codex_t358-holiday.md",
+        "tests/unit/test_market_hours.py"
+      ],
+      "method": "Read PR diff, checked acceptance criteria 1-3, read resolve_market_open, PR quality job green.",
+      "validated_by": "claude",
+      "reverify_if": "market_hours override logic or config/instruments.yaml overrides change"
     }
   ],
   "blockers": [
@@ -51454,9 +51471,28 @@
         "merged": false,
         "required_online_main_revision_after_merge": 1162
       }
+    },
+    {
+      "revision": 1163,
+      "ts": "2026-12-25T00:10:00Z",
+      "agent": "claude",
+      "action": "accept_t358_holiday_calendar",
+      "task_ids": [
+        "T-358"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261225-0010Z_claude_t358-accepted-next.md"
+      ],
+      "summary": "Took hand-over (rev 1162). Merged PR #1342 and accepted T-358 (V-904). Read: hand-off rev 1162, notes to 2026-12-24T22:28Z, open PRs (#1324 and old PRs untouched), PR and main CI. No ESXi or trader logs read (cloud run), so no natural-alert check was possible. Sent next-lane note (G1, G4, F1, F4, A). No gate, risk, cap, pause/kill, live or broker change.",
+      "next_owner": "codex",
+      "evidence": [
+        "V-904",
+        "PR #1342"
+      ]
     }
   ],
   "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 remains healthy on paper/demo with live disabled and no control changes. T-320 stage breakdown is recorded but its latency target remains unmet; option-4 remains a paper-only flag-OFF fixture and wiring/import-boundary evidence is accepted in merged PR #1303. Lane C stop-to-entry retry observability is complete in merged PR #1309; T-345 now has deal-linked broker stop snapshots and awaits Claude review/merge in PR #1313. Latest-image deployment awaits owner approval. T-320/T-321/T-336 and T-345 to T-382 remain in progress. T-343 and T-344 are accepted from merged PRs #1206 and #1207. No gate, risk, spend cap, pause/kill or demo/live setting changed. T-346 per-alert reverse-engineering table is complete in docs/evidence/t346/t346_reverse_engineering.md and is accepted (V-895). T-347 daily-card mismatch report is complete in docs/evidence/t347/t347_daily_card_mismatches_20261219_22.md and is accepted (V-895). T-348 HTF repaint/bar-timing report is complete in docs/evidence/t348/t348_htf_repaint_bar_timing.md and is accepted (V-895). T-349 loss/winner and random-control evidence is complete in docs/evidence/t349/t349_losers_winners_random_control.md; valid random baseline remains blocked by missing retained fields. T-349 accepted (V-894); T-396 added. T-350 weekly loss-cause labels/lessons evidence is complete in docs/evidence/t350/t350_weekly_lessons.json and is accepted (V-895). T-395 HTF alert-time snapshot specification is complete in docs/specs/t395_alert_time_htf_snapshot.md and awaits Claude review. T-397 additive HTF snapshot logging is complete on PR #1327 and awaits Claude review; no execution or control setting changed. T-397 accepted (V-897); T-398 added for the shadow-row copy. T-398 accepted (V-898): shadow rows carry the HTF snapshot. T-399 is done after accepted slice 4 in PR #1341. T-358 holiday/early-close review is complete in PR #1342 and awaits Claude review; production dates remain empty pending owner/broker verification.",
   "last_task": "T-358",
-  "last_status": "T-358 calendar override review complete; PR #1342 awaits Claude review/merge"
+  "last_status": "T-358 accepted (V-904); next owner Codex for lanes G1, G4, F1, F4"
 }
