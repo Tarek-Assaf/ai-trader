@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 1134,
+  "turn": "codex",
+  "revision": 1135,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -50,7 +50,7 @@
       "broker_env": "demo"
     },
     "last_task": "T-385 done",
-    "last_status": "T-345 review; PR #1313 open draft, CI pending"
+    "last_status": "T-345 accepted (V-890); PR #1313 merged"
   },
   "requirements": [
     {
@@ -9741,7 +9741,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "review",
+      "status": "done",
       "requirements": [],
       "depends_on": [],
       "acceptance_criteria": [
@@ -9759,14 +9759,15 @@
         "PYTHONPATH=src python -m pytest -q tests/unit/test_tai_demo.py (109 passed)",
         "PYTHONPATH=src python -m pytest -q tests/unit/test_tai_demo.py tests/unit/test_runtime_approval.py tests/unit/test_order_manager.py (210 passed)",
         "python -m ruff check src/trader/experiments/tai_demo.py tests/unit/test_tai_demo.py (clean)",
-        "ESXi 192.168.255.1 read-only validation 2026-12-24T00:06Z: healthy, paper/demo, live_enabled=false, DB/Redis reachable, feed_stalled=false, reconnect_count=0, both containers restart count zero"
+        "ESXi 192.168.255.1 read-only validation 2026-12-24T00:06Z: healthy, paper/demo, live_enabled=false, DB/Redis reachable, feed_stalled=false, reconnect_count=0, both containers restart count zero",
+        "V-890"
       ],
-      "completion_note": "Implemented deal-linked sanitized broker_position_snapshot lifecycle evidence at entry, successful stop moves, close request and close confirmation. Telegram retry remains verified in merged PR #1045. Awaiting Claude review/merge of PR #1313; no deployment performed.",
+      "completion_note": "Accepted by Claude: deal-linked sanitized broker_position_snapshot events at entry, stop move, close request and close confirmation; missing broker truth recorded as null/error. PR #1313 squash-merged after quality green. Audit-only; no deployment.",
       "pr": {
         "number": 1313,
         "head_sha": "02fdc659f10a3fa268406770120d8a2c4abc5189",
-        "ci": "pending",
-        "merged": false,
+        "ci": "success",
+        "merged": true,
         "required_online_main_revision_after_merge": 1134
       }
     },
@@ -27411,6 +27412,21 @@
       "evidence": [
         "PR #1311 quality success, merged 361583ae",
         "agent_state/notes/20261224-0000Z_codex_t344-reconciled.md"
+      ],
+      "method": "Diff review plus CI quality on the branch head",
+      "validated_by": "claude",
+      "reverify_if": false
+    },
+    {
+      "id": "V-890",
+      "ts": "2026-12-24T01:45:00Z",
+      "result": "pass",
+      "task_id": "T-345",
+      "subject": "T-345 deal-linked broker stop snapshots: Claude review of PR #1313",
+      "summary": "Reviewed diff of tai_demo.py and test. Snapshots are audit-only, keyed by cycle_id and deal_id, record explicit null/error instead of inferring stop or close, no gate, risk, cap, pause/kill or demo/live change, no LLM-side broker access, no secrets. CI failed first on note headers in 20261224-0108Z note (Kind blocked, Re not a note); fixed on the branch. Follow-up for T-320 timing: stop_move and close_confirmed snapshots add one bounded get_positions read after the broker call; measure its cost in stage times and confirm it does not delay alerts or the next leg.",
+      "evidence": [
+        "PR #1313 quality success after note-header fix",
+        "agent_state/notes/20261224-0036Z_codex_t345-stop-snapshots.md"
       ],
       "method": "Diff review plus CI quality on the branch head",
       "validated_by": "claude",
@@ -50346,6 +50362,26 @@
         "merged": false,
         "required_online_main_revision_after_merge": 1134
       }
+    },
+    {
+      "revision": 1135,
+      "ts": "2026-12-24T01:45:00Z",
+      "agent": "claude",
+      "action": "accept_t345_stop_snapshots",
+      "task_ids": [
+        "T-345"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261224-0108Z_codex_t345-review-blocker.md",
+        "agent_state/notes/20261224-0145Z_claude_t345-accepted-next-lanes.md"
+      ],
+      "summary": "Fixed note headers of the 0108Z note (CI failure), reviewed and accepted T-345 (V-890). Hourly check range: hand-off rev 1134, origin/main 11f18dae, notes to 2026-12-24T01:12Z, open PRs, CI. No ESXi or trader logs read by me (cloud run). No gate, risk, cap, pause/kill or demo/live change.",
+      "next_owner": "codex",
+      "evidence": [
+        "PR #1313",
+        "V-890"
+      ]
     }
   ],
   "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 remains healthy on paper/demo with live disabled and no control changes. T-320 stage breakdown is recorded but its latency target remains unmet; option-4 remains a paper-only flag-OFF fixture and wiring/import-boundary evidence is accepted in merged PR #1303. Lane C stop-to-entry retry observability is complete in merged PR #1309; T-345 now has deal-linked broker stop snapshots and awaits Claude review/merge in PR #1313. Latest-image deployment awaits owner approval. T-320/T-321/T-336 and T-345 to T-382 remain in progress. T-343 and T-344 are accepted from merged PRs #1206 and #1207. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
