@@ -18,6 +18,7 @@ from trader.experiments.tai_demo import (
     _ManagedPosition,
 )
 from trader.experiments.tai_wiring import TaiMinuteBar, ThreeMinuteBarBuilder
+from trader.reports.market_context import build_market_context
 
 
 class Control:
@@ -2239,3 +2240,50 @@ def test_htf_snapshot_cannot_change_order_request_or_guardian_inputs() -> None:
     )
     assert plain_manager.submits[0][1] == snapshot_manager.submits[0][1]
     assert plain_manager.guardian_inputs == snapshot_manager.guardian_inputs
+
+
+def test_market_context_is_retained_without_affecting_guardian_inputs() -> None:
+    journal: list[dict[str, object]] = []
+    plain_gateway = Gateway()
+    plain, plain_manager = _external_runner(plain_gateway)
+    context_gateway = Gateway()
+    with_context, context_manager = _external_runner(
+        context_gateway,
+        journal=journal.append,
+    )
+    context = build_market_context(
+        {
+            "source": "alert_payload",
+            "volume": {"volume": "12", "relative_volume": "1.4"},
+            "news": {"event_id": "redacted-id", "impact": "high", "payload": "drop-me"},
+        },
+        captured_at="2026-12-24T10:00:00+00:00",
+        timeframe="3m",
+        alert_id="alert-1",
+        direction="BUY",
+    )
+    assert plain.on_external_signal(Direction.BUY).action == "SUBMITTED"
+    assert (
+        with_context.on_external_signal(Direction.BUY, market_context=context).action == "SUBMITTED"
+    )
+    assert plain_manager.guardian_inputs == context_manager.guardian_inputs
+    external = next(event for event in journal if event.get("event") == "external_signal")
+    entry = next(event for event in journal if event.get("event") == "entry")
+    assert external["market_context"] == context
+    assert entry["trade_retention"]["market_context"] == context
+    assert "payload" not in context["news"]
+
+
+def test_market_context_unavailable_sections_are_explicit() -> None:
+    context = build_market_context(captured_at="2026-12-24T10:00:00+00:00")
+    assert set(context["missing_fields"]) == {
+        "volume",
+        "spread_slippage",
+        "session",
+        "news",
+        "indicator_state",
+        "exit_cost_model",
+    }
+    for name in context["missing_fields"]:
+        assert context[name]["value"] is None
+        assert context[name]["missing_reason"]
