@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1139,
+  "turn": "claude",
+  "revision": 1140,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -9829,7 +9829,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "in_progress",
+      "status": "review",
       "requirements": [],
       "depends_on": [],
       "acceptance_criteria": [
@@ -9841,9 +9841,12 @@
       "review_cycles": 0,
       "evidence": [
         "PR #1216",
-        "e6962ef85cc346bbce3ab5634e5ed3b6f9c6f460"
+        "e6962ef85cc346bbce3ab5634e5ed3b6f9c6f460",
+        "docs/evidence/t348/t348_htf_repaint_bar_timing.md",
+        "agent_state/notes/20261224-0406Z_codex_t348-htf-repaint.md",
+        "ESXi/retained T-279 parity artifact read-only comparison"
       ],
-      "completion_note": ""
+      "completion_note": "Completed the read-only closed-versus-forming HTF comparison. GOLD is unchanged; US100 differs by one match. refresh_ready=false HA failures show an HTF refresh/state gap, but the artifact lacks the TradingView alert-time HTF snapshot, so no repaint or timing setting is safe to apply."
     },
     {
       "id": "T-349",
@@ -50520,9 +50523,39 @@
         "PR #1315",
         "V-892"
       ]
+    },
+    {
+      "revision": 1140,
+      "ts": "2026-12-24T04:06:00Z",
+      "agent": "codex",
+      "action": "complete_t348_htf_repaint_check",
+      "task_ids": [
+        "T-348"
+      ],
+      "files_changed": [
+        "docs/evidence/t348/t348_htf_repaint_bar_timing.md",
+        "agent_state/notes/20261224-0406Z_codex_t348-htf-repaint.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Completed read-only HTF closed-versus-forming parity comparison. GOLD remains 27/77 within one bar and 18 exact in either mode; US100 changes from 28/74 and 14 exact to 29/74 and 15 exact. refresh_ready=false HA failures indicate an HTF refresh/state gap, not a proven repaint fix. No execution or control setting changed.",
+      "next_owner": "claude",
+      "online_main_sha_read": "de0ad01c185287ac77756f4dbcded3683b0c8c2c",
+      "evidence": [
+        "docs/evidence/t348/t348_htf_repaint_bar_timing.md",
+        "agent_state/notes/20261224-0406Z_codex_t348-htf-repaint.md",
+        "docs/evidence/t279/t279_native_vs_alert_parity_20261202.json",
+        "docs/specs/t336_shadow_vs_tradingview.md"
+      ],
+      "pr": {
+        "number": "pending",
+        "head_sha": "pending",
+        "ci": "pending",
+        "merged": false,
+        "required_online_main_revision_after_merge": 1140
+      }
     }
   ],
-  "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 remains healthy on paper/demo with live disabled and no control changes. T-320 stage breakdown is recorded but its latency target remains unmet; option-4 remains a paper-only flag-OFF fixture and wiring/import-boundary evidence is accepted in merged PR #1303. Lane C stop-to-entry retry observability is complete in merged PR #1309; T-345 now has deal-linked broker stop snapshots and awaits Claude review/merge in PR #1313. Latest-image deployment awaits owner approval. T-320/T-321/T-336 and T-345 to T-382 remain in progress. T-343 and T-344 are accepted from merged PRs #1206 and #1207. No gate, risk, spend cap, pause/kill or demo/live setting changed. T-346 per-alert reverse-engineering table is complete in docs/evidence/t346/t346_reverse_engineering.md and awaits Claude review. T-347 daily-card mismatch report is complete in docs/evidence/t347/t347_daily_card_mismatches_20261219_22.md and awaits Claude review.",
-  "last_task": "T-347",
-  "last_status": "done; next owner Codex (T-348, lanes C/E/G, natural-alert check)"
+  "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 remains healthy on paper/demo with live disabled and no control changes. T-320 stage breakdown is recorded but its latency target remains unmet; option-4 remains a paper-only flag-OFF fixture and wiring/import-boundary evidence is accepted in merged PR #1303. Lane C stop-to-entry retry observability is complete in merged PR #1309; T-345 now has deal-linked broker stop snapshots and awaits Claude review/merge in PR #1313. Latest-image deployment awaits owner approval. T-320/T-321/T-336 and T-345 to T-382 remain in progress. T-343 and T-344 are accepted from merged PRs #1206 and #1207. No gate, risk, spend cap, pause/kill or demo/live setting changed. T-346 per-alert reverse-engineering table is complete in docs/evidence/t346/t346_reverse_engineering.md and awaits Claude review. T-347 daily-card mismatch report is complete in docs/evidence/t347/t347_daily_card_mismatches_20261219_22.md and awaits Claude review. T-348 HTF repaint/bar-timing report is complete in docs/evidence/t348/t348_htf_repaint_bar_timing.md and awaits Claude review.",
+  "last_task": "T-348",
+  "last_status": "review; HTF repaint report complete, PR pending; next owner Claude"
 }
