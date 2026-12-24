@@ -2269,8 +2269,10 @@ def test_market_context_is_retained_without_affecting_guardian_inputs() -> None:
     assert plain_manager.guardian_inputs == context_manager.guardian_inputs
     external = next(event for event in journal if event.get("event") == "external_signal")
     entry = next(event for event in journal if event.get("event") == "entry")
-    assert external["market_context"] == context
-    assert entry["trade_retention"]["market_context"] == context
+    assert external["market_context"]["volume"] == context["volume"]
+    assert external["market_context"]["news"] == context["news"]
+    assert entry["trade_retention"]["market_context"]["volume"] == context["volume"]
+    assert entry["trade_retention"]["market_context"]["news"] == context["news"]
     assert "payload" not in context["news"]
 
 
@@ -2287,3 +2289,47 @@ def test_market_context_unavailable_sections_are_explicit() -> None:
     for name in context["missing_fields"]:
         assert context[name]["value"] is None
         assert context[name]["missing_reason"]
+
+
+def test_market_context_captures_session_and_spread_from_alert_path() -> None:
+    class ReferenceAwareSignals(_ExternalSignals):
+        def external_signal(self, direction, rules, **_kwargs):
+            return super().external_signal(direction, rules)
+
+    journal: list[dict[str, object]] = []
+    tai, manager = _external_runner(
+        Gateway(),
+        journal=journal.append,
+        market_open=lambda _now: True,
+        signal_provider=ReferenceAwareSignals(),
+    )
+    context = build_market_context(
+        captured_at="2026-12-24T10:00:00+00:00",
+        source="alert_payload",
+        timeframe="3m",
+        alert_id="alert-2",
+        direction="BUY",
+    )
+
+    assert (
+        tai.on_external_signal(
+            Direction.BUY,
+            reference_price=Decimal("100"),
+            market_context=context,
+        ).action
+        == "SUBMITTED"
+    )
+    external = next(event for event in journal if event.get("event") == "external_signal")
+    assert external["market_context"]["session"]["market_open"] is True
+    assert external["market_context"]["session"]["epic"] == "NSXUSD"
+    entry = next(event for event in journal if event.get("event") == "entry")
+    retained = entry["trade_retention"]["market_context"]
+    assert retained["spread_slippage"]["bid"] == "100"
+    assert retained["spread_slippage"]["ask"] == "100.5"
+    assert retained["spread_slippage"]["spread_points"] == "0.5"
+    assert retained["spread_slippage"]["reference_price"] == "100"
+    assert retained["spread_slippage"]["accepted_entry"] == "100.5"
+    assert retained["spread_slippage"]["signed_slippage_points"] == "0.5"
+    assert "session" not in retained["missing_fields"]
+    assert "spread_slippage" not in retained["missing_fields"]
+    assert manager.guardian_inputs[0][4] == Decimal("100.5")

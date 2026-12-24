@@ -187,4 +187,47 @@ def build_market_context(
     return result
 
 
-__all__ = ["build_market_context"]
+def enrich_market_context(
+    context: Mapping[str, object],
+    *,
+    session: Mapping[str, object] | None = None,
+    spread_slippage: Mapping[str, object] | None = None,
+) -> dict[str, object]:
+    """Add already-known alert-path observations without changing execution inputs.
+
+    The caller supplies only values it already has while handling the alert.  The
+    allow-list is applied again here so a broker/provider response cannot leak an
+    unbounded payload into retained rows.
+    """
+
+    result = {str(key): _safe(value) for key, value in context.items()}
+    for name, updates in (("session", session), ("spread_slippage", spread_slippage)):
+        if not isinstance(updates, Mapping):
+            continue
+        current = result.get(name)
+        section = dict(current) if isinstance(current, Mapping) else {}
+        allowed = _SECTION_FIELDS[name]
+        for key, value in updates.items():
+            if str(key) in allowed:
+                section[str(key)] = _safe(value)
+        observed = [
+            value for key, value in section.items() if key not in {"missing_reason", "value"}
+        ]
+        if observed and any(value is not None for value in observed):
+            section.pop("value", None)
+            section.pop("missing_reason", None)
+        result[name] = section
+
+    missing_fields: list[str] = []
+    for name in _SECTION_FIELDS:
+        section = result.get(name)
+        if not isinstance(section, Mapping):
+            missing_fields.append(name)
+            continue
+        if section.get("value") is None and section.get("missing_reason"):
+            missing_fields.append(name)
+    result["missing_fields"] = missing_fields
+    return result
+
+
+__all__ = ["build_market_context", "enrich_market_context"]
