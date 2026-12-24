@@ -192,6 +192,8 @@ def enrich_market_context(
     *,
     session: Mapping[str, object] | None = None,
     spread_slippage: Mapping[str, object] | None = None,
+    volume: Mapping[str, object] | None = None,
+    news: Mapping[str, object] | None = None,
 ) -> dict[str, object]:
     """Add already-known alert-path observations without changing execution inputs.
 
@@ -201,7 +203,12 @@ def enrich_market_context(
     """
 
     result = {str(key): _safe(value) for key, value in context.items()}
-    for name, updates in (("session", session), ("spread_slippage", spread_slippage)):
+    for name, updates in (
+        ("session", session),
+        ("spread_slippage", spread_slippage),
+        ("volume", volume),
+        ("news", news),
+    ):
         if not isinstance(updates, Mapping):
             continue
         current = result.get(name)
