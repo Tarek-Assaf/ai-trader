@@ -119,13 +119,13 @@ def _safe(value: object, *, depth: int = 0) -> object:
 
     if depth > 4:
         return None
-    if value is None or isinstance(value, (str, bool, int, float)):
+    if value is None or isinstance(value, str | bool | int | float):
         return value
     if isinstance(value, Decimal):
         return str(value)
     if isinstance(value, Mapping):
         return {str(key): _safe(item, depth=depth + 1) for key, item in value.items()}
-    if isinstance(value, (list, tuple)):
+    if isinstance(value, list | tuple):
         return [_safe(item, depth=depth + 1) for item in value]
     return str(value)
 
