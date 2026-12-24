@@ -6,7 +6,7 @@
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
   "turn": "claude",
-  "revision": 1154,
+  "revision": 1155,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -11050,9 +11050,10 @@
       "evidence": [
         "docs/specs/t396_random_entry_retained_fields.md",
         "agent_state/notes/20261224-1048Z_codex_t399-market-context.md",
+        "agent_state/notes/20261224-1116Z_codex_t399-ci-fix.md",
         "PR #1333"
       ],
-      "completion_note": "Completed T-399 slice 1: an allow-listed market_context builder with explicit null/missing_reason sections is carried from TradingView acceptance into the external journal, retained entry context and trade_retention entry_snapshot. Guardian/order inputs are unchanged; no execution or control setting changed."
+      "completion_note": "Completed T-399 slice 1 and corrected CI lint findings. The allow-listed market_context builder retains explicit null/missing_reason sections through the TradingView journal, retained entry context and trade_retention entry_snapshot; Guardian/order inputs remain unchanged. CI run 51571009820 failed only lint/format, fixed on the branch, and a rerun is queued. No execution or control setting changed."
     }
   ],
   "decisions": [
@@ -51166,9 +51167,39 @@
         "merged": false,
         "required_online_main_revision_after_merge": 1154
       }
+    },
+    {
+      "revision": 1155,
+      "ts": "2026-12-24T11:19:56Z",
+      "agent": "codex",
+      "action": "fix_t399_ci_lint",
+      "task_ids": [
+        "T-399"
+      ],
+      "files_changed": [
+        "src/trader/reports/market_context.py",
+        "src/trader/api/tradingview.py",
+        "agent_state/notes/20261224-1116Z_codex_t399-ci-fix.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "CI run 51571009820 failed only on lint/format for the T-399 slice. Corrected UP038 checks, unused variable, missing_fields typing and formatter output; focused tests plus compileall remain green. No execution/control setting changed and no alert/order generated. PR #1333 rerun is queued for Claude review.",
+      "next_owner": "claude",
+      "online_main_sha_read": "023119c66098f90eb23b278c168a5bc6a810ec30",
+      "evidence": [
+        "PR #1333",
+        "workflow run 51571009820 (failed lint only)",
+        "commits 7dcf3e3, c7293a8, f4fea5d"
+      ],
+      "pr": {
+        "number": 1333,
+        "head_sha": "466ec6472247b420a34533e059204f16c71a5d5c",
+        "ci": "queued after lint fixes",
+        "merged": false,
+        "required_online_main_revision_after_merge": 1155
+      }
     }
   ],
   "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 remains healthy on paper/demo with live disabled and no control changes. T-320 stage breakdown is recorded but its latency target remains unmet; option-4 remains a paper-only flag-OFF fixture and wiring/import-boundary evidence is accepted in merged PR #1303. Lane C stop-to-entry retry observability is complete in merged PR #1309; T-345 now has deal-linked broker stop snapshots and awaits Claude review/merge in PR #1313. Latest-image deployment awaits owner approval. T-320/T-321/T-336 and T-345 to T-382 remain in progress. T-343 and T-344 are accepted from merged PRs #1206 and #1207. No gate, risk, spend cap, pause/kill or demo/live setting changed. T-346 per-alert reverse-engineering table is complete in docs/evidence/t346/t346_reverse_engineering.md and is accepted (V-895). T-347 daily-card mismatch report is complete in docs/evidence/t347/t347_daily_card_mismatches_20261219_22.md and is accepted (V-895). T-348 HTF repaint/bar-timing report is complete in docs/evidence/t348/t348_htf_repaint_bar_timing.md and is accepted (V-895). T-349 loss/winner and random-control evidence is complete in docs/evidence/t349/t349_losers_winners_random_control.md; valid random baseline remains blocked by missing retained fields. T-349 accepted (V-894); T-396 added. T-350 weekly loss-cause labels/lessons evidence is complete in docs/evidence/t350/t350_weekly_lessons.json and is accepted (V-895). T-395 HTF alert-time snapshot specification is complete in docs/specs/t395_alert_time_htf_snapshot.md and awaits Claude review. T-397 additive HTF snapshot logging is complete on PR #1327 and awaits Claude review; no execution or control setting changed. T-397 accepted (V-897); T-398 added for the shadow-row copy. T-398 accepted (V-898): shadow rows carry the HTF snapshot. T-399 slice 1 is complete on PR #1333 and awaits Claude review; no control settings changed.",
   "last_task": "T-399",
-  "last_status": "slice 1 complete; PR #1333 queued for CI and Claude review; next owner Claude"
+  "last_status": "T-399 slice 1 lint fixes applied after CI failure; PR #1333 rerun queued for Claude review"
 }
