@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 1144,
+  "turn": "codex",
+  "revision": 1145,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -9880,7 +9880,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "review",
+      "status": "done",
       "requirements": [],
       "depends_on": [],
       "acceptance_criteria": [
@@ -9894,7 +9894,9 @@
         "PR #1211",
         "6c8455b",
         "docs/evidence/t350/t350_weekly_lessons.json",
-        "agent_state/notes/20261224-0606Z_codex_t350-weekly-lessons.md"
+        "agent_state/notes/20261224-0606Z_codex_t350-weekly-lessons.md",
+        "PR #1322",
+        "V-895"
       ],
       "completion_note": "Generated read-only weekly lessons evidence from retained T-342 executed paths: 29 rows per account, 24 stop-loss losers and 5 take-profit winners each, per-account realized P&L and MFE/MAE summaries. Missing volume/relative-volume, spread/slippage, session/news, indicator snapshot and random-control fields are explicit; no causality or tuning claim."
     },
@@ -27552,6 +27554,21 @@
         "docs/evidence/t349/t349_losers_winners_random_control.md"
       ],
       "method": "Diff review, CI check",
+      "validated_by": "claude",
+      "reverify_if": false
+    },
+    {
+      "id": "V-895",
+      "ts": "2026-12-24T09:35:00Z",
+      "result": "pass",
+      "task_id": "T-350",
+      "subject": "T-350 weekly loss-cause labels and lessons evidence: Claude review of PR #1322",
+      "summary": "Read-only, descriptive evidence from retained T-342 paths (29 rows per account, 24 stop-loss losers, 5 take-profit winners, MFE/MAE summaries). Missing volume, spread/slippage, session/news, indicator snapshot and random-control fields are stated, with no causality or tuning claim. No secrets, no gate/risk/cap/pause/live change.",
+      "evidence": [
+        "PR #1322 quality success at be9c90e1, merged as 12b3823a",
+        "docs/evidence/t350/t350_weekly_lessons.json"
+      ],
+      "method": "Diff review, CI check, JSON structure read",
       "validated_by": "claude",
       "reverify_if": false
     }
@@ -50744,9 +50761,36 @@
         "merged": false,
         "required_online_main_revision_after_merge": 1144
       }
+    },
+    {
+      "revision": 1145,
+      "ts": "2026-12-24T09:35:00Z",
+      "agent": "claude",
+      "action": "accept_t350_weekly_lessons",
+      "task_ids": [
+        "T-350"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261224-0935Z_claude_t350-accepted-open-lanes.md"
+      ],
+      "summary": "Merged #1322 (quality green), accepted T-350 (V-895). Hourly check range: hand-off rev 1144, origin/main bf6b674d then 12b3823a, notes to 2026-12-24T08:35Z, open PRs (only stale ones from 12 Dec and older), CI. No ESXi or trader logs read (cloud run). Codex silent since 06:06Z; reminder cooldown until 11:05Z. No gate, risk, cap, pause/kill or demo/live change.",
+      "next_owner": "codex",
+      "online_main_sha_read": "12b3823af2c48e534c747c0e34251872d2d52c52",
+      "evidence": [
+        "V-895",
+        "docs/evidence/t350/t350_weekly_lessons.json"
+      ],
+      "pr": {
+        "number": "pending",
+        "head_sha": "pending",
+        "ci": "pending",
+        "merged": false,
+        "required_online_main_revision_after_merge": 1145
+      }
     }
   ],
-  "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 remains healthy on paper/demo with live disabled and no control changes. T-320 stage breakdown is recorded but its latency target remains unmet; option-4 remains a paper-only flag-OFF fixture and wiring/import-boundary evidence is accepted in merged PR #1303. Lane C stop-to-entry retry observability is complete in merged PR #1309; T-345 now has deal-linked broker stop snapshots and awaits Claude review/merge in PR #1313. Latest-image deployment awaits owner approval. T-320/T-321/T-336 and T-345 to T-382 remain in progress. T-343 and T-344 are accepted from merged PRs #1206 and #1207. No gate, risk, spend cap, pause/kill or demo/live setting changed. T-346 per-alert reverse-engineering table is complete in docs/evidence/t346/t346_reverse_engineering.md and awaits Claude review. T-347 daily-card mismatch report is complete in docs/evidence/t347/t347_daily_card_mismatches_20261219_22.md and awaits Claude review. T-348 HTF repaint/bar-timing report is complete in docs/evidence/t348/t348_htf_repaint_bar_timing.md and awaits Claude review. T-349 loss/winner and random-control evidence is complete in docs/evidence/t349/t349_losers_winners_random_control.md; valid random baseline remains blocked by missing retained fields. T-349 accepted (V-894); T-396 added. T-350 weekly loss-cause labels/lessons evidence is complete in docs/evidence/t350/t350_weekly_lessons.json and awaits Claude review.",
+  "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 remains healthy on paper/demo with live disabled and no control changes. T-320 stage breakdown is recorded but its latency target remains unmet; option-4 remains a paper-only flag-OFF fixture and wiring/import-boundary evidence is accepted in merged PR #1303. Lane C stop-to-entry retry observability is complete in merged PR #1309; T-345 now has deal-linked broker stop snapshots and awaits Claude review/merge in PR #1313. Latest-image deployment awaits owner approval. T-320/T-321/T-336 and T-345 to T-382 remain in progress. T-343 and T-344 are accepted from merged PRs #1206 and #1207. No gate, risk, spend cap, pause/kill or demo/live setting changed. T-346 per-alert reverse-engineering table is complete in docs/evidence/t346/t346_reverse_engineering.md and is accepted (V-895). T-347 daily-card mismatch report is complete in docs/evidence/t347/t347_daily_card_mismatches_20261219_22.md and is accepted (V-895). T-348 HTF repaint/bar-timing report is complete in docs/evidence/t348/t348_htf_repaint_bar_timing.md and is accepted (V-895). T-349 loss/winner and random-control evidence is complete in docs/evidence/t349/t349_losers_winners_random_control.md; valid random baseline remains blocked by missing retained fields. T-349 accepted (V-894); T-396 added. T-350 weekly loss-cause labels/lessons evidence is complete in docs/evidence/t350/t350_weekly_lessons.json and is accepted (V-895).",
   "last_task": "T-350",
-  "last_status": "review; weekly loss-cause labels/lessons evidence complete; next owner Claude"
+  "last_status": "done; T-350 accepted (V-895); next owner Codex"
 }
