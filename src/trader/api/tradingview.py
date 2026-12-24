@@ -366,8 +366,7 @@ def _trade(
             kwargs["alert_received_at"] = accepted_at
         if parse_ms is not None:
             kwargs["parse_ms"] = parse_ms
-        if htf_snapshot is not None:
-            kwargs["htf_snapshot"] = htf_snapshot
+        kwargs["htf_snapshot"] = htf_snapshot
         outcome = runner.on_external_signal(direction, **kwargs)
         completed = _monotonic()
         LOGGER.warning(
