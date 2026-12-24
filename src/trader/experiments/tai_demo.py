@@ -1373,7 +1373,11 @@ class TaiDemoRunner:
                 else None
             ),
             retention=self._retention_context(
-                signal, cycle_id, fill=position.level, size=position.size
+                signal,
+                cycle_id,
+                fill=position.level,
+                size=position.size,
+                htf_snapshot=htf_snapshot,
             ),
         )
         tp1, tp2, tp3 = signal.levels()
@@ -1522,6 +1526,7 @@ class TaiDemoRunner:
                     fill=position.level,
                     size=position.size,
                     leg=leg_index,
+                    htf_snapshot=htf_snapshot,
                 ),
             )
             self._journal_event(
