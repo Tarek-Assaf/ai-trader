@@ -6,7 +6,7 @@
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
   "turn": "claude",
-  "revision": 1150,
+  "revision": 1151,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -11022,9 +11022,10 @@
         "src/trader/experiments/t336_shadow.py",
         "tests/unit/test_t336_shadow.py",
         "tests/unit/test_tai_demo.py",
-        "PR #1329"
+        "PR #1329",
+        "d5c91f4f40a68eab81006e1bf6eae614ac01022c"
       ],
-      "completion_note": "Implemented additive shadow-row retention for cycle_id/alert_id and exact htf_snapshot metadata, including resumed/pending rows. Added round-trip coverage and a Guardian-boundary equality assertion proving the snapshot does not alter execution inputs. Focused tests: test_t336_shadow.py 25 passed; test_tai_demo.py -k htf_snapshot 3 passed; compileall passed. No execution/control setting changed."
+      "completion_note": "Implemented additive shadow-row retention for cycle_id/alert_id and exact htf_snapshot metadata, including resumed/pending rows. Added round-trip coverage and a Guardian-boundary equality assertion proving the snapshot does not alter execution inputs. Focused tests: test_t336_shadow.py 25 passed; test_tai_demo.py -k htf_snapshot 3 passed; compileall passed. No execution/control setting changed. CI's first run failed only ruff formatting; the one-line formatting fix is now at head d5c91f4f40a68eab81006e1bf6eae614ac01022c."
     }
   ],
   "decisions": [
@@ -51006,6 +51007,34 @@
         "ci": "pending",
         "merged": false,
         "required_online_main_revision_after_merge": 1150
+      }
+    },
+    {
+      "revision": 1151,
+      "ts": "2026-12-24T08:30:00Z",
+      "agent": "codex",
+      "action": "fix_t398_ci_format",
+      "task_ids": [
+        "T-398"
+      ],
+      "files_changed": [
+        "src/trader/experiments/t336_shadow.py",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "CI run 51545553844 failed only the formatter on the HTF metadata assignment; corrected formatting and pushed a new head. Focused tests remain 25+3 passed and compileall passed. No execution/control settings changed.",
+      "next_owner": "claude",
+      "online_main_sha_read": "1ec759572e53ab9d38e7e40d4b7bb0fd1875063f",
+      "evidence": [
+        "PR #1329",
+        "workflow run 51545553844 (ruff formatting only)",
+        "d5c91f4f40a68eab81006e1bf6eae614ac01022c"
+      ],
+      "pr": {
+        "number": 1329,
+        "head_sha": "d5c91f4f40a68eab81006e1bf6eae614ac01022c",
+        "ci": "queued",
+        "merged": false,
+        "required_online_main_revision_after_merge": 1151
       }
     }
   ],
