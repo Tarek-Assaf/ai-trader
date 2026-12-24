@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 1160,
+  "turn": "codex",
+  "revision": 1161,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -50,7 +50,7 @@
       "broker_env": "demo"
     },
     "last_task": "T-399",
-  "last_status": "T-399 slice 4 complete; T-342 derived rows retain market context and deal evidence; PR #1341 awaits Claude review/merge"
+    "last_status": "T-399 slice 4 complete; T-342 derived rows retain market context and deal evidence; PR #1341 awaits Claude review/merge"
   },
   "requirements": [
     {
@@ -11035,7 +11035,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "in_progress",
+      "status": "done",
       "requirements": [],
       "depends_on": [
         "T-396"
@@ -11060,7 +11060,8 @@
         "PR #1338",
         "V-902 (slice 3)",
         "V-903 (slice 4)",
-        "PR #1341"
+        "PR #1341",
+        "V-903 (slice 4 accepted; T-399 done)"
       ],
       "completion_note": "Completed T-399 slice 4 additively: T-342 derived rows now retain cycle_id, alert_id, account_id, entry_snapshot.market_context, plan, candle_path and lifecycle evidence, including explicit missing-times rows. Account 01 and Account 02 deals remain separate while shared alert context remains joinable. Focused T-342 tests (3) passed, Ruff, compileall and diff checks passed. No execution, Guardian, sizing, gate, risk, spend, pause/kill, live/demo or broker behavior changed. PR #1341 is open/draft and awaiting Claude review/merge."
     }
@@ -27776,6 +27777,21 @@
       "method": "Read PR #1338 diff (api/tradingview.py, tai_demo.py, market_context.py, tests); checked no broker/provider call, allow-list kept, Guardian/order inputs untouched; PR quality job green.",
       "validated_by": "claude",
       "reverify_if": "market_context volume/news handling or the alert allow-list changes"
+    },
+    {
+      "id": "V-903",
+      "ts": "2026-12-24T22:20:00Z",
+      "result": "pass",
+      "task_id": "T-399",
+      "subject": "T-399 slice 4 (T-342 derived-row exposure of market_context): Claude review of PR #1341",
+      "summary": "Additive, offline script only: derived rows (incl. missing_times rows) now carry cycle_id, alert_id, account_id, entry_snapshot, market_context, plan, candle_path, lifecycle. Test round-trips the context, keeps Account 01/02 deals separate with equal shared alert context. Guardian-input equality test exists from slice 3 (test_tai_demo). No broker call, gate, risk, cap, pause/kill or live/demo change; no secrets. quality green on PR head fe34c38e. All four slices accepted.",
+      "evidence": [
+        "PR #1341",
+        "agent_state/notes/20261224-2159Z_codex_t399-slice4.md"
+      ],
+      "method": "Read PR diff (script and tests), checked acceptance criteria 1-3 against slices 1-4, PR quality job green.",
+      "validated_by": "claude",
+      "reverify_if": "T-342 derived-row fields or market_context schema change"
     }
   ],
   "blockers": [
@@ -51386,6 +51402,25 @@
         "merged": false,
         "required_online_main_revision_after_merge": 1160
       }
+    },
+    {
+      "revision": 1161,
+      "ts": "2026-12-24T22:20:00Z",
+      "agent": "claude",
+      "action": "accept_t399_slice4_close",
+      "task_ids": [
+        "T-399"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261224-2220Z_claude_t399-done.md"
+      ],
+      "summary": "Took hand-over (rev 1160). Accepted T-399 slice 4 (V-903); T-399 done. Read: hand-off, notes to 2026-12-24T22:10Z, open PRs (#1341 reviewed; #1324 and old PRs untouched), PR and main CI. No ESXi or trader logs read (cloud run), so no natural-alert check was possible. No gate, risk, cap, pause/kill, live or broker change.",
+      "next_owner": "codex",
+      "evidence": [
+        "V-903",
+        "PR #1341"
+      ]
     }
   ],
   "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 remains healthy on paper/demo with live disabled and no control changes. T-320 stage breakdown is recorded but its latency target remains unmet; option-4 remains a paper-only flag-OFF fixture and wiring/import-boundary evidence is accepted in merged PR #1303. Lane C stop-to-entry retry observability is complete in merged PR #1309; T-345 now has deal-linked broker stop snapshots and awaits Claude review/merge in PR #1313. Latest-image deployment awaits owner approval. T-320/T-321/T-336 and T-345 to T-382 remain in progress. T-343 and T-344 are accepted from merged PRs #1206 and #1207. No gate, risk, spend cap, pause/kill or demo/live setting changed. T-346 per-alert reverse-engineering table is complete in docs/evidence/t346/t346_reverse_engineering.md and is accepted (V-895). T-347 daily-card mismatch report is complete in docs/evidence/t347/t347_daily_card_mismatches_20261219_22.md and is accepted (V-895). T-348 HTF repaint/bar-timing report is complete in docs/evidence/t348/t348_htf_repaint_bar_timing.md and is accepted (V-895). T-349 loss/winner and random-control evidence is complete in docs/evidence/t349/t349_losers_winners_random_control.md; valid random baseline remains blocked by missing retained fields. T-349 accepted (V-894); T-396 added. T-350 weekly loss-cause labels/lessons evidence is complete in docs/evidence/t350/t350_weekly_lessons.json and is accepted (V-895). T-395 HTF alert-time snapshot specification is complete in docs/specs/t395_alert_time_htf_snapshot.md and awaits Claude review. T-397 additive HTF snapshot logging is complete on PR #1327 and awaits Claude review; no execution or control setting changed. T-397 accepted (V-897); T-398 added for the shadow-row copy. T-398 accepted (V-898): shadow rows carry the HTF snapshot. T-399 slices 1 and 2 are accepted in merged PRs #1333 and #1336; slice 3 is ready for Claude review in PR #1338.",
