@@ -270,6 +270,7 @@ class TradeRetentionStore:
         snapshot = {
             "signal_bar": retained_map.get("signal_bar"),
             "indicators": retained_map.get("indicators", {}),
+            "htf_snapshot": retained_map.get("htf_snapshot"),
         }
         candle_path = latest_path
         if candle_path is None:
