@@ -2144,3 +2144,84 @@ def test_deferred_break_even_is_retried_on_a_later_bar_for_leg_targets():
     assert retry["leg_target"] == 2
     assert retry["retry_attempt"] == 2
     assert retry["trigger"] == "next_closed_bar"
+
+
+def test_external_htf_snapshot_is_retained_without_affecting_execution() -> None:
+    journal: list[dict[str, object]] = []
+    gateway = Gateway()
+    tai, _manager = _external_runner(
+        gateway,
+        signal_provider=_RetainedExternalSignals(),
+        journal=journal.append,
+    )
+    snapshot = {
+        "timeframe": "18",
+        "bar_open_time": "2026-12-24T06:00:00+00:00",
+        "bar_closed": False,
+        "bar_state": "forming",
+        "ha_open": "100.1",
+        "ha_close": "100.4",
+        "ema_value": "99.8",
+        "ema_period": 200,
+        "refresh_ready": True,
+        "source": "alert_payload",
+        "captured_at": "2026-12-24T06:01:00+00:00",
+        "missing_fields": [],
+    }
+    assert tai.on_external_signal(Direction.BUY, htf_snapshot=snapshot).action == "SUBMITTED"
+    external = next(event for event in journal if event.get("event") == "external_signal")
+    assert external["htf_snapshot"] == snapshot
+    entry = next(event for event in journal if event.get("event") == "entry")
+    retained = entry["trade_retention"]
+    assert isinstance(retained, dict)
+    assert retained["htf_snapshot"] == snapshot
+    assert len(_manager.submits) == 1
+
+
+def test_external_htf_snapshot_unavailable_is_retained_as_null() -> None:
+    journal: list[dict[str, object]] = []
+    gateway = Gateway()
+    tai, _manager = _external_runner(
+        gateway,
+        signal_provider=_RetainedExternalSignals(),
+        journal=journal.append,
+    )
+    assert tai.on_external_signal(Direction.BUY, htf_snapshot=None).action == "SUBMITTED"
+    entry = next(event for event in journal if event.get("event") == "entry")
+    retained = entry["trade_retention"]
+    assert isinstance(retained, dict)
+    assert retained["htf_snapshot"] is None
+
+
+def test_htf_snapshot_cannot_change_order_request_or_guardian_inputs() -> None:
+    plain_gateway = Gateway()
+    plain, plain_manager = _external_runner(
+        plain_gateway,
+        signal_provider=_RetainedExternalSignals(),
+    )
+    snapshot_gateway = Gateway()
+    with_snapshot, snapshot_manager = _external_runner(
+        snapshot_gateway,
+        signal_provider=_RetainedExternalSignals(),
+    )
+    malicious_but_observational = {
+        "timeframe": "999",
+        "bar_open_time": "not-used-for-execution",
+        "bar_closed": True,
+        "bar_state": "closed",
+        "ha_open": "-999999",
+        "ha_close": "999999",
+        "ema_value": "0",
+        "ema_period": 1,
+        "refresh_ready": False,
+        "source": "alert_payload",
+        "missing_fields": [],
+    }
+    assert plain.on_external_signal(Direction.BUY).action == "SUBMITTED"
+    assert (
+        with_snapshot.on_external_signal(
+            Direction.BUY, htf_snapshot=malicious_but_observational
+        ).action
+        == "SUBMITTED"
+    )
+    assert plain_manager.submits[0][1] == snapshot_manager.submits[0][1]

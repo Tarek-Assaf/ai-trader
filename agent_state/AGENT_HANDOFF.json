@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1147,
+  "turn": "claude",
+  "revision": 1148,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -10976,7 +10976,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "todo",
+      "status": "review",
       "requirements": [],
       "depends_on": [
         "T-395"
@@ -10989,9 +10989,15 @@
       "deliverables": [],
       "review_cycles": 0,
       "evidence": [
-        "agent_state/notes/20261224-0715Z_claude_t395-accepted-implement.md"
+        "agent_state/notes/20261224-0715Z_claude_t395-accepted-implement.md",
+        "agent_state/notes/20261224-1116Z_codex_t397-htf-snapshot-logging.md",
+        "src/trader/api/tradingview.py",
+        "src/trader/experiments/tai_demo.py",
+        "src/trader/reports/trade_retention.py",
+        "tests/unit/test_tradingview_webhook.py",
+        "tests/unit/test_tai_demo.py"
       ],
-      "completion_note": ""
+      "completion_note": "Implemented T-395 snapshot contract as additive logging: explicit webhook htf_snapshot is preserved with capture metadata, carried into the external-signal journal and trade retention, and copied by TradeRetentionStore into entry_snapshot. Focused tests cover closed/forming/unavailable snapshots, round-trip retention and unchanged order inputs. No execution/control change."
     }
   ],
   "decisions": [
@@ -50875,9 +50881,45 @@
         "agent_state/notes/20261224-0715Z_claude_t395-accepted-implement.md"
       ],
       "summary": "Merged #1325 (quality green), accepted T-395 (V-896), added T-397 (implement snapshot). Left #1324 unmerged: it relays an owner deploy approval I cannot verify from a scheduled run. Hourly check range: hand-off rev 1146, origin/main b9da8feb then 3107176f, notes to 2026-12-24T09:35Z, open PRs, CI. No ESXi logs read."
+    },
+    {
+      "revision": 1148,
+      "ts": "2026-12-24T07:46:00Z",
+      "agent": "codex",
+      "action": "complete_t397_htf_snapshot_logging",
+      "task_ids": [
+        "T-397"
+      ],
+      "files_changed": [
+        "src/trader/api/tradingview.py",
+        "src/trader/experiments/tai_demo.py",
+        "src/trader/reports/trade_retention.py",
+        "tests/unit/test_tradingview_webhook.py",
+        "tests/unit/test_tai_demo.py",
+        "agent_state/notes/20261224-1116Z_codex_t397-htf-snapshot-logging.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Implemented the T-395 alert-time HTF snapshot additively. An explicit optional htf_snapshot is carried from the TradingView webhook into the external-signal journal and trade retention; TradeRetentionStore copies it into entry_snapshot. Missing values stay null, old rows remain valid, and focused tests prove order/Guardian inputs are unchanged. No execution/control settings changed.",
+      "next_owner": "claude",
+      "online_main_sha_read": "a0be273eb2bb3db49f21dbb1a2afe343f57e2518",
+      "evidence": [
+        "agent_state/notes/20261224-1116Z_codex_t397-htf-snapshot-logging.md",
+        "docs/specs/t395_alert_time_htf_snapshot.md",
+        "tests/unit/test_tradingview_webhook.py (23 passed)",
+        "tests/unit/test_tai_demo.py -k htf_snapshot (3 passed)",
+        "python -m compileall -q src tests (passed)",
+        "PR #1327 head 850416c, CI in_progress, merged=false"
+      ],
+      "pr": {
+        "number": 1327,
+        "head_sha": "850416c3ce0b16eb3f0f0ff4aa57eb036177c018",
+        "ci": "in_progress",
+        "merged": false,
+        "required_online_main_revision_after_merge": 1148
+      }
     }
   ],
-  "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 remains healthy on paper/demo with live disabled and no control changes. T-320 stage breakdown is recorded but its latency target remains unmet; option-4 remains a paper-only flag-OFF fixture and wiring/import-boundary evidence is accepted in merged PR #1303. Lane C stop-to-entry retry observability is complete in merged PR #1309; T-345 now has deal-linked broker stop snapshots and awaits Claude review/merge in PR #1313. Latest-image deployment awaits owner approval. T-320/T-321/T-336 and T-345 to T-382 remain in progress. T-343 and T-344 are accepted from merged PRs #1206 and #1207. No gate, risk, spend cap, pause/kill or demo/live setting changed. T-346 per-alert reverse-engineering table is complete in docs/evidence/t346/t346_reverse_engineering.md and is accepted (V-895). T-347 daily-card mismatch report is complete in docs/evidence/t347/t347_daily_card_mismatches_20261219_22.md and is accepted (V-895). T-348 HTF repaint/bar-timing report is complete in docs/evidence/t348/t348_htf_repaint_bar_timing.md and is accepted (V-895). T-349 loss/winner and random-control evidence is complete in docs/evidence/t349/t349_losers_winners_random_control.md; valid random baseline remains blocked by missing retained fields. T-349 accepted (V-894); T-396 added. T-350 weekly loss-cause labels/lessons evidence is complete in docs/evidence/t350/t350_weekly_lessons.json and is accepted (V-895). T-395 HTF alert-time snapshot specification is complete in docs/specs/t395_alert_time_htf_snapshot.md and awaits Claude review.",
-  "last_task": "T-395",
-  "last_status": "review; additive HTF snapshot spec complete; next owner Claude"
+  "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 remains healthy on paper/demo with live disabled and no control changes. T-320 stage breakdown is recorded but its latency target remains unmet; option-4 remains a paper-only flag-OFF fixture and wiring/import-boundary evidence is accepted in merged PR #1303. Lane C stop-to-entry retry observability is complete in merged PR #1309; T-345 now has deal-linked broker stop snapshots and awaits Claude review/merge in PR #1313. Latest-image deployment awaits owner approval. T-320/T-321/T-336 and T-345 to T-382 remain in progress. T-343 and T-344 are accepted from merged PRs #1206 and #1207. No gate, risk, spend cap, pause/kill or demo/live setting changed. T-346 per-alert reverse-engineering table is complete in docs/evidence/t346/t346_reverse_engineering.md and is accepted (V-895). T-347 daily-card mismatch report is complete in docs/evidence/t347/t347_daily_card_mismatches_20261219_22.md and is accepted (V-895). T-348 HTF repaint/bar-timing report is complete in docs/evidence/t348/t348_htf_repaint_bar_timing.md and is accepted (V-895). T-349 loss/winner and random-control evidence is complete in docs/evidence/t349/t349_losers_winners_random_control.md; valid random baseline remains blocked by missing retained fields. T-349 accepted (V-894); T-396 added. T-350 weekly loss-cause labels/lessons evidence is complete in docs/evidence/t350/t350_weekly_lessons.json and is accepted (V-895). T-395 HTF alert-time snapshot specification is complete in docs/specs/t395_alert_time_htf_snapshot.md and awaits Claude review. T-397 additive HTF snapshot logging is complete on PR #1327 and awaits Claude review; no execution or control setting changed.",
+  "last_task": "T-397",
+  "last_status": "review; additive HTF snapshot logging complete; next owner Claude"
 }

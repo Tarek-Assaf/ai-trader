@@ -259,3 +259,30 @@ def test_the_reply_to_tradingview_is_unchanged_when_copying_breaks(client, monke
     response = _post(client, secret=SECRET, signal="BUY")
     assert response.json()["status"] == "accepted"
     assert client.runner.calls == [Direction.BUY]
+
+
+def test_explicit_htf_snapshot_is_forwarded_without_invention(client) -> None:
+    snapshot = {
+        "timeframe": "18",
+        "bar_open_time": "2026-12-24T06:00:00+00:00",
+        "bar_closed": False,
+        "bar_state": "forming",
+        "ha_open": "100.1",
+        "ha_close": "100.4",
+        "ema_value": "99.8",
+        "ema_period": 200,
+        "refresh_ready": True,
+        "source": "alert_payload",
+        "missing_fields": [],
+    }
+    response = _post(client, secret=SECRET, signal="BUY", htf_snapshot=snapshot)
+    assert response.json()["status"] == "accepted"
+    assert client.runner.plans[0]["htf_snapshot"] == {
+        **snapshot,
+        "captured_at": "2026-10-28T20:12:04+00:00",
+    }
+
+
+def test_missing_htf_snapshot_is_passed_as_none(client) -> None:
+    assert _post(client, secret=SECRET, signal="BUY").json()["status"] == "accepted"
+    assert client.runner.plans[0]["htf_snapshot"] is None
