@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1151,
+  "turn": "claude",
+  "revision": 1152,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -10953,7 +10953,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "todo",
+      "status": "review",
       "requirements": [],
       "depends_on": [
         "T-349"
@@ -10966,9 +10966,11 @@
       "deliverables": [],
       "review_cycles": 0,
       "evidence": [
-        "agent_state/notes/20261224-0835Z_claude_t349-accepted-next-lanes.md"
+        "docs/specs/t396_random_entry_retained_fields.md",
+        "agent_state/notes/20261224-1315Z_codex_t396-retained-fields-spec.md",
+        "PR #1331"
       ],
-      "completion_note": ""
+      "completion_note": "Completed the T-396 spec-first additive observability contract. It defines alert-time market_context fields for volume/relative volume, spread/slippage, session/calendar, news and indicator/HTF state; joins by cycle_id/alert_id/deal_id/account; and the identical entry/exit/cost model a random control must reuse. Null and missing reasons remain explicit, and no random baseline is claimed until fields are retained. No execution/control change, alert or order."
     },
     {
       "id": "T-397",
@@ -51043,6 +51045,34 @@
       "evidence": [
         "agent_state/notes/20261224-1210Z_claude_t398-accepted-sequence-fix.md"
       ]
+    },
+    {
+      "revision": 1152,
+      "ts": "2026-12-24T09:50:00Z",
+      "agent": "codex",
+      "action": "complete_t396_retained_fields_spec",
+      "task_ids": [
+        "T-396"
+      ],
+      "files_changed": [
+        "docs/specs/t396_random_entry_retained_fields.md",
+        "agent_state/notes/20261224-1315Z_codex_t396-retained-fields-spec.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Completed T-396 spec-first additive observability contract for random-entry control fields and joins. It specifies volume/relative volume, spread/slippage, session/calendar, news, indicator/HTF context, and identical exit/cost model inputs, with null/missing handling and no causal claim until retention is complete. No execution/control change or alert/order generated.",
+      "next_owner": "claude",
+      "online_main_sha_read": "0a8a8cc288a64c47437b9721b0366e88f7eb0cd3",
+      "evidence": [
+        "docs/specs/t396_random_entry_retained_fields.md",
+        "PR #1331"
+      ],
+      "pr": {
+        "number": 1331,
+        "head_sha": "f5b2cf293a56624a1236d11a31fbf73f20ee261b",
+        "ci": "pending",
+        "merged": false,
+        "required_online_main_revision_after_merge": 1152
+      }
     }
   ],
   "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 remains healthy on paper/demo with live disabled and no control changes. T-320 stage breakdown is recorded but its latency target remains unmet; option-4 remains a paper-only flag-OFF fixture and wiring/import-boundary evidence is accepted in merged PR #1303. Lane C stop-to-entry retry observability is complete in merged PR #1309; T-345 now has deal-linked broker stop snapshots and awaits Claude review/merge in PR #1313. Latest-image deployment awaits owner approval. T-320/T-321/T-336 and T-345 to T-382 remain in progress. T-343 and T-344 are accepted from merged PRs #1206 and #1207. No gate, risk, spend cap, pause/kill or demo/live setting changed. T-346 per-alert reverse-engineering table is complete in docs/evidence/t346/t346_reverse_engineering.md and is accepted (V-895). T-347 daily-card mismatch report is complete in docs/evidence/t347/t347_daily_card_mismatches_20261219_22.md and is accepted (V-895). T-348 HTF repaint/bar-timing report is complete in docs/evidence/t348/t348_htf_repaint_bar_timing.md and is accepted (V-895). T-349 loss/winner and random-control evidence is complete in docs/evidence/t349/t349_losers_winners_random_control.md; valid random baseline remains blocked by missing retained fields. T-349 accepted (V-894); T-396 added. T-350 weekly loss-cause labels/lessons evidence is complete in docs/evidence/t350/t350_weekly_lessons.json and is accepted (V-895). T-395 HTF alert-time snapshot specification is complete in docs/specs/t395_alert_time_htf_snapshot.md and awaits Claude review. T-397 additive HTF snapshot logging is complete on PR #1327 and awaits Claude review; no execution or control setting changed. T-397 accepted (V-897); T-398 added for the shadow-row copy. T-398 accepted (V-898): shadow rows carry the HTF snapshot.",
