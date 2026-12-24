@@ -461,6 +461,58 @@ class TaiDemoRunner:
         if callable(note):
             note()
 
+    def _broker_position_snapshot(
+        self,
+        cycle_id: str,
+        deal_id: str,
+        phase: str,
+        *,
+        position: Position | None = None,
+        requested_stop: Decimal | None = None,
+        close_reason: str | None = None,
+        closed_size: Decimal | None = None,
+    ) -> None:
+        """Persist a sanitized, deal-linked broker truth snapshot.
+
+        Lifecycle notifications used to contain only an aggregate requested stop.  That
+        made it impossible to prove which stop Capital.com actually held for each leg.
+        Entry receipts are already broker-confirmed; stop moves and close confirmations
+        perform one bounded read and record an explicit absent/error state rather than
+        inferring a value.  This is audit-only and never feeds sizing or execution gates.
+        """
+        live = position
+        error: str | None = None
+        if live is None:
+            try:
+                live = next(
+                    (item for item in self._positions.get_positions() if item.deal_id == deal_id),
+                    None,
+                )
+            except Exception as exc:  # noqa: BLE001 - retain the evidence gap explicitly
+                error = type(exc).__name__
+        details: dict[str, object] = {
+            "deal_id": deal_id,
+            "snapshot_phase": phase,
+            "broker_present": live is not None if error is None else None,
+            "requested_stop": str(requested_stop) if requested_stop is not None else None,
+            "broker_epic": live.epic if live is not None else None,
+            "broker_direction": live.direction.value if live is not None else None,
+            "broker_size": str(live.size) if live is not None else None,
+            "broker_level": str(live.level) if live is not None else None,
+            "broker_stop_level": (
+                str(live.stop_level) if live is not None and live.stop_level is not None else None
+            ),
+            "broker_profit_level": (
+                str(live.profit_level)
+                if live is not None and live.profit_level is not None
+                else None
+            ),
+            "close_reason": close_reason,
+            "closed_size": str(closed_size) if closed_size is not None else None,
+            "snapshot_error": error,
+        }
+        self._journal_event(cycle_id, "broker_position_snapshot", **details)
+
     def _load_state(self) -> dict[str, _ManagedPosition]:
         if self._state_path is None or not self._state_path.exists():
             return {}
@@ -958,6 +1010,14 @@ class TaiDemoRunner:
         for position in tuple(p for p in current if p.epic == epic):
             tracked = self._managed.get(position.deal_id)
             retention = dict(tracked.retention) if tracked is not None else None
+            self._broker_position_snapshot(
+                cycle_id,
+                position.deal_id,
+                "close_request",
+                position=position,
+                close_reason="replaced_by_new_signal",
+                closed_size=position.size,
+            )
             try:
                 self._note_broker_activity()
                 self._positions.close_position(position.deal_id)
@@ -967,6 +1027,13 @@ class TaiDemoRunner:
                 return False
             finally:
                 self._note_broker_activity()
+            self._broker_position_snapshot(
+                cycle_id,
+                position.deal_id,
+                "close_confirmed",
+                close_reason="replaced_by_new_signal",
+                closed_size=position.size,
+            )
             self._managed.pop(position.deal_id, None)
             note_exit = getattr(self._signal, "note_exit", None)
             if callable(note_exit):
@@ -1305,6 +1372,13 @@ class TaiDemoRunner:
             one_r_value=self._managed[position.deal_id].one_r_value,
             trade_retention=self._managed[position.deal_id].retention,
         )
+        self._broker_position_snapshot(
+            cycle_id,
+            position.deal_id,
+            "entry",
+            position=position,
+            requested_stop=signal.stop,
+        )
         self._persist_state()
         journal_done = time.monotonic()
         self._send_alert(
@@ -1445,6 +1519,13 @@ class TaiDemoRunner:
                 leg=leg_index,
                 fraction=("0.40" if leg_index == 1 else "0.30"),
                 trade_retention=self._managed[position.deal_id].retention,
+            )
+            self._broker_position_snapshot(
+                bounded_leg_cycle_id(cycle_id, leg_index),
+                position.deal_id,
+                "entry",
+                position=position,
+                requested_stop=signal.stop,
             )
         self._persist_state()
         journal_done = time.monotonic()
@@ -1838,6 +1919,14 @@ class TaiDemoRunner:
                             remaining_state = self._managed.get(remaining.deal_id)
                             if remaining_state is not None and not remaining_state.entry_stop_moved:
                                 self._move_stop_to_entry(remaining, remaining_state, cycle_id)
+                    self._broker_position_snapshot(
+                        cycle_id,
+                        position.deal_id,
+                        "close_request",
+                        position=position,
+                        close_reason=f"target_{target_index}",
+                        closed_size=current_size,
+                    )
                     try:
                         self._note_broker_activity()
                         self._positions.close_position(position.deal_id)
@@ -1846,6 +1935,13 @@ class TaiDemoRunner:
                         continue
                     finally:
                         self._note_broker_activity()
+                    self._broker_position_snapshot(
+                        cycle_id,
+                        position.deal_id,
+                        "close_confirmed",
+                        close_reason=f"target_{target_index}",
+                        closed_size=current_size,
+                    )
                     retention = dict(state.retention)
                     self._managed.pop(position.deal_id, None)
                     self._last_exit_at = bar.at
@@ -1876,6 +1972,14 @@ class TaiDemoRunner:
                 if index == 1 and not state.entry_stop_moved:
                     self._move_stop_to_entry(position, state, cycle_id)
                 if index == 3:
+                    self._broker_position_snapshot(
+                        cycle_id,
+                        position.deal_id,
+                        "close_request",
+                        position=position,
+                        close_reason="target_3",
+                        closed_size=current_size,
+                    )
                     try:
                         self._note_broker_activity()
                         self._positions.close_position(position.deal_id)
@@ -1884,6 +1988,13 @@ class TaiDemoRunner:
                         break
                     finally:
                         self._note_broker_activity()
+                    self._broker_position_snapshot(
+                        cycle_id,
+                        position.deal_id,
+                        "close_confirmed",
+                        close_reason="target_3",
+                        closed_size=current_size,
+                    )
                     retention = dict(state.retention)
                     self._managed.pop(position.deal_id, None)
                     self._last_exit_at = bar.at
@@ -2260,6 +2371,12 @@ class TaiDemoRunner:
             return
         finally:
             self._note_broker_activity()
+        self._broker_position_snapshot(
+            cycle_id,
+            position.deal_id,
+            "stop_move",
+            requested_stop=stop,
+        )
         if partial_stop:
             self._journal_event(
                 cycle_id,
