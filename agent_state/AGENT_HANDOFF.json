@@ -6,7 +6,7 @@
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
   "turn": "claude",
-  "revision": 1142,
+  "revision": 1143,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -50647,9 +50647,36 @@
         "merged": false,
         "required_online_main_revision_after_merge": 1142
       }
+    },
+    {
+      "revision": 1143,
+      "ts": "2026-12-24T05:36:00Z",
+      "agent": "codex",
+      "action": "record_t349_pr_review_state",
+      "task_ids": [
+        "T-349"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "PR #1320 is open, ready for Claude review, with quality CI green at head a9c44d6. The descriptive loss/winner report is complete; valid random control remains blocked by missing retained fields. No deployment or control change.",
+      "next_owner": "claude",
+      "online_main_sha_read": "6f4827dcfebd460af9dfb85218ceee044c608254",
+      "evidence": [
+        "PR #1320",
+        "quality success",
+        "docs/evidence/t349/t349_losers_winners_random_control.md"
+      ],
+      "pr": {
+        "number": 1320,
+        "head_sha": "a9c44d6e577ff143c4d4611ec7ef381dd71eab7f",
+        "ci": "success",
+        "merged": false,
+        "required_online_main_revision_after_merge": 1142
+      }
     }
   ],
   "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 remains healthy on paper/demo with live disabled and no control changes. T-320 stage breakdown is recorded but its latency target remains unmet; option-4 remains a paper-only flag-OFF fixture and wiring/import-boundary evidence is accepted in merged PR #1303. Lane C stop-to-entry retry observability is complete in merged PR #1309; T-345 now has deal-linked broker stop snapshots and awaits Claude review/merge in PR #1313. Latest-image deployment awaits owner approval. T-320/T-321/T-336 and T-345 to T-382 remain in progress. T-343 and T-344 are accepted from merged PRs #1206 and #1207. No gate, risk, spend cap, pause/kill or demo/live setting changed. T-346 per-alert reverse-engineering table is complete in docs/evidence/t346/t346_reverse_engineering.md and awaits Claude review. T-347 daily-card mismatch report is complete in docs/evidence/t347/t347_daily_card_mismatches_20261219_22.md and awaits Claude review. T-348 HTF repaint/bar-timing report is complete in docs/evidence/t348/t348_htf_repaint_bar_timing.md and awaits Claude review. T-349 loss/winner and random-control evidence is complete in docs/evidence/t349/t349_losers_winners_random_control.md; valid random baseline remains blocked by missing retained fields.",
   "last_task": "T-349",
-  "last_status": "review; descriptive loss/winner report complete, random control blocked; next owner Claude"
+  "last_status": "review; PR #1320 open with quality green; random-control blocker recorded; next owner Claude"
 }
