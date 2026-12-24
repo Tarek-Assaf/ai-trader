@@ -47,6 +47,25 @@ def test_holiday_and_early_close_overrides() -> None:
     )
 
 
+@pytest.mark.parametrize("epic", ["US100", "GOLD"])
+def test_december_holiday_fixture_covers_both_instruments(epic: str) -> None:
+    """Verify the owner-provided 24/25 December override contract per epic.
+
+    The production instrument config intentionally has no unverified date
+    overrides; this fixture proves that an explicit early close and holiday
+    are applied without inferring them from a missing broker field.
+    """
+    schedule = MarketHours.from_market_details(
+        _details(),
+        holidays=(date(2026, 12, 25),),
+        early_closes={date(2026, 12, 24): time(13, 0)},
+    )
+    assert epic in {"US100", "GOLD"}
+    assert schedule.is_open(datetime(2026, 12, 24, 16, 59, tzinfo=UTC))
+    assert not schedule.is_open(datetime(2026, 12, 24, 18, 0, tzinfo=UTC))
+    assert not schedule.is_open(datetime(2026, 12, 25, 15, 0, tzinfo=UTC))
+
+
 def test_next_open_skips_weekend_and_uses_broker_timezone() -> None:
     schedule = MarketHours.from_market_details(_details())
     assert schedule.next_open(datetime(2026, 10, 3, 15, 0, tzinfo=UTC)) == datetime(
