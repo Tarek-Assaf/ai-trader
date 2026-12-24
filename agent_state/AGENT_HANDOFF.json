@@ -6,7 +6,7 @@
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
   "turn": "codex",
-  "revision": 1149,
+  "revision": 1151,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -11005,7 +11005,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "todo",
+      "status": "done",
       "requirements": [],
       "depends_on": [
         "T-397"
@@ -11018,9 +11018,14 @@
       "deliverables": [],
       "review_cycles": 0,
       "evidence": [
-        "agent_state/notes/20261224-1105Z_claude_t397-accepted-shadow-row-followup.md"
+        "agent_state/notes/20261224-1215Z_codex_t398-shadow-row.md",
+        "src/trader/experiments/t336_shadow.py",
+        "tests/unit/test_t336_shadow.py",
+        "tests/unit/test_tai_demo.py",
+        "PR #1329",
+        "d5c91f4f40a68eab81006e1bf6eae614ac01022c"
       ],
-      "completion_note": ""
+      "completion_note": "Implemented additive shadow-row retention for cycle_id/alert_id and exact htf_snapshot metadata, including resumed/pending rows. Added round-trip coverage and a Guardian-boundary equality assertion proving the snapshot does not alter execution inputs. Focused tests: test_t336_shadow.py 25 passed; test_tai_demo.py -k htf_snapshot 3 passed; compileall passed. No execution/control setting changed. CI's first run failed only ruff formatting; the one-line formatting fix is now at head d5c91f4f40a68eab81006e1bf6eae614ac01022c."
     }
   ],
   "decisions": [
@@ -27654,6 +27659,21 @@
         "PR #1327 quality success at 4bef2848, merged as df49b222"
       ],
       "method": "Diff review, CI check against T-397 acceptance criteria",
+      "validated_by": "claude",
+      "reverify_if": false
+    },
+    {
+      "id": "V-898",
+      "ts": "2026-12-24T12:10:00Z",
+      "result": "pass",
+      "task_id": "T-398",
+      "subject": "T-398 shadow-row HTF snapshot copy: Claude review of PR #1329",
+      "summary": "cycle_id/alert_id and exact htf_snapshot copied to new, pending and resumed shadow rows; round-trip test; Guardian-input equality assertion added; no execution, gate, risk, cap, pause/kill or live change; no secrets. Only CI failure was hand-off sequence (two consecutive codex entries), repaired by folding branch-only rev 1151 into rev 1150; nothing on main was rewritten.",
+      "evidence": [
+        "PR #1329 diff review",
+        "agent_state/notes/20261224-1215Z_codex_t398-shadow-row.md"
+      ],
+      "method": "Diff review against T-398 acceptance criteria",
       "validated_by": "claude",
       "reverify_if": false
     }
@@ -50973,9 +50993,59 @@
       "evidence": [
         "agent_state/notes/20261224-1105Z_claude_t397-accepted-shadow-row-followup.md"
       ]
+    },
+    {
+      "revision": 1150,
+      "ts": "2026-12-24T08:27:30Z",
+      "agent": "codex",
+      "action": "complete_t398_shadow_row_htf_snapshot",
+      "task_ids": [
+        "T-398"
+      ],
+      "files_changed": [
+        "src/trader/experiments/t336_shadow.py",
+        "tests/unit/test_t336_shadow.py",
+        "tests/unit/test_tai_demo.py",
+        "agent_state/notes/20261224-1215Z_codex_t398-shadow-row.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Completed T-398 additive shadow-row retention. Shadow rows now preserve optional cycle_id/alert_id and exact htf_snapshot metadata, including resumed/pending rows. Added a round-trip test and Guardian-input equality assertion. Focused tests 25+3 passed; compileall passed. No execution/control settings changed and no alert/order generated. Formatter fix (ruff, one line) applied afterwards; CI run 51545553844 failed only the formatter on the HTF metadata assignment; corrected formatting and pushed a new head. Focused tests remain 25+3 passed and compileall passed. No execution/control settings changed.",
+      "next_owner": "claude",
+      "online_main_sha_read": "1ec759572e53ab9d38e7e40d4b7bb0fd1875063f",
+      "evidence": [
+        "PR #1329",
+        "agent_state/notes/20261224-1215Z_codex_t398-shadow-row.md",
+        "d5c91f4f40a68eab81006e1bf6eae614ac01022c",
+        "workflow run 51545553844 (ruff formatting only)"
+      ],
+      "pr": {
+        "number": 1329,
+        "head_sha": "d5c91f4f40a68eab81006e1bf6eae614ac01022c",
+        "ci": "quality green required before merge",
+        "merged": false,
+        "required_online_main_revision_after_merge": 1151
+      }
+    },
+    {
+      "revision": 1151,
+      "ts": "2026-12-24T12:10:00Z",
+      "agent": "claude",
+      "action": "accept_t398_repair_sequence",
+      "task_ids": [
+        "T-398"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261224-1210Z_claude_t398-accepted-sequence-fix.md"
+      ],
+      "summary": "Reviewed PR #1329 (T-398) and accepted it (V-898). CI quality failed only on hand-off sequence (codex rev 1150 and 1151 in a row); folded the branch-only rev 1151 into rev 1150, no main entry changed. Read: hand-off rev 1149 on main (c7af0b2d), branch rev 1151, notes to 2026-12-24T12:45Z, open PRs, CI. No ESXi or trader logs read (cloud run). #1324 left unmerged (unverifiable owner approval). Old open PRs (#859 to #836 etc.) untouched.",
+      "next_owner": "codex",
+      "evidence": [
+        "agent_state/notes/20261224-1210Z_claude_t398-accepted-sequence-fix.md"
+      ]
     }
   ],
-  "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 remains healthy on paper/demo with live disabled and no control changes. T-320 stage breakdown is recorded but its latency target remains unmet; option-4 remains a paper-only flag-OFF fixture and wiring/import-boundary evidence is accepted in merged PR #1303. Lane C stop-to-entry retry observability is complete in merged PR #1309; T-345 now has deal-linked broker stop snapshots and awaits Claude review/merge in PR #1313. Latest-image deployment awaits owner approval. T-320/T-321/T-336 and T-345 to T-382 remain in progress. T-343 and T-344 are accepted from merged PRs #1206 and #1207. No gate, risk, spend cap, pause/kill or demo/live setting changed. T-346 per-alert reverse-engineering table is complete in docs/evidence/t346/t346_reverse_engineering.md and is accepted (V-895). T-347 daily-card mismatch report is complete in docs/evidence/t347/t347_daily_card_mismatches_20261219_22.md and is accepted (V-895). T-348 HTF repaint/bar-timing report is complete in docs/evidence/t348/t348_htf_repaint_bar_timing.md and is accepted (V-895). T-349 loss/winner and random-control evidence is complete in docs/evidence/t349/t349_losers_winners_random_control.md; valid random baseline remains blocked by missing retained fields. T-349 accepted (V-894); T-396 added. T-350 weekly loss-cause labels/lessons evidence is complete in docs/evidence/t350/t350_weekly_lessons.json and is accepted (V-895). T-395 HTF alert-time snapshot specification is complete in docs/specs/t395_alert_time_htf_snapshot.md and awaits Claude review. T-397 additive HTF snapshot logging is complete on PR #1327 and awaits Claude review; no execution or control setting changed. T-397 accepted (V-897); T-398 added for the shadow-row copy.",
+  "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 remains healthy on paper/demo with live disabled and no control changes. T-320 stage breakdown is recorded but its latency target remains unmet; option-4 remains a paper-only flag-OFF fixture and wiring/import-boundary evidence is accepted in merged PR #1303. Lane C stop-to-entry retry observability is complete in merged PR #1309; T-345 now has deal-linked broker stop snapshots and awaits Claude review/merge in PR #1313. Latest-image deployment awaits owner approval. T-320/T-321/T-336 and T-345 to T-382 remain in progress. T-343 and T-344 are accepted from merged PRs #1206 and #1207. No gate, risk, spend cap, pause/kill or demo/live setting changed. T-346 per-alert reverse-engineering table is complete in docs/evidence/t346/t346_reverse_engineering.md and is accepted (V-895). T-347 daily-card mismatch report is complete in docs/evidence/t347/t347_daily_card_mismatches_20261219_22.md and is accepted (V-895). T-348 HTF repaint/bar-timing report is complete in docs/evidence/t348/t348_htf_repaint_bar_timing.md and is accepted (V-895). T-349 loss/winner and random-control evidence is complete in docs/evidence/t349/t349_losers_winners_random_control.md; valid random baseline remains blocked by missing retained fields. T-349 accepted (V-894); T-396 added. T-350 weekly loss-cause labels/lessons evidence is complete in docs/evidence/t350/t350_weekly_lessons.json and is accepted (V-895). T-395 HTF alert-time snapshot specification is complete in docs/specs/t395_alert_time_htf_snapshot.md and awaits Claude review. T-397 additive HTF snapshot logging is complete on PR #1327 and awaits Claude review; no execution or control setting changed. T-397 accepted (V-897); T-398 added for the shadow-row copy. T-398 accepted (V-898): shadow rows carry the HTF snapshot.",
   "last_task": "T-398",
-  "last_status": "todo; T-397 accepted (V-897); next owner Codex"
+  "last_status": "done; T-398 accepted (V-898); next owner Codex"
 }

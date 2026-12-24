@@ -60,6 +60,7 @@ class Manager:
         self.veto = veto
         self.raises = None
         self.submits = []
+        self.guardian_inputs = []
         self.broker_activity_calls = 0
 
     def note_broker_activity(self):
@@ -67,6 +68,18 @@ class Manager:
 
     def submit(self, cycle_id, order):
         self.submits.append((cycle_id, order))
+        # The order request is the complete input crossing the Guardian boundary.
+        self.guardian_inputs.append(
+            (
+                cycle_id,
+                order.epic,
+                order.direction,
+                order.size,
+                order.reference_price,
+                order.stop_level,
+                order.profit_level,
+            )
+        )
         if self.raises is not None:
             raise self.raises
         if self.veto:
@@ -2225,3 +2238,4 @@ def test_htf_snapshot_cannot_change_order_request_or_guardian_inputs() -> None:
         == "SUBMITTED"
     )
     assert plain_manager.submits[0][1] == snapshot_manager.submits[0][1]
+    assert plain_manager.guardian_inputs == snapshot_manager.guardian_inputs

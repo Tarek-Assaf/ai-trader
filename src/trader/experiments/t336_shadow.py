@@ -107,6 +107,10 @@ class ShadowSignal(TypedDict):
     size: Decimal
     cost_per_unit: NotRequired[Decimal]
     tick_size: NotRequired[Decimal]
+    # Optional correlation/observability fields copied from the alert row.
+    cycle_id: NotRequired[str]
+    alert_id: NotRequired[str]
+    htf_snapshot: NotRequired[Mapping[str, object] | None]
 
 
 @dataclass(frozen=True, slots=True)
@@ -491,6 +495,17 @@ def run_shadow_book(
         signal_id = signal["signal_id"]
         epic = str(signal["epic"])
         existing = rows.get(signal_id)
+        metadata: dict[str, object] = {}
+        for key in ("cycle_id", "alert_id"):
+            value = signal.get(key)
+            if value is not None:
+                metadata[key] = str(value)
+        if "htf_snapshot" in signal:
+            snapshot = signal.get("htf_snapshot")
+            metadata["htf_snapshot"] = dict(snapshot) if isinstance(snapshot, Mapping) else snapshot
+        if existing is not None and metadata:
+            # Preserve the exact alert correlation and snapshot on resumed rows.
+            existing.update(metadata)
         bars = tuple(sorted(bars_by_epic[epic], key=lambda bar: bar.opened_at))
         if existing and existing.get("status") in {"complete", "data_gap"}:
             continue
@@ -599,6 +614,7 @@ def run_shadow_book(
                 "reason": "next_bar_not_closed",
                 "pending_since": signal["signal_at"].isoformat(),
             }
+            row.update(metadata)
             if bars:
                 pending_since = datetime.fromisoformat(
                     str(row.get("pending_since", signal["signal_at"].isoformat()))
@@ -623,6 +639,7 @@ def run_shadow_book(
                 "reason": "entry_bar_missing",
                 "pending_since": signal["signal_at"].isoformat(),
             }
+            row.update(metadata)
             pending_since = datetime.fromisoformat(
                 str(row.get("pending_since", signal["signal_at"].isoformat()))
             )
@@ -672,6 +689,7 @@ def run_shadow_book(
                     "epic": epic,
                     "status": "pending",
                     "reason": "next_bar_not_closed",
+                    **metadata,
                 }
             continue
         simulations.append(simulation)
@@ -681,6 +699,7 @@ def run_shadow_book(
         rows[signal_id] = {
             "signal_id": signal_id,
             "epic": epic,
+            **metadata,
             "status": "complete" if not open_legs else "open",
             "open_legs": open_legs,
             "entry_bar_at": entry_bar.opened_at.isoformat(),
