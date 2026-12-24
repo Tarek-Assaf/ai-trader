@@ -707,3 +707,54 @@ def test_runner_marks_distant_first_bar_pending(tmp_path) -> None:
     row = json.loads(output.read_text(encoding="utf-8"))
     assert row["status"] == "pending"
     assert row["reason"] == "entry_bar_missing"
+
+
+def test_shadow_row_round_trips_htf_snapshot_by_cycle_and_alert_id(tmp_path) -> None:
+    signal_at = datetime(2026, 12, 24, 7, 0, tzinfo=UTC)
+    snapshot = {
+        "timeframe": "15",
+        "bar_open_time": "2026-12-24T06:45:00+00:00",
+        "bar_closed": False,
+        "bar_state": "forming",
+        "ha_open": "100",
+        "ha_close": "101",
+        "ema_value": "99.5",
+        "ema_period": 9,
+        "refresh_ready": True,
+        "source": "alert_payload",
+        "captured_at": "2026-12-24T07:00:00+00:00",
+        "missing_fields": [],
+    }
+    output = tmp_path / "shadow.jsonl"
+    run_shadow_book(
+        [
+            {
+                "signal_id": "sig-htf-1",
+                "cycle_id": "cycle-htf-1",
+                "alert_id": "alert-htf-1",
+                "epic": "US100",
+                "direction": "BUY",
+                "signal_at": signal_at,
+                "stop": Decimal("95"),
+                "targets": (Decimal("105"), Decimal("110"), Decimal("115")),
+                "size": Decimal("1"),
+                "htf_snapshot": snapshot,
+            }
+        ],
+        {
+            "US100": [
+                ShadowBar(signal_at, Decimal("100"), Decimal("106"), Decimal("99")),
+                ShadowBar(
+                    signal_at + timedelta(minutes=3),
+                    Decimal("106"),
+                    Decimal("111"),
+                    Decimal("104"),
+                ),
+            ]
+        },
+        output,
+    )
+    row = json.loads(output.read_text(encoding="utf-8").strip())
+    assert row["cycle_id"] == "cycle-htf-1"
+    assert row["alert_id"] == "alert-htf-1"
+    assert row["htf_snapshot"] == snapshot
