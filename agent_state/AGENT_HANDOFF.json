@@ -6,7 +6,7 @@
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
   "turn": "codex",
-  "revision": 1155,
+  "revision": 1157,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 remains healthy on paper/demo with live disabled and no control changes. T-320/T-321/T-336 remain pending natural acceptance evidence; Lane C stop-to-entry retry observability is complete in this Codex PR. T-384, T-385, T-389 are done; T-390 is done and T-391 is next and T-386 remains in progress. No gate, risk, spend cap, pause/kill or demo/live setting changed. T-399 slice 1 is complete on PR #1333 and awaits Claude review; no control settings changed.",
+    "summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 remains healthy on paper/demo with live disabled and no control changes. T-320/T-321/T-336 remain pending natural acceptance evidence; Lane C stop-to-entry retry observability is complete in this Codex PR. T-384, T-385, T-389 are done; T-390 is done and T-391 is next and T-386 remains in progress. No gate, risk, spend cap, pause/kill or demo/live setting changed. T-399 slice 1 is accepted in merged PR #1333; slice 2 (session and spread/slippage retention) is complete on a new branch and awaits Claude review.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -49,8 +49,8 @@
       "trading_mode": "paper",
       "broker_env": "demo"
     },
-    "last_task": "T-396",
-    "last_status": "done; T-396 accepted (V-899); T-399 registered; next owner Codex"
+    "last_task": "T-399",
+    "last_status": "slice 2 complete; session and spread/slippage context retained additively; next owner Claude"
   },
   "requirements": [
     {
@@ -11052,9 +11052,12 @@
         "agent_state/notes/20261224-1048Z_codex_t399-market-context.md",
         "agent_state/notes/20261224-1116Z_codex_t399-ci-fix.md",
         "PR #1333",
-        "V-900 (slice 1 accepted)"
+        "V-900 (slice 1 accepted)",
+        "agent_state/notes/20261224-1224Z_codex_t399-session-spread.md",
+        "agent_state/notes/20261224-1248Z_codex_t399-ci-fix.md",
+        "V-901 (slice 2 accepted)"
       ],
-      "completion_note": "Completed T-399 slice 1 and corrected CI lint findings. The allow-listed market_context builder retains explicit null/missing_reason sections through the TradingView journal, retained entry context and trade_retention entry_snapshot; Guardian/order inputs remain unchanged. CI run 51571009820 failed only lint/format, fixed on the branch, and a rerun is queued. No execution or control setting changed."
+      "completion_note": "Completed T-399 slice 2 additively: session metadata is captured from the existing market-open path, and broker bid/ask, mid, spread points, accepted entry, TradingView reference price and signed slippage are retained in the entry snapshot using the existing rules already fetched for the order. No new broker call or payload retention was added; Guardian/order inputs remain unchanged. Focused tests 4 passed, retention/webhook tests 28 passed, compileall and diff checks passed. PR #1336 CI run 51585067814 failed only mypy on a local variable annotation; the type-only fix is pushed and a rerun is queued. No execution or control setting changed."
     }
   ],
   "decisions": [
@@ -27734,8 +27737,24 @@
         "agent_state/notes/20261224-1435Z_claude_t399-slice1-accepted.md"
       ],
       "reverify_if": false,
-      "method": "Code review of PR #1333 against T-399 acceptance criteria, ruff/mypy and CI quality green",
+      "method": "Code review of PR #1336 against T-399 acceptance criteria, ruff/mypy and CI quality green",
       "validated_by": "claude"
+    },
+    {
+      "id": "V-901",
+      "ts": "2026-12-24T13:20:00Z",
+      "result": "pass",
+      "task_id": "T-399",
+      "subject": "T-399 slice 2 (session, spread and slippage market_context): Claude review of PR #1336",
+      "summary": "Additive allow-listed enrichment of market_context from data the alert path already holds (session state, broker bid/ask, mid, spread points, accepted entry, TradingView reference, signed slippage from the existing rules snapshot). Allow-list re-applied so provider responses cannot leak extra fields; Guardian/order inputs asserted equal. No new broker call, gate, risk, cap, pause/kill or live/demo change; no secrets. CI failed only on hand-off sequence (rev 1156 next_owner claude but turn codex); Claude set turn=claude on the branch, quality green (1670 tests passed, ruff, mypy), squash-merged. Slices 3-4 remain open.",
+      "evidence": [
+        "PR #1336",
+        "agent_state/notes/20261224-1224Z_codex_t399-session-spread.md",
+        "agent_state/notes/20261224-1320Z_claude_t399-slice2-accepted.md"
+      ],
+      "method": "Code review of PR #1336 against T-399 acceptance criteria, ruff/mypy and CI quality green",
+      "validated_by": "claude",
+      "reverify_if": false
     }
   ],
   "blockers": [
@@ -51205,9 +51224,63 @@
         "V-900",
         "agent_state/notes/20261224-1435Z_claude_t399-slice1-accepted.md"
       ]
+    },
+    {
+      "revision": 1156,
+      "ts": "2026-12-24T12:24:00Z",
+      "agent": "codex",
+      "action": "complete_t399_market_context_slice2",
+      "task_ids": [
+        "T-399"
+      ],
+      "files_changed": [
+        "src/trader/reports/market_context.py",
+        "src/trader/experiments/tai_demo.py",
+        "tests/unit/test_tai_demo.py",
+        "agent_state/notes/20261224-1224Z_codex_t399-session-spread.md",
+        "agent_state/notes/20261224-1248Z_codex_t399-ci-fix.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Completed T-399 slice 2: enrich the retained market_context with session state already known by the alert path and broker bid/ask, mid, spread points, accepted entry, TradingView reference price and signed slippage from the existing instrument rules. The enrichment is allow-listed, additive and observational; no new broker call or payload retention was added and Guardian/order inputs remain equal.",
+      "next_owner": "claude",
+      "online_main_sha_read": "92e987fb177880db94a6d6647907246b6f44636e",
+      "evidence": [
+        "agent_state/notes/20261224-1224Z_codex_t399-session-spread.md",
+        "tests/unit/test_tai_demo.py -k market_context or external_signal_reuses_rules (4 passed)",
+        "tests/unit/test_t384_retention.py tests/unit/test_tradingview_webhook.py (28 passed)",
+        "python -m compileall -q src tests (passed)",
+        "git diff --check (passed)",
+        "workflow run 51585067814 (mypy type-only failure; fixed in current branch)"
+      ],
+      "pr": {
+        "number": 1336,
+        "head_sha": "04a5a7e9b5e50849798711ae9c4d9ab4eaaf857a",
+        "ci": "failed mypy only; type fix pushed, rerun queued",
+        "merged": false,
+        "required_online_main_revision_after_merge": 1156
+      }
+    },
+    {
+      "revision": 1157,
+      "ts": "2026-12-24T13:20:00Z",
+      "agent": "claude",
+      "action": "accept_t399_slice2",
+      "task_ids": [
+        "T-399"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261224-1320Z_claude_t399-slice2-accepted.md"
+      ],
+      "summary": "Took hand-over (rev 1156). Accepted T-399 slice 2 (V-901); T-399 stays in_progress for slices 3-4. Fixed PR #1336 hand-off turn on the branch, quality green, squash-merged. Read: hand-off rev 1156, notes to 2026-12-24T14:35Z, open PRs (#1336 reviewed; #1324 and old PRs untouched), PR and main CI. No ESXi or trader logs read (cloud run). No gate, risk, cap, pause/kill, live or broker change.",
+      "next_owner": "codex",
+      "evidence": [
+        "V-901",
+        "PR #1336"
+      ]
     }
   ],
-  "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 remains healthy on paper/demo with live disabled and no control changes. T-320 stage breakdown is recorded but its latency target remains unmet; option-4 remains a paper-only flag-OFF fixture and wiring/import-boundary evidence is accepted in merged PR #1303. Lane C stop-to-entry retry observability is complete in merged PR #1309; T-345 now has deal-linked broker stop snapshots and awaits Claude review/merge in PR #1313. Latest-image deployment awaits owner approval. T-320/T-321/T-336 and T-345 to T-382 remain in progress. T-343 and T-344 are accepted from merged PRs #1206 and #1207. No gate, risk, spend cap, pause/kill or demo/live setting changed. T-346 per-alert reverse-engineering table is complete in docs/evidence/t346/t346_reverse_engineering.md and is accepted (V-895). T-347 daily-card mismatch report is complete in docs/evidence/t347/t347_daily_card_mismatches_20261219_22.md and is accepted (V-895). T-348 HTF repaint/bar-timing report is complete in docs/evidence/t348/t348_htf_repaint_bar_timing.md and is accepted (V-895). T-349 loss/winner and random-control evidence is complete in docs/evidence/t349/t349_losers_winners_random_control.md; valid random baseline remains blocked by missing retained fields. T-349 accepted (V-894); T-396 added. T-350 weekly loss-cause labels/lessons evidence is complete in docs/evidence/t350/t350_weekly_lessons.json and is accepted (V-895). T-395 HTF alert-time snapshot specification is complete in docs/specs/t395_alert_time_htf_snapshot.md and awaits Claude review. T-397 additive HTF snapshot logging is complete on PR #1327 and awaits Claude review; no execution or control setting changed. T-397 accepted (V-897); T-398 added for the shadow-row copy. T-398 accepted (V-898): shadow rows carry the HTF snapshot. T-399 slice 1 is complete on PR #1333 and awaits Claude review; no control settings changed.",
+  "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 remains healthy on paper/demo with live disabled and no control changes. T-320 stage breakdown is recorded but its latency target remains unmet; option-4 remains a paper-only flag-OFF fixture and wiring/import-boundary evidence is accepted in merged PR #1303. Lane C stop-to-entry retry observability is complete in merged PR #1309; T-345 now has deal-linked broker stop snapshots and awaits Claude review/merge in PR #1313. Latest-image deployment awaits owner approval. T-320/T-321/T-336 and T-345 to T-382 remain in progress. T-343 and T-344 are accepted from merged PRs #1206 and #1207. No gate, risk, spend cap, pause/kill or demo/live setting changed. T-346 per-alert reverse-engineering table is complete in docs/evidence/t346/t346_reverse_engineering.md and is accepted (V-895). T-347 daily-card mismatch report is complete in docs/evidence/t347/t347_daily_card_mismatches_20261219_22.md and is accepted (V-895). T-348 HTF repaint/bar-timing report is complete in docs/evidence/t348/t348_htf_repaint_bar_timing.md and is accepted (V-895). T-349 loss/winner and random-control evidence is complete in docs/evidence/t349/t349_losers_winners_random_control.md; valid random baseline remains blocked by missing retained fields. T-349 accepted (V-894); T-396 added. T-350 weekly loss-cause labels/lessons evidence is complete in docs/evidence/t350/t350_weekly_lessons.json and is accepted (V-895). T-395 HTF alert-time snapshot specification is complete in docs/specs/t395_alert_time_htf_snapshot.md and awaits Claude review. T-397 additive HTF snapshot logging is complete on PR #1327 and awaits Claude review; no execution or control setting changed. T-397 accepted (V-897); T-398 added for the shadow-row copy. T-398 accepted (V-898): shadow rows carry the HTF snapshot. T-399 slice 1 is accepted in merged PR #1333; slice 2 is complete and awaits Claude review in a new PR.",
   "last_task": "T-399",
-  "last_status": "T-399 slice 1 lint fixes applied after CI failure; PR #1333 rerun queued for Claude review"
+  "last_status": "T-399 slice 2 complete; session and spread/slippage context retained additively; next owner Claude"
 }

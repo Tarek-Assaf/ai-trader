@@ -30,7 +30,7 @@ from trader.execution.control import ControlMode
 from trader.execution.manager import ExecutionPaused, bounded_leg_cycle_id
 from trader.experiments.plain_reasons import blocked_signal_text, refusal_text
 from trader.experiments.start_balance import StartBalanceStore, StartBalanceUnreadable
-from trader.reports.market_context import build_market_context
+from trader.reports.market_context import build_market_context, enrich_market_context
 
 LOGGER = logging.getLogger(__name__)
 RIYADH = ZoneInfo("Asia/Riyadh")
@@ -869,6 +869,26 @@ class TaiDemoRunner:
                         )
                     )
                     return self._outcome(cycle_id, "REJECTED", "market_closed_or_in_break")
+                retained_market_context = enrich_market_context(
+                    retained_market_context,
+                    session={
+                        "timezone": "UTC",
+                        "epic": epic,
+                        "alert_received_at": now.isoformat(),
+                        "market_open": market_open,
+                        "expected_open": market_open,
+                        "market_status_source": "runner_market_open_callback",
+                    },
+                )
+            else:
+                retained_market_context = enrich_market_context(
+                    retained_market_context,
+                    session={
+                        "timezone": "UTC",
+                        "epic": epic,
+                        "alert_received_at": now.isoformat(),
+                    },
+                )
             positions_started = time.monotonic()
             positions = None if self._dry_run else tuple(self._positions.get_positions())
             if self._has_open_position(epic, direction, positions):
@@ -982,6 +1002,33 @@ class TaiDemoRunner:
             self._journal_event(cycle_id, "order_refused", epic=epic, reason=str(exc))
             self._send_alert(refusal_text(epic, direction.value, str(exc), self._riyadh_time()))
             return self._outcome(cycle_id, "REJECTED", "external_signal_unusable")
+        spread_slippage: dict[str, object] = {
+            "accepted_entry": signal.entry,
+            "quote_source": "broker_rules",
+        }
+        if rules.bid is not None and rules.ask is not None:
+            spread_slippage.update(
+                {
+                    "bid": rules.bid,
+                    "ask": rules.ask,
+                    "mid": (rules.bid + rules.ask) / Decimal("2"),
+                    "spread_points": rules.ask - rules.bid,
+                }
+            )
+        if rules.tick_size is not None:
+            spread_slippage["tick_size"] = rules.tick_size
+        if reference_price is not None:
+            spread_slippage["reference_price"] = reference_price
+            spread_slippage["signed_slippage_points"] = (
+                signal.entry - reference_price
+                if direction is Direction.BUY
+                else reference_price - signal.entry
+            )
+        if market_context is not None:
+            market_context = enrich_market_context(
+                market_context,
+                spread_slippage=spread_slippage,
+            )
         # Reuse the broker rules fetched to build the external signal.  Refreshing
         # the same market details again inside _attempt_entry adds avoidable
         # Capital.com GETs to every TradingView entry.
