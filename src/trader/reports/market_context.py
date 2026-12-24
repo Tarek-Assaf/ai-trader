@@ -161,12 +161,13 @@ def build_market_context(
     """
 
     source_map = raw if isinstance(raw, Mapping) else {}
+    missing_fields: list[str] = []
     result: dict[str, object] = {
         "captured_at": captured_at or datetime.now(UTC).isoformat(),
         "source": str(source_map.get("source") or source),
         "timeframe": timeframe
         or (str(source_map.get("timeframe")) if source_map.get("timeframe") is not None else None),
-        "missing_fields": [],
+        "missing_fields": missing_fields,
     }
     if alert_id:
         result["alert_id"] = alert_id
@@ -182,7 +183,7 @@ def build_market_context(
             section_value = _section(source_map, name)
         result[name] = section_value
         if section_value.get("value") is None or section_value.get("missing_reason"):
-            result["missing_fields"].append(name)
+            missing_fields.append(name)
     return result
 
 
