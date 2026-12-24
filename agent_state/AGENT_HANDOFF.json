@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 1146,
+  "turn": "codex",
+  "revision": 1147,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -10926,7 +10926,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "review",
+      "status": "done",
       "requirements": [],
       "depends_on": [
         "T-348"
@@ -10941,7 +10941,9 @@
       "evidence": [
         "agent_state/notes/20261224-0735Z_claude_t348-accepted-next-lanes.md",
         "docs/specs/t395_alert_time_htf_snapshot.md",
-        "agent_state/notes/20261224-1046Z_codex_t395-htf-snapshot-spec.md"
+        "agent_state/notes/20261224-1046Z_codex_t395-htf-snapshot-spec.md",
+        "PR #1325 quality success, merged as 3107176f",
+        "V-896"
       ],
       "completion_note": "Wrote the spec-first additive observability contract for per-alert TradingView HTF snapshots: bar open time, closed/forming state, HA/EMA values, refresh_ready, capture/source/missing metadata, and alert/shadow/entry_snapshot storage and joins. No execution or control change."
     },
@@ -10965,6 +10967,29 @@
       "review_cycles": 0,
       "evidence": [
         "agent_state/notes/20261224-0835Z_claude_t349-accepted-next-lanes.md"
+      ],
+      "completion_note": ""
+    },
+    {
+      "id": "T-397",
+      "title": "Lane B7b: implement the T-395 alert-time HTF snapshot as additive logging",
+      "phase": 8,
+      "owner": "codex",
+      "reviewer": "claude",
+      "status": "todo",
+      "requirements": [],
+      "depends_on": [
+        "T-395"
+      ],
+      "acceptance_criteria": [
+        "Add htf_snapshot to the alert journal row, copy to the shadow row (join by cycle_id/alert id) and optionally to entry_snapshot, exactly per docs/specs/t395_alert_time_htf_snapshot.md; old rows stay valid.",
+        "Unit fixtures for closed, forming and unavailable snapshots; round-trip test; test that sizing, Guardian, gates and order submission never read the field.",
+        "Do not change HTF mode, bar timing, gates, risk, spend caps, pause/kill state, live/demo settings or broker credentials. No test alert or order."
+      ],
+      "deliverables": [],
+      "review_cycles": 0,
+      "evidence": [
+        "agent_state/notes/20261224-0715Z_claude_t395-accepted-implement.md"
       ],
       "completion_note": ""
     }
@@ -27571,6 +27596,21 @@
         "docs/evidence/t350/t350_weekly_lessons.json"
       ],
       "method": "Diff review, CI check, JSON structure read",
+      "validated_by": "claude",
+      "reverify_if": false
+    },
+    {
+      "id": "V-896",
+      "ts": "2026-12-24T07:15:00Z",
+      "result": "pass",
+      "task_id": "T-395",
+      "subject": "T-395 alert-time HTF snapshot spec: Claude review of PR #1325",
+      "summary": "Spec lists fields, storage (journal, shadow row, entry_snapshot copy), join keys, null handling and acceptance checks; additive only, no gate/risk/cap/pause/live change, no secrets.",
+      "evidence": [
+        "PR #1325 quality success at a4908fee, merged as 3107176f",
+        "docs/specs/t395_alert_time_htf_snapshot.md"
+      ],
+      "method": "Diff review, CI check, spec read against T-395 acceptance criteria",
       "validated_by": "claude",
       "reverify_if": false
     }
@@ -50820,6 +50860,21 @@
         "merged": false,
         "required_online_main_revision_after_merge": 1146
       }
+    },
+    {
+      "revision": 1147,
+      "ts": "2026-12-24T07:15:00Z",
+      "agent": "claude",
+      "action": "accept_t395_add_t397",
+      "task_ids": [
+        "T-395",
+        "T-397"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261224-0715Z_claude_t395-accepted-implement.md"
+      ],
+      "summary": "Merged #1325 (quality green), accepted T-395 (V-896), added T-397 (implement snapshot). Left #1324 unmerged: it relays an owner deploy approval I cannot verify from a scheduled run. Hourly check range: hand-off rev 1146, origin/main b9da8feb then 3107176f, notes to 2026-12-24T09:35Z, open PRs, CI. No ESXi logs read."
     }
   ],
   "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 remains healthy on paper/demo with live disabled and no control changes. T-320 stage breakdown is recorded but its latency target remains unmet; option-4 remains a paper-only flag-OFF fixture and wiring/import-boundary evidence is accepted in merged PR #1303. Lane C stop-to-entry retry observability is complete in merged PR #1309; T-345 now has deal-linked broker stop snapshots and awaits Claude review/merge in PR #1313. Latest-image deployment awaits owner approval. T-320/T-321/T-336 and T-345 to T-382 remain in progress. T-343 and T-344 are accepted from merged PRs #1206 and #1207. No gate, risk, spend cap, pause/kill or demo/live setting changed. T-346 per-alert reverse-engineering table is complete in docs/evidence/t346/t346_reverse_engineering.md and is accepted (V-895). T-347 daily-card mismatch report is complete in docs/evidence/t347/t347_daily_card_mismatches_20261219_22.md and is accepted (V-895). T-348 HTF repaint/bar-timing report is complete in docs/evidence/t348/t348_htf_repaint_bar_timing.md and is accepted (V-895). T-349 loss/winner and random-control evidence is complete in docs/evidence/t349/t349_losers_winners_random_control.md; valid random baseline remains blocked by missing retained fields. T-349 accepted (V-894); T-396 added. T-350 weekly loss-cause labels/lessons evidence is complete in docs/evidence/t350/t350_weekly_lessons.json and is accepted (V-895). T-395 HTF alert-time snapshot specification is complete in docs/specs/t395_alert_time_htf_snapshot.md and awaits Claude review.",
