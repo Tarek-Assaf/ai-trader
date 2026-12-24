@@ -27,6 +27,7 @@ from urllib.parse import urlsplit
 from fastapi import APIRouter, BackgroundTasks, HTTPException, Request
 
 from trader.execution.brokers.base import Direction
+from trader.reports.market_context import build_market_context
 
 LOGGER = logging.getLogger(__name__)
 router = APIRouter()
@@ -255,6 +256,19 @@ async def tradingview_alert(request: Request, background: BackgroundTasks) -> di
         accepted_at,
         parse_ms,
         _htf_snapshot(payload),
+        build_market_context(
+            payload.get("market_context")
+            if isinstance(payload.get("market_context"), dict)
+            else None,
+            captured_at=_now().isoformat(),
+            source=(
+                "alert_payload" if payload.get("market_context") is not None else "unavailable"
+            ),
+            timeframe=(str(payload["timeframe"]) if payload.get("timeframe") is not None else None),
+            alert_id=(str(payload["alert_id"]) if payload.get("alert_id") is not None else None),
+            direction=signal,
+            htf_snapshot=_htf_snapshot(payload),
+        ),
     )
     return {"status": "accepted", "signal": signal}
 
@@ -348,6 +362,7 @@ def _trade(
     accepted_at: float | None = None,
     parse_ms: float | None = None,
     htf_snapshot: dict[str, Any] | None = None,
+    market_context: dict[str, Any] | None = None,
 ) -> None:
     started = _monotonic()
     try:
@@ -367,6 +382,7 @@ def _trade(
         if parse_ms is not None:
             kwargs["parse_ms"] = parse_ms
         kwargs["htf_snapshot"] = htf_snapshot
+        kwargs["market_context"] = market_context
         outcome = runner.on_external_signal(direction, **kwargs)
         completed = _monotonic()
         LOGGER.warning(

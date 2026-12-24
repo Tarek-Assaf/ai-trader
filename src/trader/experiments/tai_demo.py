@@ -30,6 +30,7 @@ from trader.execution.control import ControlMode
 from trader.execution.manager import ExecutionPaused, bounded_leg_cycle_id
 from trader.experiments.plain_reasons import blocked_signal_text, refusal_text
 from trader.experiments.start_balance import StartBalanceStore, StartBalanceUnreadable
+from trader.reports.market_context import build_market_context
 
 LOGGER = logging.getLogger(__name__)
 RIYADH = ZoneInfo("Asia/Riyadh")
@@ -810,6 +811,7 @@ class TaiDemoRunner:
         alert_received_at: float | None = None,
         parse_ms: float | None = None,
         htf_snapshot: Mapping[str, object] | None = None,
+        market_context: Mapping[str, object] | None = None,
     ) -> DemoOutcome:
         """Enter on a signal produced outside this process (the owner's TradingView alert).
 
@@ -822,6 +824,11 @@ class TaiDemoRunner:
             epic = self._epic or self._last_epic
             now = datetime.now(UTC)
             cycle_id = f"tai-tv-{now.strftime('%Y%m%dT%H%M%S')}-{epic}"
+            retained_market_context = (
+                dict(market_context)
+                if isinstance(market_context, Mapping)
+                else build_market_context(htf_snapshot=htf_snapshot)
+            )
             if epic is None:
                 return self._outcome(cycle_id, "REJECTED", "no_epic_yet")
             start_reconcile = getattr(self._orders, "start_entry_reconcile", None)
@@ -884,6 +891,7 @@ class TaiDemoRunner:
                 epic=epic,
                 source=source,
                 direction=direction.value,
+                market_context=retained_market_context,
                 htf_snapshot=dict(htf_snapshot) if isinstance(htf_snapshot, Mapping) else None,
             )
             rules_started = time.monotonic()
@@ -915,6 +923,7 @@ class TaiDemoRunner:
                         alert_received_at,
                         parse_ms,
                         htf_snapshot,
+                        retained_market_context,
                     )
             rules = self._rules_provider(epic) if self._rules_provider is not None else None
             log_handling()
@@ -930,6 +939,7 @@ class TaiDemoRunner:
                 alert_received_at,
                 parse_ms,
                 htf_snapshot,
+                retained_market_context,
             )
 
     def _build_external_entry(
@@ -945,6 +955,7 @@ class TaiDemoRunner:
         alert_received_at: float | None,
         parse_ms: float | None = None,
         htf_snapshot: Mapping[str, object] | None = None,
+        market_context: Mapping[str, object] | None = None,
     ) -> DemoOutcome:
         """Build and submit one external entry using one rules snapshot."""
         try:
@@ -983,6 +994,7 @@ class TaiDemoRunner:
             alert_received_at=alert_received_at,
             parse_ms=parse_ms,
             htf_snapshot=htf_snapshot,
+            market_context=market_context,
         )
 
     def _has_open_position(
@@ -1077,6 +1089,7 @@ class TaiDemoRunner:
         parse_ms: float | None = None,
         requested_size_override: Decimal | None = None,
         htf_snapshot: Mapping[str, object] | None = None,
+        market_context: Mapping[str, object] | None = None,
     ) -> DemoOutcome:
         attempt_started = time.monotonic()
         try:
@@ -1160,6 +1173,7 @@ class TaiDemoRunner:
                             size=leg_size,
                             leg=index,
                             htf_snapshot=htf_snapshot,
+                            market_context=market_context,
                         ),
                     )
                 self._persist_state()
@@ -1200,6 +1214,7 @@ class TaiDemoRunner:
                     fill=signal.entry,
                     size=order.size,
                     htf_snapshot=htf_snapshot,
+                    market_context=market_context,
                 ),
             )
             self._persist_state()
@@ -1281,6 +1296,7 @@ class TaiDemoRunner:
                     submit_done=submit_done,
                     parse_ms=parse_ms,
                     htf_snapshot=htf_snapshot,
+                    market_context=market_context,
                 )
             set_alert_time = getattr(self._orders, "set_alert_received_at", None)
             if callable(set_alert_time) and alert_received_at is not None:
@@ -1341,6 +1357,8 @@ class TaiDemoRunner:
                     alert_received_at=alert_received_at,
                     parse_ms=parse_ms,
                     requested_size_override=order.size,
+                    htf_snapshot=htf_snapshot,
+                    market_context=market_context,
                 )
             if clamp_skip_reason:
                 reason = f"{reason}; {clamp_skip_reason}"
@@ -1379,6 +1397,7 @@ class TaiDemoRunner:
                 fill=position.level,
                 size=position.size,
                 htf_snapshot=htf_snapshot,
+                market_context=market_context,
             ),
         )
         tp1, tp2, tp3 = signal.levels()
@@ -1494,6 +1513,7 @@ class TaiDemoRunner:
         submit_done: float,
         parse_ms: float | None,
         htf_snapshot: Mapping[str, object] | None = None,
+        market_context: Mapping[str, object] | None = None,
     ) -> DemoOutcome:
         """Track each independent leg without invoking the Guardian again."""
         positions: list[Position] = []
@@ -1529,6 +1549,7 @@ class TaiDemoRunner:
                     size=position.size,
                     leg=leg_index,
                     htf_snapshot=htf_snapshot,
+                    market_context=market_context,
                 ),
             )
             self._journal_event(
@@ -2691,6 +2712,7 @@ class TaiDemoRunner:
         size: object | None = None,
         leg: int | None = None,
         htf_snapshot: Mapping[str, object] | None = None,
+        market_context: Mapping[str, object] | None = None,
     ) -> dict[str, object]:
         """Return JSON-safe, read-only context for the per-trade loss autopsy."""
         snapshot: Mapping[str, object] = {}
@@ -2722,6 +2744,11 @@ class TaiDemoRunner:
             "indicators": snapshot.get("indicators", {}),
             "candle_path": [],
             "htf_snapshot": (dict(htf_snapshot) if isinstance(htf_snapshot, Mapping) else None),
+            "market_context": (
+                dict(market_context)
+                if isinstance(market_context, Mapping)
+                else build_market_context(htf_snapshot=htf_snapshot)
+            ),
         }
 
     @staticmethod
