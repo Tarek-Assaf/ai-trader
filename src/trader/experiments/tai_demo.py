@@ -1280,6 +1280,7 @@ class TaiDemoRunner:
                     submit_started=submit_started,
                     submit_done=submit_done,
                     parse_ms=parse_ms,
+                    htf_snapshot=htf_snapshot,
                 )
             set_alert_time = getattr(self._orders, "set_alert_received_at", None)
             if callable(set_alert_time) and alert_received_at is not None:
@@ -1492,6 +1493,7 @@ class TaiDemoRunner:
         submit_started: float,
         submit_done: float,
         parse_ms: float | None,
+        htf_snapshot: Mapping[str, object] | None = None,
     ) -> DemoOutcome:
         """Track each independent leg without invoking the Guardian again."""
         positions: list[Position] = []
@@ -2719,9 +2721,7 @@ class TaiDemoRunner:
             "signal_bar": snapshot.get("signal_bar"),
             "indicators": snapshot.get("indicators", {}),
             "candle_path": [],
-            "htf_snapshot": (
-                dict(htf_snapshot) if isinstance(htf_snapshot, Mapping) else None
-            ),
+            "htf_snapshot": (dict(htf_snapshot) if isinstance(htf_snapshot, Mapping) else None),
         }
 
     @staticmethod
