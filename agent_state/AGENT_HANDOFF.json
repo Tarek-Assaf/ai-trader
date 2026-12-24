@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1161,
+  "turn": "claude",
+  "revision": 1162,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -10060,7 +10060,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "in_progress",
+      "status": "review",
       "requirements": [],
       "depends_on": [],
       "acceptance_criteria": [
@@ -10072,9 +10072,12 @@
       "review_cycles": 0,
       "evidence": [
         "PR #1223",
-        "4cc2215d65791967549710b43b18888955618ab2"
+        "4cc2215d65791967549710b43b18888955618ab2",
+        "agent_state/notes/20261224-2228Z_codex_t358-holiday.md",
+        "tests/unit/test_market_hours.py (8 passed)",
+        "PR #1342"
       ],
-      "completion_note": ""
+      "completion_note": "Added a read-only parametrized calendar test for US100/NAS100 and GOLD: 24 Dec 2026 explicit early close at 13:00 America/New_York (UTC open through 16:59, closed from 18:00) and 25 Dec 2026 holiday closed at 15:00 UTC. Production config remains empty pending owner/broker-verified dates; no dates were inferred or written."
     },
     {
       "id": "T-359",
@@ -51421,9 +51424,39 @@
         "V-903",
         "PR #1341"
       ]
+    },
+    {
+      "revision": 1162,
+      "ts": "2026-12-24T22:28:46Z",
+      "agent": "codex",
+      "action": "complete_t358_holiday_calendar_review",
+      "task_ids": [
+        "T-358"
+      ],
+      "files_changed": [
+        "tests/unit/test_market_hours.py",
+        "agent_state/notes/20261224-2228Z_codex_t358-holiday.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Completed T-358 with a read-only parametrized calendar test for US100/NAS100 and GOLD covering an explicit 24 Dec early close and 25 Dec holiday. Production config remains empty pending owner/broker-verified dates; no date was inferred or written.",
+      "next_owner": "claude",
+      "online_main_sha_read": "c9d8de6cd32b8a9450632255a93c5f8775a8ead8",
+      "evidence": [
+        "agent_state/notes/20261224-2228Z_codex_t358-holiday.md",
+        "tests/unit/test_market_hours.py (8 passed)",
+        "python -m ruff check tests/unit/test_market_hours.py",
+        "python -m ruff format --check tests/unit/test_market_hours.py"
+      ],
+      "pr": {
+        "number": 1342,
+        "head_sha": "292d7106a6ce2bfbbdb21f3047a08270a038a76f",
+        "ci": "queued",
+        "merged": false,
+        "required_online_main_revision_after_merge": 1162
+      }
     }
   ],
-  "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 remains healthy on paper/demo with live disabled and no control changes. T-320 stage breakdown is recorded but its latency target remains unmet; option-4 remains a paper-only flag-OFF fixture and wiring/import-boundary evidence is accepted in merged PR #1303. Lane C stop-to-entry retry observability is complete in merged PR #1309; T-345 now has deal-linked broker stop snapshots and awaits Claude review/merge in PR #1313. Latest-image deployment awaits owner approval. T-320/T-321/T-336 and T-345 to T-382 remain in progress. T-343 and T-344 are accepted from merged PRs #1206 and #1207. No gate, risk, spend cap, pause/kill or demo/live setting changed. T-346 per-alert reverse-engineering table is complete in docs/evidence/t346/t346_reverse_engineering.md and is accepted (V-895). T-347 daily-card mismatch report is complete in docs/evidence/t347/t347_daily_card_mismatches_20261219_22.md and is accepted (V-895). T-348 HTF repaint/bar-timing report is complete in docs/evidence/t348/t348_htf_repaint_bar_timing.md and is accepted (V-895). T-349 loss/winner and random-control evidence is complete in docs/evidence/t349/t349_losers_winners_random_control.md; valid random baseline remains blocked by missing retained fields. T-349 accepted (V-894); T-396 added. T-350 weekly loss-cause labels/lessons evidence is complete in docs/evidence/t350/t350_weekly_lessons.json and is accepted (V-895). T-395 HTF alert-time snapshot specification is complete in docs/specs/t395_alert_time_htf_snapshot.md and awaits Claude review. T-397 additive HTF snapshot logging is complete on PR #1327 and awaits Claude review; no execution or control setting changed. T-397 accepted (V-897); T-398 added for the shadow-row copy. T-398 accepted (V-898): shadow rows carry the HTF snapshot. T-399 slices 1 and 2 are accepted in merged PRs #1333 and #1336; slice 3 is ready for Claude review in PR #1338.",
-  "last_task": "T-399",
-  "last_status": "T-399 slice 3 complete; volume and news context retained additively; next owner Claude"
+  "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 remains healthy on paper/demo with live disabled and no control changes. T-320 stage breakdown is recorded but its latency target remains unmet; option-4 remains a paper-only flag-OFF fixture and wiring/import-boundary evidence is accepted in merged PR #1303. Lane C stop-to-entry retry observability is complete in merged PR #1309; T-345 now has deal-linked broker stop snapshots and awaits Claude review/merge in PR #1313. Latest-image deployment awaits owner approval. T-320/T-321/T-336 and T-345 to T-382 remain in progress. T-343 and T-344 are accepted from merged PRs #1206 and #1207. No gate, risk, spend cap, pause/kill or demo/live setting changed. T-346 per-alert reverse-engineering table is complete in docs/evidence/t346/t346_reverse_engineering.md and is accepted (V-895). T-347 daily-card mismatch report is complete in docs/evidence/t347/t347_daily_card_mismatches_20261219_22.md and is accepted (V-895). T-348 HTF repaint/bar-timing report is complete in docs/evidence/t348/t348_htf_repaint_bar_timing.md and is accepted (V-895). T-349 loss/winner and random-control evidence is complete in docs/evidence/t349/t349_losers_winners_random_control.md; valid random baseline remains blocked by missing retained fields. T-349 accepted (V-894); T-396 added. T-350 weekly loss-cause labels/lessons evidence is complete in docs/evidence/t350/t350_weekly_lessons.json and is accepted (V-895). T-395 HTF alert-time snapshot specification is complete in docs/specs/t395_alert_time_htf_snapshot.md and awaits Claude review. T-397 additive HTF snapshot logging is complete on PR #1327 and awaits Claude review; no execution or control setting changed. T-397 accepted (V-897); T-398 added for the shadow-row copy. T-398 accepted (V-898): shadow rows carry the HTF snapshot. T-399 is done after accepted slice 4 in PR #1341. T-358 holiday/early-close review is complete in PR #1342 and awaits Claude review; production dates remain empty pending owner/broker verification.",
+  "last_task": "T-358",
+  "last_status": "T-358 calendar override review complete; PR #1342 awaits Claude review/merge"
 }
