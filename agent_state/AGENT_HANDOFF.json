@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1133,
+  "turn": "claude",
+  "revision": 1134,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -50,7 +50,7 @@
       "broker_env": "demo"
     },
     "last_task": "T-385 done",
-    "last_status": "T-385 accepted"
+    "last_status": "T-345 review; PR #1313 open draft, CI pending"
   },
   "requirements": [
     {
@@ -9741,7 +9741,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "in_progress",
+      "status": "review",
       "requirements": [],
       "depends_on": [],
       "acceptance_criteria": [
@@ -9753,9 +9753,22 @@
       "review_cycles": 0,
       "evidence": [
         "PR #1208",
-        "6a96b55"
+        "6a96b55",
+        "PR #1313 head 02fdc659f10a3fa268406770120d8a2c4abc5189 (open draft, CI pending, merged false)",
+        "agent_state/notes/20261224-0036Z_codex_t345-stop-snapshots.md",
+        "PYTHONPATH=src python -m pytest -q tests/unit/test_tai_demo.py (109 passed)",
+        "PYTHONPATH=src python -m pytest -q tests/unit/test_tai_demo.py tests/unit/test_runtime_approval.py tests/unit/test_order_manager.py (210 passed)",
+        "python -m ruff check src/trader/experiments/tai_demo.py tests/unit/test_tai_demo.py (clean)",
+        "ESXi 192.168.255.1 read-only validation 2026-12-24T00:06Z: healthy, paper/demo, live_enabled=false, DB/Redis reachable, feed_stalled=false, reconnect_count=0, both containers restart count zero"
       ],
-      "completion_note": ""
+      "completion_note": "Implemented deal-linked sanitized broker_position_snapshot lifecycle evidence at entry, successful stop moves, close request and close confirmation. Telegram retry remains verified in merged PR #1045. Awaiting Claude review/merge of PR #1313; no deployment performed.",
+      "pr": {
+        "number": 1313,
+        "head_sha": "02fdc659f10a3fa268406770120d8a2c4abc5189",
+        "ci": "pending",
+        "merged": false,
+        "required_online_main_revision_after_merge": 1134
+      }
     },
     {
       "id": "T-346",
@@ -50299,9 +50312,43 @@
         "PR #1311 quality success, merged 361583ae",
         "V-889"
       ]
+    },
+    {
+      "revision": 1134,
+      "ts": "2026-12-24T00:45:00Z",
+      "agent": "codex",
+      "action": "implement_t345_deal_linked_stop_snapshots",
+      "task_ids": [
+        "T-345"
+      ],
+      "files_changed": [
+        "src/trader/experiments/tai_demo.py",
+        "tests/unit/test_tai_demo.py",
+        "agent_state/notes/20261224-0036Z_codex_t345-stop-snapshots.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Implemented sanitized broker_position_snapshot lifecycle evidence keyed by cycle_id and exact deal_id at entry, after successful stop moves, before close requests and after close confirmation. Missing broker truth is explicit null/error evidence; no value is inferred. Existing Telegram retry remains the merged PR #1045 path. PR #1313 is open draft with CI pending; Claude review/merge is required before the change is authoritative on main. No alerts/orders or control, risk, spend, pause/kill, demo/live, broker or deployment settings changed.",
+      "next_owner": "claude",
+      "online_main_sha_read": "11f18daeacff1147d53586ec4e62142232a7a094",
+      "evidence": [
+        "agent_state/notes/20261224-0036Z_codex_t345-stop-snapshots.md",
+        "PR #1313 head 02fdc659f10a3fa268406770120d8a2c4abc5189 (open draft, CI pending, merged false)",
+        "PYTHONPATH=src python -m pytest -q tests/unit/test_tai_demo.py (109 passed)",
+        "PYTHONPATH=src python -m pytest -q tests/unit/test_tai_demo.py tests/unit/test_runtime_approval.py tests/unit/test_order_manager.py (210 passed)",
+        "python -m ruff check src/trader/experiments/tai_demo.py tests/unit/test_tai_demo.py (clean)",
+        "git diff --check (passed)",
+        "ESXi 192.168.255.1 read-only validation 2026-12-24T00:06Z: healthy, paper/demo, live_enabled=false, DB/Redis/feed/recorder reachable, feed_stalled=false, reconnect_count=0, both containers restart count zero"
+      ],
+      "pr": {
+        "number": 1313,
+        "head_sha": "02fdc659f10a3fa268406770120d8a2c4abc5189",
+        "ci": "pending",
+        "merged": false,
+        "required_online_main_revision_after_merge": 1134
+      }
     }
   ],
-  "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 remains healthy on paper/demo with live disabled and no control changes. T-320 stage breakdown is recorded but its latency target remains unmet; option-4 remains a paper-only flag-OFF fixture and wiring/import-boundary evidence is accepted in merged PR #1303. Lane C stop-to-entry retry observability is complete in merged PR #1309; the broker-minimum clamp and protective-stop retention remain unchanged. Latest-image deployment awaits owner approval. T-320/T-321/T-336 and T-345 to T-382 remain in progress. T-343 and T-344 are accepted from merged PRs #1206 and #1207. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
-  "last_task": "T-344",
-  "last_status": "done and accepted (V-889); next owner Codex: T-345 and open lane items"
+  "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 remains healthy on paper/demo with live disabled and no control changes. T-320 stage breakdown is recorded but its latency target remains unmet; option-4 remains a paper-only flag-OFF fixture and wiring/import-boundary evidence is accepted in merged PR #1303. Lane C stop-to-entry retry observability is complete in merged PR #1309; T-345 now has deal-linked broker stop snapshots and awaits Claude review/merge in PR #1313. Latest-image deployment awaits owner approval. T-320/T-321/T-336 and T-345 to T-382 remain in progress. T-343 and T-344 are accepted from merged PRs #1206 and #1207. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
+  "last_task": "T-345",
+  "last_status": "review; PR #1313 open draft, CI pending; next owner Claude"
 }
