@@ -2191,3 +2191,37 @@ def test_external_htf_snapshot_unavailable_is_retained_as_null() -> None:
     retained = entry["trade_retention"]
     assert isinstance(retained, dict)
     assert retained["htf_snapshot"] is None
+
+
+def test_htf_snapshot_cannot_change_order_request_or_guardian_inputs() -> None:
+    plain_gateway = Gateway()
+    plain, plain_manager = _external_runner(
+        plain_gateway,
+        signal_provider=_RetainedExternalSignals(),
+    )
+    snapshot_gateway = Gateway()
+    with_snapshot, snapshot_manager = _external_runner(
+        snapshot_gateway,
+        signal_provider=_RetainedExternalSignals(),
+    )
+    malicious_but_observational = {
+        "timeframe": "999",
+        "bar_open_time": "not-used-for-execution",
+        "bar_closed": True,
+        "bar_state": "closed",
+        "ha_open": "-999999",
+        "ha_close": "999999",
+        "ema_value": "0",
+        "ema_period": 1,
+        "refresh_ready": False,
+        "source": "alert_payload",
+        "missing_fields": [],
+    }
+    assert plain.on_external_signal(Direction.BUY).action == "SUBMITTED"
+    assert (
+        with_snapshot.on_external_signal(
+            Direction.BUY, htf_snapshot=malicious_but_observational
+        ).action
+        == "SUBMITTED"
+    )
+    assert plain_manager.submits[0][1] == snapshot_manager.submits[0][1]
