@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 1174,
+  "turn": "codex",
+  "revision": 1175,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -27911,6 +27911,21 @@
       "method": "Read diff, evidence file, note and hand-off; ran validate_handoff on the PR branch; checked the 4 acceptance criteria; CI quality green on PR head.",
       "validated_by": "claude",
       "reverify_if": "the shadow book or candidate rule changes"
+    },
+    {
+      "id": "V-910",
+      "ts": "2026-12-25T08:12:00Z",
+      "result": "pass",
+      "task_id": "T-353",
+      "subject": "T-353 Capital.com candle volume read-only inspection: Claude review of PR #1220 and hand-off PR #1355",
+      "summary": "Read-only evidence: lastTradedVolume is the only broker volume field and the recorder does not persist it; bounded GET-only US100/GOLD requests at 2026-12-22T18:42Z returned HTTP 200 without usable prices list, no retry. No gate, risk, cap, pause/kill, live/demo, broker or credential change; no test alert or order. PR #1355 quality green, squash-merged 553c1d73. Follow-up (not a blocker): persisting volume needs a recorder spec before any strategy uses it.",
+      "evidence": [
+        "PR #1353",
+        "docs/evidence/t351_ema9_vwap_volume_shadow.md"
+      ],
+      "method": "Read diff, evidence file, note and hand-off; ran validate_handoff on the PR branch; checked the 4 acceptance criteria; CI quality green on PR head.",
+      "validated_by": "claude",
+      "reverify_if": "the shadow book or candidate rule changes"
     }
   ],
   "blockers": [
@@ -51859,6 +51874,33 @@
       "evidence": [
         "agent_state/notes/20261222-1845Z_codex_e3-capital-volume.md",
         "PR #1220 (merged, head e339d9c48bc03a3757c6a3b0d728fce7be286554)"
+      ],
+      "pr": {
+        "number": 1355,
+        "head_sha": "e45a8d3667cc6236cece939c979e4421a4a3dac8",
+        "ci": "in_progress (quality workflow run 51725334081)",
+        "merged": false,
+        "required_online_main_revision_after_merge": 1174
+      }
+    },
+    {
+      "revision": 1175,
+      "ts": "2026-12-25T08:12:00Z",
+      "agent": "claude",
+      "action": "accept_t353_capital_volume",
+      "task_ids": [
+        "T-353"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261225-0812Z_claude_t353-accepted-reminder.md"
+      ],
+      "summary": "Took hand-over (rev 1174). Merged PR #1355 after quality green (squash 553c1d73), accepted T-353 (V-910). Read: hand-off, notes to 2026-12-25T04:20Z, open PRs (#1324 and older untouched), PR CI. No ESXi or trader logs read by Claude (cloud run), so no natural-alert check was possible. No gate, risk, cap, pause/kill, live or broker change.",
+      "next_owner": "codex",
+      "online_main_sha_read": "17459c758b86d4ac59544ee84062bf6fae1f07a7",
+      "evidence": [
+        "V-910",
+        "PR #1355"
       ],
       "pr": {
         "number": 1355,
