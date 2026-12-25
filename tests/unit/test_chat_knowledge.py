@@ -164,6 +164,33 @@ def test_missing_or_broken_files_never_claim_not_tested(tmp_path: Path) -> None:
     assert "not tested that" not in answer
 
 
+def test_read_only_trade_evidence_is_allowlisted_and_dates_are_shown(tmp_path: Path) -> None:
+    (tmp_path / "market_study.json").write_text(
+        json.dumps({"computed_at": "2026-12-25T01:00:00Z", "table": []}), encoding="utf-8"
+    )
+    evidence = tmp_path / "evidence"
+    (evidence / "t350").mkdir(parents=True)
+    (evidence / "t331_loss_autopsy.md").write_text(
+        "# T-331 loss autopsy\n\nRetained fields are descriptive; no causality claim.\n",
+        encoding="utf-8",
+    )
+    (evidence / "t342_trade_paths.json").write_text(
+        json.dumps({"generated_at": "2026-12-24T06:06:00Z", "no_causality_claim": True}),
+        encoding="utf-8",
+    )
+    (evidence / "t350" / "t350_weekly_lessons.json").write_text(
+        json.dumps({"generated_at": "2026-12-24T06:06:00Z", "lessons": []}),
+        encoding="utf-8",
+    )
+
+    answer = KnowledgeHandler(tmp_path, evidence_dir=evidence)("loss autopsy and trade paths")
+
+    assert "t331_loss_autopsy.md (" in answer
+    assert "no causality" in answer.casefold()
+    assert "t342_trade_paths.json" in answer
+    assert "not tested that" not in answer.casefold()
+
+
 def test_broken_study_is_named_when_other_files_answer(state: Path) -> None:
     (state / "market_study.json").write_text("{broken", encoding="utf-8")
 

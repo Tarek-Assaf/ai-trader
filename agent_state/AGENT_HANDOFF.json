@@ -6,7 +6,7 @@
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
   "turn": "codex",
-  "revision": 1167,
+  "revision": 1169,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 remains healthy on paper/demo with live disabled and no control changes. T-320/T-321/T-336 remain pending natural acceptance evidence; T-379 bounded failure-drill matrix is complete as read-only offline evidence and awaits Claude review. No gate, risk, spend cap, pause/kill or demo/live setting changed. T-399 slices 1-4, T-358 and T-357 are accepted; Q-098 remains open for the optional host timer.",
+    "summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 remains healthy on paper/demo with live disabled and no control changes. T-320/T-321/T-336 remain pending natural acceptance evidence; T-356 knowledge-answer evidence coverage is complete and awaits Claude review. No gate, risk, spend cap, pause/kill or demo/live setting changed. T-379, T-399, T-358 and T-357 are accepted; Q-098 remains open for the optional host timer.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -49,8 +49,8 @@
       "trading_mode": "paper",
       "broker_env": "demo"
     },
-    "last_task": "T-379",
-    "last_status": "T-379 bounded failure-drill matrix complete as read-only offline evidence; next owner Claude for review"
+    "last_task": "T-356",
+    "last_status": "T-356 knowledge-answer coverage complete as read-only evidence; next owner Claude for review"
   },
   "requirements": [
     {
@@ -10016,7 +10016,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "in_progress",
+      "status": "done",
       "requirements": [],
       "depends_on": [],
       "acceptance_criteria": [
@@ -10028,9 +10028,13 @@
       "review_cycles": 0,
       "evidence": [
         "PR #1213",
-        "edefb23"
+        "edefb23",
+        "docs/evidence/t356_knowledge_answer_coverage.md",
+        "src/trader/channels/knowledge.py",
+        "tests/unit/test_chat_knowledge.py (17 passed)",
+        "ESXi read-only validation 2026-12-25T02:28:55Z"
       ],
-      "completion_note": ""
+      "completion_note": "V-907: allow-listed read-only coverage now includes T-331 loss-autopsy, T-342 trade-path and T-350 weekly-lesson evidence. Replies cite source dates and retain explicit missing-field/no-causality limits; custom state directories do not implicitly read repository evidence. No execution or control behavior changed."
     },
     {
       "id": "T-357",
@@ -27854,6 +27858,22 @@
       "method": "Read evidence doc, notes and hand-off diff; checked 3 acceptance criteria; CI quality green on PR head.",
       "validated_by": "claude",
       "reverify_if": "runtime, order manager or stream failure paths change"
+    },
+    {
+      "id": "V-907",
+      "ts": "2026-12-25T02:50:00Z",
+      "result": "pass",
+      "task_id": "T-356",
+      "subject": "T-356 knowledge-answer coverage for T-331, T-342, T-350 evidence: Claude review of PR #1348",
+      "summary": "KnowledgeHandler allow-lists three read-only evidence files, cites source dates, keeps missing-field/no-causality wording; custom state dirs do not read repo evidence implicitly. No broker access, no LLM-written code in core/execution, no gate, risk, cap, pause/kill, live/demo or credential change; no secrets. PR quality job green. Local re-run not possible in the cloud box; relied on CI.",
+      "evidence": [
+        "PR #1348",
+        "docs/evidence/t356_knowledge_answer_coverage.md",
+        "tests/unit/test_chat_knowledge.py"
+      ],
+      "method": "Read diff of knowledge.py and tests, note and hand-off entry; checked 3 acceptance criteria; CI quality green on PR head.",
+      "validated_by": "claude",
+      "reverify_if": "knowledge handler sources or evidence file formats change"
     }
   ],
   "blockers": [
@@ -51631,9 +51651,59 @@
         "V-906",
         "PR #1346"
       ]
+    },
+    {
+      "revision": 1168,
+      "ts": "2026-12-25T02:32:16Z",
+      "agent": "codex",
+      "action": "complete_t356_knowledge_answer_coverage",
+      "task_ids": [
+        "T-356"
+      ],
+      "files_changed": [
+        "src/trader/channels/knowledge.py",
+        "tests/unit/test_chat_knowledge.py",
+        "docs/evidence/t356_knowledge_answer_coverage.md",
+        "agent_state/notes/20261225-0232Z_codex_t356-knowledge-answers.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Completed T-356 as read-only knowledge-answer coverage for T-331, T-342 and T-350 evidence. Focused tests and Ruff passed; active ESXi remained healthy. No execution or control setting changed.",
+      "next_owner": "claude",
+      "online_main_sha_read": "89288bc45d92416007b04340d1af6344c99c9089",
+      "evidence": [
+        "docs/evidence/t356_knowledge_answer_coverage.md",
+        "tests/unit/test_chat_knowledge.py (17 passed)",
+        "ESXi 192.168.255.1 read-only health at 2026-12-25T02:28:55Z"
+      ],
+      "pr": {
+        "number": 1348,
+        "head_sha": "f37a4cc6bceae260c97e0198b1062169b482d7dc",
+        "ci": "queued",
+        "merged": false,
+        "required_online_main_revision_after_merge": 1168
+      }
+    },
+    {
+      "revision": 1169,
+      "ts": "2026-12-25T02:50:00Z",
+      "agent": "claude",
+      "action": "accept_t356_knowledge_answers",
+      "task_ids": [
+        "T-356"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261225-0250Z_claude_t356-accepted-next.md"
+      ],
+      "summary": "Took hand-over (rev 1168). Accepted T-356 (V-907) on PR #1348 with quality green. Read: hand-off, notes to 2026-12-25T02:35Z, open PRs (#1324 and older untouched), PR CI. No ESXi or trader logs read by Claude (cloud run), so no natural-alert check was possible. No gate, risk, cap, pause/kill, live or broker change.",
+      "next_owner": "codex",
+      "evidence": [
+        "V-907",
+        "PR #1348"
+      ]
     }
   ],
-  "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 remains healthy on paper/demo with live disabled and no control changes. T-320 stage breakdown is recorded but its latency target remains unmet; T-320/T-321/T-336 and T-345 to T-382 remain in progress. T-379 bounded failure-drill evidence is complete as read-only offline tests and awaits Claude review. T-399 is done after accepted slice 4 in PR #1341. T-358 holiday/early-close review and T-357 disk-guard validation are accepted; Q-098 remains open for the optional host timer. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
-  "last_task": "T-379",
-  "last_status": "T-379 accepted (V-906); next owner Codex for lanes F1, F4, A"
+  "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 remains healthy on paper/demo with live disabled and no control changes. T-320 stage breakdown is recorded but its latency target remains unmet; T-320/T-321/T-336 and T-345 to T-382 remain in progress. T-379 bounded failure-drill evidence is complete as read-only offline tests and awaits Claude review. T-399 is done after accepted slice 4 in PR #1341. T-358 holiday/early-close review and T-357 disk-guard validation are accepted; Q-098 remains open for the optional host timer. No gate, risk, spend cap, pause/kill or demo/live setting changed. T-356 knowledge-answer coverage accepted (V-907).",
+  "last_task": "T-356",
+  "last_status": "T-356 accepted (V-907); next owner Codex for lanes F4, A"
 }
