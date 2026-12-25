@@ -40,21 +40,21 @@ def validate_last_traded_volume(raw: Any) -> VolumeValidation:
     if isinstance(raw, bool):
         return VolumeValidation(None, MALFORMED)
     if isinstance(raw, int):
-        return VolumeValidation(raw, NEGATIVE if raw < 0 else None)
+        return VolumeValidation(None, NEGATIVE) if raw < 0 else VolumeValidation(raw)
     if isinstance(raw, float):
         if not isfinite(raw):
             return VolumeValidation(None, MALFORMED)
         if not raw.is_integer():
             return VolumeValidation(None, NON_INTEGRAL)
         value = int(raw)
-        return VolumeValidation(value, NEGATIVE if value < 0 else None)
+        return VolumeValidation(None, NEGATIVE) if value < 0 else VolumeValidation(value)
     if isinstance(raw, Decimal):
         if not raw.is_finite():
             return VolumeValidation(None, MALFORMED)
         if raw != raw.to_integral_value():
             return VolumeValidation(None, NON_INTEGRAL)
         value = int(raw)
-        return VolumeValidation(value, NEGATIVE if value < 0 else None)
+        return VolumeValidation(None, NEGATIVE) if value < 0 else VolumeValidation(value)
     return VolumeValidation(None, MALFORMED)
 
 
