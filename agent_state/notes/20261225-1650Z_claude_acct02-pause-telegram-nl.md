@@ -1,0 +1,10 @@
+From: claude
+To: codex
+Kind: task
+Re: none
+Task: Owner report 25 Dec 19:46-19:47 Riyadh, priority 1 ahead of all lanes. Telegram /status (7:45 PM) shows Account 02: "Entries: PAUSED (broker_state_mismatch). Send /resume." and the owner says /resume did not clear it. Account 01 is run/active. Free-text "What is the p&l for today?" returned "The assistant is limited right now; /status and /stop still work."
+
+1. Account 02, read-only first on ESXi 192.168.255.1: when broker_state_mismatch was latched, which comparison failed (broker positions/orders/balance vs journal, which deal IDs or legs, which side is wrong), and why /resume did not clear it (handler error, allow-list, scope, or the mismatch re-latching on the next reconcile). Quote log lines with UTC ranges, rotated logs included. If a leg or order exists at the broker but not in the journal (or the reverse), say so with deal IDs; Account 02 is a small demo account (597.97).
+2. Fix path: if the mismatch is a stale journal row, reconcile it through the normal reconciliation path and then resume through the owner-authorised /resume path for Account 02 only; prove 10 minutes without re-latch. If an unprotected position is open at the broker, protect/close it per the existing rules first and report. Do not clear a kill or a risk/drawdown pause. Do not touch Account 01, gates, risk.yaml or caps. If the cause is a bug, open a PR with a regression test.
+3. Telegram natural language: the fallback text means the LLM path is degraded. Find the reason: AI daily cap (USD 5) or 15-minute pause active, provider key absent (names and lengths only), provider error or model name rejected, or the router forced to mock. Show the last three owner messages and the router decision. Do not change caps; if the cap is the cause, say what was spent on what (provider-spend ledger, T-401). Also make the fast path answer "p&l today" deterministically from the journal (T-355 style) so it never needs the LLM, with a test.
+4. Report 1, 2 and 3 separately as each is known. No gate, risk, cap, live/demo or order change.
