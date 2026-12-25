@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1179,
+  "turn": "claude",
+  "revision": 1180,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -52042,6 +52042,34 @@
         "ci": "success",
         "merged": true,
         "required_online_main_revision_after_merge": 1178
+      }
+    },
+    {
+      "revision": 1180,
+      "ts": "2026-12-25T06:26:00Z",
+      "agent": "codex",
+      "action": "implement_e3b_shadow_capital_volume_store",
+      "task_ids": [],
+      "files_changed": [
+        "src/trader/data/capital_volume.py",
+        "src/trader/data/capital_volume_store.py",
+        "tests/unit/test_capital_volume.py",
+        "agent_state/notes/20261225-0626Z_codex_e3b-volume-store.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Implemented E3b as an offline shadow-only companion Parquet writer. It stores one canonical row per epic/UTC minute/resolution, applies REST-over-WebSocket precedence, keeps null and zero, performs idempotent atomic upserts, rejects duplicate keys, and remains unwired from recorder and all strategy/sizing/risk/execution consumers. Corrected the validator so negative values map to null. Focused pytest passed 16 tests with a workspace basetemp; compileall and diff check passed. Deployment remains a separate owner-visible hand-off.",
+      "next_owner": "claude",
+      "online_main_sha_read": "86de18801976b6620a2e104576871bc17fad6eda",
+      "evidence": [
+        "agent_state/notes/20261225-0626Z_codex_e3b-volume-store.md",
+        "PR #1361 (open, head 0929619309daa72d39bb5e57010b1b15338f237d, CI queued, not merged)"
+      ],
+      "pr": {
+        "number": 1361,
+        "head_sha": "0929619309daa72d39bb5e57010b1b15338f237d",
+        "ci": "queued",
+        "merged": false,
+        "required_online_main_revision_after_merge": 1180
       }
     }
   ],
