@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from calendar import monthrange
 from pathlib import Path
 from typing import Any
 
@@ -43,9 +42,7 @@ def _monthly_dataset(root: Path, symbol: str) -> dict[str, Any]:
         "files": len(files),
         "rows": rows,
         "first_month": f"{min(months)[0]:04d}-{min(months)[1]:02d}" if months else None,
-        "latest_month": (
-            f"{max(months)[0]:04d}-{max(months)[1]:02d}" if months else None
-        ),
+        "latest_month": (f"{max(months)[0]:04d}-{max(months)[1]:02d}" if months else None),
         "missing_months": missing,
         "status": "healthy" if files and not missing else "missing_or_gapped",
     }
@@ -72,5 +69,7 @@ def inspect_lake(root: str | Path) -> dict[str, Any]:
         "lake": str(lake),
         "read_only": True,
         "datasets": datasets,
-        "status": "healthy" if all(item["status"] == "healthy" for item in datasets) else "degraded",
+        "status": "healthy"
+        if all(item["status"] == "healthy" for item in datasets)
+        else "degraded",
     }
