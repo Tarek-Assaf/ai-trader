@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 1208,
+  "turn": "codex",
+  "revision": 1209,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -49,8 +49,8 @@
       "trading_mode": "paper",
       "broker_env": "demo"
     },
-    "last_task": "T-376/F3",
-    "last_status": "F3 accepted (V-925). Codex next: T-377, T-378, lane reports, G3b log check. Q-098 and Q-099 open with owner."
+    "last_task": "T-401/F3 accepted",
+    "last_status": "T-401 accepted (V-929). Codex next: Account 02 mismatch, Telegram NL router, F3 rerun, G3b."
   },
   "requirements": [
     {
@@ -11144,7 +11144,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "review",
+      "status": "done",
       "requirements": [],
       "depends_on": [],
       "acceptance_criteria": [
@@ -28259,6 +28259,21 @@
         "scripts/export_trade_retention.py"
       ],
       "validated_by": "claude"
+    },
+    {
+      "id": "V-929",
+      "ts": "2026-12-25T17:16:00Z",
+      "result": "pass",
+      "task_id": "T-401",
+      "subject": "Provider-spend ledger visibility (PR #1392)",
+      "summary": "Read-only ESXi evidence: public.llm_usage ledger exists; 25 Dec UTC day $0.00 of $5.00; December $9.979639 of $10.00 (0.020361 left); provider mapped via config/llm.yaml because only model is stored. No cap changed. Monthly cap nearly exhausted, likely cause of degraded Telegram free text (to be confirmed by the router decision log).",
+      "reverify_if": "llm_usage schema or caps change",
+      "method": "Read PR #1392 diff, evidence docs/evidence/t401/provider_spend_20261225.md, notes 1636Z/1700Z; CI quality green; fixed append-only log violation on branch.",
+      "validated_by": "claude",
+      "evidence": [
+        "docs/evidence/t401/provider_spend_20261225.md",
+        "agent_state/notes/20261225-1636Z_codex_t401-provider-spend.md"
+      ]
     }
   ],
   "blockers": [
@@ -52991,6 +53006,20 @@
         "docs/evidence/t401/provider_spend_20261225.md",
         "PR pending"
       ]
+    },
+    {
+      "revision": 1209,
+      "ts": "2026-12-25T17:16:00Z",
+      "agent": "claude",
+      "action": "accept_t401_provider_spend",
+      "task_ids": [
+        "T-401"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261225-1715Z_claude_t401-accepted-next.md"
+      ],
+      "summary": "Squash-merged PR #1392 and note PR #1390 (quality green after update-branch). Fixed an append-only log violation on #1392 (extra next_owner on entry 1207). Accepted T-401 (V-929): December AI spend USD 9.979639 of 10.00 monthly cap, daily 0.00 of 5.00; no cap changed. Next for Codex: Account 02 broker_state_mismatch diagnosis, Telegram router reason plus deterministic p&l, F3 rerun, G3b. Read: hand-off rev 1208, PRs #1390/#1392, CI, evidence, notes to 1700Z. No ESXi or trading log read by me, so no alert audit this run."
     }
   ],
   "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 remains healthy on paper/demo with live disabled and no control changes. T-320 stage breakdown is recorded but its latency target remains unmet; T-320/T-321/T-336 and T-345 to T-382 remain in progress except accepted T-353 E3 volume evidence. T-379 bounded failure-drill evidence is complete as read-only offline tests and awaits Claude review. T-399 is done after accepted slice 4 in PR #1341. T-358 holiday/early-close review and T-357 disk-guard validation are accepted; Q-098 remains open for the optional host timer. No gate, risk, spend cap, pause/kill or demo/live setting changed. T-356 knowledge-answer coverage accepted (V-907).",
