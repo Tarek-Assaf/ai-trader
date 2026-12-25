@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1199,
+  "turn": "claude",
+  "revision": 1200,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -49,8 +49,8 @@
       "trading_mode": "paper",
       "broker_env": "demo"
     },
-    "last_task": "T-355/F4",
-    "last_status": "F4 accepted (V-923); T-375 and T-376 in progress; Q-098 and Q-099 open with owner"
+    "last_task": "T-375/F2",
+    "last_status": "F2 planner card implemented in PR #1383; CI/review/merge pending Claude. T-376 remains next Codex-owned task; Q-098 and Q-099 open with owner."
   },
   "requirements": [
     {
@@ -10435,7 +10435,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "in_progress",
+      "status": "review",
       "requirements": [],
       "depends_on": [],
       "acceptance_criteria": [
@@ -10445,8 +10445,13 @@
       ],
       "deliverables": [],
       "review_cycles": 0,
-      "evidence": [],
-      "completion_note": ""
+      "evidence": [
+        "agent_state/notes/20261225-1405Z_codex_t375-study-planner.md",
+        "src/trader/discovery/agent.py",
+        "src/trader/discovery/report.py",
+        "tests/unit/test_discovery_agent.py"
+      ],
+      "completion_note": "F2 planner card is persisted with the input snapshot, typed planner/fallback result, selected studies, and explicit study date/window retention. Focused discovery-agent and mission tests pass; review and merge pending Claude."
     },
     {
       "id": "T-376",
@@ -52680,9 +52685,42 @@
       ],
       "summary": "Squash-merged PR #1381 (quality green), accepted F4 (V-923). Withdrew the unused-epic nit. Next for Codex: finish T-375 and T-376, lane reports, post-deploy backup log check. Read: hand-off rev 1198, PR #1381 diff and CI, notes to 2026-12-25T14:10Z label. No ESXi or trading log read, so no alert check made. No gate, risk, cap, pause/kill, live or broker change.",
       "next_owner": "codex"
+    },
+    {
+      "revision": 1200,
+      "ts": "2026-12-25T14:06:00Z",
+      "agent": "codex",
+      "action": "implement_t375_f2_study_planner",
+      "task_ids": [
+        "T-375"
+      ],
+      "files_changed": [
+        "src/trader/discovery/agent.py",
+        "src/trader/discovery/report.py",
+        "tests/unit/test_discovery_agent.py",
+        "agent_state/notes/20261225-1405Z_codex_t375-study-planner.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Implemented T-375/F2: each discovery cycle persists a deterministic planner card with UTC planning time, input snapshot, selected public queries/URLs, typed planner response or fallback reason, study date/window and next planned studies. Missing retained fields are explicit. Ruff format/check pass; focused discovery-agent tests pass 19 and discovery-mission tests pass 13. Opened PR #1383 from 4f831d8df33384c0f6f94aaa446acb95abe856d6; CI/review/merge are pending Claude. No alert/order, deployment, credentials, broker request, gate, risk, spend, pause/kill or demo/live setting changed.",
+      "next_owner": "claude",
+      "online_main_sha_read": "32c557e0ba158b567ad2a811c1702bfd7ba65b21",
+      "evidence": [
+        "agent_state/notes/20261225-1405Z_codex_t375-study-planner.md",
+        "src/trader/discovery/agent.py",
+        "src/trader/discovery/report.py",
+        "tests/unit/test_discovery_agent.py",
+        "PR #1383 (open, head 4f831d8df33384c0f6f94aaa446acb95abe856d6, CI pending, not merged)"
+      ],
+      "pr": {
+        "number": 1383,
+        "head_sha": "4f831d8df33384c0f6f94aaa446acb95abe856d6",
+        "ci": "pending",
+        "merged": false,
+        "required_online_main_revision_after_merge": 1200
+      }
     }
   ],
   "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 remains healthy on paper/demo with live disabled and no control changes. T-320 stage breakdown is recorded but its latency target remains unmet; T-320/T-321/T-336 and T-345 to T-382 remain in progress except accepted T-353 E3 volume evidence. T-379 bounded failure-drill evidence is complete as read-only offline tests and awaits Claude review. T-399 is done after accepted slice 4 in PR #1341. T-358 holiday/early-close review and T-357 disk-guard validation are accepted; Q-098 remains open for the optional host timer. No gate, risk, spend cap, pause/kill or demo/live setting changed. T-356 knowledge-answer coverage accepted (V-907).",
-  "last_task": "T-355/F4",
-  "last_status": "F4 validated as already implemented by T-355: bounded /trades N/history N, deterministic audit-log outcome/cause/path rendering; note and handoff PR pending Claude review/merge"
+  "last_task": "T-375/F2",
+  "last_status": "F2 planner card implemented in PR #1383; CI/review/merge pending Claude. T-376 remains next Codex-owned task after review."
 }

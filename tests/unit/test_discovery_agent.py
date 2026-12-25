@@ -186,6 +186,11 @@ def test_a_cycle_researches_tests_studies_modifies_and_reports(tmp_path: Path) -
     assert "Wider stops help." in report.lessons
     assert (tmp_path / "reports" / "latest.md").is_file()
     assert json.loads((tmp_path / "reports" / "latest.json").read_text())["cycle_id"]
+    planner = json.loads((tmp_path / "reports" / "planner.json").read_text())
+    assert planner["provider"] == "planner"
+    assert planner["selected_queries"] == ["gold reversal intraday"]
+    assert planner["next_planned_studies"][0]["query"] == "gold reversal intraday"
+    assert (tmp_path / "reports" / "planner.md").is_file()
     assert sent and "Full report" in sent[0]
     assert memory.data["cycles"] == 1 and memory.data["tested"]
 

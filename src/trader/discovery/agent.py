@@ -160,6 +160,7 @@ class _Cycle:
     research_done: int = 0
     read_urls: set[str] = field(default_factory=set)  # documents the model has been given
     mission: Mission | None = None  # the owner's goal, as it stood when the cycle began
+    planner_card: dict[str, Any] = field(default_factory=dict)
 
 
 class DiscoveryAgent:
@@ -295,6 +296,8 @@ class DiscoveryAgent:
         )
 
     async def _plan(self, cycle: _Cycle) -> QueryPlan:
+        planned_at = self._clock()
+        already_searched = self._memory.recent_queries()
         payload = {
             "task": (
                 "Plan what to read next to find intraday trading strategies that could work on "
@@ -304,7 +307,7 @@ class DiscoveryAgent:
             "markets": list(self._config.instruments),
             "timeframes_minutes": list(self._config.timeframes),
             "max_queries": self._config.max_queries,
-            "already_searched": self._memory.recent_queries(),
+            "already_searched": already_searched,
             "lessons_so_far": self._memory.lessons(),
             "closest_so_far": [
                 {
@@ -319,6 +322,11 @@ class DiscoveryAgent:
         }
         _add_goal(cycle, payload)
         plan = await self._ask(cycle, "discovery_planner", payload, QueryPlan)
+        provider = "planner"
+        fallback_reason = ""
+        if plan is None:
+            provider = "fallback_rotation"
+            fallback_reason = "The planner returned no usable response."
         queries = [clean_query(item) for item in (plan.queries if plan else [])]
         queries = [item for item in dict.fromkeys(queries) if item]
         if not queries:
@@ -326,11 +334,44 @@ class DiscoveryAgent:
             rotation = FALLBACK_TOPICS[start:] + FALLBACK_TOPICS[:start]
             queries = [item for item in rotation if item not in self._memory.recent_queries()][:3]
             cycle.notes.append("Search topics came from the built-in rotation, not the planner.")
-        return QueryPlan(
+            fallback_reason = fallback_reason or "No usable queries were returned."
+        result = QueryPlan(
             queries=queries[: self._config.max_queries],
             urls=list(plan.urls) if plan else [],
             reasoning=plan.reasoning if plan else "",
         )
+        cycle.planner_card = {
+            "schema_version": 1,
+            "cycle_id": cycle.cycle_id,
+            "planned_at": planned_at.isoformat(),
+            "provider": provider,
+            "provider_result": "typed QueryPlan response"
+            if plan is not None
+            else "no usable response",
+            "fallback_reason": fallback_reason,
+            "input_snapshot": {
+                "markets": list(self._config.instruments),
+                "timeframes_minutes": list(self._config.timeframes),
+                "max_queries": self._config.max_queries,
+                "already_searched": already_searched,
+                "lessons": payload["lessons_so_far"],
+                "closest_so_far": payload["closest_so_far"],
+            },
+            "selected_queries": result.queries,
+            "selected_urls": result.urls,
+            "reasoning": result.reasoning,
+            "study": {
+                "date": planned_at.date().isoformat(),
+                "market_study_computed_at": None,
+                "window": None,
+                "window_note": "The planner input did not retain a candle date range.",
+            },
+            "next_planned_studies": [
+                {"query": query, "url": result.urls[index] if index < len(result.urls) else None}
+                for index, query in enumerate(result.queries)
+            ],
+        }
+        return result
 
     # -- research --------------------------------------------------------------------------
     def _research(self, cycle: _Cycle, plan: QueryPlan) -> None:
@@ -414,6 +455,14 @@ class DiscoveryAgent:
             cycle.notes.append("The market study failed this cycle; ideas used no study.")
             return None
         if study is not None:
+            if cycle.planner_card:
+                card_study = cycle.planner_card["study"]
+                card_study["market_study_computed_at"] = study.get("computed_at")
+                if study.get("data_window") is not None:
+                    card_study["window"] = study.get("data_window")
+                    card_study["window_note"] = (
+                        "Window supplied by the retained market-study summary."
+                    )
             cycle.notes.append(
                 f"Market study ({study.get('computed_at', 'now')}): "
                 f"{len(study.get('survivors', []))} reactions beat random bars, "
@@ -987,6 +1036,7 @@ class DiscoveryAgent:
             notes=cycle.notes,
             studies=list(cycle.studies.values()),
             wishlist=cycle.wishlist[:10],
+            planner_card=cycle.planner_card,
         )
         report.write(self._report_dir)
         return report
