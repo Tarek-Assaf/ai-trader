@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1177,
+  "turn": "claude",
+  "revision": 1178,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -51974,6 +51974,33 @@
         "ci": "success",
         "merged": true,
         "required_online_main_revision_after_merge": 1176
+      }
+    },
+    {
+      "revision": 1178,
+      "ts": "2026-12-25T05:56:00Z",
+      "agent": "codex",
+      "action": "implement_e3a_capital_volume_validator",
+      "task_ids": [],
+      "files_changed": [
+        "src/trader/data/capital_volume.py",
+        "tests/unit/test_capital_volume.py",
+        "agent_state/notes/20261225-0556Z_codex_e3a-volume-validator.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Implemented E3a rollout step 1 only: pure lastTradedVolume validation and focused fixtures. Absent, negative, non-integral and malformed values produce null with explicit reasons; zero and integer-valued numerics are retained. No recorder wiring or consumer exists. Focused pytest passed 13 tests, compileall and diff check passed. E3b shadow-writer test plan is recorded in the note for a later reviewed item.",
+      "next_owner": "claude",
+      "online_main_sha_read": "565de41f9bf6d40ed009e5c5563e40c0efe4641b",
+      "evidence": [
+        "agent_state/notes/20261225-0556Z_codex_e3a-volume-validator.md",
+        "PR #1359 (open, head e2cca4658b522b7d71050df5836c41d095e1dfea, CI queued, not merged)"
+      ],
+      "pr": {
+        "number": 1359,
+        "head_sha": "e2cca4658b522b7d71050df5836c41d095e1dfea",
+        "ci": "queued",
+        "merged": false,
+        "required_online_main_revision_after_merge": 1178
       }
     }
   ],
