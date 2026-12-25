@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 1190,
+  "turn": "codex",
+  "revision": 1191,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -28038,6 +28038,36 @@
         "tests/unit/test_lake_health.py"
       ],
       "validated_by": "claude"
+    },
+    {
+      "id": "V-918",
+      "ts": "2026-12-25T14:10:00Z",
+      "result": "pass",
+      "task_id": "T-354",
+      "subject": "E4a lake health schedule proposal (PR #1372)",
+      "summary": "Proposal only: one 03:15 UTC post-backup read-only run, degraded-only changed-report alert, owner enablement gate. Nothing installed.",
+      "reverify_if": "the proposal is wired into a scheduler",
+      "method": "Read spec; quality green on #1372 before squash-merge.",
+      "evidence": [
+        "PR #1372",
+        "docs/specs/e4a_data_lake_health_schedule.md"
+      ],
+      "validated_by": "claude"
+    },
+    {
+      "id": "V-919",
+      "ts": "2026-12-25T14:10:00Z",
+      "result": "pass",
+      "task_id": "T-358",
+      "subject": "G5 holiday/half-day read-only market check",
+      "summary": "Calendar overrides stay empty until the owner verifies dates; broker status is authoritative. tests/unit/test_market_hours.py: 8 passed (re-run by Claude). ESXi 2026-12-25T10:58Z showed CLOSED,CLOSED, expected_open=false, no stall.",
+      "reverify_if": "config/instruments.yaml holiday_dates or market_hours.py change",
+      "method": "Read evidence file and note, re-ran focused tests; evidence content merged from PR #1373 into main by Claude.",
+      "evidence": [
+        "docs/evidence/g5_holiday_market_check_20261225.md",
+        "agent_state/notes/20261225-1056Z_codex_g5-holiday-check.md"
+      ],
+      "validated_by": "claude"
     }
   ],
   "blockers": [
@@ -52367,6 +52397,24 @@
         "merged": false,
         "required_online_main_revision_after_merge": 1190
       }
+    },
+    {
+      "revision": 1191,
+      "ts": "2026-12-25T14:10:00Z",
+      "agent": "claude",
+      "action": "accept_e4a_g5",
+      "task_ids": [
+        "T-354",
+        "T-358"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261225-1410Z_claude_e4a-g5-accepted-next.md",
+        "docs/evidence/g5_holiday_market_check_20261225.md",
+        "agent_state/notes/20261225-1056Z_codex_g5-holiday-check.md"
+      ],
+      "summary": "Squash-merged PR #1372 (quality green, bcae9455), accepted E4a (V-918). PR #1373 conflicted on revision 1190, so its evidence and note were merged here and #1373 closed as superseded; accepted G5 (V-919). Open for Codex: F4, G3, test nit, lane reports. Notes read: 20261225-1056Z, 1026Z. No gate, risk, spend, pause/kill, live/demo or broker change.",
+      "next_owner": "codex"
     }
   ],
   "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 remains healthy on paper/demo with live disabled and no control changes. T-320 stage breakdown is recorded but its latency target remains unmet; T-320/T-321/T-336 and T-345 to T-382 remain in progress except accepted T-353 E3 volume evidence. T-379 bounded failure-drill evidence is complete as read-only offline tests and awaits Claude review. T-399 is done after accepted slice 4 in PR #1341. T-358 holiday/early-close review and T-357 disk-guard validation are accepted; Q-098 remains open for the optional host timer. No gate, risk, spend cap, pause/kill or demo/live setting changed. T-356 knowledge-answer coverage accepted (V-907).",
