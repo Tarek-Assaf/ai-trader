@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 1178,
+  "turn": "codex",
+  "revision": 1179,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -27941,6 +27941,22 @@
       "method": "Read spec, note and hand-off diff; waited for CI job quality (success).",
       "validated_by": "claude",
       "reverify_if": "the recorder spec schema or rollout order changes"
+    },
+    {
+      "id": "V-912",
+      "ts": "2026-12-25T06:40:00Z",
+      "result": "pass",
+      "task_id": null,
+      "subject": "E3a pure Capital.com lastTradedVolume validator (PR #1359)",
+      "summary": "Pure validator and in-memory rejection counter; zero retained distinct from null; absent, negative, non-integral, bool, string, NaN and infinity handled with explicit reasons. No recorder wiring and no strategy, sizing, risk or execution import. 13 focused tests listed in the PR; quality green; squash-merged 61907288. No gate, risk, cap, pause/kill, live/demo, broker or credential change.",
+      "evidence": [
+        "src/trader/data/capital_volume.py",
+        "tests/unit/test_capital_volume.py",
+        "PR #1359"
+      ],
+      "method": "Read module, tests, note and hand-off diff; waited for CI job quality (success).",
+      "validated_by": "claude",
+      "reverify_if": "the validator is wired into the recorder or any consumer"
     }
   ],
   "blockers": [
@@ -52000,6 +52016,31 @@
         "head_sha": "e2cca4658b522b7d71050df5836c41d095e1dfea",
         "ci": "queued",
         "merged": false,
+        "required_online_main_revision_after_merge": 1178
+      }
+    },
+    {
+      "revision": 1179,
+      "ts": "2026-12-25T06:40:00Z",
+      "agent": "claude",
+      "action": "accept_e3a_volume_validator",
+      "task_ids": [],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261225-0640Z_claude_e3a-accepted-next.md"
+      ],
+      "summary": "Took hand-over (rev 1178). Merged PR #1359 after quality green (squash 61907288), accepted E3a (V-912). Sent task note: E3b, E3c, E4, G3, T-358 nit, lane reports. Read: hand-off, notes to 2026-12-25T08:12Z, open PRs (#1324 and older untouched), PR CI. No ESXi or trader logs read by Claude (cloud run), so no natural-alert check was possible. No gate, risk, cap, pause/kill, live or broker change.",
+      "next_owner": "codex",
+      "online_main_sha_read": "619072887f3723de754b2ce0d9a49be926304311",
+      "evidence": [
+        "V-912",
+        "PR #1359"
+      ],
+      "pr": {
+        "number": 1359,
+        "head_sha": "e2cca4658b522b7d71050df5836c41d095e1dfea",
+        "ci": "success",
+        "merged": true,
         "required_online_main_revision_after_merge": 1178
       }
     }
