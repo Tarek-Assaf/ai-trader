@@ -19,7 +19,7 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
-from trader.core.accounts import scoped_lease_key
+from trader.core.accounts import current_account_id, scoped_lease_key
 from trader.core.audit import SqlAuditWriter
 from trader.core.settings import EnvironmentSettings
 from trader.reports.trade_ledger import TradeLedger
@@ -140,7 +140,11 @@ def build_runtime_services(
         # Never default to an always-RUN control source: without the real
         # kill/pause channel the runtime must stay stopped (invariant 11).
         raise RuntimeDependencyUnavailable("runtime service unavailable: control channel")
-    journal: Any = provided.get("journal") or ExecutionJournal(engine)
+    # Every worker has its own database, pause latch and execution journal.  The
+    # unnumbered process is account 01, while numbered workers set ACCOUNT_ID
+    # (for example acct-02).  Passing the process account explicitly prevents a
+    # worker from reading or latching the main account's journal state.
+    journal: Any = provided.get("journal") or ExecutionJournal(engine, current_account_id())
     soak_monitor = provided.get("soak_monitor")
     if "log_scanner" not in provided:
         from trader.runtime.soak import LogScanner

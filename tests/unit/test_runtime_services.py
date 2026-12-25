@@ -68,6 +68,28 @@ def test_no_service_overrides_builds_real_paper_services() -> None:
     assert result["guardian_context_provider"].__class__.__name__ == "RuntimeContextProvider"
 
 
+def test_worker_runtime_uses_its_numbered_execution_journal(monkeypatch) -> None:
+    """A worker must not inherit account 01's pause or unresolved intents."""
+    configs = load_all_configs(ROOT / "config")
+    settings = SimpleNamespace(
+        redis_url=SecretStr("redis://unused"),
+        database_url=SecretStr("sqlite://"),
+    )
+    monkeypatch.setenv("ACCOUNT_ID", "acct-02")
+
+    result = build_runtime_services(
+        settings,
+        configs,
+        overrides={
+            "redis_client": _Redis(),
+            "control_source": object(),
+            "control_writer": object(),
+        },
+    )
+
+    assert result["order_manager"]._journal.account_id == "acct-02"
+
+
 def test_missing_control_channel_keeps_runtime_stopped() -> None:
     import pytest
 
