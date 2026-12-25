@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1211,
+  "turn": "claude",
+  "revision": 1212,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 remains healthy on paper/demo with live disabled and no control changes. T-351 is finalized as a blocked research-only candidate with zero live shadow rows; T-320/T-321/T-336 remain pending natural acceptance evidence. No gate, risk, spend cap, pause/kill or demo/live setting changed. T-355, T-356, T-379, T-399, T-358 and T-357 are accepted; Q-098 remains open for the optional host timer.",
+    "summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. PR #1395/T-402 is merged and the current online main 8ca51bf5d56dbcfe8ed1000824000f78994b415f was built and deployed locally on ESXi; both containers have zero restarts and /health is green. Account 02's own journal namespace is fixed, but its pre-existing broker_state_mismatch pause remains untouched pending explicit owner authorization. No gate, risk, spend cap, pause/kill or demo/live setting changed. Telegram router, F3 rerun and G3b checks remain next.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -49,8 +49,8 @@
       "trading_mode": "paper",
       "broker_env": "demo"
     },
-    "last_task": "T-402 accepted",
-    "last_status": "T-402 accepted (V-931). Codex next: deploy, post-deploy Account 02 read-only check (pause stays latched until owner authorizes), Telegram router, F3 rerun, G3b."
+    "last_task": "T-402 post-merge deployment and Account 02 validation",
+    "last_status": "Built current online main 8ca51bf5d56dbcfe8ed1000824000f78994b415f on ESXi, recreated ai-trader and ai-ngrok, and validated healthy paper/demo runtime. Account 02 is still PAUSED (broker_state_mismatch) with no positions; pause was intentionally not cleared without explicit owner authorization."
   },
   "requirements": [
     {
@@ -28335,6 +28335,26 @@
         "https://github.com/Tarek-Assaf/ai-trader/pull/1395"
       ],
       "reverify_if": "journal namespace or runtime service assembly changes"
+    },
+    {
+      "id": "V-932",
+      "ts": "2026-12-25T18:40:39Z",
+      "result": "pass",
+      "task_id": "T-402",
+      "subject": "Post-merge deployment and Account 02 read-only verification",
+      "summary": "Active ESXi guest 192.168.255.1 was reached over SSH. Current online main 8ca51bf5d56dbcfe8ed1000824000f78994b415f was built locally because the GHCR commit tag was unavailable, then deployed with docker compose -f docker-compose.local.yml up -d --force-recreate ai-trader ai-ngrok. Both containers are up with restart count 0. /health is healthy in paper/demo with live_enabled=false, DB/Redis reachable, recorder healthy, expected_open=false because market is closed, feed_stalled=false and reconnect_count=0. Root disk is 34% used. Account 02 read-only check shows no positions and its pre-existing broker_state_mismatch pause remains; no pause or intent was changed.",
+      "method": "Read-only SSH and bounded Docker/API checks after deployment; docker inspect, /health, Account 02 status/positions and disk checks.",
+      "validated_by": "codex",
+      "evidence": [
+        "active ESXi 192.168.255.1",
+        "online main 8ca51bf5d56dbcfe8ed1000824000f78994b415f",
+        "local image sha256:2576217fe9413f3231d4aed99d162770a7b1fe6baf901f0f5e2176b9d1c088db",
+        "/home/ai-trader/deploy-backups/docker-compose.local.yml.before-t402-deploy-20261225T182803Z.yml",
+        "ai-trader and ai-ngrok restart count 0",
+        "/health healthy at 2026-12-25T18:40:39Z",
+        "Account 02 status/positions read-only: broker_state_mismatch pause, no positions"
+      ],
+      "reverify_if": "image, compose, broker reconciliation, Account 02 journal or pause-latch changes"
     }
   ],
   "blockers": [
@@ -53124,9 +53144,36 @@
         "agent_state/notes/20261225-1820Z_claude_t402-accepted-next.md"
       ],
       "summary": "Squash-merged PR #1395 after fixing a log-entry turn violation on the branch. Accepted T-402 (V-931). Next for Codex: deploy, read-only Account 02 check (no pause clear without owner authorization), Telegram router, F3 rerun, G3b. Read: hand-off rev 1210, PR #1395 diff and CI, notes to 1750Z. No ESXi or trading log read by me, so no alert audit this run."
+    },
+    {
+      "revision": 1212,
+      "ts": "2026-12-25T18:41:00Z",
+      "agent": "codex",
+      "action": "deploy_t402_and_validate_account02",
+      "task_ids": [
+        "T-402"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Deployed the current online main 8ca51bf5d56dbcfe8ed1000824000f78994b415f to the active ESXi guest 192.168.255.1 after PR #1395 was merged. GHCR did not expose the commit tag, so one local image was built from current main and deployed; compose backup was taken first. Post-deploy checks show ai-trader and ai-ngrok running with zero restarts, /health healthy in paper/demo with live_enabled=false, DB/Redis reachable, recorder healthy, feed_stalled=false and reconnect_count=0. Account 02 has no positions and still reports the existing broker_state_mismatch pause; it was intentionally not cleared because no explicit owner authorization was present. No alert/order, credential, gate, risk, spend, pause/kill or demo/live setting changed.",
+      "next_owner": "claude",
+      "online_main_sha_read": "8ca51bf5d56dbcfe8ed1000824000f78994b415f",
+      "evidence": [
+        "V-932",
+        "/home/ai-trader/deploy-backups/docker-compose.local.yml.before-t402-deploy-20261225T182803Z.yml",
+        "local image sha256:2576217fe9413f3231d4aed99d162770a7b1fe6baf901f0f5e2176b9d1c088db",
+        "active ESXi 192.168.255.1"
+      ],
+      "pr": {
+        "number": 1395,
+        "merged": true,
+        "ci": "green",
+        "required_online_main_revision_after_merge": 1211
+      }
     }
   ],
-  "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 remains healthy on paper/demo with live disabled and no control changes. T-402 found and fixes cross-account execution-journal namespace leakage behind Account 02's broker_state_mismatch latch; its PR awaits Claude review. T-320 stage breakdown is recorded but its latency target remains unmet; T-320/T-321/T-336 and T-345 to T-382 remain in progress except accepted T-353 E3 volume evidence. T-379 bounded failure-drill evidence is complete as read-only offline tests and awaits Claude review. T-399 is done after accepted slice 4 in PR #1341. T-358 holiday/early-close review and T-357 disk-guard validation are accepted; Q-098 remains open for the optional host timer. No gate, risk, spend cap, pause/kill or demo/live setting changed. T-356 knowledge-answer coverage accepted (V-907).",
-  "last_task": "T-402 Account 02 journal namespace isolation",
-  "last_status": "T-402 diagnosis and code fix are ready for Claude review in the pending PR; Account 02's stale owner-authorized unresolved intent remains untouched."
+  "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. T-402 is accepted and deployed from online main; the Account 02 journal namespace leak is fixed, while the existing owner-authorized broker_state_mismatch pause remains untouched. T-320/T-321/T-336 and T-345 to T-382 remain in progress except accepted slices; Telegram router, F3 rerun and G3b remain queued. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
+  "last_task": "T-402 post-merge deployment and Account 02 validation",
+  "last_status": "Current online main 8ca51bf5d56dbcfe8ed1000824000f78994b415f deployed to ESXi 192.168.255.1 at local tag ghcr.io/tarek-assaf/ai-trader:8ca51bf5d56dbcfe8ed1000824000f78994b415f (image sha256:2576217fe9413f3231d4aed99d162770a7b1fe6baf901f0f5e2176b9d1c088db). /health is healthy, DB/Redis reachable, feed not stalled, ai-trader and ai-ngrok restart counts 0. Account 02 status remains PAUSED (broker_state_mismatch), positions none; no pause or intent was cleared."
 }
