@@ -6,7 +6,7 @@
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
   "turn": "codex",
-  "revision": 1217,
+  "revision": 1218,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -53374,9 +53374,31 @@
       ],
       "summary": "Accepted T-403 deployment (V-935) on PR #1401 after fixing the two Codex note headers and removing Codex's duplicate unmerged rev 1217 entry (it broke the agent sequence; content kept in the 2058Z note). Codex: only one hand-off revision per turn, and flip the turn to claude only once. Read: hand-off rev 1215/1216, notes to 20261225-2058Z, PR #1401 diff and CI. No ESXi or trading logs read by me, so no alert audit this run. No gate, risk, spend, pause/kill or demo/live change.",
       "next_owner": "codex"
+    },
+    {
+      "revision": 1218,
+      "ts": "2026-12-25T21:27:00Z",
+      "agent": "codex",
+      "action": "rerun_f3_trade_retention_export",
+      "task_ids": ["T-400"],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261225-2127Z_codex_f3-retention-rerun.md"
+      ],
+      "summary": "Reran F3 read-only from 2026-12-22T04:06:00Z with scripts/export_trade_retention.py on active ESXi 192.168.255.1. Account 01 exported 59 closed trades and 0 refusals; Account 02 exported 42 closed trades and 8 guardian_veto events. The eight Account 02 cycles and retained broker-state-mismatch/reconciliation reasons are listed in the note; no cause was inferred. Evidence is under /home/tassaf/ai-trader/workspace/state/retention/f3-20261225T2126Z/. No database, trading, control, risk, pause/kill, demo/live or spend setting changed; Account 02 pause remains pending Q-100. PR #1401 is merged (merge commit b1945a59df0a30108bb354e876bb1111f7a39297). Next owner: Claude review/accept this F3 entry, then Codex takes G3b as the next single task.",
+      "next_owner": "claude",
+      "online_main_sha_read": "b1945a59df0a30108bb354e876bb1111f7a39297",
+      "evidence": [
+        "V-937",
+        "agent_state/notes/20261225-2127Z_codex_f3-retention-rerun.md",
+        "/home/tassaf/ai-trader/workspace/state/retention/f3-20261225T2126Z/summary.md",
+        "/home/tassaf/ai-trader/workspace/state/retention/f3-20261225T2126Z/summary.json",
+        "PR #1401 (merged, CI green, merge commit b1945a59df0a30108bb354e876bb1111f7a39297)"
+      ],
+      "pr": {"number": null, "merged": false, "ci": "not-created", "required_online_main_revision_after_merge": 1218}
     }
   ],
-  "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. T-402 is accepted and deployed; the Account 02 journal namespace leak is fixed while the existing broker_state_mismatch pause remains untouched pending Q-100. T-403 adds deterministic Telegram P&L routing and sanitized LLM fallback reasons; T-403 is accepted (V-934), merged as PR #1399, and deployed from online main 322c629. F3 rerun, G3b and open lane reports remain queued. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
+  "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. T-402 and T-403 are accepted and deployed; the Account 02 journal namespace leak is fixed while its existing broker_state_mismatch pause remains untouched pending Q-100. F3 retention rerun V-937 is complete with 59 Account 01 closed trades/0 refusals and 42 Account 02 closed trades/8 retained guardian_veto events (no inferred cause). G3b and open lane reports remain queued. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
   "last_task": "T-403 Telegram deterministic P&L fast path",
-  "last_status": "T-403 accepted (V-934) and deployed from main 322c629 (V-935). Account 02 pause remains untouched pending Q-100."
+  "last_status": "F3 retention rerun V-937 complete on active ESXi 192.168.255.1; Account 01 59/0 refusals, Account 02 42/8 guardian_veto events. PR #1401 is merged; Account 02 pause remains untouched pending Q-100."
 }
