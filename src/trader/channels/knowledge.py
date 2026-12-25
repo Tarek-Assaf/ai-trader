@@ -24,6 +24,7 @@ _MAX_ITEMS = 4
 _VWAP_NOTE = "HistData has no volume: this is an equal-weight average, not true VWAP."
 _NOT_TESTED = "I have not tested that"
 _GLOSSARY = Path(__file__).with_name("knowledge_glossary.json")
+_EVIDENCE = Path(__file__).resolve().parents[3] / "docs" / "evidence"
 
 _WORD_RE = re.compile(r"[a-z0-9]+")
 _NAME_PERIOD_RE = re.compile(r"(ema|sma|rsi|adx|atr)(\d+)")
@@ -118,7 +119,10 @@ def _read(path: Path) -> _Source | None:
         return None
     stamp = None
     if isinstance(payload, Mapping):
-        stamp = _ISO_DATE_RE.search(str(payload.get("computed_at") or payload.get("date") or ""))
+        stamp_value = (
+            payload.get("computed_at") or payload.get("generated_at") or payload.get("date")
+        )
+        stamp = _ISO_DATE_RE.search(str(stamp_value or ""))
     elif path.suffix == ".md":
         stamp = _ISO_DATE_RE.search("\n".join(text.splitlines()[:5]))
     date = "-".join(stamp.groups()) if stamp else f"file updated {modified:%Y-%m-%d}"
@@ -225,10 +229,21 @@ class KnowledgeHandler:
     """Answer a question from local read-only files; no broker access."""
 
     def __init__(
-        self, state_dir: str | Path | None = None, glossary: str | Path | None = None
+        self,
+        state_dir: str | Path | None = None,
+        glossary: str | Path | None = None,
+        evidence_dir: str | Path | None = None,
     ) -> None:
         self.state_dir = Path(state_dir) if state_dir is not None else discovery_state_dir()
         self.glossary = Path(glossary) if glossary is not None else _GLOSSARY
+        if evidence_dir is not None:
+            self.evidence_dir = Path(evidence_dir)
+        elif state_dir is None:
+            self.evidence_dir = _EVIDENCE
+        else:
+            # Isolated callers/tests must opt in to repository evidence. This
+            # keeps a missing custom state directory genuinely missing.
+            self.evidence_dir = self.state_dir / "evidence"
 
     def __call__(self, topic: str, kind: str = "knowledge_question") -> str:
         clean = " ".join(str(topic).split())[:64]
@@ -247,6 +262,12 @@ class KnowledgeHandler:
             "memory": self.state_dir / "memory.json",
             "lessons_json": self.state_dir / "lessons.json",
             "lessons_md": self.state_dir / "lessons.md",
+            # These are allow-listed, read-only evidence artifacts.  They are
+            # deliberately separate from discovery state so answers can say
+            # when a trade-path field was not retained instead of inferring it.
+            "t331_loss_autopsy": self.evidence_dir / "t331_loss_autopsy.md",
+            "t342_trade_paths": self.evidence_dir / "t342_trade_paths.json",
+            "t350_weekly_lessons": self.evidence_dir / "t350" / "t350_weekly_lessons.json",
         }
         sources: dict[str, _Source] = {}
         broken: list[str] = []
@@ -335,13 +356,18 @@ class KnowledgeHandler:
     def _mentions(self, item: _Item, sources: Mapping[str, _Source]) -> list[str]:
         """Matching lines from the report, year board and lessons, each with source and date."""
         found: list[str] = []
-        for role in ("report", "yearboard"):
+        for role in ("report", "yearboard", "t331_loss_autopsy", "t342_trade_paths"):
             source = sources.get(role)
             if source is None:
                 continue
             lines = [line for line in source.text.splitlines() if item.in_text(line)]
+            if not lines and item.in_text(source.name.replace("_", " ").rsplit(".", 1)[0]):
+                lines = [
+                    "Read-only evidence file is present; its retained fields and "
+                    "limitations are not inferred; no causality is claimed."
+                ]
             found.extend(f"- {source.name} ({source.date}): {_clip(line)}" for line in lines[:2])
-        for role in ("memory", "lessons_json", "lessons_md"):
+        for role in ("memory", "lessons_json", "lessons_md", "t350_weekly_lessons"):
             source = sources.get(role)
             if source is None:
                 continue
@@ -350,9 +376,16 @@ class KnowledgeHandler:
                 for text in _lesson_strings(source)
                 if item.in_text(text) and "holdout" not in text.casefold()
             ]
-            found.extend(
-                f"- lesson, {source.name} ({source.date}): {_clip(text)}" for text in lessons[-3:]
-            )
+            if lessons:
+                found.extend(
+                    f"- lesson, {source.name} ({source.date}): {_clip(text)}"
+                    for text in lessons[-3:]
+                )
+            elif item.in_text(source.name.replace("_", " ").rsplit(".", 1)[0]):
+                found.append(
+                    f"- {source.name} ({source.date}): read-only evidence is present; "
+                    "missing retained fields remain explicitly missing."
+                )
         return found
 
     def _recent_answer(self, sources: Mapping[str, _Source], broken: Sequence[str]) -> str:
@@ -379,6 +412,13 @@ class KnowledgeHandler:
                 if text.strip() and "holdout" not in text.casefold()
             ]
             lessons.extend(f"- {_clip(text)} ({source.date})" for text in visible[-3:])
+        for role in ("t331_loss_autopsy", "t342_trade_paths", "t350_weekly_lessons"):
+            source = sources.get(role)
+            if source is not None:
+                parts.append(
+                    f"Read-only evidence ({source.name}, {source.date}) is available; "
+                    "answers preserve its missing-field and no-causality limitations."
+                )
         if lessons:
             parts.append("Newest lessons:\n" + "\n".join(lessons[:6]))
         study = sources.get("study")
