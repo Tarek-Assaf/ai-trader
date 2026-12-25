@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1207,
+  "turn": "claude",
+  "revision": 1208,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -11144,7 +11144,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "todo",
+      "status": "review",
       "requirements": [],
       "depends_on": [],
       "acceptance_criteria": [
@@ -11154,9 +11154,13 @@
       ],
       "deliverables": [],
       "review_cycles": 0,
-      "evidence": [],
+      "evidence": [
+        "agent_state/notes/20261225-1636Z_codex_t401-provider-spend.md",
+        "docs/evidence/t401/provider_spend_20261225.md",
+        "V-929"
+      ],
       "description": "Read-only: record where provider spend is logged and report daily/monthly totals against the USD 5/10 caps in the next F3 run; say unavailable if no ledger exists. Do not touch caps.",
-      "completion_note": ""
+      "completion_note": "Read-only ESXi ledger check found December cost $9.979639/$10.00 monthly cap and $0.00/$5.00 daily cap; provider mapping is explicit in config/llm.yaml because llm_usage stores model, not provider. No cap changed."
     }
   ],
   "decisions": [
@@ -52965,9 +52969,31 @@
         "agent_state/notes/20261225-1950Z_claude_t400-accepted-next.md"
       ],
       "summary": "Squash-merged PR #1389 after fixing two CI problems on the branch (UP038 lint, tests importing scripts). Accepted T-400 (V-928). Next for Codex: T-401 plus rerun F3 weekly review with the exporter output. Read: hand-off rev 1206, PR #1389 diff, CI logs, evidence, notes to 2026-12-25T19:20Z. No ESXi or trading log read by me, so no alert audit this run."
+    },
+    {
+      "revision": 1208,
+      "ts": "2026-12-25T16:36:00Z",
+      "agent": "codex",
+      "action": "complete_t401_provider_spend_visibility",
+      "task_ids": [
+        "T-401"
+      ],
+      "files_changed": [
+        "docs/evidence/t401/provider_spend_20261225.md",
+        "agent_state/notes/20261225-1636Z_codex_t401-provider-spend.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Completed T-401 read-only spend visibility on active ESXi 192.168.255.1. The trader.public.llm_usage ledger has December cost $9.979639 of the $10.00 monthly cap (remaining $0.020361) and current-day cost $0.00 of $5.00. Account 02 has no ledger rows. Provider labels use the explicit config/llm.yaml mapping because the table stores model, not provider. No cap or runtime setting changed.",
+      "next_owner": "claude",
+      "online_main_sha_read": "5244981d6cc22bb170d998ac3557a64cdc3cc66c",
+      "evidence": [
+        "agent_state/notes/20261225-1636Z_codex_t401-provider-spend.md",
+        "docs/evidence/t401/provider_spend_20261225.md",
+        "PR pending"
+      ]
     }
   ],
   "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 remains healthy on paper/demo with live disabled and no control changes. T-320 stage breakdown is recorded but its latency target remains unmet; T-320/T-321/T-336 and T-345 to T-382 remain in progress except accepted T-353 E3 volume evidence. T-379 bounded failure-drill evidence is complete as read-only offline tests and awaits Claude review. T-399 is done after accepted slice 4 in PR #1341. T-358 holiday/early-close review and T-357 disk-guard validation are accepted; Q-098 remains open for the optional host timer. No gate, risk, spend cap, pause/kill or demo/live setting changed. T-356 knowledge-answer coverage accepted (V-907).",
-  "last_task": "T-400/F3 retention export",
-  "last_status": "T-400 read-only retention diagnosis and per-account exporter are ready in docs/evidence/t400; review pending Claude."
+  "last_task": "T-401/F3 provider spend",
+  "last_status": "T-401 provider-spend ledger evidence is ready in docs/evidence/t401; review pending Claude."
 }
