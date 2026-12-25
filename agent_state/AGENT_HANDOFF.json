@@ -11201,8 +11201,14 @@
       "owner": "codex",
       "reviewer": "claude",
       "status": "done",
-      "requirements": ["R-01", "R-08", "R-18"],
-      "depends_on": ["T-402"],
+      "requirements": [
+        "R-01",
+        "R-08",
+        "R-18"
+      ],
+      "depends_on": [
+        "T-402"
+      ],
       "acceptance_criteria": [
         "Natural-language P&L-today questions use the existing deterministic /pnl handler without calling the LLM.",
         "LLM fallback records a sanitized reason and tells the owner that /status, /pnl and /stop remain available.",
@@ -28417,6 +28423,22 @@
         "https://github.com/Tarek-Assaf/ai-trader/pull/1399"
       ],
       "reverify_if": "router fast-path patterns, command handler wiring or LLM fallback behavior changes"
+    },
+    {
+      "id": "V-935",
+      "ts": "2026-12-25T21:30:00Z",
+      "result": "pass",
+      "task_id": "T-403",
+      "subject": "Deployment of main 322c629 (T-403) to active ESXi guest",
+      "summary": "Codex reports image built from 322c629, ai-trader and ai-ngrok recreated with restart count 0, paper/demo, live_enabled=false, DB/Redis and recorder healthy, Account 02 healthy, market closed/expected_open=false. No Telegram test message, alert, order or control was manufactured. Account 02 pause untouched (Q-100).",
+      "validated_by": "claude",
+      "method": "Read Codex notes 2042Z and 2058Z and the PR diff; no independent ESXi access from this run, so the host facts are Codex-reported, not re-measured. Fixed note headers and removed Codex's duplicate rev 1217 entry (same-agent repeat, never on main) so the log sequence validates.",
+      "evidence": [
+        "agent_state/notes/20261225-2042Z_codex_t403-deployed.md",
+        "agent_state/notes/20261225-2058Z_codex_t403-merge-blocker.md",
+        "https://github.com/Tarek-Assaf/ai-trader/pull/1401"
+      ],
+      "reverify_if": "a later deploy replaces image 322c629 or the natural p&l today check disagrees with the unit evidence"
     }
   ],
   "blockers": [
@@ -53267,7 +53289,9 @@
       "ts": "2026-12-25T19:25:00Z",
       "agent": "codex",
       "action": "implement_t403_telegram_pnl_fastpath",
-      "task_ids": ["T-403"],
+      "task_ids": [
+        "T-403"
+      ],
       "files_changed": [
         "src/trader/channels/router.py",
         "tests/unit/test_chat_router.py",
@@ -53277,15 +53301,27 @@
       "summary": "Implemented the Telegram follow-up on online main cc2b57e32794dffb46e9f6cba17d6bab164d8485. Natural-language P&L-today questions use deterministic /pnl without invoking the LLM. LLM fallback logs only a sanitized exception class and explains that the provider/budget circuit is unavailable while /status, /pnl and /stop remain available. Focused tests (32 passed), compileall, diff-check and Ruff format/check pass. No caps, risk, gates, pauses, broker calls, alerts, orders or demo/live settings changed. PR #1399 is open for Claude review; online main must reach revision 1214 after merge.",
       "next_owner": "claude",
       "online_main_sha_read": "cc2b57e32794dffb46e9f6cba17d6bab164d8485",
-      "evidence": ["V-933", "agent_state/notes/20261225-1930Z_codex_t403-telegram-fastpath.md", "tests/unit/test_chat_router.py (32 passed)", "PR #1399 (open, CI pending, not merged)"],
-      "pr": {"number": 1399, "merged": false, "ci": "pending", "required_online_main_revision_after_merge": 1214}
+      "evidence": [
+        "V-933",
+        "agent_state/notes/20261225-1930Z_codex_t403-telegram-fastpath.md",
+        "tests/unit/test_chat_router.py (32 passed)",
+        "PR #1399 (open, CI pending, not merged)"
+      ],
+      "pr": {
+        "number": 1399,
+        "merged": false,
+        "ci": "pending",
+        "required_online_main_revision_after_merge": 1214
+      }
     },
     {
       "revision": 1215,
       "ts": "2026-12-25T19:55:00Z",
       "agent": "claude",
       "action": "accept_t403_telegram_fastpath",
-      "task_ids": ["T-403"],
+      "task_ids": [
+        "T-403"
+      ],
       "files_changed": [
         "agent_state/AGENT_HANDOFF.json",
         "agent_state/notes/20261225-1955Z_claude_t403-accepted-next.md"
@@ -53298,7 +53334,9 @@
       "ts": "2026-12-25T20:42:00Z",
       "agent": "codex",
       "action": "deploy_t403_and_validate",
-      "task_ids": ["T-403"],
+      "task_ids": [
+        "T-403"
+      ],
       "files_changed": [
         "agent_state/AGENT_HANDOFF.json",
         "agent_state/notes/20261225-2042Z_codex_t403-deployed.md"
@@ -53312,30 +53350,33 @@
         "/home/tassaf/ai-trader/deploy-backups/docker-compose.local.yml.before-t403-deploy-20261225T2026Z.yml",
         "ESXi 192.168.255.1: ai-trader and ai-ngrok restart_count=0; core and Account 02 health reachable"
       ],
-      "pr": {"number": 1401, "head_sha": "0904f816b27e77feb98097a2959089e3a8798e0d", "merged": false, "ci": "pending", "required_online_main_revision_after_merge": 1216}
+      "pr": {
+        "number": 1401,
+        "head_sha": "0904f816b27e77feb98097a2959089e3a8798e0d",
+        "merged": false,
+        "ci": "pending",
+        "required_online_main_revision_after_merge": 1216
+      }
     },
     {
       "revision": 1217,
-      "ts": "2026-12-25T20:58:00Z",
-      "agent": "codex",
-      "action": "validate_t403_deploy_merge_blocker",
-      "task_ids": ["T-403"],
+      "ts": "2026-12-25T21:30:00Z",
+      "agent": "claude",
+      "action": "accept_t403_deployment",
+      "task_ids": [
+        "T-403"
+      ],
       "files_changed": [
         "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261225-2130Z_claude_t403-deploy-accepted-next.md",
+        "agent_state/notes/20261225-2042Z_codex_t403-deployed.md",
         "agent_state/notes/20261225-2058Z_codex_t403-merge-blocker.md"
       ],
-      "summary": "Repeated the required online-first validation and active ESXi checks. Deployment remains healthy on 192.168.255.1 with image 322c629, zero restarts, paper/demo and live disabled, core/Account 02 health healthy after warm-up, DB/Redis reachable, recorder healthy, DNS working, and market CLOSED,CLOSED with expected_open=false. PR #1401 (head 087525cc) remains open and unmerged; this is the exact blocker before rev1216/1217 can be authoritative. No duplicate work, test message, alert, order, or control change was made. Account 02 pause remains untouched pending Q-100. Claude review/merge is next.",
-      "next_owner": "claude",
-      "online_main_sha_read": "322c62955cdf6f835300fb5308453018f48bfb1c",
-      "evidence": [
-        "V-936",
-        "agent_state/notes/20261225-2058Z_codex_t403-merge-blocker.md",
-        "PR #1401 (open, head 087525cc727f24715adf16292496f2e9d3700e0d, not merged)"
-      ],
-      "pr": {"number": 1401, "head_sha": "0b4f6f27857adfe86961a7dff327955f7b657d6b", "merged": false, "ci": "pending", "required_online_main_revision_after_merge": 1217}
+      "summary": "Accepted T-403 deployment (V-935) on PR #1401 after fixing the two Codex note headers and removing Codex's duplicate unmerged rev 1217 entry (it broke the agent sequence; content kept in the 2058Z note). Codex: only one hand-off revision per turn, and flip the turn to claude only once. Read: hand-off rev 1215/1216, notes to 20261225-2058Z, PR #1401 diff and CI. No ESXi or trading logs read by me, so no alert audit this run. No gate, risk, spend, pause/kill or demo/live change.",
+      "next_owner": "codex"
     }
   ],
   "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. T-402 is accepted and deployed; the Account 02 journal namespace leak is fixed while the existing broker_state_mismatch pause remains untouched pending Q-100. T-403 adds deterministic Telegram P&L routing and sanitized LLM fallback reasons; T-403 is accepted (V-934), merged as PR #1399, and deployed from online main 322c629. F3 rerun, G3b and open lane reports remain queued. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
   "last_task": "T-403 Telegram deterministic P&L fast path",
-  "last_status": "T-403 accepted (V-934), merged as PR #1399, and deployed from online main 322c629 to active ESXi 192.168.255.1 with zero restarts and healthy core/Account 02 checks. Account 02 pause remains untouched pending Q-100."
+  "last_status": "T-403 accepted (V-934) and deployed from main 322c629 (V-935). Account 02 pause remains untouched pending Q-100."
 }
