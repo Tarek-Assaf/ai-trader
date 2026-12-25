@@ -4,7 +4,7 @@ from sqlalchemy import create_engine
 
 from trader.core.audit import AuditEvent, SqlAuditWriter
 from trader.core.db import metadata
-from trader.reports.trade_history import summarize, trade_history_text
+from trader.reports.trade_history import normalize_history_limit, summarize, trade_history_text
 
 T0 = datetime(2026, 10, 29, 6, 0, tzinfo=UTC)
 
@@ -70,3 +70,21 @@ def test_summary_shows_the_real_result_when_it_is_known() -> None:
     ]
     text = summarize(rows)
     assert "Result: -$2.41 (stop loss)" in text
+    assert "Cause: stop loss" in text
+    assert "MFE/MAE not retained" in text
+
+
+def test_history_limit_is_bounded_and_path_fields_are_shown() -> None:
+    assert normalize_history_limit("3") == 3
+    assert normalize_history_limit("0") == 1
+    assert normalize_history_limit("999") == 20
+    rows = _rows() + [
+        (
+            T0 + timedelta(minutes=10),
+            "trade_result",
+            {"deal_id": "D1", "pnl": "1", "cause": "take profit", "mfe_r": "1.2", "mae_r": "0.3"},
+        )
+    ]
+    text = summarize(rows, limit=1)
+    assert "Cause: take profit" in text
+    assert "Path: MFE 1.2R, MAE 0.3R" in text

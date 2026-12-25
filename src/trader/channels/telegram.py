@@ -449,10 +449,11 @@ class TelegramChannel:
             return
         if command == "/trades":
             choice = argument.lower().strip()
+            choice_word = choice.split(maxsplit=1)[0] if choice else ""
             if choice in {"open", "positions"}:
                 self._send(chat_id, self._render("/positions", ""))
-            elif choice in {"history", "recent", "report"}:
-                self._send(chat_id, self._render("/trades", "history"))
+            elif choice_word in {"history", "recent", "report"} or choice.isdecimal():
+                self._send(chat_id, self._render("/trades", argument))
             else:
                 self._send(
                     chat_id,

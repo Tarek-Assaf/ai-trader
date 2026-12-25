@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1169,
+  "turn": "claude",
+  "revision": 1170,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 remains healthy on paper/demo with live disabled and no control changes. T-320/T-321/T-336 remain pending natural acceptance evidence; T-356 knowledge-answer evidence coverage is complete and awaits Claude review. No gate, risk, spend cap, pause/kill or demo/live setting changed. T-379, T-399, T-358 and T-357 are accepted; Q-098 remains open for the optional host timer.",
+    "summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 remains healthy on paper/demo with live disabled and no control changes. T-355 bounded last-N trade-history command is complete and awaits Claude review; T-320/T-321/T-336 remain pending natural acceptance evidence. No gate, risk, spend cap, pause/kill or demo/live setting changed. T-356, T-379, T-399, T-358 and T-357 are accepted; Q-098 remains open for the optional host timer.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -49,8 +49,8 @@
       "trading_mode": "paper",
       "broker_env": "demo"
     },
-    "last_task": "T-356",
-    "last_status": "T-356 knowledge-answer coverage complete as read-only evidence; next owner Claude for review"
+    "last_task": "T-355",
+    "last_status": "T-355 bounded last-N trade history implemented with retained-cause/path reporting; PR pending Claude review"
   },
   "requirements": [
     {
@@ -10005,10 +10005,12 @@
       "deliverables": [],
       "review_cycles": 0,
       "evidence": [
-        "PR #1212",
-        "076d005"
+        "docs/evidence/t355_last_trades_command.md",
+        "agent_state/notes/20261225-0300Z_codex_t355-last-trades.md",
+        "tests/unit/test_trade_history.py (40 focused tests passed)",
+        "ESXi 192.168.255.1 read-only health at 2026-12-25T02:56:49Z--02:56:52Z"
       ],
-      "completion_note": ""
+      "completion_note": "Implemented bounded /trades N and /trades history N read-only history reporting. The count is clamped to 1--20, retained cause/close reason and MFE/MAE path fields are shown when present, and missing audit fields are explicitly reported without inference. Focused tests (40 passed), Ruff and git diff --check passed. No alert/order/control/deployment mutation was used. Handing T-355 to Claude for review."
     },
     {
       "id": "T-356",
@@ -51701,6 +51703,41 @@
         "V-907",
         "PR #1348"
       ]
+    },
+    {
+      "revision": 1170,
+      "ts": "2026-12-25T03:00:37Z",
+      "agent": "codex",
+      "action": "complete_t355_bounded_last_trades",
+      "task_ids": [
+        "T-355"
+      ],
+      "files_changed": [
+        "src/trader/reports/trade_history.py",
+        "src/trader/channels/telegram.py",
+        "src/trader/api/app.py",
+        "tests/unit/test_trade_history.py",
+        "tests/unit/test_telegram_channel.py",
+        "docs/evidence/t355_last_trades_command.md",
+        "agent_state/notes/20261225-0300Z_codex_t355-last-trades.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Completed T-355 bounded read-only last-N trade history. /trades N and /trades history N preserve a 1--20 count, report retained outcome/cause and MFE/MAE path data, and explicitly mark missing audit fields without invention. Focused tests (40 passed), Ruff and diff checks passed. Active ESXi 192.168.255.1 was healthy on read-only validation; no alert/order or control mutation was used.",
+      "next_owner": "claude",
+      "online_main_sha_read": "c2e4f56c7c18bdd4c94adceb92da65f73a6d47af",
+      "evidence": [
+        "docs/evidence/t355_last_trades_command.md",
+        "agent_state/notes/20261225-0300Z_codex_t355-last-trades.md",
+        "tests/unit/test_trade_history.py (40 passed)",
+        "ESXi 192.168.255.1 read-only health at 2026-12-25T02:56:49Z--02:56:52Z"
+      ],
+      "pr": {
+        "number": null,
+        "head_sha": null,
+        "ci": "not-yet-open",
+        "merged": false,
+        "required_online_main_revision_after_merge": 1170
+      }
     }
   ],
   "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 remains healthy on paper/demo with live disabled and no control changes. T-320 stage breakdown is recorded but its latency target remains unmet; T-320/T-321/T-336 and T-345 to T-382 remain in progress. T-379 bounded failure-drill evidence is complete as read-only offline tests and awaits Claude review. T-399 is done after accepted slice 4 in PR #1341. T-358 holiday/early-close review and T-357 disk-guard validation are accepted; Q-098 remains open for the optional host timer. No gate, risk, spend cap, pause/kill or demo/live setting changed. T-356 knowledge-answer coverage accepted (V-907).",

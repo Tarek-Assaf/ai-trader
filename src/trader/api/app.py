@@ -49,7 +49,7 @@ from trader.integrations.capital_com.trading import CapitalComTradingClient
 from trader.lab.runner import LabJobManager, LabRunner
 from trader.reports.commands import CommandDataService
 from trader.reports.entry_state import entry_state_lines
-from trader.reports.trade_history import trade_history_text
+from trader.reports.trade_history import normalize_history_limit, trade_history_text
 from trader.reports.trade_ledger import ClosedTradeSync, TradeLedger
 from trader.reports.trade_retention import TradeRetentionStore
 from trader.research.proposals import ProposalDecisionRecorder
@@ -1461,7 +1461,12 @@ async def lifespan(_app: FastAPI) -> Any:
             def trades_handler(command: str) -> str:
                 if history_engine is None:
                     return "Trade history is unavailable right now."
-                return trade_history_text(history_engine)
+                requested = command.split()
+                count = next(
+                    (part for part in requested[1:] if part.isdecimal()),
+                    "8",
+                )
+                return trade_history_text(history_engine, normalize_history_limit(count))
 
             command_handlers["/trades"] = trades_handler
             mission_board = MissionBoard(state_dir() / "mission.json")
