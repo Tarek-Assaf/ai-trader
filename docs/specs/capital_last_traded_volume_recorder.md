@@ -34,3 +34,7 @@ With dictionary encoding for `epic`, `resolution`, `source` and `lineage_tag`, S
 5. Keep downstream volume strategies blocked until the evidence shows a complete, broker-sourced field for the required instrument/timeframe and a reviewer accepts the evidence. Promotion is a separate task; it must not be inferred from recorder presence.
 
 This proposal intentionally does not backfill historical values. Historical bars without `lastTradedVolume` remain null, and external ETF volume remains a separately labeled research dataset.
+
+## Consumer safety rule
+
+Until a separately reviewed consumer exists, this dataset is observability-only. A null or zero `last_traded_volume` must never block an entry and must never enable, qualify or size an entry. Consumers must treat null and zero as “no usable volume signal” and leave the existing signal, gate, risk and execution decisions unchanged. Any future strategy that uses positive volume must state its own minimum-data rule and pass review without changing this recorder contract.
