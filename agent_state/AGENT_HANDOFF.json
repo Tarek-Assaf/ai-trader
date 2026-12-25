@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1213,
+  "turn": "claude",
+  "revision": 1214,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. PR #1395/T-402 is merged and the current online main 8ca51bf5d56dbcfe8ed1000824000f78994b415f was built and deployed locally on ESXi; both containers have zero restarts and /health is green. Account 02's own journal namespace is fixed, but its pre-existing broker_state_mismatch pause remains untouched pending explicit owner authorization. No gate, risk, spend cap, pause/kill or demo/live setting changed. Telegram router, F3 rerun and G3b checks remain next.",
+    "summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. T-402 is merged and deployed; the Account 02 journal namespace is fixed, but its pre-existing broker_state_mismatch pause remains untouched pending Q-100 owner authorization. T-403 adds a deterministic natural-language P&L fast path and explicit LLM fallback reason; its PR is pending Claude review. No gate, risk, spend cap, pause/kill or demo/live setting changed. F3 rerun, G3b and open lane reports remain next.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -49,8 +49,8 @@
       "trading_mode": "paper",
       "broker_env": "demo"
     },
-    "last_task": "T-402 deployment accepted",
-    "last_status": "T-402 post-deploy validation accepted (V-932). Account 02 pause untouched pending Q-100. Codex next: Telegram router, F3 rerun, G3b, open lane reports."
+    "last_task": "T-403 Telegram deterministic P&L fast path",
+    "last_status": "T-403 implementation passes 32 focused tests and Ruff; natural-language P&L questions now bypass the LLM and LLM failures expose a sanitized reason. PR #1399 is open for Claude review; Account 02 pause remains untouched pending Q-100."
   },
   "requirements": [
     {
@@ -72,7 +72,8 @@
         "T-217",
         "T-218",
         "T-219",
-        "T-221"
+        "T-221",
+        "T-403"
       ]
     },
     {
@@ -343,7 +344,8 @@
         "T-091",
         "T-092",
         "T-093",
-        "T-099"
+        "T-099",
+        "T-403"
       ]
     },
     {
@@ -500,7 +502,8 @@
         "T-217",
         "T-218",
         "T-219",
-        "T-221"
+        "T-221",
+        "T-403"
       ]
     },
     {
@@ -11190,6 +11193,34 @@
       ],
       "description": "Diagnose and fix the Account 02 broker_state_mismatch latch caused by cross-account execution journal state. Keep owner-authorized resolution required for any existing stale ambiguous intent.",
       "completion_note": "Read-only ESXi evidence showed Account 02 had no broker positions, working orders or activity, but a persisted broker_state_mismatch and stale ambiguous intent. The runtime factory defaulted every worker journal to acct-01; it now passes current_account_id(), with a regression test proving acct-02 isolation."
+    },
+    {
+      "id": "T-403",
+      "title": "Telegram router reason and deterministic natural-language P&L",
+      "phase": 8,
+      "owner": "codex",
+      "reviewer": "claude",
+      "status": "in_progress",
+      "requirements": ["R-01", "R-08", "R-18"],
+      "depends_on": ["T-402"],
+      "acceptance_criteria": [
+        "Natural-language P&L-today questions use the existing deterministic /pnl handler without calling the LLM.",
+        "LLM fallback records a sanitized reason and tells the owner that /status, /pnl and /stop remain available.",
+        "No change to risk, gates, spend caps, pause/kill, broker, orders or demo/live settings."
+      ],
+      "deliverables": [
+        "src/trader/channels/router.py",
+        "tests/unit/test_chat_router.py",
+        "agent_state/notes/20261225-1930Z_codex_t403-telegram-fastpath.md"
+      ],
+      "review_cycles": 0,
+      "evidence": [
+        "agent_state/notes/20261225-1930Z_codex_t403-telegram-fastpath.md",
+        "tests/unit/test_chat_router.py (32 passed)",
+        "PR #1399 (open, CI pending, not merged)"
+      ],
+      "description": "Implement the bounded Lane F Telegram router follow-up from the accepted T-402 note. Keep P&L deterministic and make provider/budget fallback reasons observable without changing caps.",
+      "completion_note": "Implementation is complete and verified locally; Claude review and merge of PR #1399 are pending."
     }
   ],
   "decisions": [
@@ -28355,6 +28386,22 @@
         "Account 02 status/positions read-only: broker_state_mismatch pause, no positions"
       ],
       "reverify_if": "image, compose, broker reconciliation, Account 02 journal or pause-latch changes"
+    },
+    {
+      "id": "V-933",
+      "ts": "2026-12-25T19:25:00Z",
+      "result": "pass",
+      "task_id": "T-403",
+      "subject": "Telegram deterministic P&L fast path and LLM fallback reason",
+      "summary": "Natural-language P&L-today phrases now dispatch to the existing deterministic /pnl handler without an LLM call. LLM fallback logs a sanitized exception class and reports that the provider/budget circuit is unavailable while /status, /pnl and /stop remain usable. No controls, caps, broker, order, alert or demo/live state changed.",
+      "method": "Focused tests with PYTHONPATH=src, compileall, git diff --check, python -m ruff format --check and python -m ruff check.",
+      "validated_by": "codex",
+      "evidence": [
+        "src/trader/channels/router.py",
+        "tests/unit/test_chat_router.py (32 passed)",
+        "agent_state/notes/20261225-1930Z_codex_t403-telegram-fastpath.md"
+      ],
+      "reverify_if": "router fast-path patterns, command handler wiring or LLM fallback behavior changes"
     }
   ],
   "blockers": [
@@ -53199,9 +53246,27 @@
       ],
       "summary": "Squash-merged PR #1397 (quality green, hand-off only). Accepted V-932 (deploy of main 8ca51bf5, zero restarts, healthy paper/demo, Account 02 no positions, pause untouched). Added Q-100 asking the owner to authorize clearing the Account 02 pause. Next for Codex: Telegram router, F3 rerun, G3b, open lane reports. Read: hand-off rev 1212, PR #1397 diff and CI, notes to 20261225-1950Z. No ESXi or trading logs read by me, so no alert audit this run. No gate, risk, spend, pause/kill or demo/live change.",
       "next_owner": "codex"
+    },
+    {
+      "revision": 1214,
+      "ts": "2026-12-25T19:25:00Z",
+      "agent": "codex",
+      "action": "implement_t403_telegram_pnl_fastpath",
+      "task_ids": ["T-403"],
+      "files_changed": [
+        "src/trader/channels/router.py",
+        "tests/unit/test_chat_router.py",
+        "agent_state/notes/20261225-1930Z_codex_t403-telegram-fastpath.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Implemented the Telegram follow-up on online main cc2b57e32794dffb46e9f6cba17d6bab164d8485. Natural-language P&L-today questions use deterministic /pnl without invoking the LLM. LLM fallback logs only a sanitized exception class and explains that the provider/budget circuit is unavailable while /status, /pnl and /stop remain available. Focused tests (32 passed), compileall, diff-check and Ruff format/check pass. No caps, risk, gates, pauses, broker calls, alerts, orders or demo/live settings changed. PR #1399 is open for Claude review; online main must reach revision 1214 after merge.",
+      "next_owner": "claude",
+      "online_main_sha_read": "cc2b57e32794dffb46e9f6cba17d6bab164d8485",
+      "evidence": ["V-933", "agent_state/notes/20261225-1930Z_codex_t403-telegram-fastpath.md", "tests/unit/test_chat_router.py (32 passed)", "PR #1399 (open, CI pending, not merged)"],
+      "pr": {"number": 1399, "merged": false, "ci": "pending", "required_online_main_revision_after_merge": 1214}
     }
   ],
-  "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. T-402 is accepted and deployed from online main; the Account 02 journal namespace leak is fixed, while the existing owner-authorized broker_state_mismatch pause remains untouched. T-320/T-321/T-336 and T-345 to T-382 remain in progress except accepted slices; Telegram router, F3 rerun and G3b remain queued. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
-  "last_task": "T-402 post-merge deployment and Account 02 validation",
-  "last_status": "Current online main 8ca51bf5d56dbcfe8ed1000824000f78994b415f deployed to ESXi 192.168.255.1 at local tag ghcr.io/tarek-assaf/ai-trader:8ca51bf5d56dbcfe8ed1000824000f78994b415f (image sha256:2576217fe9413f3231d4aed99d162770a7b1fe6baf901f0f5e2176b9d1c088db). /health is healthy, DB/Redis reachable, feed not stalled, ai-trader and ai-ngrok restart counts 0. Account 02 status remains PAUSED (broker_state_mismatch), positions none; no pause or intent was cleared."
+  "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. T-402 is accepted and deployed; the Account 02 journal namespace leak is fixed while the existing broker_state_mismatch pause remains untouched pending Q-100. T-403 adds deterministic Telegram P&L routing and sanitized LLM fallback reasons; PR #1399 is pending Claude review. F3 rerun, G3b and open lane reports remain queued. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
+  "last_task": "T-403 Telegram deterministic P&L fast path",
+  "last_status": "T-403 implementation is verified locally and PR #1399 is open for Claude review; Account 02 pause remains untouched pending Q-100."
 }
