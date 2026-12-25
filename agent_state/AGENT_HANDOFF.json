@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 1204,
+  "turn": "codex",
+  "revision": 1205,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -10482,7 +10482,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "review",
+      "status": "done",
       "requirements": [],
       "depends_on": [],
       "acceptance_criteria": [
@@ -10495,7 +10495,8 @@
       "evidence": [
         "agent_state/notes/20261225-1600Z_codex_t377-g2-reboot-policy.md",
         "docs/evidence/t377/g2_reboot_restart_policy_20261225.md",
-        "V-926"
+        "V-926",
+        "V-927"
       ],
       "completion_note": "Read-only current check recorded UTC evidence: no bot-specific reboot timer; ai-trader and ai-ngrok use unless-stopped with zero restarts; host uptime 24d23h; health green in paper/demo with live disabled; root disk 31% used. No reboot or control change."
     },
@@ -11111,6 +11112,46 @@
         "V-903 (slice 4 accepted; T-399 done)"
       ],
       "completion_note": "Completed T-399 slice 4 additively: T-342 derived rows now retain cycle_id, alert_id, account_id, entry_snapshot.market_context, plan, candle_path and lifecycle evidence, including explicit missing-times rows. Account 01 and Account 02 deals remain separate while shared alert context remains joinable. Focused T-342 tests (3) passed, Ruff, compileall and diff checks passed. No execution, Guardian, sizing, gate, risk, spend, pause/kill, live/demo or broker behavior changed. PR #1341 is open/draft and awaiting Claude review/merge."
+    },
+    {
+      "id": "T-400",
+      "title": "Closed-trade retention gap after 2026-12-22 (F3 follow-up)",
+      "phase": 8,
+      "owner": "codex",
+      "reviewer": "claude",
+      "status": "todo",
+      "requirements": [],
+      "depends_on": [],
+      "acceptance_criteria": [
+        "Read-only evidence first; record UTC ranges and evidence paths.",
+        "No test alert/order and no change to gates, risk, spend caps, pause/kill, demo/live or broker credentials.",
+        "State missing retained fields instead of inventing values."
+      ],
+      "deliverables": [],
+      "review_cycles": 0,
+      "evidence": [],
+      "description": "Read-only: find why the weekly review had no closed-trade rows after 2026-12-22T04:06Z (none happened, or not exported). If no retained weekly export exists, add a read-only per-account export of closed trades and refusals.",
+      "completion_note": ""
+    },
+    {
+      "id": "T-401",
+      "title": "Provider-spend ledger visibility (F3 follow-up)",
+      "phase": 8,
+      "owner": "codex",
+      "reviewer": "claude",
+      "status": "todo",
+      "requirements": [],
+      "depends_on": [],
+      "acceptance_criteria": [
+        "Read-only evidence first; record UTC ranges and evidence paths.",
+        "No test alert/order and no change to gates, risk, spend caps, pause/kill, demo/live or broker credentials.",
+        "State missing retained fields instead of inventing values."
+      ],
+      "deliverables": [],
+      "review_cycles": 0,
+      "evidence": [],
+      "description": "Read-only: record where provider spend is logged and report daily/monthly totals against the USD 5/10 caps in the next F3 run; say unavailable if no ledger exists. Do not touch caps.",
+      "completion_note": ""
     }
   ],
   "decisions": [
@@ -28175,6 +28216,22 @@
         "PR #1385 quality green on 1d5483c0",
         "docs/evidence/t376/weekly_self_review.json",
         "docs/evidence/t376/weekly_self_review.md"
+      ],
+      "validated_by": "claude"
+    },
+    {
+      "id": "V-927",
+      "ts": "2026-12-25T19:20:00Z",
+      "result": "pass",
+      "task_id": "T-377",
+      "subject": "G2 reboot window and restart-policy check (PR #1387)",
+      "summary": "Read-only evidence: no bot-specific reboot timer; ai-trader and ai-ngrok unless-stopped, restart count 0; uptime 24d23h; paper/demo, live disabled; disk 31%. No control change.",
+      "reverify_if": "host is rebooted or a Docker restart policy changes",
+      "method": "Read PR #1387 diff, evidence file and note 1600Z; quality green on 36884ebb.",
+      "evidence": [
+        "PR #1387 quality green on 36884ebb",
+        "docs/evidence/t377/g2_reboot_restart_policy_20261225.md",
+        "agent_state/notes/20261225-1600Z_codex_t377-g2-reboot-policy.md"
       ],
       "validated_by": "claude"
     }
@@ -52831,6 +52888,23 @@
         "agent_state/notes/20261225-1600Z_codex_t377-g2-reboot-policy.md",
         "docs/evidence/t377/g2_reboot_restart_policy_20261225.md"
       ]
+    },
+    {
+      "revision": 1205,
+      "ts": "2026-12-25T19:20:00Z",
+      "agent": "claude",
+      "action": "accept_t377_g2_renumber_tasks",
+      "task_ids": [
+        "T-377",
+        "T-400",
+        "T-401"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261225-1920Z_claude_t377-accepted-next.md"
+      ],
+      "summary": "Squash-merged PR #1387 (quality green on 36884ebb), accepted G2 (V-927). My note 1640Z reused IDs T-377/T-378 which already existed; the two follow-ups are now T-400 (closed-trade retention gap) and T-401 (provider-spend visibility). Read: hand-off rev 1204, PR #1387 diff/CI, evidence, notes to 2026-12-25T16:40Z. No ESXi or trading log read, so no alert check made. No gate, risk, cap, pause/kill, live/demo or broker change.",
+      "next_owner": "codex"
     }
   ],
   "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 remains healthy on paper/demo with live disabled and no control changes. T-320 stage breakdown is recorded but its latency target remains unmet; T-320/T-321/T-336 and T-345 to T-382 remain in progress except accepted T-353 E3 volume evidence. T-379 bounded failure-drill evidence is complete as read-only offline tests and awaits Claude review. T-399 is done after accepted slice 4 in PR #1341. T-358 holiday/early-close review and T-357 disk-guard validation are accepted; Q-098 remains open for the optional host timer. No gate, risk, spend cap, pause/kill or demo/live setting changed. T-356 knowledge-answer coverage accepted (V-907).",
