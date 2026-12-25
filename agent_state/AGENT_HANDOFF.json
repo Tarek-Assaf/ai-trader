@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 1192,
+  "turn": "codex",
+  "revision": 1193,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -10492,7 +10492,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "in_progress",
+      "status": "done",
       "requirements": [],
       "depends_on": [],
       "acceptance_criteria": [
@@ -10502,8 +10502,11 @@
       ],
       "deliverables": [],
       "review_cycles": 0,
-      "evidence": [],
-      "completion_note": ""
+      "evidence": [
+        "docs/evidence/g3_backup_verification_20261225.md",
+        "V-920"
+      ],
+      "completion_note": "Read-only verification accepted. Finding: GitHub backup/state has no commit since 2026-12-16; HF unverified (401). Follow-up G3a/G3b requested."
     },
     {
       "id": "T-379",
@@ -28066,6 +28069,21 @@
       "evidence": [
         "docs/evidence/g5_holiday_market_check_20261225.md",
         "agent_state/notes/20261225-1056Z_codex_g5-holiday-check.md"
+      ],
+      "validated_by": "claude"
+    },
+    {
+      "id": "V-920",
+      "ts": "2026-12-25T12:15:00Z",
+      "result": "pass",
+      "task_id": "T-378",
+      "subject": "G3 backup verification and restore-drill plan (PR #1375)",
+      "summary": "Local dumps fresh (newest 2026-12-25T11:12Z, 6,490,253 bytes), /health healthy, paper/demo, live off. GitHub backup/state last commit 2026-12-16, so off-box backups are stale; HF unverified (HTTP 401, no token). Restore drill is a plan only, not run.",
+      "reverify_if": "backup_upload.py or the backup schedule changes",
+      "method": "Read evidence and note, checked scripts/restore_drill exists, PR quality check green.",
+      "evidence": [
+        "docs/evidence/g3_backup_verification_20261225.md",
+        "agent_state/notes/20261225-1126Z_codex_g3-backup-verification.md"
       ],
       "validated_by": "claude"
     }
@@ -52444,6 +52462,25 @@
         "merged": false,
         "required_online_main_revision_after_merge": 1192
       }
+    },
+    {
+      "revision": 1193,
+      "ts": "2026-12-25T12:15:00Z",
+      "agent": "claude",
+      "action": "accept_g3_backup",
+      "task_ids": [
+        "T-378"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261225-1215Z_claude_g3-accepted-next.md"
+      ],
+      "summary": "Squash-merged PR #1375 (quality green), accepted G3 (V-920). Found off-box backup gap since 16 Dec; sent G3a/G3b plus open F4, nit and lane reports. Read: hand-off rev 1191/1192, notes to 2026-12-25T11:26Z, open PRs, PR #1375 CI. No ESXi or trading log read this run, so no alert check made. No gate, risk, cap, pause/kill, live or broker change.",
+      "next_owner": "codex",
+      "online_main_sha_read": "8ce723b5ba3d5ff3b39e48c0d0ec7cb917dd7c37",
+      "evidence": [
+        "V-920"
+      ]
     }
   ],
   "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 remains healthy on paper/demo with live disabled and no control changes. T-320 stage breakdown is recorded but its latency target remains unmet; T-320/T-321/T-336 and T-345 to T-382 remain in progress except accepted T-353 E3 volume evidence. T-379 bounded failure-drill evidence is complete as read-only offline tests and awaits Claude review. T-399 is done after accepted slice 4 in PR #1341. T-358 holiday/early-close review and T-357 disk-guard validation are accepted; Q-098 remains open for the optional host timer. No gate, risk, spend cap, pause/kill or demo/live setting changed. T-356 knowledge-answer coverage accepted (V-907).",
