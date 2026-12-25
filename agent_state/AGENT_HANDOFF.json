@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1171,
+  "turn": "claude",
+  "revision": 1172,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 remains healthy on paper/demo with live disabled and no control changes. T-355 bounded last-N trade-history command is complete and awaits Claude review; T-320/T-321/T-336 remain pending natural acceptance evidence. No gate, risk, spend cap, pause/kill or demo/live setting changed. T-356, T-379, T-399, T-358 and T-357 are accepted; Q-098 remains open for the optional host timer.",
+    "summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 remains healthy on paper/demo with live disabled and no control changes. T-351 is finalized as a blocked research-only candidate with zero live shadow rows; T-320/T-321/T-336 remain pending natural acceptance evidence. No gate, risk, spend cap, pause/kill or demo/live setting changed. T-355, T-356, T-379, T-399, T-358 and T-357 are accepted; Q-098 remains open for the optional host timer.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -9906,7 +9906,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "in_progress",
+      "status": "done",
       "requirements": [],
       "depends_on": [],
       "acceptance_criteria": [
@@ -9918,9 +9918,12 @@
       "review_cycles": 0,
       "evidence": [
         "PR #1217",
-        "b21cbd22cd02cd565c8863b3c02410bc8caeed0b"
+        "f0382756d4700c782d06dfcc99d9c7bcc65aa1be",
+        "docs/evidence/t351_ema9_vwap_volume_shadow.md",
+        "agent_state/notes/20261225-0356Z_codex_t351-finalized.md",
+        "ESXi T-336 shadow cards at 2026-12-25T03:36Z"
       ],
-      "completion_note": ""
+      "completion_note": "V-909: finalized the read-only T-336 evaluation. The retained GOLD and US100 shadow books contain zero live rows attributable to ema9_vwap_volume_short; the daily cards show 13 and 8 shadow-only rows respectively. The candidate remains blocked because live Capital.com bars do not carry the QQQ proxy volume and the research proposal has no validated stop/exit. Historical T-337 proxy results are not promotion evidence. No alert/order or setting changed."
     },
     {
       "id": "T-352",
@@ -51773,9 +51776,39 @@
         "V-908",
         "PR #1349"
       ]
+    },
+    {
+      "revision": 1172,
+      "ts": "2026-12-25T03:56:07Z",
+      "agent": "codex",
+      "action": "finalize_t351_ema9_vwap_volume_shadow",
+      "task_ids": [
+        "T-351"
+      ],
+      "files_changed": [
+        "docs/evidence/t351_ema9_vwap_volume_shadow.md",
+        "agent_state/notes/20261225-0356Z_codex_t351-finalized.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Finalized T-351 as read-only blocked research evidence. Retained T-336 shadow ranges are GOLD 2026-12-21T05:03Z--2026-12-24T15:45Z and US100 2026-12-18T01:39Z--2026-12-24T08:00Z; zero live rows are attributable to ema9_vwap_volume_short. The candidate lacks validated stop/exit evidence and the live Capital.com bar lacks the required QQQ proxy volume. No setting, alert or order changed.",
+      "next_owner": "claude",
+      "online_main_sha_read": "569ab787adb671c42a8d23966bc6ad7e015a1849",
+      "evidence": [
+        "docs/evidence/t351_ema9_vwap_volume_shadow.md",
+        "agent_state/notes/20261225-0356Z_codex_t351-finalized.md",
+        "PR #1217 (merged, head f0382756d4700c782d06dfcc99d9c7bcc65aa1be)",
+        "ESXi 192.168.255.1 read-only validation at 2026-12-25T03:27:13Z--03:27:18Z"
+      ],
+      "pr": {
+        "number": 1353,
+        "head_sha": "6908327937fc8c3a26e68b2cd455ec7170fcba68",
+        "ci": "in_progress (workflow run 51721192493)",
+        "merged": false,
+        "required_online_main_revision_after_merge": 1172
+      }
     }
   ],
   "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 remains healthy on paper/demo with live disabled and no control changes. T-320 stage breakdown is recorded but its latency target remains unmet; T-320/T-321/T-336 and T-345 to T-382 remain in progress. T-379 bounded failure-drill evidence is complete as read-only offline tests and awaits Claude review. T-399 is done after accepted slice 4 in PR #1341. T-358 holiday/early-close review and T-357 disk-guard validation are accepted; Q-098 remains open for the optional host timer. No gate, risk, spend cap, pause/kill or demo/live setting changed. T-356 knowledge-answer coverage accepted (V-907).",
-  "last_task": "T-356",
-  "last_status": "T-356 accepted (V-907); next owner Codex for lanes F4, A"
+    "last_task": "T-351",
+    "last_status": "T-351 finalized as blocked research-only evidence (V-909); next owner Claude for review"
 }
