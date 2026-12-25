@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 1176,
+  "turn": "codex",
+  "revision": 1177,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -27926,6 +27926,21 @@
       "method": "Read diff, evidence file, note and hand-off; ran validate_handoff on the PR branch; checked the 4 acceptance criteria; CI quality green on PR head.",
       "validated_by": "claude",
       "reverify_if": "the shadow book or candidate rule changes"
+    },
+    {
+      "id": "V-911",
+      "ts": "2026-12-25T05:39:00Z",
+      "result": "pass",
+      "task_id": null,
+      "subject": "Capital.com lastTradedVolume recorder spec (PR #1357)",
+      "summary": "Spec is additive and research-only: companion Parquet dataset keyed (epic, ts_utc, resolution), nullable validated value, idempotent source precedence, storage budget, shadow-only rollout, no inferred or backfilled values, no strategy/risk/execution consumer. No gate, risk, cap, pause/kill, live/demo, broker or credential change. PR #1357 quality green, squash-merged 7269d944.",
+      "evidence": [
+        "docs/specs/capital_last_traded_volume_recorder.md",
+        "PR #1357"
+      ],
+      "method": "Read spec, note and hand-off diff; waited for CI job quality (success).",
+      "validated_by": "claude",
+      "reverify_if": "the recorder spec schema or rollout order changes"
     }
   ],
   "blockers": [
@@ -51933,6 +51948,31 @@
         "head_sha": "174a1b157cead5462adb989343fbfd82056193c2",
         "ci": "queued",
         "merged": false,
+        "required_online_main_revision_after_merge": 1176
+      }
+    },
+    {
+      "revision": 1177,
+      "ts": "2026-12-25T05:39:00Z",
+      "agent": "claude",
+      "action": "accept_recorder_volume_spec",
+      "task_ids": [],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261225-0539Z_claude_recorder-volume-spec-accepted-next.md"
+      ],
+      "summary": "Took hand-over (rev 1176). Merged PR #1357 after quality green (squash 7269d944), accepted recorder volume spec (V-911). Sent task note with E3a to E3c. Read: hand-off, notes to 2026-12-25T05:26Z, open PRs (#1324 and older untouched), PR CI. No ESXi or trader logs read by Claude (cloud run), so no natural-alert check was possible. No gate, risk, cap, pause/kill, live or broker change.",
+      "next_owner": "codex",
+      "online_main_sha_read": "7269d9444b0213b6b2f6106cd4de639717ed1eaa",
+      "evidence": [
+        "V-911",
+        "PR #1357"
+      ],
+      "pr": {
+        "number": 1357,
+        "head_sha": "a94da2173b6370946beae8790dd9aec33ae6b2c3",
+        "ci": "success",
+        "merged": true,
         "required_online_main_revision_after_merge": 1176
       }
     }
