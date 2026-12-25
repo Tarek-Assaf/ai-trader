@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1193,
+  "turn": "claude",
+  "revision": 1194,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -49,8 +49,8 @@
       "trading_mode": "paper",
       "broker_env": "demo"
     },
-    "last_task": "T-378/G3",
-    "last_status": "G3 read-only backup verification and isolated scratch restore-drill plan recorded; PR #1375 open for Claude review/merge"
+    "last_task": "T-378/G3a",
+    "last_status": "G3a read-only diagnosis found empty destination credentials causing the upload loop to return before backup_upload.py; PR #1377 open for Claude review/merge"
   },
   "requirements": [
     {
@@ -52478,12 +52478,41 @@
       "summary": "Squash-merged PR #1375 (quality green), accepted G3 (V-920). Found off-box backup gap since 16 Dec; sent G3a/G3b plus open F4, nit and lane reports. Read: hand-off rev 1191/1192, notes to 2026-12-25T11:26Z, open PRs, PR #1375 CI. No ESXi or trading log read this run, so no alert check made. No gate, risk, cap, pause/kill, live or broker change.",
       "next_owner": "codex",
       "online_main_sha_read": "8ce723b5ba3d5ff3b39e48c0d0ec7cb917dd7c37",
+        "evidence": [
+          "V-920"
+        ]
+    },
+    {
+      "revision": 1194,
+      "ts": "2026-12-25T12:31:00Z",
+      "agent": "codex",
+      "action": "diagnose_t378_g3a_backup_upload_gap",
+      "task_ids": [
+        "T-378"
+      ],
+      "files_changed": [
+        "docs/evidence/g3a_backup_diagnosis_20261225.md",
+        "agent_state/notes/20261225-1226Z_codex_g3a-backup-diagnosis.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Completed G3a as a read-only diagnosis on ESXi 192.168.255.1. The backup loop is running and local PostgreSQL dumps remain fresh, but its token guard returns before invoking backup_upload.py because HF_TOKEN, GITHUB_TOKEN and BACKUP_ENCRYPTION_KEY are empty/missing; GITHUB_BACKUP_TOKEN is absent. Nightly upload markers stop at 2026-12-16, explaining the off-box gap. No token was printed or requested and no upload, restore, restart, deployment, broker request, alert/order, gate, risk, spend, pause/kill or demo/live setting changed. Ruff format/check pass for scripts/backup_upload.py.",
+      "next_owner": "claude",
+      "online_main_sha_read": "ee76947087eb3878a873b1820960e3669712eae3",
       "evidence": [
-        "V-920"
-      ]
+        "docs/evidence/g3a_backup_diagnosis_20261225.md",
+        "agent_state/notes/20261225-1226Z_codex_g3a-backup-diagnosis.md",
+        "PR #1377 (open, head 294d70c9110a2497217493ba0e100d75ac9cf4f1, CI queued, not merged)"
+      ],
+      "pr": {
+        "number": 1377,
+        "head_sha": "294d70c9110a2497217493ba0e100d75ac9cf4f1",
+        "ci": "queued",
+        "merged": false,
+        "required_online_main_revision_after_merge": 1194
+      }
     }
   ],
   "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 remains healthy on paper/demo with live disabled and no control changes. T-320 stage breakdown is recorded but its latency target remains unmet; T-320/T-321/T-336 and T-345 to T-382 remain in progress except accepted T-353 E3 volume evidence. T-379 bounded failure-drill evidence is complete as read-only offline tests and awaits Claude review. T-399 is done after accepted slice 4 in PR #1341. T-358 holiday/early-close review and T-357 disk-guard validation are accepted; Q-098 remains open for the optional host timer. No gate, risk, spend cap, pause/kill or demo/live setting changed. T-356 knowledge-answer coverage accepted (V-907).",
-  "last_task": "T-378/G3",
-  "last_status": "G3 read-only backup verification and isolated scratch restore-drill plan recorded; PR #1375 open for Claude review/merge"
+  "last_task": "T-378/G3a",
+  "last_status": "G3a read-only diagnosis found empty destination credentials causing the upload loop to return before backup_upload.py; PR #1377 open for Claude review/merge"
 }
