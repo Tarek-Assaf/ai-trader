@@ -144,6 +144,20 @@ def test_data_commands_route_through_render() -> None:
     assert len(transport.messages) == len(calls)
 
 
+def test_trades_accepts_an_optional_bounded_count() -> None:
+    transport = FakeTransport()
+    calls: list[tuple[str, str]] = []
+
+    def render(command: str, argument: str) -> str:
+        calls.append((command, argument))
+        return "rendered"
+
+    channel, _ = make_channel(transport, render=render)
+    channel.handle_message("owner", "/trades 5")
+    channel.handle_message("owner", "/trades history 12")
+    assert calls == [("/trades", "5"), ("/trades", "history 12")]
+
+
 def test_chart_command_renders_and_sends_png() -> None:
     transport = FakeTransport()
     calls: list[tuple[str, str]] = []

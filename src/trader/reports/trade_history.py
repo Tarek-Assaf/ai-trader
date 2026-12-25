@@ -15,6 +15,8 @@ from sqlalchemy.engine import Engine
 from trader.core.db import tables
 
 OWNER_ZONE = ZoneInfo("Asia/Riyadh")
+MIN_HISTORY_LIMIT = 1
+MAX_HISTORY_LIMIT = 20
 EVENTS = (
     "entry",
     "stop_to_entry",
@@ -37,8 +39,18 @@ def _num(value: object) -> str:
         return str(value)
 
 
+def normalize_history_limit(value: object, default: int = 8) -> int:
+    """Bound an owner-supplied history count without letting it fan out."""
+    try:
+        limit = int(str(value))
+    except (TypeError, ValueError):
+        limit = default
+    return max(MIN_HISTORY_LIMIT, min(MAX_HISTORY_LIMIT, limit))
+
+
 def summarize(rows: list[tuple[datetime, str, Mapping[str, Any]]], limit: int = 8) -> str:
     """Group audit rows by deal and describe the most recent ``limit`` trades."""
+    limit = normalize_history_limit(limit)
     trades: dict[str, dict[str, Any]] = {}
     for at, event, payload in rows:
         deal = str(payload.get("deal_id", ""))
@@ -72,6 +84,9 @@ def summarize(rows: list[tuple[datetime, str, Mapping[str, Any]]], limit: int = 
                 "reconcile_closed": "closed by the broker (stop or TP3)",
                 "closed_for_new_signal": "closed for a new TradingView signal",
             }[event]
+        for key in ("cause", "close_reason", "mfe_r", "mae_r"):
+            if key in payload and payload[key] not in (None, ""):
+                trade[key] = payload[key]
     opened = [(deal, t) for deal, t in trades.items() if "opened" in t]
     if not opened:
         return "No trades recorded yet."
@@ -104,6 +119,20 @@ def summarize(rows: list[tuple[datetime, str, Mapping[str, Any]]], limit: int = 
             symbol = "$" if trade.get("currency") == "USD" else f"{trade.get('currency', '')} "
             reason = f" ({trade['result_reason']})" if trade.get("result_reason") else ""
             lines.append(f"   Result: {sign}{symbol}{abs(trade['result']):.2f}{reason}")
+        if trade.get("cause") or trade.get("close_reason") or trade.get("result_reason"):
+            cause = trade.get("cause") or trade.get("close_reason") or trade.get("result_reason")
+            lines.append(f"   Cause: {cause}")
+        elif "closed" in trade:
+            lines.append("   Cause: not retained in the audit row; consult broker history")
+        path = []
+        for key, label in (("mfe_r", "MFE"), ("mae_r", "MAE")):
+            if key in trade:
+                path.append(f"{label} {_num(trade[key])}R")
+        lines.append(
+            "   Path: " + ", ".join(path)
+            if path
+            else "   Path: MFE/MAE not retained in the audit row"
+        )
         if trade["hits"]:
             banked = f"{trade['banked_r']:+.2f}R banked from partials"
             one_r = details.get("one_r_value")
@@ -137,4 +166,4 @@ def trade_history_text(engine: Engine, limit: int = 8) -> str:
             continue
         if isinstance(payload, dict):
             rows.append((at, str(event), payload))
-    return summarize(rows, limit)
+    return summarize(rows, normalize_history_limit(limit))
