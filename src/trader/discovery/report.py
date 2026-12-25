@@ -104,7 +104,7 @@ class DiscoveryReport(BaseModel):
             out.append("")
         if self.planner_card:
             card = self.planner_card
-            study = card.get("study") or {}
+            planner_study = card.get("study") or {}
             out += ["## Planner card", ""]
             out.append(f"- Planned at: {card.get('planned_at', 'unknown')}")
             out.append(f"- Provider: {card.get('provider', 'unknown')}")
@@ -114,12 +114,13 @@ class DiscoveryReport(BaseModel):
             if queries:
                 out.append("- Next studies:")
                 out.extend(f"  - {query}" for query in queries)
-            out.append(f"- Study date: {study.get('date', 'unknown')}")
-            if study.get("window") is not None:
-                out.append(f"- Study window: {json.dumps(study['window'], sort_keys=True)}")
+            out.append(f"- Study date: {planner_study.get('date', 'unknown')}")
+            if planner_study.get("window") is not None:
+                out.append(f"- Study window: {json.dumps(planner_study['window'], sort_keys=True)}")
             else:
                 out.append(
-                    f"- Study window: unavailable ({study.get('window_note', 'not retained')})"
+                    "- Study window: unavailable ("
+                    f"{planner_study.get('window_note', 'not retained')})"
                 )
             out.append("")
         if self.notes:
@@ -153,7 +154,7 @@ class DiscoveryReport(BaseModel):
         if not self.planner_card:
             return "# Planner card\n\nNo planner card was retained for this cycle.\n"
         card = self.planner_card
-        study = card.get("study") or {}
+        planner_study = card.get("study") or {}
         lines = [
             f"# Planner card {card.get('cycle_id', self.cycle_id)}",
             "",
@@ -168,11 +169,13 @@ class DiscoveryReport(BaseModel):
             lines.append(f"- {item.get('query', '')}" + (f" ({url})" if url else ""))
         if not card.get("next_planned_studies"):
             lines.append("None retained.")
-        lines += ["", "## Study window", "", f"- Date: {study.get('date', 'unknown')}"]
-        if study.get("window") is not None:
-            lines.append(f"- Window: {json.dumps(study['window'], sort_keys=True)}")
+        lines += ["", "## Study window", "", f"- Date: {planner_study.get('date', 'unknown')}"]
+        if planner_study.get("window") is not None:
+            lines.append(f"- Window: {json.dumps(planner_study['window'], sort_keys=True)}")
         else:
-            lines.append(f"- Window: unavailable ({study.get('window_note', 'not retained')})")
+            lines.append(
+                f"- Window: unavailable ({planner_study.get('window_note', 'not retained')})"
+            )
         lines.append("")
         return "\n".join(lines)
 
