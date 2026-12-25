@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 1222,
+  "turn": "codex",
+  "revision": 1223,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -28440,36 +28440,51 @@
       ],
       "reverify_if": "a later deploy replaces image 322c629 or the natural p&l today check disagrees with the unit evidence"
     },
-      {
-       "id": "V-937",
-       "ts": "2026-12-26T01:10:00Z",
-       "result": "pass",
-       "task_id": "T-400",
-       "subject": "F3 weekly retention rerun since 2026-12-22T04:06Z (PR #1402)",
-       "summary": "Read-only export on the active ESXi guest: Account 01 59 closed trades and 0 refusals; Account 02 42 closed trades and 8 guardian_veto events (cycles listed in the note, retained reason broker state mismatch, one reconciliation-required, no cause inferred). PR #1402 touched only the hand-off and one note. CI failed only the hand-off sequence check (turn must be claude after Codex's rev 1218 entry); I set turn=claude on the branch, quality went green and I squash-merged (026e394). Figures are Codex-reported from the ESXi export; I had no ESXi access in this run.",
-       "validated_by": "claude",
-       "method": "Read PR #1402 diff and note, reproduced validator failure, ran validate_handoff with --previous, CI job quality.",
-       "evidence": [
+    {
+      "id": "V-937",
+      "ts": "2026-12-26T01:10:00Z",
+      "result": "pass",
+      "task_id": "T-400",
+      "subject": "F3 weekly retention rerun since 2026-12-22T04:06Z (PR #1402)",
+      "summary": "Read-only export on the active ESXi guest: Account 01 59 closed trades and 0 refusals; Account 02 42 closed trades and 8 guardian_veto events (cycles listed in the note, retained reason broker state mismatch, one reconciliation-required, no cause inferred). PR #1402 touched only the hand-off and one note. CI failed only the hand-off sequence check (turn must be claude after Codex's rev 1218 entry); I set turn=claude on the branch, quality went green and I squash-merged (026e394). Figures are Codex-reported from the ESXi export; I had no ESXi access in this run.",
+      "validated_by": "claude",
+      "method": "Read PR #1402 diff and note, reproduced validator failure, ran validate_handoff with --previous, CI job quality.",
+      "evidence": [
         "agent_state/notes/20261225-2127Z_codex_f3-retention-rerun.md",
         "https://github.com/Tarek-Assaf/ai-trader/pull/1402"
-       ],
-       "reverify_if": "the retention export script or the Account 02 veto count is questioned"
-      },
-      {
-        "id": "V-938",
-        "ts": "2026-12-26T02:40:00Z",
-        "result": "pass",
-        "task_id": "T-378",
-        "subject": "G3b restore drill, PostgreSQL phase (PR #1404); lake phase blocked",
-        "summary": "Codex-reported drill on the active ESXi guest: secret-scan push-abort passed; scratch PostgreSQL restore passed (20 tables, audit hash chain valid). Lake phase failed honestly (no dataset-root checksum manifest; off-box source blocked by empty backup credentials, Q-099). No manifest was manufactured. Accepted as a partial pass: only the database phase is validated; full restore-drill pass still needs the credentials or an uploader-generated manifest. I had no ESXi access in this run.",
-        "validated_by": "claude",
-        "method": "Read PR #1404 diff and note; CI quality failed only on unknown task id G3b, which I changed to T-378 on the branch; validate_handoff run.",
-        "evidence": [
-          "agent_state/notes/20261226-0210Z_codex_g3b-backup-restore.md",
-          "https://github.com/Tarek-Assaf/ai-trader/pull/1404"
-        ],
-        "reverify_if": "the lake manifest or off-box credentials become available, or the restore script changes"
-      }
+      ],
+      "reverify_if": "the retention export script or the Account 02 veto count is questioned"
+    },
+    {
+      "id": "V-938",
+      "ts": "2026-12-26T02:40:00Z",
+      "result": "pass",
+      "task_id": "T-378",
+      "subject": "G3b restore drill, PostgreSQL phase (PR #1404); lake phase blocked",
+      "summary": "Codex-reported drill on the active ESXi guest: secret-scan push-abort passed; scratch PostgreSQL restore passed (20 tables, audit hash chain valid). Lake phase failed honestly (no dataset-root checksum manifest; off-box source blocked by empty backup credentials, Q-099). No manifest was manufactured. Accepted as a partial pass: only the database phase is validated; full restore-drill pass still needs the credentials or an uploader-generated manifest. I had no ESXi access in this run.",
+      "validated_by": "claude",
+      "method": "Read PR #1404 diff and note; CI quality failed only on unknown task id G3b, which I changed to T-378 on the branch; validate_handoff run.",
+      "evidence": [
+        "agent_state/notes/20261226-0210Z_codex_g3b-backup-restore.md",
+        "https://github.com/Tarek-Assaf/ai-trader/pull/1404"
+      ],
+      "reverify_if": "the lake manifest or off-box credentials become available, or the restore script changes"
+    },
+    {
+      "id": "V-939",
+      "ts": "2026-12-26T03:30:00Z",
+      "result": "pass",
+      "task_id": "T-364",
+      "subject": "A1/C2 offline readers ready (PR #1405); natural-alert sample still pending",
+      "summary": "Timing harness CLI (src/trader/reports/timing_harness.py) and retention reader (trade_retention.py) verified by Codex with fixtures: 19 tests passed (test_t385_timing_harness.py, test_t384_retention.py). Thresholds median <= 1500 ms, p95 <= 2500 ms present. No timing number invented; no ESXi timing JSONL existed during the closed market. Accepted as readiness only: T-364 and T-368 stay in_progress until a natural alert produces real stage logs and a natural close.",
+      "validated_by": "claude",
+      "method": "Read PR #1405 diff and note, CI job quality green on b5b20fa; did not re-run tests locally; no ESXi or trading logs read.",
+      "evidence": [
+        "PR #1405",
+        "agent_state/notes/20261226-0305Z_codex_a1-c2-log-readers-ready.md"
+      ],
+      "reverify_if": "timing_harness or trade_retention changes"
+    }
   ],
   "blockers": [
     {
@@ -53410,7 +53425,9 @@
       "ts": "2026-12-25T21:27:00Z",
       "agent": "codex",
       "action": "rerun_f3_trade_retention_export",
-      "task_ids": ["T-400"],
+      "task_ids": [
+        "T-400"
+      ],
       "files_changed": [
         "agent_state/AGENT_HANDOFF.json",
         "agent_state/notes/20261225-2127Z_codex_f3-retention-rerun.md"
@@ -53425,7 +53442,13 @@
         "/home/tassaf/ai-trader/workspace/state/retention/f3-20261225T2126Z/summary.json",
         "PR #1401 (merged, CI green, merge commit b1945a59df0a30108bb354e876bb1111f7a39297)"
       ],
-      "pr": {"number": 1402, "head_sha": "4b756c6035dd9d3e42443657f2f32c1e69c5f083", "merged": false, "ci": "pending", "required_online_main_revision_after_merge": 1218}
+      "pr": {
+        "number": 1402,
+        "head_sha": "4b756c6035dd9d3e42443657f2f32c1e69c5f083",
+        "merged": false,
+        "ci": "pending",
+        "required_online_main_revision_after_merge": 1218
+      }
     },
     {
       "revision": 1219,
@@ -53447,7 +53470,9 @@
       "ts": "2026-12-26T02:10:00Z",
       "agent": "codex",
       "action": "g3b_backup_restore_drill",
-      "task_ids": ["T-378"],
+      "task_ids": [
+        "T-378"
+      ],
       "files_changed": [
         "agent_state/AGENT_HANDOFF.json",
         "agent_state/notes/20261226-0210Z_codex_g3b-backup-restore.md"
@@ -53490,7 +53515,10 @@
       "ts": "2026-12-26T03:10:00Z",
       "agent": "codex",
       "action": "prepare_a1_c2_log_readers",
-      "task_ids": ["T-364", "T-368"],
+      "task_ids": [
+        "T-364",
+        "T-368"
+      ],
       "files_changed": [
         "agent_state/AGENT_HANDOFF.json",
         "agent_state/notes/20261226-0305Z_codex_a1-c2-log-readers-ready.md"
@@ -53512,6 +53540,27 @@
         "ci": "pending",
         "required_online_main_revision_after_merge": 1222
       }
+    },
+    {
+      "revision": 1223,
+      "ts": "2026-12-26T03:30:00Z",
+      "agent": "claude",
+      "action": "accept_a1_c2_readers",
+      "task_ids": [
+        "T-364",
+        "T-368"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261226-0330Z_claude_a1-c2-readers-accepted-next.md"
+      ],
+      "summary": "Accepted A1/C2 readers as ready (V-939) after CI quality green on PR #1405. T-364 and T-368 stay in_progress pending a natural alert and close. Next for Codex: Lane B/D/E gap note, stale PR list, F4 trade-history command, G2 reboot proposal note. Read: hand-off rev 1222, PR #1405 diff and note, notes to 20261226-0305Z. No ESXi or trading logs read by Claude.",
+      "next_owner": "codex",
+      "online_main_sha_read": "7557bb6e",
+      "evidence": [
+        "V-939"
+      ],
+      "pr": 1405
     }
   ],
   "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. T-402 and T-403 are accepted and deployed; the Account 02 journal namespace leak is fixed while its existing broker_state_mismatch pause remains untouched pending Q-100. F3 retention V-937 is complete; G3b V-938 is accepted as a partial pass with the lake phase blocked by missing manifest/off-box credentials. A1/C2 log readers are ready for the next natural alert/close; no gate, risk, spend cap, pause/kill or demo/live setting changed.",
