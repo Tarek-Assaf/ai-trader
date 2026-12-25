@@ -24,11 +24,15 @@ def _monthly_dataset(root: Path, symbol: str) -> dict[str, Any]:
     files = sorted(directory.glob("????/??.parquet"))
     months: list[tuple[int, int]] = []
     rows = 0
+    corrupt_files: list[str] = []
     for path in files:
         year = int(path.parent.name)
         month = int(path.stem)
         months.append((year, month))
-        rows += int(pq.ParquetFile(path).metadata.num_rows)
+        try:
+            rows += int(pq.ParquetFile(path).metadata.num_rows)
+        except (OSError, ValueError, RuntimeError):
+            corrupt_files.append(str(path))
     missing: list[str] = []
     if months:
         present = set(months)
@@ -44,18 +48,39 @@ def _monthly_dataset(root: Path, symbol: str) -> dict[str, Any]:
         "first_month": f"{min(months)[0]:04d}-{min(months)[1]:02d}" if months else None,
         "latest_month": (f"{max(months)[0]:04d}-{max(months)[1]:02d}" if months else None),
         "missing_months": missing,
-        "status": "healthy" if files and not missing else "missing_or_gapped",
+        "corrupt_files": corrupt_files,
+        "status": "healthy" if files and not missing and not corrupt_files else "degraded",
     }
 
 
 def _fred_dataset(root: Path) -> dict[str, Any]:
     files = sorted((root / "fred").glob("*.parquet"))
-    rows = sum(int(pq.ParquetFile(path).metadata.num_rows) for path in files)
+    rows = 0
+    corrupt_files: list[str] = []
+    for path in files:
+        try:
+            rows += int(pq.ParquetFile(path).metadata.num_rows)
+        except (OSError, ValueError, RuntimeError):
+            corrupt_files.append(str(path))
     return {
         "dataset": "fred",
         "files": len(files),
         "rows": rows,
-        "status": "healthy" if files else "missing",
+        "corrupt_files": corrupt_files,
+        "status": "healthy" if files and not corrupt_files else "degraded",
+    }
+
+
+def _not_provisioned_dataset(dataset: str) -> dict[str, Any]:
+    return {
+        "dataset": dataset,
+        "files": 0,
+        "rows": 0,
+        "first_month": None,
+        "latest_month": None,
+        "missing_months": [],
+        "corrupt_files": [],
+        "status": "not_provisioned",
     }
 
 
@@ -63,6 +88,16 @@ def inspect_lake(root: str | Path) -> dict[str, Any]:
     """Return metadata-only health for the expected Alpaca and FRED datasets."""
 
     lake = Path(root)
+    if not lake.is_dir():
+        return {
+            "lake": str(lake),
+            "read_only": True,
+            "datasets": [
+                _not_provisioned_dataset(f"alpaca/{symbol}/1m") for symbol in ("NSXUSD", "XAUUSD")
+            ]
+            + [_not_provisioned_dataset("fred")],
+            "status": "not_provisioned",
+        }
     datasets = [_monthly_dataset(lake, symbol) for symbol in ("NSXUSD", "XAUUSD")]
     datasets.append(_fred_dataset(lake))
     return {
