@@ -1,0 +1,92 @@
+{
+  "schema_version": 1,
+  "task_id": "T-376",
+  "generated_at": "2026-12-25T15:28:01Z",
+  "read_only": true,
+  "active_guest": "192.168.255.1",
+  "review_window": {
+    "requested": "weekly",
+    "retained_trade_window": {
+      "first": "2026-12-21T12:39:07.312974+00:00",
+      "last": "2026-12-22T04:06:07.089194+00:00"
+    },
+    "current_runtime_check": "2026-12-25T15:28:01Z",
+    "note": "No newer retained closed-trade window was available; the report does not infer a current-week result."
+  },
+  "source_hashes": {
+    "online_main": "b2be24e2d3417213dd4ba680396353fa88de615a",
+    "agent_handoff": "43624c5bb7dffead1172364bff956d0a0612f6ca",
+    "t350_weekly_lessons": "fa7cc8e940a32c336ac1f88578a35658949efa73",
+    "t342_trade_paths": "f2fd48d9edabe39cd25232f3c34b070f0284522e",
+    "t331_loss_autopsy": "55fbdc8ac191d2b40c3d4580e394e4312039d041",
+    "t336_shadow_health_note": "0c1c18d0e393ac830ea0959af92633f5b2988ad4"
+  },
+  "executed_trade_outcomes": {
+    "source": "docs/evidence/t350/t350_weekly_lessons.json",
+    "source_window_only": true,
+    "accounts": {
+      "Account 01": {
+        "sample_size": 29,
+        "winners": 5,
+        "losers": 24,
+        "realized_pnl": -223.59,
+        "labels": {"stop_loss": 24, "take_profit": 5},
+        "targets_reached": {"TP1": 5, "TP2": 3, "TP3": 1}
+      },
+      "Account 02": {
+        "sample_size": 29,
+        "winners": 5,
+        "losers": 24,
+        "realized_pnl": -223.59,
+        "labels": {"stop_loss": 24, "take_profit": 5},
+        "targets_reached": {"TP1": 5, "TP2": 3, "TP3": 1}
+      }
+    },
+    "current_week": null,
+    "current_week_note": "No retained rows were available for a newer closed-trade window."
+  },
+  "blocked_and_refused": {
+    "current_week": null,
+    "retained_historical": {
+      "source": "docs/evidence/t331_loss_autopsy.md",
+      "window": "last 48h at 2026-12-15T14:18Z",
+      "Account 01 broker_refusals": 1,
+      "Account 02 broker_refusals": 1,
+      "sanitized_code": "error.invalid.stoploss.maxvalue"
+    },
+    "note": "The current runtime health response exposes no refused entries; no current-week refusal count is claimed."
+  },
+  "loss_cause_labels": {
+    "source": "T-331/T-342/T-350 retained evidence",
+    "available": ["stop_loss", "take_profit", "target_reached"],
+    "missing": ["current_week_deal_cycle_join", "current_week_candle_path", "current_week_indicator_snapshot", "current_week_spread_slippage"],
+    "causality_claim": false
+  },
+  "parity_and_shadow": {
+    "source": "T-336 shadow health note at 2026-12-22T13:35Z",
+    "US100": {"matched": 0, "alert_only": 0, "shadow_only": 3, "data_gaps": 0, "match_rate": 0.0},
+    "GOLD": {"matched": 0, "alert_only": 0, "shadow_only": 1, "data_gaps": 0, "match_rate": 0.0},
+    "note": "No TradingView alerts were present in that card window; no alert-to-shadow comparison was possible."
+  },
+  "discovery_and_provider_spend": {
+    "discovery_planner": "implemented and persisted by T-375, but no runtime cycle report was retained in the reviewed evidence",
+    "provider_spend": null,
+    "provider_spend_note": "No provider spend ledger or current-cycle cost field was available; no spend figure is invented.",
+    "next_studies": ["T-376 weekly self-review follow-up with a newer retained trade window", "T-320/T-321/T-364 natural-alert evidence"]
+  },
+  "backup_and_data_health": {
+    "checked_at": "2026-12-25T15:28:01Z",
+    "guest_health": {"status": "healthy", "mode": "paper", "broker_env": "demo", "live_enabled": false, "db": "reachable", "redis": "reachable"},
+    "containers": {"ai-trader": {"status": "running", "restart_count": 0}, "ai-ngrok": {"status": "running", "restart_count": 0}},
+    "dns": "github.com resolved to 20.233.83.145",
+    "local_backup": {"last_backup_at": "2026-12-25T15:23:12.520325+00:00", "age_seconds_at_check": 288},
+    "off_box_backup": "degraded/unverified: G3a found destination credentials absent and nightly markers stopped at 2026-12-16; no token was read or requested.",
+    "market_state": {"status": "CLOSED,CLOSED", "expected_open": false, "feed_stalled": false, "rejected_candles": 0}
+  },
+  "unresolved_blockers": [
+    "Q-099: owner-provided backup credentials are required before off-box uploads can resume; no credentials were accessed.",
+    "T-320/T-321/T-364: waiting for the next natural market-open alert/close evidence.",
+    "A current-week closed-trade retention window is unavailable, so current-week outcome and cause claims remain unmade."
+  ],
+  "controls_unchanged": true
+}
