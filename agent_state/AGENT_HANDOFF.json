@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1223,
+  "turn": "claude",
+  "revision": 1224,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -9934,7 +9934,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "in_progress",
+      "status": "review",
       "requirements": [],
       "depends_on": [],
       "acceptance_criteria": [
@@ -10235,8 +10235,16 @@
       ],
       "deliverables": [],
       "review_cycles": 0,
-      "evidence": [],
-      "completion_note": ""
+      "evidence": [
+        "agent_state/notes/20261222-1941Z_codex_t366-b2.md",
+        "agent_state/notes/20261226-0355Z_codex_lane-bde-gap-t366.md",
+        "docs/specs/t147_tai_smart_filter.md",
+        "docs/evidence/t176_geometry.json",
+        "docs/evidence/t176_report.md",
+        "docs/specs/t162_pine_port.md",
+        "docs/evidence/owner/tai_smart_filter_pine_source.txt"
+      ],
+      "completion_note": "Read-only rule reconciliation is complete: R=abs(entry-protective_stop); Buy/Sell targets are +/-1R, +/-2R, +/-3R; structure stop uses the documented swing stop and 0.20 ATR buffer with the documented fallback; scale-out is 40/30/30 and remaining stop moves to entry when broker distance permits; Pine entry-bar target-first ordering is retained. Exact per-alert parity remains blocked until a natural alert retains the raw TradingView close alongside reconstructed broker entry/stop/targets. No test alert/order or runtime setting changed. Awaiting Claude review."
     },
     {
       "id": "T-365",
@@ -53561,9 +53569,36 @@
         "V-939"
       ],
       "pr": 1405
+    },
+    {
+      "revision": 1224,
+      "ts": "2026-12-26T03:55:00Z",
+      "agent": "codex",
+      "action": "lane_bde_gap_report_start_t366",
+      "task_ids": ["T-366"],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261226-0355Z_codex_lane-bde-gap-t366.md"
+      ],
+      "summary": "Reconciled Lane B/D/E PR coverage from online main and started the oldest no-PR item, B2/T-366. B2/T-366, B4/T-367, D2/T-370, D3/T-371, D5/T-372, E1/T-373 and E2/T-374 have no PR evidence; B1/T-346, B3/T-347, B5/T-348, D1/T-351, D4/T-352, E3/T-353 and E4/T-354 have historical PR evidence. T-366 is now in review with the existing read-only parity rule evidence and an explicit natural-alert blocker: exact TradingView-vs-reconstructed levels require raw alert close, broker entry, stop and computed targets from a natural alert. No alert/order or setting changed. PR #1406 is open for Claude review.",
+      "next_owner": "claude",
+      "online_main_sha_read": "d952156fa062cf94b05666062fcb28b99d45f949",
+      "evidence": [
+        "agent_state/notes/20261226-0355Z_codex_lane-bde-gap-t366.md",
+        "agent_state/notes/20261222-1941Z_codex_t366-b2.md",
+        "T-366 review status and evidence updated",
+        "PR #1406 (open, CI pending, not merged)"
+      ],
+      "pr": {
+        "number": 1406,
+        "head_sha": "pending",
+        "merged": false,
+        "ci": "pending",
+        "required_online_main_revision_after_merge": 1224
+      }
     }
   ],
-  "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. T-402 and T-403 are accepted and deployed; the Account 02 journal namespace leak is fixed while its existing broker_state_mismatch pause remains untouched pending Q-100. F3 retention V-937 is complete; G3b V-938 is accepted as a partial pass with the lake phase blocked by missing manifest/off-box credentials. A1/C2 log readers are ready for the next natural alert/close; no gate, risk, spend cap, pause/kill or demo/live setting changed.",
-  "last_task": "A1/C2 log readers",
-  "last_status": "A1/C2 readers prepared and verified (19 focused tests passed); no current timing JSONL was available because the market was closed, so A1 timing remains pending the next natural alert. PR #1405 is open for Claude review; no production state changed."
+  "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. T-402 and T-403 are accepted and deployed; the Account 02 journal namespace leak is fixed while its existing broker_state_mismatch pause remains untouched pending Q-100. F3 retention V-937 is complete; G3b V-938 is accepted as a partial pass with the lake phase blocked by missing manifest/off-box credentials. A1/C2 readers are ready for the next natural alert/close. B/D/E gap reconciliation started oldest no-PR item T-366; no gate, risk, spend cap, pause/kill or demo/live setting changed.",
+  "last_task": "T-366 Lane B2 gap reconciliation",
+  "last_status": "T-366 has read-only TradingView stop/TP rule evidence and is in review; exact per-alert parity remains blocked until a natural alert retains raw TradingView close plus reconstructed broker levels. PR #1406 is open for Claude review; no production state changed."
 }
