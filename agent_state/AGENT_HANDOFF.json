@@ -53312,7 +53312,7 @@
         "/home/tassaf/ai-trader/deploy-backups/docker-compose.local.yml.before-t403-deploy-20261225T2026Z.yml",
         "ESXi 192.168.255.1: ai-trader and ai-ngrok restart_count=0; core and Account 02 health reachable"
       ],
-      "pr": {"number": null, "merged": false, "ci": "not-created", "required_online_main_revision_after_merge": 1216}
+      "pr": {"number": 1401, "head_sha": "0904f816b27e77feb98097a2959089e3a8798e0d", "merged": false, "ci": "pending", "required_online_main_revision_after_merge": 1216}
     }
   ],
   "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. T-402 is accepted and deployed; the Account 02 journal namespace leak is fixed while the existing broker_state_mismatch pause remains untouched pending Q-100. T-403 adds deterministic Telegram P&L routing and sanitized LLM fallback reasons; T-403 is accepted (V-934), merged as PR #1399, and deployed from online main 322c629. F3 rerun, G3b and open lane reports remain queued. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
