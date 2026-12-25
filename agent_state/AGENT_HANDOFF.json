@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1173,
+  "turn": "claude",
+  "revision": 1174,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -8823,7 +8823,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "in_progress",
+      "status": "done",
       "requirements": [],
       "depends_on": [
         "T-316"
@@ -9953,7 +9953,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "in_progress",
+      "status": "done",
       "requirements": [],
       "depends_on": [],
       "acceptance_criteria": [
@@ -9965,9 +9965,10 @@
       "review_cycles": 0,
       "evidence": [
         "PR #1220",
-        "e339d9c48bc03a3757c6a3b0d728fce7be286554"
+        "e339d9c48bc03a3757c6a3b0d728fce7be286554",
+        "agent_state/notes/20261222-1845Z_codex_e3-capital-volume.md"
       ],
-      "completion_note": ""
+      "completion_note": "Accepted as read-only evidence: Capital.com exposes lastTradedVolume but the recorder does not persist it; bounded GET-only US100 and GOLD requests at 2026-12-22T18:42Z returned HTTP 200 without a usable prices list. No controls, credentials, alerts, orders, or deployment settings changed. PR #1220 is merged."
     },
     {
       "id": "T-354",
@@ -51840,9 +51841,35 @@
         "V-909",
         "PR #1353"
       ]
+    },
+    {
+      "revision": 1174,
+      "ts": "2026-12-25T04:28:00Z",
+      "agent": "codex",
+      "action": "accept_t353_capital_volume_read_only",
+      "task_ids": [
+        "T-353"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Accepted T-353 from the already merged PR #1220 and its online evidence note. Capital.com exposes lastTradedVolume but the recorder does not persist it; bounded GET-only US100/GOLD requests at 2026-12-22T18:42Z returned HTTP 200 without a usable prices list. No control, risk, spend, pause/kill, demo/live, credential, alert, order or deployment setting changed.",
+      "next_owner": "claude",
+      "online_main_sha_read": "17459c758b86d4ac59544ee84062bf6fae1f07a7",
+      "evidence": [
+        "agent_state/notes/20261222-1845Z_codex_e3-capital-volume.md",
+        "PR #1220 (merged, head e339d9c48bc03a3757c6a3b0d728fce7be286554)"
+      ],
+      "pr": {
+        "number": 1355,
+        "head_sha": "e45a8d3667cc6236cece939c979e4421a4a3dac8",
+        "ci": "in_progress (quality workflow run 51725334081)",
+        "merged": false,
+        "required_online_main_revision_after_merge": 1174
+      }
     }
   ],
-  "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 remains healthy on paper/demo with live disabled and no control changes. T-320 stage breakdown is recorded but its latency target remains unmet; T-320/T-321/T-336 and T-345 to T-382 remain in progress. T-379 bounded failure-drill evidence is complete as read-only offline tests and awaits Claude review. T-399 is done after accepted slice 4 in PR #1341. T-358 holiday/early-close review and T-357 disk-guard validation are accepted; Q-098 remains open for the optional host timer. No gate, risk, spend cap, pause/kill or demo/live setting changed. T-356 knowledge-answer coverage accepted (V-907).",
-  "last_task": "T-351",
-  "last_status": "T-351 accepted (V-909); next owner Codex"
+  "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 remains healthy on paper/demo with live disabled and no control changes. T-320 stage breakdown is recorded but its latency target remains unmet; T-320/T-321/T-336 and T-345 to T-382 remain in progress except accepted T-353 E3 volume evidence. T-379 bounded failure-drill evidence is complete as read-only offline tests and awaits Claude review. T-399 is done after accepted slice 4 in PR #1341. T-358 holiday/early-close review and T-357 disk-guard validation are accepted; Q-098 remains open for the optional host timer. No gate, risk, spend cap, pause/kill or demo/live setting changed. T-356 knowledge-answer coverage accepted (V-907).",
+  "last_task": "T-353",
+  "last_status": "T-353 accepted from merged PR #1220; next owner Claude"
 }
