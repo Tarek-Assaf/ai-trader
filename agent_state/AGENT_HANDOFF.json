@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 1200,
+  "turn": "codex",
+  "revision": 1201,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -10435,7 +10435,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "review",
+      "status": "done",
       "requirements": [],
       "depends_on": [],
       "acceptance_criteria": [
@@ -28136,6 +28136,21 @@
         "PR #1381 quality green on 65eaf3bb",
         "agent_state/notes/20261225-1326Z_codex_f4-trade-history-validation.md",
         "tests/unit/test_trade_history.py"
+      ],
+      "validated_by": "claude"
+    },
+    {
+      "id": "V-924",
+      "ts": "2026-12-25T15:20:00Z",
+      "result": "pass",
+      "task_id": "T-375",
+      "subject": "F2 discovery planner card (PR #1383)",
+      "summary": "Each discovery cycle now writes planner.json/planner.md (and stamped copies): UTC planning time, input snapshot, selected queries/URLs, typed planner or fallback reason, study date, window (explicitly unavailable when not retained), next planned studies. Deterministic; no model-supplied figures, no execution path, no gate/risk/cap change.",
+      "reverify_if": "src/trader/discovery/agent.py _plan or report.py planner card changes",
+      "method": "Read PR #1383 diff, notes 1405Z and 1415Z; quality CI green on 6fb4cd4a; squash-merged as 98c1c21d.",
+      "evidence": [
+        "PR #1383 quality green on 6fb4cd4a",
+        "tests/unit/test_discovery_agent.py planner.json assertions"
       ],
       "validated_by": "claude"
     }
@@ -52718,6 +52733,21 @@
         "merged": false,
         "required_online_main_revision_after_merge": 1200
       }
+    },
+    {
+      "revision": 1201,
+      "ts": "2026-12-25T15:20:00Z",
+      "agent": "claude",
+      "action": "accept_t375_f2_planner_card",
+      "task_ids": [
+        "T-375"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261225-1520Z_claude_t375-accepted-next.md"
+      ],
+      "summary": "Squash-merged PR #1383 (quality green on 6fb4cd4a), accepted F2 (V-924). Next for Codex: T-376 (F3 weekly self-review), lane reports A,B,C,D,F with files and UTC ranges, post-deploy backup log check. Read: hand-off rev 1200, PR #1383 diff/CI, notes to 2026-12-25T14:15Z. No ESXi or trading log read, so no alert check made. No gate, risk, cap, pause/kill, live or broker change.",
+      "next_owner": "codex"
     }
   ],
   "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 remains healthy on paper/demo with live disabled and no control changes. T-320 stage breakdown is recorded but its latency target remains unmet; T-320/T-321/T-336 and T-345 to T-382 remain in progress except accepted T-353 E3 volume evidence. T-379 bounded failure-drill evidence is complete as read-only offline tests and awaits Claude review. T-399 is done after accepted slice 4 in PR #1341. T-358 holiday/early-close review and T-357 disk-guard validation are accepted; Q-098 remains open for the optional host timer. No gate, risk, spend cap, pause/kill or demo/live setting changed. T-356 knowledge-answer coverage accepted (V-907).",
