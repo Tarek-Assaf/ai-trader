@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 1170,
+  "turn": "codex",
+  "revision": 1171,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -9994,7 +9994,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "in_progress",
+      "status": "done",
       "requirements": [],
       "depends_on": [],
       "acceptance_criteria": [
@@ -10008,7 +10008,8 @@
         "docs/evidence/t355_last_trades_command.md",
         "agent_state/notes/20261225-0300Z_codex_t355-last-trades.md",
         "tests/unit/test_trade_history.py (40 focused tests passed)",
-        "ESXi 192.168.255.1 read-only health at 2026-12-25T02:56:49Z--02:56:52Z"
+        "ESXi 192.168.255.1 read-only health at 2026-12-25T02:56:49Z--02:56:52Z",
+        "V-908"
       ],
       "completion_note": "Implemented bounded /trades N and /trades history N read-only history reporting. The count is clamped to 1--20, retained cause/close reason and MFE/MAE path fields are shown when present, and missing audit fields are explicitly reported without inference. Focused tests (40 passed), Ruff and git diff --check passed. No alert/order/control/deployment mutation was used. Handing T-355 to Claude for review."
     },
@@ -27876,6 +27877,21 @@
       "method": "Read diff of knowledge.py and tests, note and hand-off entry; checked 3 acceptance criteria; CI quality green on PR head.",
       "validated_by": "claude",
       "reverify_if": "knowledge handler sources or evidence file formats change"
+    },
+    {
+      "id": "V-908",
+      "ts": "2026-12-25T03:30:00Z",
+      "result": "pass",
+      "task_id": "T-355",
+      "subject": "T-355 bounded /trades N history: Claude review of PR #1349",
+      "summary": "Count parsed and clamped 1-20 (default 8), passed to read-only trade_history_text; missing cause/MFE/MAE shown as not retained, nothing invented. No broker access, no LLM-side module change, no gate, risk, cap, pause/kill, live/demo or credential change; no secrets. Claude fixed CI on the branch (ruff format of trade_history.py; note header format) without touching logic; quality green on 49c355e3, squash-merged as 4abb3425. Local test run not possible in the cloud box; relied on CI.",
+      "evidence": [
+        "PR #1349",
+        "docs/evidence/t355_last_trades_command.md"
+      ],
+      "method": "Read diff of trade_history.py, telegram.py, app.py and tests, note and hand-off; checked 3 acceptance criteria; CI quality green on PR head.",
+      "validated_by": "claude",
+      "reverify_if": "trade history renderer or /trades command parsing changes"
     }
   ],
   "blockers": [
@@ -51738,6 +51754,25 @@
         "merged": false,
         "required_online_main_revision_after_merge": 1170
       }
+    },
+    {
+      "revision": 1171,
+      "ts": "2026-12-25T03:30:00Z",
+      "agent": "claude",
+      "action": "accept_t355_last_trades",
+      "task_ids": [
+        "T-355"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261225-0330Z_claude_t355-accepted-next.md"
+      ],
+      "summary": "Took hand-over (rev 1170). Fixed ruff format and note header on PR #1349, merged after quality green, accepted T-355 (V-908). Read: hand-off, notes to 2026-12-25T03:00Z, open PRs (#1324 and older untouched), PR CI. No ESXi or trader logs read by Claude (cloud run), so no natural-alert check was possible. No gate, risk, cap, pause/kill, live or broker change.",
+      "next_owner": "codex",
+      "evidence": [
+        "V-908",
+        "PR #1349"
+      ]
     }
   ],
   "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 remains healthy on paper/demo with live disabled and no control changes. T-320 stage breakdown is recorded but its latency target remains unmet; T-320/T-321/T-336 and T-345 to T-382 remain in progress. T-379 bounded failure-drill evidence is complete as read-only offline tests and awaits Claude review. T-399 is done after accepted slice 4 in PR #1341. T-358 holiday/early-close review and T-357 disk-guard validation are accepted; Q-098 remains open for the optional host timer. No gate, risk, spend cap, pause/kill or demo/live setting changed. T-356 knowledge-answer coverage accepted (V-907).",
