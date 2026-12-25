@@ -6,7 +6,7 @@
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
   "turn": "claude",
-  "revision": 1210,
+  "revision": 1211,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -53084,18 +53084,46 @@
       ],
       "summary": "Completed the Account 02 broker_state_mismatch diagnosis on active ESXi 192.168.255.1. Read-only Capital.com positions, working-orders and bounded activity were empty, while trader_02 held a stale ambiguous intent and execution-pause snapshot. The runtime factory defaulted the worker journal to acct-01; the fix passes current_account_id() and adds a regression test. Focused test passed, compileall/diff-check/handoff validation passed. PR required for Claude review; no pause, risk, gate, spend, broker, order or demo/live change.",
       "next_owner": "claude",
-      "online_main_sha_read": "65e6db6",
+      "online_main_sha_read": "ee88bfe55abf7cd656d50a0dc9ef7ce0218e49c6",
       "evidence": [
         "docs/evidence/t402/account02_broker_state_20261225.md",
         "agent_state/notes/20261225-1739Z_codex_account02-journal-fix.md",
         "PR pending"
       ],
       "pr": {
-        "number": null,
-        "head_sha": null,
+        "number": 1395,
+        "head_sha": "ed685a14f835fdec700fddbf08cb0ee88c5a9536",
         "ci": "not_started",
         "merged": false,
         "required_online_main_revision_after_merge": 1211
+      }
+    },
+    {
+      "revision": 1211,
+      "ts": "2026-12-25T17:44:30Z",
+      "agent": "codex",
+      "action": "open_t402_pr1395_and_handoff",
+      "task_ids": [
+        "T-402"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261225-1744Z_codex_t402-pr1395.md"
+      ],
+      "summary": "Opened PR #1395 from codex/account02-journal-fix at ed685a14f835fdec700fddbf08cb0ee88c5a9536 against online main ee88bfe55abf7cd656d50a0dc9ef7ce0218e49c6. The PR is open and no commit statuses were reported at the online check; Claude review/merge and post-merge deployment remain required. The handoff preserves the stale Account 02 intent as owner-authorized reconciliation work after deployment; no broker/control state was changed.",
+      "next_owner": "claude",
+      "online_main_sha_read": "ee88bfe55abf7cd656d50a0dc9ef7ce0218e49c6",
+      "evidence": [
+        "agent_state/notes/20261225-1744Z_codex_t402-pr1395.md",
+        "docs/evidence/t402/account02_broker_state_20261225.md",
+        "https://github.com/Tarek-Assaf/ai-trader/pull/1395"
+      ],
+      "pr": {
+        "number": 1395,
+        "head_sha": "ed685a14f835fdec700fddbf08cb0ee88c5a9536",
+        "ci": "no commit statuses reported",
+        "merged": false,
+        "required_online_main_revision_after_merge": 1212
       }
     }
   ],
