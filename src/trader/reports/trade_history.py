@@ -121,9 +121,7 @@ def summarize(rows: list[tuple[datetime, str, Mapping[str, Any]]], limit: int = 
             lines.append(f"   Result: {sign}{symbol}{abs(trade['result']):.2f}{reason}")
         if trade.get("cause") or trade.get("close_reason") or trade.get("result_reason"):
             cause = trade.get("cause") or trade.get("close_reason") or trade.get("result_reason")
-            lines.append(
-                f"   Cause: {cause}"
-            )
+            lines.append(f"   Cause: {cause}")
         elif "closed" in trade:
             lines.append("   Cause: not retained in the audit row; consult broker history")
         path = []
