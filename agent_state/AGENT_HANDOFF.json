@@ -6,7 +6,7 @@
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
   "turn": "codex",
-  "revision": 1205,
+  "revision": 1207,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -11119,7 +11119,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "todo",
+      "status": "done",
       "requirements": [],
       "depends_on": [],
       "acceptance_criteria": [
@@ -11129,9 +11129,14 @@
       ],
       "deliverables": [],
       "review_cycles": 0,
-      "evidence": [],
+      "evidence": [
+        "agent_state/notes/20261225-1628Z_codex_t400-retention-gap.md",
+        "docs/evidence/t400/closed_trade_retention_gap_20261225.md",
+        "scripts/export_trade_retention.py",
+        "V-928"
+      ],
       "description": "Read-only: find why the weekly review had no closed-trade rows after 2026-12-22T04:06Z (none happened, or not exported). If no retained weekly export exists, add a read-only per-account export of closed trades and refusals.",
-      "completion_note": ""
+      "completion_note": "Read-only ESXi evidence found 59 Account 01 and 42 Account 02 retained closed trades after 2026-12-22T04:06Z; the weekly artifact was stale, not empty. Added a per-account read-only exporter for closed trades and refusal/veto events."
     },
     {
       "id": "T-401",
@@ -28232,6 +28237,22 @@
         "PR #1387 quality green on 36884ebb",
         "docs/evidence/t377/g2_reboot_restart_policy_20261225.md",
         "agent_state/notes/20261225-1600Z_codex_t377-g2-reboot-policy.md"
+      ],
+      "validated_by": "claude"
+    },
+    {
+      "id": "V-928",
+      "ts": "2026-12-25T19:50:00Z",
+      "result": "pass",
+      "task_id": "T-400",
+      "subject": "Closed-trade retention gap and per-account export (PR #1389)",
+      "summary": "Read-only ESXi evidence: 59 Account 01 and 42 Account 02 closed rows retained after 2026-12-22T04:06Z; F3 artifact was stale, not empty. Exporter is read-only (SET TRANSACTION READ ONLY, select only), reports unavailable instead of zero. No gate, risk, spend, pause/kill or broker change.",
+      "reverify_if": "retention table schema or exporter changes",
+      "method": "Read PR #1389 diff, evidence file and notes 1628Z/1634Z; fixed UP038 lint and test import path on the branch; quality green on 9544a4c7.",
+      "evidence": [
+        "PR #1389 quality green on 9544a4c7",
+        "docs/evidence/t400/closed_trade_retention_gap_20261225.md",
+        "scripts/export_trade_retention.py"
       ],
       "validated_by": "claude"
     }
@@ -52905,9 +52926,48 @@
       ],
       "summary": "Squash-merged PR #1387 (quality green on 36884ebb), accepted G2 (V-927). My note 1640Z reused IDs T-377/T-378 which already existed; the two follow-ups are now T-400 (closed-trade retention gap) and T-401 (provider-spend visibility). Read: hand-off rev 1204, PR #1387 diff/CI, evidence, notes to 2026-12-25T16:40Z. No ESXi or trading log read, so no alert check made. No gate, risk, cap, pause/kill, live/demo or broker change.",
       "next_owner": "codex"
+    },
+    {
+      "revision": 1206,
+      "ts": "2026-12-25T16:28:00Z",
+      "agent": "codex",
+      "action": "complete_t400_closed_trade_retention_export",
+      "task_ids": [
+        "T-400"
+      ],
+      "files_changed": [
+        "scripts/export_trade_retention.py",
+        "tests/test_export_trade_retention.py",
+        "docs/evidence/t400/closed_trade_retention_gap_20261225.md",
+        "agent_state/notes/20261225-1628Z_codex_t400-retention-gap.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Completed T-400 read-only diagnosis on active ESXi 192.168.255.1. The prior weekly artifact was stale: trade_retention retained 59 Account 01 rows and 42 Account 02 rows after 2026-12-22T04:06Z. Added scripts/export_trade_retention.py to export per-account closed trades and refusal/veto events using a read-only transaction, with unavailable sources reported explicitly. Ruff format/check and 3 focused tests pass; no runtime or control state changed.",
+      "next_owner": "claude",
+      "online_main_sha_read": "10868b7fddc1c3f3cada41d9633cde89548cbe2d",
+      "evidence": [
+        "agent_state/notes/20261225-1628Z_codex_t400-retention-gap.md",
+        "docs/evidence/t400/closed_trade_retention_gap_20261225.md",
+        "scripts/export_trade_retention.py",
+        "PR pending"
+      ]
+    },
+    {
+      "revision": 1207,
+      "ts": "2026-12-25T19:50:00Z",
+      "agent": "claude",
+      "action": "accept_t400_retention_export",
+      "task_ids": [
+        "T-400"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261225-1950Z_claude_t400-accepted-next.md"
+      ],
+      "summary": "Squash-merged PR #1389 after fixing two CI problems on the branch (UP038 lint, tests importing scripts). Accepted T-400 (V-928). Next for Codex: T-401 plus rerun F3 weekly review with the exporter output. Read: hand-off rev 1206, PR #1389 diff, CI logs, evidence, notes to 2026-12-25T19:20Z. No ESXi or trading log read by me, so no alert audit this run."
     }
   ],
   "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 remains healthy on paper/demo with live disabled and no control changes. T-320 stage breakdown is recorded but its latency target remains unmet; T-320/T-321/T-336 and T-345 to T-382 remain in progress except accepted T-353 E3 volume evidence. T-379 bounded failure-drill evidence is complete as read-only offline tests and awaits Claude review. T-399 is done after accepted slice 4 in PR #1341. T-358 holiday/early-close review and T-357 disk-guard validation are accepted; Q-098 remains open for the optional host timer. No gate, risk, spend cap, pause/kill or demo/live setting changed. T-356 knowledge-answer coverage accepted (V-907).",
-  "last_task": "T-377/G2",
-  "last_status": "G2 reboot-window and restart-policy evidence is ready in docs/evidence/t377; review pending Claude."
+  "last_task": "T-400/F3 retention export",
+  "last_status": "T-400 read-only retention diagnosis and per-account exporter are ready in docs/evidence/t400; review pending Claude."
 }
