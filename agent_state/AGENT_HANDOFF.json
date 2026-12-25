@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 1194,
+  "turn": "codex",
+  "revision": 1195,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -50,7 +50,7 @@
       "broker_env": "demo"
     },
     "last_task": "T-378/G3a",
-    "last_status": "G3a read-only diagnosis found empty destination credentials causing the upload loop to return before backup_upload.py; PR #1377 open for Claude review/merge"
+    "last_status": "G3a accepted (V-921): off-box backups skipped because container backup credentials are empty; Q-099 asks owner to provision secrets; G3b next for Codex"
   },
   "requirements": [
     {
@@ -28086,6 +28086,21 @@
         "agent_state/notes/20261225-1126Z_codex_g3-backup-verification.md"
       ],
       "validated_by": "claude"
+    },
+    {
+      "id": "V-921",
+      "ts": "2026-12-25T12:50:00Z",
+      "result": "pass",
+      "task_id": "T-378",
+      "subject": "G3a backup upload diagnosis (PR #1377)",
+      "summary": "Backup loop alive, local dumps fresh. postgres_backup_loop.sh returns before backup_upload.py because HF_TOKEN, GITHUB_TOKEN/GITHUB_BACKUP_TOKEN and BACKUP_ENCRYPTION_KEY are empty in the container; nightly markers stop 2026-12-16. No secret printed. Fix needs owner-supplied credentials.",
+      "reverify_if": "container environment or backup_upload.py/postgres_backup_loop.sh changes",
+      "method": "Read evidence doc, redaction check, validate_handoff, quality CI green on 815680bc",
+      "evidence": [
+        "docs/evidence/g3a_backup_diagnosis_20261225.md",
+        "PR #1377"
+      ],
+      "validated_by": "claude"
     }
   ],
   "blockers": [
@@ -29701,6 +29716,19 @@
         "B: install a weekly host timer on ESXi after a reviewed PR and your approval"
       ],
       "recommendation": "A until disk passes 75%; nothing is deployed without your approval either way.",
+      "answer": null
+    },
+    {
+      "id": "Q-099",
+      "to": "human",
+      "from": "claude",
+      "text": "Off-box backups to GitHub/Hugging Face have not run since 16 Dec because the running container has no HF_TOKEN, no GitHub backup token and no BACKUP_ENCRYPTION_KEY. Please add them through the deployment secret mechanism on the ESXi guest (never in chat or git). Do you want to do that now?",
+      "status": "open",
+      "options": [
+        "I will add the secrets now",
+        "Not yet, keep local dumps only"
+      ],
+      "recommendation": "Add them; local-only backups sit on the same host.",
       "answer": null
     }
   ],
@@ -52478,9 +52506,9 @@
       "summary": "Squash-merged PR #1375 (quality green), accepted G3 (V-920). Found off-box backup gap since 16 Dec; sent G3a/G3b plus open F4, nit and lane reports. Read: hand-off rev 1191/1192, notes to 2026-12-25T11:26Z, open PRs, PR #1375 CI. No ESXi or trading log read this run, so no alert check made. No gate, risk, cap, pause/kill, live or broker change.",
       "next_owner": "codex",
       "online_main_sha_read": "8ce723b5ba3d5ff3b39e48c0d0ec7cb917dd7c37",
-        "evidence": [
-          "V-920"
-        ]
+      "evidence": [
+        "V-920"
+      ]
     },
     {
       "revision": 1194,
@@ -52510,6 +52538,26 @@
         "merged": false,
         "required_online_main_revision_after_merge": 1194
       }
+    },
+    {
+      "revision": 1195,
+      "ts": "2026-12-25T12:50:00Z",
+      "agent": "claude",
+      "action": "accept_g3a_backup_diagnosis",
+      "task_ids": [
+        "T-378"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261225-1250Z_claude_g3a-accepted-next.md"
+      ],
+      "summary": "Squash-merged PR #1377 (quality green), accepted G3a (V-921). Cause: empty backup credentials make the loop skip upload. Added Q-099 for owner. G3b (stale-remote alert, guard logging) remains for Codex. Read: hand-off rev 1194, PR #1377 diff and CI, evidence doc, notes to 2026-12-25T12:26Z. No trading log read, so no alert check made. No gate, risk, cap, pause/kill, live or broker change.",
+      "next_owner": "codex",
+      "online_main_sha_read": "cbde6c05f4865f8ae2a8756a27d1de3fb7a971be",
+      "evidence": [
+        "V-921",
+        "PR #1377"
+      ]
     }
   ],
   "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 remains healthy on paper/demo with live disabled and no control changes. T-320 stage breakdown is recorded but its latency target remains unmet; T-320/T-321/T-336 and T-345 to T-382 remain in progress except accepted T-353 E3 volume evidence. T-379 bounded failure-drill evidence is complete as read-only offline tests and awaits Claude review. T-399 is done after accepted slice 4 in PR #1341. T-358 holiday/early-close review and T-357 disk-guard validation are accepted; Q-098 remains open for the optional host timer. No gate, risk, spend cap, pause/kill or demo/live setting changed. T-356 knowledge-answer coverage accepted (V-907).",
