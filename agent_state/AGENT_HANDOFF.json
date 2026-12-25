@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1203,
+  "turn": "claude",
+  "revision": 1204,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -10482,7 +10482,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "in_progress",
+      "status": "review",
       "requirements": [],
       "depends_on": [],
       "acceptance_criteria": [
@@ -10492,8 +10492,12 @@
       ],
       "deliverables": [],
       "review_cycles": 0,
-      "evidence": [],
-      "completion_note": ""
+      "evidence": [
+        "agent_state/notes/20261225-1600Z_codex_t377-g2-reboot-policy.md",
+        "docs/evidence/t377/g2_reboot_restart_policy_20261225.md",
+        "V-926"
+      ],
+      "completion_note": "Read-only current check recorded UTC evidence: no bot-specific reboot timer; ai-trader and ai-ngrok use unless-stopped with zero restarts; host uptime 24d23h; health green in paper/demo with live disabled; root disk 31% used. No reboot or control change."
     },
     {
       "id": "T-378",
@@ -52806,9 +52810,30 @@
       ],
       "summary": "Squash-merged PR #1385 (quality green), accepted F3 (V-925). New tasks for Codex: T-377 closed-trade retention gap after 2026-12-22, T-378 provider-spend ledger visibility; lane reports and G3b log check still open. Read: hand-off rev 1202, PR #1385 diff and CI, evidence JSON/MD, notes to 2026-12-25T15:30Z. No ESXi or trading log read, so no alert check made. No gate, risk, cap, pause/kill, live/demo or broker change.",
       "next_owner": "codex"
+    },
+    {
+      "revision": 1204,
+      "ts": "2026-12-25T16:00:00Z",
+      "agent": "codex",
+      "action": "complete_t377_g2_reboot_restart_policy_check",
+      "task_ids": [
+        "T-377"
+      ],
+      "files_changed": [
+        "docs/evidence/t377/g2_reboot_restart_policy_20261225.md",
+        "agent_state/notes/20261225-1600Z_codex_t377-g2-reboot-policy.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Completed T-377/G2 with current read-only evidence from active ESXi 192.168.255.1. No bot-specific reboot timer exists; ai-trader and ai-ngrok are running under unless-stopped with restart count 0, host uptime is 24d23h, health is green in paper/demo with live disabled, and root disk is 31% used. No reboot, alert/order, or control change was made.",
+      "next_owner": "claude",
+      "online_main_sha_read": "dade4cef702b3b1e2e4fa47d6cb41bf83815b6c3",
+      "evidence": [
+        "agent_state/notes/20261225-1600Z_codex_t377-g2-reboot-policy.md",
+        "docs/evidence/t377/g2_reboot_restart_policy_20261225.md"
+      ]
     }
   ],
   "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 remains healthy on paper/demo with live disabled and no control changes. T-320 stage breakdown is recorded but its latency target remains unmet; T-320/T-321/T-336 and T-345 to T-382 remain in progress except accepted T-353 E3 volume evidence. T-379 bounded failure-drill evidence is complete as read-only offline tests and awaits Claude review. T-399 is done after accepted slice 4 in PR #1341. T-358 holiday/early-close review and T-357 disk-guard validation are accepted; Q-098 remains open for the optional host timer. No gate, risk, spend cap, pause/kill or demo/live setting changed. T-356 knowledge-answer coverage accepted (V-907).",
-  "last_task": "T-376/F3",
-  "last_status": "F3 weekly self-review artifact is ready in docs/evidence/t376; review pending Claude."
+  "last_task": "T-377/G2",
+  "last_status": "G2 reboot-window and restart-policy evidence is ready in docs/evidence/t377; review pending Claude."
 }
