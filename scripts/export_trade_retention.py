@@ -40,9 +40,9 @@ def account_two_url(base: str) -> str:
 
 
 def _json_value(value: object) -> object:
-    if isinstance(value, (datetime,)):
+    if isinstance(value, datetime):
         return value.astimezone(UTC).isoformat()
-    if isinstance(value, (dict, list, str, int, float, bool)) or value is None:
+    if isinstance(value, dict | list | str | int | float | bool) or value is None:
         return value
     return str(value)
 
