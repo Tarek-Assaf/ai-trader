@@ -93,8 +93,7 @@ def inspect_lake(root: str | Path) -> dict[str, Any]:
             "lake": str(lake),
             "read_only": True,
             "datasets": [
-                _not_provisioned_dataset(f"alpaca/{symbol}/1m")
-                for symbol in ("NSXUSD", "XAUUSD")
+                _not_provisioned_dataset(f"alpaca/{symbol}/1m") for symbol in ("NSXUSD", "XAUUSD")
             ]
             + [_not_provisioned_dataset("fred")],
             "status": "not_provisioned",
@@ -105,5 +104,7 @@ def inspect_lake(root: str | Path) -> dict[str, Any]:
         "lake": str(lake),
         "read_only": True,
         "datasets": datasets,
-        "status": "healthy" if all(item["status"] == "healthy" for item in datasets) else "degraded",
+        "status": "healthy"
+        if all(item["status"] == "healthy" for item in datasets)
+        else "degraded",
     }
