@@ -9,4 +9,4 @@ Implemented T-355 from the online main source. `/trades N` and `/trades history 
 
 Evidence: `docs/evidence/t355_last_trades_command.md`.
 
-PR status: to be opened from this branch; handoff will name the PR number, head SHA, CI state, merge state and required online-main revision after creation.
+PR status: PR #1349 is open from `codex/t355-last-trades`, original PR head `dbb750547a07321128f6bc563b2317d8236bb1e3`, CI queued as workflow run `51713835759`, not merged. Handoff revision 1170 names the PR and required online-main revision after merge.
