@@ -1,8 +1,16 @@
 from __future__ import annotations
 
+import sys
 from datetime import UTC, datetime
+from pathlib import Path
 
-from scripts.export_trade_retention import _payload_is_refusal, account_two_url, parse_time
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from scripts.export_trade_retention import (  # noqa: E402
+    _payload_is_refusal,
+    account_two_url,
+    parse_time,
+)
 
 
 def test_parse_time_normalises_to_utc() -> None:
