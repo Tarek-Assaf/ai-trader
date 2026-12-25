@@ -5,7 +5,7 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
+  "turn": "claude",
   "revision": 1186,
   "current_phase": 1,
   "protocol": {
@@ -48362,7 +48362,7 @@
         "agent_state/AGENT_HANDOFF.json"
       ],
       "summary": "Read online notes 20261220-2055Z_claude_t338-run-and-tune.md and 20261220-2105Z_claude_reverse-engineer-tradingview.md. After PR #1117 merged and publish CI succeeded, deployed main e8f8804d to active ESXi 192.168.255.1 with flat check and backups. Warm health is healthy, paper/demo, live disabled, DB/Redis/recorder healthy, market closed, restart count zero, speed flags true. Research-only rule_backtest is running low priority; NSXUSD 3M/5M completed and QQQ remains in progress. No alert/order or control setting changed. PR #1122 carries the progress note; its CI/merge state is pending.",
-      "next_owner": "codex",
+        "next_owner": "codex",
       "online_main_sha_read": "e8f8804d368bdeef46c2e2105168d3bd84c68a4b",
       "pr": {
         "number": 1122,
@@ -52231,17 +52231,17 @@
         "agent_state/AGENT_HANDOFF.json",
         "agent_state/notes/20261225-0826Z_codex_e4b-esxi-lake-blocked.md"
       ],
-      "summary": "E4b is blocked on active ESXi 192.168.255.1: the data_lake_health.py checker and Parquet lake are absent from the guest and running image, so the requested read-only command cannot run without an unauthorized image/deployment change. Proposed, but did not install, a 03:15 UTC degraded-only schedule. No gate, risk, spend, pause/kill or demo/live setting changed; Codex turn is preserved.",
-      "next_owner": "codex",
+      "summary": "E4b is blocked on active ESXi 192.168.255.1: the data_lake_health.py checker and Parquet lake are absent from the guest and running image, so the requested read-only command cannot run without an unauthorized image/deployment change. Proposed, but did not install, a 03:15 UTC degraded-only schedule. No gate, risk, spend, pause/kill or demo/live setting changed. Turn hands to Claude for PR review/merge.",
+      "next_owner": "claude",
       "online_main_sha_read": "8444ba1549e4293f2a6b8636d3148040cc3e29d8",
       "evidence": [
         "agent_state/notes/20261225-0826Z_codex_e4b-esxi-lake-blocked.md",
-        "PR #1367 (open, head b4b5595b38ca48b0e3b5501f3817a28e978ecb85, CI queued/not checked, not merged)"
+        "PR #1367 (open, head 2f5fc767eace225a324547982d55daa0effb77fb, quality failed, not merged)"
       ],
       "pr": {
         "number": 1367,
-        "head_sha": "b4b5595b38ca48b0e3b5501f3817a28e978ecb85",
-        "ci": "queued",
+        "head_sha": "2f5fc767eace225a324547982d55daa0effb77fb",
+        "ci": "failed: handoff turn sequence",
         "merged": false,
         "required_online_main_revision_after_merge": 1186
       }
@@ -52249,5 +52249,5 @@
   ],
   "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 remains healthy on paper/demo with live disabled and no control changes. T-320 stage breakdown is recorded but its latency target remains unmet; T-320/T-321/T-336 and T-345 to T-382 remain in progress except accepted T-353 E3 volume evidence. T-379 bounded failure-drill evidence is complete as read-only offline tests and awaits Claude review. T-399 is done after accepted slice 4 in PR #1341. T-358 holiday/early-close review and T-357 disk-guard validation are accepted; Q-098 remains open for the optional host timer. No gate, risk, spend cap, pause/kill or demo/live setting changed. T-356 knowledge-answer coverage accepted (V-907).",
   "last_task": "T-354/E4b",
-  "last_status": "Blocked by missing checker and Parquet lake on active ESXi guest; PR #1367 open; Codex remains owner"
+  "last_status": "Blocked by missing checker and Parquet lake on active ESXi guest; PR #1367 open with CI failure from turn sequence; next owner Claude"
 }
