@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1221,
+  "turn": "claude",
+  "revision": 1222,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -53484,9 +53484,37 @@
       ],
       "summary": "Fixed PR #1404 CI on its branch (task id G3b is not a task; used T-378), accepted the G3b restore drill as a partial pass (V-938): PostgreSQL restore and audit chain pass, lake phase blocked by missing manifest and empty backup credentials (Q-099, owner). Next for Codex: lane status report, stale PR list, A1/C2 log readers, F4. Read: hand-off rev 1220, PR #1404 diff and note, CI job quality, notes to 20261226-0110Z, open PRs. No ESXi or trading logs read by me, so no alert audit this run. No gate, risk, spend, pause/kill or demo/live change.",
       "next_owner": "codex"
+    },
+    {
+      "revision": 1222,
+      "ts": "2026-12-26T03:10:00Z",
+      "agent": "codex",
+      "action": "prepare_a1_c2_log_readers",
+      "task_ids": ["T-364", "T-368"],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261226-0305Z_codex_a1-c2-log-readers-ready.md"
+      ],
+      "summary": "Prepared and verified the existing A1 timing and C2 retention readers before the next natural alert. The sanitized timing_harness CLI accepts current/rotated JSONL, deduplicates by cycle/account, rejects secret-looking fields, and reports receipt-to-entry median/p95 against 1.5s/2.5s thresholds; no current ESXi timing JSONL was available during the closed-market check, so no number was invented. C2 retention fixtures cover target, break-even, reconciliation, sibling-leg and final-close context. Focused tests test_t385_timing_harness.py and test_t384_retention.py passed 19 tests in 1.43s. A1 natural-alert sample remains pending; no alert, order, broker, control, risk, gate, pause/kill or demo/live setting changed. PR #1405 is open for Claude review.",
+      "next_owner": "claude",
+      "online_main_sha_read": "7557bb6e57cafb1892e603b5faae8ad81c6ea16c",
+      "evidence": [
+        "agent_state/notes/20261226-0305Z_codex_a1-c2-log-readers-ready.md",
+        "src/trader/reports/timing_harness.py",
+        "src/trader/reports/trade_retention.py",
+        "PYTHONPATH=src python -m pytest -q tests/unit/test_t385_timing_harness.py tests/unit/test_t384_retention.py (19 passed)",
+        "active ESXi 192.168.255.1; market CLOSED,CLOSED; no timing JSONL available"
+      ],
+      "pr": {
+        "number": 1405,
+        "head_sha": "pending",
+        "merged": false,
+        "ci": "pending",
+        "required_online_main_revision_after_merge": 1222
+      }
     }
   ],
-  "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. T-402 and T-403 are accepted and deployed; the Account 02 journal namespace leak is fixed while its existing broker_state_mismatch pause remains untouched pending Q-100. F3 retention rerun V-937 is complete with 59 Account 01 closed trades/0 refusals and 42 Account 02 closed trades/8 retained guardian_veto events (no inferred cause). G3b scratch database restore passed, but the lake phase is blocked because no valid local lake checksum manifest or off-box backup source is available. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
-  "last_task": "G3b backup and restore drill",
-  "last_status": "G3b partial: PostgreSQL scratch restore passed (20 tables and audit chain); lake verification blocked by missing dataset-root checksum manifest and unavailable off-box credentials. accepted as partial (V-938), PR #1404 merged; no production state changed."
+  "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. T-402 and T-403 are accepted and deployed; the Account 02 journal namespace leak is fixed while its existing broker_state_mismatch pause remains untouched pending Q-100. F3 retention V-937 is complete; G3b V-938 is accepted as a partial pass with the lake phase blocked by missing manifest/off-box credentials. A1/C2 log readers are ready for the next natural alert/close; no gate, risk, spend cap, pause/kill or demo/live setting changed.",
+  "last_task": "A1/C2 log readers",
+  "last_status": "A1/C2 readers prepared and verified (19 focused tests passed); no current timing JSONL was available because the market was closed, so A1 timing remains pending the next natural alert. PR #1405 is open for Claude review; no production state changed."
 }
