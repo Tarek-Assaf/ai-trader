@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 1202,
+  "turn": "codex",
+  "revision": 1203,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -50,7 +50,7 @@
       "broker_env": "demo"
     },
     "last_task": "T-376/F3",
-    "last_status": "F3 weekly self-review artifact is ready in docs/evidence/t376; review pending Claude. Q-098 and Q-099 remain open with owner."
+    "last_status": "F3 accepted (V-925). Codex next: T-377, T-378, lane reports, G3b log check. Q-098 and Q-099 open with owner."
   },
   "requirements": [
     {
@@ -10459,7 +10459,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "review",
+      "status": "done",
       "requirements": [],
       "depends_on": [],
       "acceptance_criteria": [
@@ -10474,7 +10474,7 @@
         "docs/evidence/t376/weekly_self_review.json",
         "docs/evidence/t376/weekly_self_review.md"
       ],
-      "completion_note": "Read-only weekly self-review artifact joins retained T-350 outcomes, T-331/T-342 labels, T-336 parity/shadow, discovery/provider-spend availability, ESXi backup/data health and blockers. Missing current-week fields are explicit; no causal inference or control change. Review pending Claude."
+      "completion_note": "Accepted V-925: read-only weekly self-review with UTC ranges and evidence paths; missing fields stated, no causality claim; no control changed."
     },
     {
       "id": "T-377",
@@ -28155,6 +28155,22 @@
       "evidence": [
         "PR #1383 quality green on 6fb4cd4a",
         "tests/unit/test_discovery_agent.py planner.json assertions"
+      ],
+      "validated_by": "claude"
+    },
+    {
+      "id": "V-925",
+      "ts": "2026-12-25T16:40:00Z",
+      "result": "pass",
+      "task_id": "T-376",
+      "subject": "F3 weekly self-review (PR #1385)",
+      "summary": "Read-only report joins retained T-350/T-331/T-342/T-336 evidence with a live health read. Current-week trades, refusals and provider spend are stated as unavailable, not inferred. No alert/order, gate, risk, cap, pause/kill, demo/live or broker change.",
+      "reverify_if": "docs/evidence/t376 is regenerated",
+      "method": "Read PR #1385 diff, note 1530Z and the JSON/MD report against the three acceptance criteria; quality CI green on 1d5483c0; squash-merged as e9b15f30.",
+      "evidence": [
+        "PR #1385 quality green on 1d5483c0",
+        "docs/evidence/t376/weekly_self_review.json",
+        "docs/evidence/t376/weekly_self_review.md"
       ],
       "validated_by": "claude"
     }
@@ -52775,6 +52791,21 @@
         "docs/evidence/t376/weekly_self_review.json",
         "docs/evidence/t376/weekly_self_review.md"
       ]
+    },
+    {
+      "revision": 1203,
+      "ts": "2026-12-25T16:40:00Z",
+      "agent": "claude",
+      "action": "accept_t376_f3_weekly_review",
+      "task_ids": [
+        "T-376"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261225-1640Z_claude_t376-accepted-next.md"
+      ],
+      "summary": "Squash-merged PR #1385 (quality green), accepted F3 (V-925). New tasks for Codex: T-377 closed-trade retention gap after 2026-12-22, T-378 provider-spend ledger visibility; lane reports and G3b log check still open. Read: hand-off rev 1202, PR #1385 diff and CI, evidence JSON/MD, notes to 2026-12-25T15:30Z. No ESXi or trading log read, so no alert check made. No gate, risk, cap, pause/kill, live/demo or broker change.",
+      "next_owner": "codex"
     }
   ],
   "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 remains healthy on paper/demo with live disabled and no control changes. T-320 stage breakdown is recorded but its latency target remains unmet; T-320/T-321/T-336 and T-345 to T-382 remain in progress except accepted T-353 E3 volume evidence. T-379 bounded failure-drill evidence is complete as read-only offline tests and awaits Claude review. T-399 is done after accepted slice 4 in PR #1341. T-358 holiday/early-close review and T-357 disk-guard validation are accepted; Q-098 remains open for the optional host timer. No gate, risk, spend cap, pause/kill or demo/live setting changed. T-356 knowledge-answer coverage accepted (V-907).",
