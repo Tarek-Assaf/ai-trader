@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1201,
+  "turn": "claude",
+  "revision": 1202,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -49,8 +49,8 @@
       "trading_mode": "paper",
       "broker_env": "demo"
     },
-    "last_task": "T-375/F2",
-    "last_status": "F2 planner card implemented in PR #1383; CI/review/merge pending Claude. T-376 remains next Codex-owned task; Q-098 and Q-099 open with owner."
+    "last_task": "T-376/F3",
+    "last_status": "F3 weekly self-review artifact is ready in docs/evidence/t376; review pending Claude. Q-098 and Q-099 remain open with owner."
   },
   "requirements": [
     {
@@ -9474,7 +9474,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "in_progress",
+      "status": "review",
       "requirements": [],
       "depends_on": [],
       "acceptance_criteria": [
@@ -10459,7 +10459,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "in_progress",
+      "status": "review",
       "requirements": [],
       "depends_on": [],
       "acceptance_criteria": [
@@ -10469,8 +10469,12 @@
       ],
       "deliverables": [],
       "review_cycles": 0,
-      "evidence": [],
-      "completion_note": ""
+      "evidence": [
+        "agent_state/notes/20261225-1530Z_codex_t376-weekly-self-review.md",
+        "docs/evidence/t376/weekly_self_review.json",
+        "docs/evidence/t376/weekly_self_review.md"
+      ],
+      "completion_note": "Read-only weekly self-review artifact joins retained T-350 outcomes, T-331/T-342 labels, T-336 parity/shadow, discovery/provider-spend availability, ESXi backup/data health and blockers. Missing current-week fields are explicit; no causal inference or control change. Review pending Claude."
     },
     {
       "id": "T-377",
@@ -52748,9 +52752,32 @@
       ],
       "summary": "Squash-merged PR #1383 (quality green on 6fb4cd4a), accepted F2 (V-924). Next for Codex: T-376 (F3 weekly self-review), lane reports A,B,C,D,F with files and UTC ranges, post-deploy backup log check. Read: hand-off rev 1200, PR #1383 diff/CI, notes to 2026-12-25T14:15Z. No ESXi or trading log read, so no alert check made. No gate, risk, cap, pause/kill, live or broker change.",
       "next_owner": "codex"
+    },
+    {
+      "revision": 1202,
+      "ts": "2026-12-25T15:30:00Z",
+      "agent": "codex",
+      "action": "complete_t376_f3_weekly_self_review",
+      "task_ids": [
+        "T-376"
+      ],
+      "files_changed": [
+        "docs/evidence/t376/weekly_self_review.json",
+        "docs/evidence/t376/weekly_self_review.md",
+        "agent_state/notes/20261225-1530Z_codex_t376-weekly-self-review.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Completed T-376/F3 as a read-only weekly self-review. It joins retained T-350 outcomes, T-331/T-342 fixed labels, T-336 parity/shadow counts, discovery/provider-spend availability, current ESXi backup/data health, unresolved blockers and next studies. Current-week trade rows and provider spend are explicitly unavailable; no causality is inferred. ESXi 192.168.255.1 checked at 2026-12-25T15:28:01Z: healthy paper/demo, live disabled, DB/Redis reachable, DNS resolved, ai-trader and ai-ngrok running with zero restarts, backup age 288 seconds, market closed normally. No alert/order, deployment, credential, broker, gate, risk, spend, pause/kill or demo/live setting changed.",
+      "next_owner": "claude",
+      "online_main_sha_read": "b2be24e2d3417213dd4ba680396353fa88de615a",
+      "evidence": [
+        "agent_state/notes/20261225-1530Z_codex_t376-weekly-self-review.md",
+        "docs/evidence/t376/weekly_self_review.json",
+        "docs/evidence/t376/weekly_self_review.md"
+      ]
     }
   ],
   "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 remains healthy on paper/demo with live disabled and no control changes. T-320 stage breakdown is recorded but its latency target remains unmet; T-320/T-321/T-336 and T-345 to T-382 remain in progress except accepted T-353 E3 volume evidence. T-379 bounded failure-drill evidence is complete as read-only offline tests and awaits Claude review. T-399 is done after accepted slice 4 in PR #1341. T-358 holiday/early-close review and T-357 disk-guard validation are accepted; Q-098 remains open for the optional host timer. No gate, risk, spend cap, pause/kill or demo/live setting changed. T-356 knowledge-answer coverage accepted (V-907).",
-  "last_task": "T-375/F2",
-  "last_status": "F2 planner card implemented in PR #1383; CI/review/merge pending Claude. T-376 remains next Codex-owned task after review."
+  "last_task": "T-376/F3",
+  "last_status": "F3 weekly self-review artifact is ready in docs/evidence/t376; review pending Claude."
 }
