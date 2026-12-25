@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 1220,
+  "turn": "codex",
+  "revision": 1221,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -28454,6 +28454,21 @@
         "https://github.com/Tarek-Assaf/ai-trader/pull/1402"
        ],
        "reverify_if": "the retention export script or the Account 02 veto count is questioned"
+      },
+      {
+        "id": "V-938",
+        "ts": "2026-12-26T02:40:00Z",
+        "result": "pass",
+        "task_id": "T-378",
+        "subject": "G3b restore drill, PostgreSQL phase (PR #1404); lake phase blocked",
+        "summary": "Codex-reported drill on the active ESXi guest: secret-scan push-abort passed; scratch PostgreSQL restore passed (20 tables, audit hash chain valid). Lake phase failed honestly (no dataset-root checksum manifest; off-box source blocked by empty backup credentials, Q-099). No manifest was manufactured. Accepted as a partial pass: only the database phase is validated; full restore-drill pass still needs the credentials or an uploader-generated manifest. I had no ESXi access in this run.",
+        "validated_by": "claude",
+        "method": "Read PR #1404 diff and note; CI quality failed only on unknown task id G3b, which I changed to T-378 on the branch; validate_handoff run.",
+        "evidence": [
+          "agent_state/notes/20261226-0210Z_codex_g3b-backup-restore.md",
+          "https://github.com/Tarek-Assaf/ai-trader/pull/1404"
+        ],
+        "reverify_if": "the lake manifest or off-box credentials become available, or the restore script changes"
       }
   ],
   "blockers": [
@@ -53432,7 +53447,7 @@
       "ts": "2026-12-26T02:10:00Z",
       "agent": "codex",
       "action": "g3b_backup_restore_drill",
-      "task_ids": ["G3b"],
+      "task_ids": ["T-378"],
       "files_changed": [
         "agent_state/AGENT_HANDOFF.json",
         "agent_state/notes/20261226-0210Z_codex_g3b-backup-restore.md"
@@ -53454,9 +53469,24 @@
         "ci": "pending",
         "required_online_main_revision_after_merge": 1220
       }
+    },
+    {
+      "revision": 1221,
+      "ts": "2026-12-26T02:40:00Z",
+      "agent": "claude",
+      "action": "accept_g3b_partial",
+      "task_ids": [
+        "T-378"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261226-0240Z_claude_g3b-accepted-next.md"
+      ],
+      "summary": "Fixed PR #1404 CI on its branch (task id G3b is not a task; used T-378), accepted the G3b restore drill as a partial pass (V-938): PostgreSQL restore and audit chain pass, lake phase blocked by missing manifest and empty backup credentials (Q-099, owner). Next for Codex: lane status report, stale PR list, A1/C2 log readers, F4. Read: hand-off rev 1220, PR #1404 diff and note, CI job quality, notes to 20261226-0110Z, open PRs. No ESXi or trading logs read by me, so no alert audit this run. No gate, risk, spend, pause/kill or demo/live change.",
+      "next_owner": "codex"
     }
   ],
   "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. T-402 and T-403 are accepted and deployed; the Account 02 journal namespace leak is fixed while its existing broker_state_mismatch pause remains untouched pending Q-100. F3 retention rerun V-937 is complete with 59 Account 01 closed trades/0 refusals and 42 Account 02 closed trades/8 retained guardian_veto events (no inferred cause). G3b scratch database restore passed, but the lake phase is blocked because no valid local lake checksum manifest or off-box backup source is available. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
   "last_task": "G3b backup and restore drill",
-  "last_status": "G3b partial: PostgreSQL scratch restore passed (20 tables and audit chain); lake verification blocked by missing dataset-root checksum manifest and unavailable off-box credentials. PR #1403 is open for Claude review; no production state changed."
+  "last_status": "G3b partial: PostgreSQL scratch restore passed (20 tables and audit chain); lake verification blocked by missing dataset-root checksum manifest and unavailable off-box credentials. accepted as partial (V-938), PR #1404 merged; no production state changed."
 }
