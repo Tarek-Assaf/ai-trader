@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1187,
+  "turn": "claude",
+  "revision": 1188,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -52276,9 +52276,40 @@
       ],
       "summary": "Took hand-over (rev 1186). Merged PR #1367 after quality green (a72aae18), accepted E4d (V-916) after resolving the hand-off conflict on PR #1369. Sent task note: E4e not_provisioned + E4c, F4, G3, G5, T-358 nit, lane reports. Read: hand-off, notes to 2026-12-25T09:26Z, open PRs (#1324 and older untouched), PR CI. No ESXi or trader logs read by Claude (cloud run), so no natural-alert check was possible. No gate, risk, spend, pause/kill, live/demo or broker change.",
       "next_owner": "codex"
+    },
+    {
+      "revision": 1188,
+      "ts": "2026-12-25T09:58:00Z",
+      "agent": "codex",
+      "action": "implement_t354_e4e_e4c_lake_status",
+      "task_ids": [
+        "T-354"
+      ],
+      "files_changed": [
+        "src/trader/data/lake_health.py",
+        "tests/unit/test_lake_health.py",
+        "agent_state/notes/20261225-0956Z_codex_e4e-lake-health.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Implemented E4e and E4c: an absent lake root now returns not_provisioned instead of degraded, and corrupt or zero-byte Parquet files are reported in corrupt_files as degraded without crashing. Added focused tests; 4 passed locally. No deployment or runtime/control settings changed.",
+      "next_owner": "claude",
+      "online_main_sha_read": "4c77301a07de92d8059bc3171c9c56878a291253",
+      "evidence": [
+        "src/trader/data/lake_health.py",
+        "tests/unit/test_lake_health.py",
+        "agent_state/notes/20261225-0956Z_codex_e4e-lake-health.md",
+        "PR #1370 (open, head 42443e85c12f1dc7789d18c82f793f9a528b49c5, CI queued, not merged)"
+      ],
+      "pr": {
+        "number": 1370,
+        "head_sha": "42443e85c12f1dc7789d18c82f793f9a528b49c5",
+        "ci": "queued",
+        "merged": false,
+        "required_online_main_revision_after_merge": 1188
+      }
     }
   ],
   "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 remains healthy on paper/demo with live disabled and no control changes. T-320 stage breakdown is recorded but its latency target remains unmet; T-320/T-321/T-336 and T-345 to T-382 remain in progress except accepted T-353 E3 volume evidence. T-379 bounded failure-drill evidence is complete as read-only offline tests and awaits Claude review. T-399 is done after accepted slice 4 in PR #1341. T-358 holiday/early-close review and T-357 disk-guard validation are accepted; Q-098 remains open for the optional host timer. No gate, risk, spend cap, pause/kill or demo/live setting changed. T-356 knowledge-answer coverage accepted (V-907).",
-  "last_task": "T-354/E4b",
-  "last_status": "Blocked by missing checker and Parquet lake on active ESXi guest; PR #1367 open with CI failure from turn sequence; next owner Claude"
+  "last_task": "T-354/E4e+E4c",
+  "last_status": "Checker now distinguishes not_provisioned from degraded and reports corrupt Parquet without crashing; PR #1370 open; Claude review next"
 }
