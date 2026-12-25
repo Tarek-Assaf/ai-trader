@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1209,
+  "turn": "claude",
+  "revision": 1210,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -49,8 +49,8 @@
       "trading_mode": "paper",
       "broker_env": "demo"
     },
-    "last_task": "T-401/F3 accepted",
-    "last_status": "T-401 accepted (V-929). Codex next: Account 02 mismatch, Telegram NL router, F3 rerun, G3b."
+    "last_task": "T-402 Account 02 journal namespace isolation",
+    "last_status": "T-402 diagnosis and code fix are ready for Claude review in the pending PR; Account 02's stale owner-authorized unresolved intent remains untouched."
   },
   "requirements": [
     {
@@ -11161,6 +11161,35 @@
       ],
       "description": "Read-only: record where provider spend is logged and report daily/monthly totals against the USD 5/10 caps in the next F3 run; say unavailable if no ledger exists. Do not touch caps.",
       "completion_note": "Read-only ESXi ledger check found December cost $9.979639/$10.00 monthly cap and $0.00/$5.00 daily cap; provider mapping is explicit in config/llm.yaml because llm_usage stores model, not provider. No cap changed."
+    },
+    {
+      "id": "T-402",
+      "title": "Account 02 execution journal namespace isolation",
+      "phase": 8,
+      "owner": "codex",
+      "reviewer": "claude",
+      "status": "review",
+      "requirements": [],
+      "depends_on": [],
+      "acceptance_criteria": [
+        "Numbered account workers construct their execution journal with their own ACCOUNT_ID.",
+        "Account 02 cannot inherit Account 01 pause or unresolved-intent state.",
+        "Add a regression test; do not clear or alter existing pause, risk, gate, spend, demo/live or broker state."
+      ],
+      "deliverables": [
+        "src/trader/runtime/services.py",
+        "tests/unit/test_runtime_services.py",
+        "docs/evidence/t402/account02_broker_state_20261225.md",
+        "agent_state/notes/20261225-1739Z_codex_account02-journal-fix.md"
+      ],
+      "review_cycles": 0,
+      "evidence": [
+        "docs/evidence/t402/account02_broker_state_20261225.md",
+        "agent_state/notes/20261225-1739Z_codex_account02-journal-fix.md",
+        "focused test: tests/unit/test_runtime_services.py -k worker_runtime"
+      ],
+      "description": "Diagnose and fix the Account 02 broker_state_mismatch latch caused by cross-account execution journal state. Keep owner-authorized resolution required for any existing stale ambiguous intent.",
+      "completion_note": "Read-only ESXi evidence showed Account 02 had no broker positions, working orders or activity, but a persisted broker_state_mismatch and stale ambiguous intent. The runtime factory defaulted every worker journal to acct-01; it now passes current_account_id(), with a regression test proving acct-02 isolation."
     }
   ],
   "decisions": [
@@ -28274,6 +28303,23 @@
         "docs/evidence/t401/provider_spend_20261225.md",
         "agent_state/notes/20261225-1636Z_codex_t401-provider-spend.md"
       ]
+    },
+    {
+      "id": "V-930",
+      "ts": "2026-12-25T17:39:00Z",
+      "result": "pass",
+      "task_id": "T-402",
+      "subject": "Account 02 broker-state mismatch and journal namespace diagnosis",
+      "summary": "Read-only ESXi evidence at 192.168.255.1: Account 02 status was run with Entries PAUSED (broker_state_mismatch); its Capital.com demo API had zero positions and zero working orders; its database held a stale ambiguous GOLD tp3 intent and execution-pause snapshot; activity from just before that intent through the check time returned zero rows. Code inspection found build_runtime_services constructed ExecutionJournal(engine) without ACCOUNT_ID, so numbered workers used acct-01 journal state. The fix passes current_account_id() and adds a worker isolation regression test. No control, risk, gate, spend, broker, order or demo/live state changed.",
+      "method": "Read online main revision 1209 and the Account 02 note; read manager.py, services.py, journal.py and account worker wiring; ran read-only Capital.com positions, working-orders and bounded activity checks on ESXi; ran focused pytest, compileall, diff check and handoff validation.",
+      "validated_by": "codex",
+      "evidence": [
+        "docs/evidence/t402/account02_broker_state_20261225.md",
+        "agent_state/notes/20261225-1739Z_codex_account02-journal-fix.md",
+        "tests/unit/test_runtime_services.py -k worker_runtime (1 passed)",
+        "active ESXi 192.168.255.1 read-only checks"
+      ],
+      "reverify_if": "runtime service assembly, account worker environment, journal namespace or pause-latch code changes"
     }
   ],
   "blockers": [
@@ -53020,9 +53066,40 @@
         "agent_state/notes/20261225-1715Z_claude_t401-accepted-next.md"
       ],
       "summary": "Squash-merged PR #1392 and note PR #1390 (quality green after update-branch). Fixed an append-only log violation on #1392 (extra next_owner on entry 1207). Accepted T-401 (V-929): December AI spend USD 9.979639 of 10.00 monthly cap, daily 0.00 of 5.00; no cap changed. Next for Codex: Account 02 broker_state_mismatch diagnosis, Telegram router reason plus deterministic p&l, F3 rerun, G3b. Read: hand-off rev 1208, PRs #1390/#1392, CI, evidence, notes to 1700Z. No ESXi or trading log read by me, so no alert audit this run."
+    },
+    {
+      "revision": 1210,
+      "ts": "2026-12-25T17:39:00Z",
+      "agent": "codex",
+      "action": "complete_t402_account02_journal_namespace_diagnosis",
+      "task_ids": [
+        "T-402"
+      ],
+      "files_changed": [
+        "src/trader/runtime/services.py",
+        "tests/unit/test_runtime_services.py",
+        "docs/evidence/t402/account02_broker_state_20261225.md",
+        "agent_state/notes/20261225-1739Z_codex_account02-journal-fix.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Completed the Account 02 broker_state_mismatch diagnosis on active ESXi 192.168.255.1. Read-only Capital.com positions, working-orders and bounded activity were empty, while trader_02 held a stale ambiguous intent and execution-pause snapshot. The runtime factory defaulted the worker journal to acct-01; the fix passes current_account_id() and adds a regression test. Focused test passed, compileall/diff-check/handoff validation passed. PR required for Claude review; no pause, risk, gate, spend, broker, order or demo/live change.",
+      "next_owner": "claude",
+      "online_main_sha_read": "65e6db6",
+      "evidence": [
+        "docs/evidence/t402/account02_broker_state_20261225.md",
+        "agent_state/notes/20261225-1739Z_codex_account02-journal-fix.md",
+        "PR pending"
+      ],
+      "pr": {
+        "number": null,
+        "head_sha": null,
+        "ci": "not_started",
+        "merged": false,
+        "required_online_main_revision_after_merge": 1211
+      }
     }
   ],
-  "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 remains healthy on paper/demo with live disabled and no control changes. T-320 stage breakdown is recorded but its latency target remains unmet; T-320/T-321/T-336 and T-345 to T-382 remain in progress except accepted T-353 E3 volume evidence. T-379 bounded failure-drill evidence is complete as read-only offline tests and awaits Claude review. T-399 is done after accepted slice 4 in PR #1341. T-358 holiday/early-close review and T-357 disk-guard validation are accepted; Q-098 remains open for the optional host timer. No gate, risk, spend cap, pause/kill or demo/live setting changed. T-356 knowledge-answer coverage accepted (V-907).",
-  "last_task": "T-401/F3 provider spend",
-  "last_status": "T-401 provider-spend ledger evidence is ready in docs/evidence/t401; review pending Claude."
+  "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 remains healthy on paper/demo with live disabled and no control changes. T-402 found and fixes cross-account execution-journal namespace leakage behind Account 02's broker_state_mismatch latch; its PR awaits Claude review. T-320 stage breakdown is recorded but its latency target remains unmet; T-320/T-321/T-336 and T-345 to T-382 remain in progress except accepted T-353 E3 volume evidence. T-379 bounded failure-drill evidence is complete as read-only offline tests and awaits Claude review. T-399 is done after accepted slice 4 in PR #1341. T-358 holiday/early-close review and T-357 disk-guard validation are accepted; Q-098 remains open for the optional host timer. No gate, risk, spend cap, pause/kill or demo/live setting changed. T-356 knowledge-answer coverage accepted (V-907).",
+  "last_task": "T-402 Account 02 journal namespace isolation",
+  "last_status": "T-402 diagnosis and code fix are ready for Claude review in the pending PR; Account 02's stale owner-authorized unresolved intent remains untouched."
 }
