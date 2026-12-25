@@ -41,3 +41,22 @@ def test_missing_expected_dataset_is_explicit(tmp_path: Path) -> None:
     report = inspect_lake(tmp_path)
     assert report["status"] == "degraded"
     assert all(item["files"] == 0 for item in report["datasets"])
+
+
+def test_absent_lake_is_not_provisioned(tmp_path: Path) -> None:
+    lake = tmp_path / "not-created"
+    report = inspect_lake(lake)
+    assert report["status"] == "not_provisioned"
+    assert all(item["status"] == "not_provisioned" for item in report["datasets"])
+
+
+def test_zero_byte_parquet_is_degraded_without_crashing(tmp_path: Path) -> None:
+    path = tmp_path / "alpaca/NSXUSD/1m/2026/01.parquet"
+    path.parent.mkdir(parents=True)
+    path.touch()
+
+    report = inspect_lake(tmp_path)
+    nsx = next(item for item in report["datasets"] if item["dataset"] == "alpaca/NSXUSD/1m")
+    assert report["status"] == "degraded"
+    assert nsx["status"] == "degraded"
+    assert nsx["corrupt_files"] == [str(path)]
