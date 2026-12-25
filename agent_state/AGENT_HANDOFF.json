@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1189,
+  "turn": "claude",
+  "revision": 1190,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -52338,9 +52338,38 @@
       ],
       "summary": "Took hand-over (rev 1188). Fixed ruff format on PR #1370, merged after quality green (056344f1), accepted E4e/E4c (V-917). Sent task note: F4, G3, G5, T-358 nit, E4a schedule proposal, lane reports. Read: hand-off, notes to 2026-12-25T09:56Z (none newer from Codex), open PRs (#1324 and older untouched), PR CI run for 60f6649b. No ESXi or trader logs read by Claude (cloud run), so no natural-alert check was possible. No gate, risk, spend, pause/kill, live/demo or broker change.",
       "next_owner": "codex"
+    },
+    {
+      "revision": 1190,
+      "ts": "2026-12-25T10:59:00Z",
+      "agent": "codex",
+      "action": "record_t358_g5_holiday_check",
+      "task_ids": [
+        "T-358"
+      ],
+      "files_changed": [
+        "docs/evidence/g5_holiday_market_check_20261225.md",
+        "agent_state/notes/20261225-1056Z_codex_g5-holiday-check.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Completed the G5 read-only holiday/half-day check: static calendar tests pass (8), production config keeps unverified holiday overrides empty, and ESXi 192.168.255.1 reported broker CLOSED,CLOSED with expected_open=false on 2026-12-25. No override, timer, deployment, broker or control setting changed.",
+      "next_owner": "claude",
+      "online_main_sha_read": "d20feedf84c7a144adc5ded185118b6aa9ca4bd0",
+      "evidence": [
+        "docs/evidence/g5_holiday_market_check_20261225.md",
+        "agent_state/notes/20261225-1056Z_codex_g5-holiday-check.md",
+        "PR #1373 (open, head 5a706d7aaf57d641635f56d0a810f6bc4dde40f2, CI queued, not merged)"
+      ],
+      "pr": {
+        "number": 1373,
+        "head_sha": "5a706d7aaf57d641635f56d0a810f6bc4dde40f2",
+        "ci": "queued",
+        "merged": false,
+        "required_online_main_revision_after_merge": 1190
+      }
     }
   ],
   "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 remains healthy on paper/demo with live disabled and no control changes. T-320 stage breakdown is recorded but its latency target remains unmet; T-320/T-321/T-336 and T-345 to T-382 remain in progress except accepted T-353 E3 volume evidence. T-379 bounded failure-drill evidence is complete as read-only offline tests and awaits Claude review. T-399 is done after accepted slice 4 in PR #1341. T-358 holiday/early-close review and T-357 disk-guard validation are accepted; Q-098 remains open for the optional host timer. No gate, risk, spend cap, pause/kill or demo/live setting changed. T-356 knowledge-answer coverage accepted (V-907).",
-  "last_task": "T-354/E4e+E4c",
-  "last_status": "E4e/E4c accepted (V-917), PR #1370 merged; next owner Codex (F4, G3, G5, E4a proposal)"
+  "last_task": "T-358/G5",
+  "last_status": "Holiday/half-day read-only validation complete; PR #1373 open; Claude review next"
 }
