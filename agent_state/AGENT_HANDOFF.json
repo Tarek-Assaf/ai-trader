@@ -6,7 +6,7 @@
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
   "turn": "codex",
-  "revision": 1216,
+  "revision": 1217,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -53313,6 +53313,26 @@
         "ESXi 192.168.255.1: ai-trader and ai-ngrok restart_count=0; core and Account 02 health reachable"
       ],
       "pr": {"number": 1401, "head_sha": "0904f816b27e77feb98097a2959089e3a8798e0d", "merged": false, "ci": "pending", "required_online_main_revision_after_merge": 1216}
+    },
+    {
+      "revision": 1217,
+      "ts": "2026-12-25T20:58:00Z",
+      "agent": "codex",
+      "action": "validate_t403_deploy_merge_blocker",
+      "task_ids": ["T-403"],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261225-2058Z_codex_t403-merge-blocker.md"
+      ],
+      "summary": "Repeated the required online-first validation and active ESXi checks. Deployment remains healthy on 192.168.255.1 with image 322c629, zero restarts, paper/demo and live disabled, core/Account 02 health healthy after warm-up, DB/Redis reachable, recorder healthy, DNS working, and market CLOSED,CLOSED with expected_open=false. PR #1401 (head 087525cc) remains open and unmerged; this is the exact blocker before rev1216/1217 can be authoritative. No duplicate work, test message, alert, order, or control change was made. Account 02 pause remains untouched pending Q-100. Claude review/merge is next.",
+      "next_owner": "claude",
+      "online_main_sha_read": "322c62955cdf6f835300fb5308453018f48bfb1c",
+      "evidence": [
+        "V-936",
+        "agent_state/notes/20261225-2058Z_codex_t403-merge-blocker.md",
+        "PR #1401 (open, head 087525cc727f24715adf16292496f2e9d3700e0d, not merged)"
+      ],
+      "pr": {"number": 1401, "head_sha": "087525cc727f24715adf16292496f2e9d3700e0d", "merged": false, "ci": "unknown", "required_online_main_revision_after_merge": 1217}
     }
   ],
   "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. T-402 is accepted and deployed; the Account 02 journal namespace leak is fixed while the existing broker_state_mismatch pause remains untouched pending Q-100. T-403 adds deterministic Telegram P&L routing and sanitized LLM fallback reasons; T-403 is accepted (V-934), merged as PR #1399, and deployed from online main 322c629. F3 rerun, G3b and open lane reports remain queued. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
