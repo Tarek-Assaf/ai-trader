@@ -61,6 +61,34 @@ def test_read_only_fast_phrases_are_deterministic() -> None:
     assert llm.calls == []
 
 
+@pytest.mark.parametrize(
+    "text",
+    (
+        "p&l today",
+        "what is the p&l for today",
+        "what's my pnl today",
+        "profit today",
+        "how much did we make today",
+    ),
+)
+def test_natural_pnl_questions_use_deterministic_fast_path(text: str) -> None:
+    llm = FakeLLM(RuntimeError("LLM must not be called"))
+    calls: list[str] = []
+    router = ChatRouter(
+        llm=llm,
+        control_handler=lambda command: "control",
+        command_handlers={"/pnl": lambda command: calls.append(command) or "P&L today: USD 0.00"},
+    )
+
+    result = run(router.route(text))
+
+    assert result.used_llm is False
+    assert result.fast_command == "/pnl"
+    assert result.reply == "P&L today: USD 0.00"
+    assert calls == ["/pnl"]
+    assert llm.calls == []
+
+
 def test_dangerous_requests_are_refused_without_llm() -> None:
     llm = FakeLLM(RuntimeError("LLM must not be called"))
     router = ChatRouter(llm=llm, control_handler=lambda command: "control")
@@ -188,7 +216,8 @@ def test_llm_failure_keeps_control_path_available() -> None:
     )
     result = run(router.route("tell me a story"))
     assert result.intent.intent == "unknown"
-    assert "limited" in result.reply
+    assert "Assistant unavailable" in result.reply
+    assert "RuntimeError" in result.reply
     assert run(router.route("stop")).reply == "stopped"
     assert commands == ["/stop"]
 

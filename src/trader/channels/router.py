@@ -120,7 +120,16 @@ class ChatRouter:
             re.compile(r"^(?:please\s+)?(?:what(?:'s| is)\s+my\s+status|status)[.!?]*$"),
         ),
         ("/positions", re.compile(r"^(?:please\s+)?positions?[.!?]*$")),
-        ("/pnl", re.compile(r"^(?:please\s+)?(?:pnl|how\s+are\s+we\s+doing)[.!?]*$")),
+        (
+            "/pnl",
+            re.compile(
+                r"^(?:please\s+)?(?:pnl|how\s+are\s+we\s+doing|"
+                r"(?:what(?:'s|\s+is)\s+)?(?:(?:my|the)\s+)?(?:p&l|pnl|profit)"
+                r"(?:\s+(?:for\s+)?today)?|"
+                r"how\s+much\s+(?:did\s+we\s+make|is\s+the\s+profit)"
+                r"(?:\s+today)?)[.!?]*$"
+            ),
+        ),
     )
     _REFUSALS: tuple[tuple[re.Pattern[str], str], ...] = (
         (
@@ -211,11 +220,7 @@ class ChatRouter:
                 fast_command=command,
             )
         if self._llm is None:
-            return self._unknown(
-                "The assistant is limited right now; /status and /stop still work.",
-                used_llm=False,
-                flag="llm_unavailable",
-            )
+            return self._llm_unavailable("not_configured", used_llm=False)
         try:
             result = await self._llm.complete(
                 "router_intent",
@@ -256,12 +261,10 @@ class ChatRouter:
                 return RouteResult(routed, value.clarifying_question, True)
             reply, chart_argument = self._answer_intent(value, mentioned)
             return RouteResult(routed, reply, True, chart_argument=chart_argument)
-        except Exception:
-            return self._unknown(
-                "The assistant is limited right now; /status and /stop still work.",
-                used_llm=True,
-                flag="llm_unavailable",
-            )
+        except Exception as exc:
+            reason = type(exc).__name__
+            _LOG.warning("chat router llm unavailable reason=%s", reason)
+            return self._llm_unavailable(reason, used_llm=True)
 
     @classmethod
     def _match_fast(cls, text: str) -> tuple[str, str] | None:
@@ -404,3 +407,13 @@ class ChatRouter:
             flags=flags,
         )
         return RouteResult(intent, reply, used_llm)
+
+    @staticmethod
+    def _llm_unavailable(reason: str, *, used_llm: bool) -> RouteResult:
+        """Explain the bounded fallback while keeping deterministic commands usable."""
+        safe_reason = re.sub(r"[^a-zA-Z0-9_.-]", "_", reason)[:48] or "unknown"
+        reply = (
+            "Assistant unavailable (LLM provider or budget circuit: "
+            f"{safe_reason}); /status, /pnl and /stop still work."
+        )
+        return ChatRouter._unknown(reply, used_llm=used_llm, flag="llm_unavailable")
