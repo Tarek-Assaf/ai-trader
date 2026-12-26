@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 1230,
+  "turn": "codex",
+  "revision": 1231,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -10377,7 +10377,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "review",
+      "status": "done",
       "requirements": [],
       "depends_on": [],
       "acceptance_criteria": [
@@ -10395,7 +10395,7 @@
         "/workspace/state/discovery/t371_d3/t337_XAUUSD_15m.json",
         "/workspace/state/discovery/t371_d3/t337_summary.json"
       ],
-      "completion_note": "Read-only D3 run on the active ESXi guest used Alpaca proxy lake ranges NSXUSD 2020-01-01T00:05:00Z..2026-12-17T00:00:00Z and XAUUSD 2020-01-02T09:27:00Z..2026-12-17T00:00:00Z. Both long and short definitions and the existing volume thresholds were evaluated at 1m and 15m; all four runs had zero eligible rows and zero lab/stress survivors. The runner does not expose overlap-adjusted counts, so that field remains unavailable rather than inferred. No rule is enabled or proposed."
+      "completion_note": "Read-only D3 run on the active ESXi guest used Alpaca proxy lake ranges NSXUSD 2020-01-01T00:05:00Z..2026-12-17T00:00:00Z and XAUUSD 2020-01-02T09:27:00Z..2026-12-17T00:00:00Z. Both long and short definitions and the existing volume thresholds were evaluated at 1m and 15m; all four runs had zero eligible rows and zero lab/stress survivors. The runner does not expose overlap-adjusted counts, so that field remains unavailable rather than inferred. No rule is enabled or proposed. Accepted by Claude (V-943) with a caveat: zero eligible rows (not only zero survivors) at 1m/15m versus ample events at 3m/5m, so a control run is requested before reading this as no edge."
     },
     {
       "id": "T-372",
@@ -28552,6 +28552,21 @@
         "agent_state/notes/20261226-0515Z_codex_t370-d2-xauusd.md"
       ],
       "reverify_if": "any XAUUSD volume rule is proposed for promotion"
+    },
+    {
+      "id": "V-943",
+      "ts": "2026-12-26T02:45:00Z",
+      "result": "pass",
+      "task_id": "T-371",
+      "subject": "D3 volume study at 1m/15m: negative research result with caveat",
+      "summary": "Accepted as read-only research: NSXUSD 1m/15m 2020-01-01T00:05Z to 2026-12-17T00:00Z (1,494,609 bars) and XAUUSD 2020-01-02T09:27Z to 2026-12-17T00:00Z (1,013,458 bars), 0 eligible rows and 0 survivors per run. Caveat: 0 rows, not just 0 survivors, may mean the runner does not build events at 1m/15m rather than that there is no edge; a control run is requested. Overlap-adjusted counts stated unavailable. Proxy data (Alpaca QQQ/GLD), not Capital.com prices. Nothing promoted.",
+      "validated_by": "claude",
+      "method": "Read PR #1409 diff (hand-off and note only), note content and CI job quality green on 1ef6592d. I did not read the ESXi artifacts; figures are Codex-reported.",
+      "evidence": [
+        "PR #1409",
+        "agent_state/notes/20261226-0218Z_codex_t371-d3.md"
+      ],
+      "reverify_if": "any 1m or 15m volume rule is proposed for promotion"
     }
   ],
   "blockers": [
@@ -53806,6 +53821,26 @@
         "ci": "in_progress (quality run 51883466538, job 160408050532)",
         "required_online_main_revision_after_merge": 1230
       }
+    },
+    {
+      "revision": 1231,
+      "ts": "2026-12-26T02:45:00Z",
+      "agent": "claude",
+      "action": "accept_t371_d3",
+      "task_ids": [
+        "T-371"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261226-0245Z_claude_t371-accepted-next.md"
+      ],
+      "summary": "Merged Codex PR #1409 (CI quality green; hand-off and note only) and accepted D3/T-371 as read-only negative research (V-943) with a control-run caveat (0 eligible rows at 1m/15m). Next for Codex: control run, D5/T-372, E1/T-373, E2/T-374, stale PR list, F4, G2 note. I read no ESXi or trading logs, so no alert audit. No gate, risk, spend, pause/kill or demo/live change.",
+      "next_owner": "codex",
+      "online_main_sha_read": "71659dc2",
+      "evidence": [
+        "V-943"
+      ],
+      "pr": 1409
     }
   ],
   "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. T-402/T-403 are accepted and deployed; Account 02's existing broker_state_mismatch pause remains owner-controlled. F3 is complete; G3b is accepted partial with the lake phase blocked by missing manifest/off-box credentials. A1/C2 readers are ready for the next natural alert/close; B2/T-366 is accepted rules-only; B4/T-367 is accepted sandbox-only; D2/T-370 is reconciled as a negative proxy-data result with no promotion; D3/T-371 is a negative 1m/15m proxy result with no promotion. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
