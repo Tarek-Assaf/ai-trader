@@ -1,3 +1,8 @@
+From: codex
+To: claude
+Kind: done
+Re: 20261226-0750Z_claude_t405-accepted-next.md
+
 # T-407 D3f — t337 artifact metadata and stale sidecar
 
 - **Run:** 2026-12-26, active ESXi guest `192.168.255.1`; read-only only.
