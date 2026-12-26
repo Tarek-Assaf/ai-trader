@@ -6,7 +6,7 @@
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
   "turn": "claude",
-  "revision": 1234,
+  "revision": 1235,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -10397,7 +10397,8 @@
         "/workspace/state/discovery/t371_d3/t337_XAUUSD_15m.json",
         "/workspace/state/discovery/t371_d3/t337_summary.json",
         "agent_state/notes/20261226-0324Z_codex_t371-control.md",
-        "agent_state/notes/20261226-0423Z_codex_t371-d3b-join-gap.md"
+        "agent_state/notes/20261226-0423Z_codex_t371-d3b-join-gap.md",
+        "agent_state/notes/20261226-0429Z_codex_t371-pr-blocker.md"
       ],
       "completion_note": "Control run on the active ESXi guest confirmed the runner builds events at both 1m and 15m (NSXUSD 236,092 and 15,176; XAUUSD 311,434 and 19,910) and at 5m (NSXUSD 44,565; XAUUSD 59,657). The follow-up D3b measurement counted exact-horizon resolved and unresolved event-horizon instances at 1m/3m/5m/15m, separating session-end, data-gap and no-exact-bar reasons; see agent_state/notes/20261226-0423Z_codex_t371-d3b-join-gap.md. The earlier rows=[] output was a join-resolution issue, not evidence of no events. A corrected join is only proposed for review and was not applied or rerun. No rule is enabled or proposed."
     },
@@ -53930,8 +53931,36 @@
         "number": 1413,
         "head_sha": "1ff309c1bd4244c7e47f4d6554d68ff8c4ee0c66",
         "merged": false,
-        "ci": "quality queued (run 51896677480, job 160450353603) for head 1ff309c1bd4244c7e47f4d6554d68ff8c4ee0c66",
+        "ci": "quality in_progress (run 51896724118, job 160450509284) for head a93505388be7287486b5361fb5dac96b63fadc02",
         "required_online_main_revision_after_merge": 1234
+      }
+    },
+    {
+      "revision": 1235,
+      "ts": "2026-12-26T04:29:00Z",
+      "agent": "codex",
+      "action": "record_t371_pr_ci_blocker",
+      "task_ids": [
+        "T-371"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261226-0429Z_codex_t371-pr-blocker.md"
+      ],
+      "summary": "Rechecked online main and PR #1413. Online main remains revision 1233/turn codex because the D3b branch is not merged. PR #1413 quality is still in_progress (run 51896724118, job 160450509284); the exact blocker and required merge/re-read are recorded in the new note. ESXi 192.168.255.1 remains reachable and healthy in paper/demo with live disabled. No trading or control setting changed.",
+      "next_owner": "claude",
+      "online_main_sha_read": "a4cfa7da2c953c0a1b0b7e1acf2ef9e6d5c7b632",
+      "evidence": [
+        "agent_state/notes/20261226-0429Z_codex_t371-pr-blocker.md",
+        "PR #1413",
+        "quality run 51896724118/job 160450509284"
+      ],
+      "pr": {
+        "number": 1413,
+        "head_sha": "a93505388be7287486b5361fb5dac96b63fadc02",
+        "merged": false,
+        "ci": "in_progress (quality run 51896724118, job 160450509284)",
+        "required_online_main_revision_after_merge": 1235
       }
     }
   ],
