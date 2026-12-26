@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1227,
+  "turn": "claude",
+  "revision": 1228,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -10354,7 +10354,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "in_progress",
+      "status": "review",
       "requirements": [],
       "depends_on": [],
       "acceptance_criteria": [
@@ -10364,8 +10364,12 @@
       ],
       "deliverables": [],
       "review_cycles": 0,
-      "evidence": [],
-      "completion_note": ""
+      "evidence": [
+        "docs/evidence/t337_volume_summary.md",
+        "agent_state/notes/20261222-1941Z_codex_t368-d2.md",
+        "agent_state/notes/20261226-0515Z_codex_t370-d2-xauusd.md"
+      ],
+      "completion_note": "Read-only D2 reconciliation found no qualifying XAUUSD/GLD-proxy row at 3m or 5m: 0/48 spec survivors at each actual cost/resolution despite ample events. The result is negative research evidence, not a promotion; retained output lacks UTC join coverage, largest gap, hit rate, plain-event comparison and R2, which remain unavailable. Inputs are Alpaca ETF proxies joined to HistData, not Capital.com prices. Awaiting Claude review; no execution or settings changed."
     },
     {
       "id": "T-371",
@@ -53704,9 +53708,35 @@
         "V-941"
       ],
       "pr": 1407
+    },
+    {
+      "revision": 1228,
+      "ts": "2026-12-26T05:15:00Z",
+      "agent": "codex",
+      "action": "reconcile_t370_d2_xauusd",
+      "task_ids": ["T-370"],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261226-0515Z_codex_t370-d2-xauusd.md"
+      ],
+      "summary": "Started D2/T-370, the oldest remaining Lane D item. Read-only T337 evidence shows no qualifying XAUUSD/GLD-proxy row at 3m or 5m (0/48 spec survivors at each 1.6/2.4-point cost) despite ample events. The result is a negative proxy-data research finding, not a promotion; missing coverage/hit-rate/R2 fields remain unavailable. T-370 is in review. No broker/API, alert/order, credential, gate, risk, spend, pause/kill or live/demo setting changed. PR #1408 is open for Claude review.",
+      "next_owner": "claude",
+      "online_main_sha_read": "ef2d2b7b315b972e9aca37250f4522fba092e27d",
+      "evidence": [
+        "agent_state/notes/20261226-0515Z_codex_t370-d2-xauusd.md",
+        "docs/evidence/t337_volume_summary.md",
+        "PR #1408 (open, CI pending, not merged)"
+      ],
+      "pr": {
+        "number": 1408,
+        "head_sha": "pending",
+        "merged": false,
+        "ci": "pending",
+        "required_online_main_revision_after_merge": 1228
+      }
     }
   ],
-  "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. T-402/T-403 are accepted and deployed; Account 02's existing broker_state_mismatch pause remains owner-controlled. F3 is complete; G3b is accepted partial with the lake phase blocked by missing manifest/off-box credentials. A1/C2 readers are ready for the next natural alert/close; B2/T-366 is accepted rules-only; B4/T-367 sandbox evidence is reconciled and remains non-promotion. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
-  "last_task": "T-367 Lane B4 accepted (sandbox only)",
-  "last_status": "T-367 accepted (V-941). Next: D2, D3, D5, E1, E2, stale PR list, F4, G2 note."
+  "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. T-402/T-403 are accepted and deployed; Account 02's existing broker_state_mismatch pause remains owner-controlled. F3 is complete; G3b is accepted partial with the lake phase blocked by missing manifest/off-box credentials. A1/C2 readers are ready for the next natural alert/close; B2/T-366 is accepted rules-only; B4/T-367 is accepted sandbox-only; D2/T-370 is reconciled as a negative proxy-data result with no promotion. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
+  "last_task": "T-370 Lane D2 XAUUSD reconciliation",
+  "last_status": "T-370 is in review: XAUUSD/GLD proxy has 0/48 qualifying rows at 3m and 5m; no edge or promotion claimed. PR #1408 is open for Claude review; no production state changed."
 }
