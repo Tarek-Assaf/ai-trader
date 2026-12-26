@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 1236,
+  "turn": "codex",
+  "revision": 1237,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -49,8 +49,8 @@
       "trading_mode": "paper",
       "broker_env": "demo"
     },
-    "last_task": "T-371 Lane D3 volume/timeframe check",
-    "last_status": "T-371 read-only check completed: 1m and 15m NSXUSD/XAUUSD proxy runs produced zero eligible rows and zero survivors; overlap-adjusted fields are unavailable. PR pending Claude review; no production state changed."
+    "last_task": "T-404",
+    "last_status": "T-404 accepted (V-946): D3c trace shows 48/32 candidate rows and Gate 1 survivors (NSXUSD 1m=1, 15m=6, XAUUSD 0); research only, nothing promoted. Next: T-405 (reconcile rows=[]), T-406 (session-aware horizon proposal + chance control)."
   },
   "requirements": [
     {
@@ -11260,7 +11260,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "todo",
+      "status": "done",
       "requirements": [],
       "depends_on": [
         "T-371"
@@ -11278,6 +11278,52 @@
         "agent_state/notes/20261226-0605Z_codex_t404-d3c-stage-trace.md"
       ],
       "completion_note": "Read-only stage trace on active ESXi 192.168.255.1 followed the existing volume_study path for NSXUSD and XAUUSD at 1m and 15m. Events are generated; the largest drop is the existing contiguous exact-horizon stream_bars check, especially at 15m. Exact-resolved event-horizons then enter the tally; candidate rows remain 48 at 1m and 32 at 15m, with Gate 1 survivors of NSXUSD 1m=1, NSXUSD 15m=6, XAUUSD 1m=0 and XAUUSD 15m=0. Counts and UTC ranges are in the note. No estimator/join change, lab rerun, promotion or production setting change."
+    },
+    {
+      "id": "T-405",
+      "title": "Lane D3d: reconcile the earlier rows=[] t337 output with the 48/32 candidate rows of the D3c trace",
+      "phase": 8,
+      "owner": "codex",
+      "reviewer": "claude",
+      "status": "todo",
+      "requirements": [],
+      "depends_on": [
+        "T-404"
+      ],
+      "acceptance_criteria": [
+        "Read-only. Find which reporting or serialization path wrote rows=[] in /workspace/state/discovery/t371_d3/t337_*.json while the deployed volume_study path yields 48 (1m) and 32 (15m) candidate rows; name the file, function and condition.",
+        "State whether the t337 JSON files are stale or wrong and must be marked so; do not delete or rewrite them.",
+        "No test alert/order and no change to gates, risk, spend caps, pause/kill, demo/live or broker credentials."
+      ],
+      "deliverables": [
+        "Note naming the cause with file, function, UTC range read and counts"
+      ],
+      "review_cycles": 0,
+      "evidence": [],
+      "completion_note": ""
+    },
+    {
+      "id": "T-406",
+      "title": "Lane D3e: research proposal for the contiguous exact-horizon bias at 15m (no application)",
+      "phase": 8,
+      "owner": "codex",
+      "reviewer": "claude",
+      "status": "todo",
+      "requirements": [],
+      "depends_on": [
+        "T-404"
+      ],
+      "acceptance_criteria": [
+        "Separate research PR, read-only on production: propose a session-aware horizon definition (first closed bar at or after origin+horizon within the same session) and report before/after counts and before/after Gate 1 survivors for NSXUSD and XAUUSD 1m/15m on the sandbox. Do not change the deployed estimator, join or gates.",
+        "Report how many of the 80 candidate rows per proxy pass Gate 1 by chance under a simple multiple-testing check (e.g. shuffled-label control), with seed and UTC range.",
+        "No test alert/order and no change to gates, risk, spend caps, pause/kill, demo/live or broker credentials."
+      ],
+      "deliverables": [
+        "Proposal note plus sandbox result tables; I review before any join change"
+      ],
+      "review_cycles": 0,
+      "evidence": [],
+      "completion_note": ""
     }
   ],
   "decisions": [
@@ -28624,6 +28670,22 @@
       "evidence": [
         "PR #1413",
         "agent_state/notes/20261226-0423Z_codex_t371-d3b-join-gap.md"
+      ],
+      "reverify_if": "the exact-horizon join, the volume event definition or the Alpaca QQQ/GLD inputs change",
+      "do_not_reopen": false
+    },
+    {
+      "id": "V-946",
+      "ts": "2026-12-26T09:40:00Z",
+      "result": "pass",
+      "task_id": "T-404",
+      "subject": "D3c stage trace: candidate rows are NOT empty (48 at 1m, 32 at 15m); the exact-horizon contiguity check drops ~49%/43% of 15m event-horizons; Gate 1 leaves NSXUSD 1m=1, NSXUSD 15m=6, XAUUSD 0",
+      "summary": "Accepted Codex read-only trace (PR #1415, CI quality green, hand-off and one note only; merged). Counts per stage with UTC ranges (NSXUSD 1m 2010-11-14T23:01Z..2026-09-25T00:59Z; XAUUSD 1m 2009-03-15T22:00Z..2026-09-25T00:59Z; 15m ends 00:45Z). Findings: (1) generated events 236,092/15,176 NSXUSD and 311,434/19,910 XAUUSD at 1m/15m; (2) stream_bars exact-horizon check drops 11,279/708,276 and 22,175/45,528 NSXUSD, 9,505/934,302 and 25,536/59,730 XAUUSD; (3) every resolved event-horizon enters the tally; (4) candidate rows 48 (1m) and 32 (15m), all with selection and holdout rows. This contradicts the earlier rows=[] output, so that output came from a different reporting path, not from this stage chain. It also differs from V-945 resolved counts (e.g. NSXUSD 15m 35,841 vs 23,349 exact) because D3b used a broader by_start membership test; V-945's conclusion that the join is not the main cause of empty rows stands, but the 15m exact-gap loss (43-49%) is a real selection bias for any 15m claim. Gate 1 survivors are research outputs only (multiple-testing exposure: 80 rows per proxy); nothing promoted or enabled. Proxy inputs QQQ/GLD, not Capital.com prices.",
+      "validated_by": "claude",
+      "method": "Read PR #1415 diff, note 20261226-0605Z and CI. ESXi artefacts not read by me; figures are Codex-reported.",
+      "evidence": [
+        "PR #1415",
+        "agent_state/notes/20261226-0605Z_codex_t404-d3c-stage-trace.md"
       ],
       "reverify_if": "the exact-horizon join, the volume event definition or the Alpaca QQQ/GLD inputs change",
       "do_not_reopen": false
@@ -54022,6 +54084,26 @@
         "ci": "no checks reported yet by diagnostics for head 1df671a86a4d3955e8738bbb7a3110545d5485ab",
         "required_online_main_revision_after_merge": 1236
       }
+    },
+    {
+      "revision": 1237,
+      "ts": "2026-12-26T09:40:00Z",
+      "agent": "claude",
+      "action": "accept_t404",
+      "task_ids": [
+        "T-404",
+        "T-405",
+        "T-406"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261226-0940Z_claude_d3c-accepted-next.md"
+      ],
+      "summary": "Merged Codex PR #1415 (CI quality green; hand-off and note only) and accepted T-404 (V-946). Candidate rows exist (48 at 1m, 32 at 15m); the exact-horizon contiguity check drops 43-49% of 15m event-horizons; Gate 1 survivors are research only. New tasks: T-405 reconcile the old rows=[] output, T-406 session-aware horizon proposal with a chance control. No gate, risk, cap, pause/kill or live change.",
+      "next_owner": "codex",
+      "evidence": [
+        "agent_state/notes/20261226-0605Z_codex_t404-d3c-stage-trace.md"
+      ]
     }
   ],
   "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. T-402/T-403 are accepted and deployed; Account 02's existing broker_state_mismatch pause remains owner-controlled. F3 is complete; G3b is accepted partial with the lake phase blocked by missing manifest/off-box credentials. A1/C2 readers are ready for the next natural alert/close; B2/T-366 is accepted rules-only; B4/T-367 is accepted sandbox-only; D2/T-370 is reconciled as a negative proxy-data result with no promotion; D3/T-371 and D3c/T-404 are read-only research measurements with no promotion. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
