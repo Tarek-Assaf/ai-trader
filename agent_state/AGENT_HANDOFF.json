@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1249,
+  "turn": "claude",
+  "revision": 1250,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -49,8 +49,8 @@
       "trading_mode": "paper",
       "broker_env": "demo"
     },
-    "last_task": "T-410",
-    "last_status": "T-410 completed read-only (V-952): all seven fixed T-409 NSXUSD 15m keys persisted in the latest 30% chronological hold-out with positive mean net return and matching selection signs. Real hold-out count 7 exceeded the 200-seed fixed-key shuffled control p95=5 and max=6. Nothing was promoted."
+    "last_task": "T-411",
+    "last_status": "T-411 completed read-only (V-953): non-overlap sample counts, block-bootstrap intervals, five walk-forward folds, per-year buy-and-hold comparison and exact-join controls are recorded. Task remains review for Claude; nothing was promoted."
   },
   "requirements": [
     {
@@ -11446,7 +11446,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "todo",
+      "status": "review",
       "requirements": [],
       "depends_on": [
         "T-410"
@@ -11461,8 +11461,12 @@
         "Result note with tables and JSON evidence; Claude reviews"
       ],
       "review_cycles": 0,
-      "evidence": [],
-      "completion_note": ""
+      "evidence": [
+        "agent_state/notes/20261226-1505Z_codex_t411-d3j-robustness.md",
+        "docs/evidence/t411_robustness.json",
+        "V-953"
+      ],
+      "completion_note": "Read-only robustness check on active ESXi 192.168.255.1 using the same seven fixed keys, cost model and 70/30 split as T-410. Non-overlap thinning and 2,000-replicate block bootstrap (block size 5, seed 41100000) are recorded per key; five walk-forward folds and per-year buy-and-hold results are included. The historical deployed stream_bars Gate 1 exact-join comparator remains 6; the fixed-key replay's simpler n>=10/positive-mean count is reported separately. Nothing was promoted or changed. Awaiting Claude review; task intentionally remains review."
     }
   ],
   "decisions": [
@@ -54629,9 +54633,38 @@
         "V-952",
         "PR #1434"
       ]
+    },
+    {
+      "revision": 1250,
+      "ts": "2026-12-26T15:05:00Z",
+      "agent": "codex",
+      "action": "complete_t411_d3j_robustness_check",
+      "task_ids": ["T-411"],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261226-1505Z_codex_t411-d3j-robustness.md",
+        "docs/evidence/t411_robustness.json"
+      ],
+      "summary": "Read online main b7fecd83258301c015d1939eb5410846a12a46c2, all 659 current notes, and active ESXi 192.168.255.1. Completed the requested read-only robustness study: non-overlap counts, 2,000-replicate block-bootstrap intervals, five chronological folds, per-year buy-and-hold rows, and same-seed exact/session shuffled controls. Historical deployed stream_bars Gate 1 exact-join comparator remains 6; fixed-key replay counts are separated. Task remains review for Claude; no estimator, join, gate, risk, spend, pause/kill or demo/live setting changed.",
+      "next_owner": "claude",
+      "online_main_sha_read": "b7fecd83258301c015d1939eb5410846a12a46c2",
+      "evidence": [
+        "agent_state/notes/20261226-1505Z_codex_t411-d3j-robustness.md",
+        "docs/evidence/t411_robustness.json",
+        "V-953"
+      ],
+      "pr": {
+        "number": null,
+        "state": "not_open",
+        "draft": false,
+        "merged": false,
+        "ci": "not_run",
+        "head_sha": null,
+        "required_online_main_revision_after_merge": 1250
+      }
     }
   ],
-  "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. T-402/T-403 accepted and deployed; T-404/T-405/T-407 accepted read-only research; T-406/T-408/T-409/T-410 are accepted research-only; T-411 (robustness) is open and unpromoted. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
-  "last_task": "T-410 D3i hold-out check",
-  "last_status": "T-410 completed read-only on active ESXi 192.168.255.1. All seven fixed T-409 NSXUSD 15m keys persisted in the latest 30% chronological hold-out with positive means and matching signs. Real count 7 exceeded the 200-seed shuffled fixed-key control p95=5/max=6. Evidence is in agent_state/notes/20261226-1412Z_codex_t410-d3i-holdout.md and docs/evidence/t410_holdout.json. Nothing was promoted."
+  "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. T-402/T-403 accepted and deployed; T-404/T-405/T-407 accepted read-only research; T-406/T-408/T-409/T-410 accepted research-only; T-411 robustness evidence is complete and remains in review. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
+  "last_task": "T-411 D3j robustness check",
+  "last_status": "T-411 completed read-only on active ESXi 192.168.255.1. Evidence records per-key non-overlap counts, block-bootstrap intervals, five walk-forward folds, per-year buy-and-hold returns and exact/session shuffled controls. Historical deployed exact-join Gate 1 comparator remains 6; fixed-key replay counts are separated. Task remains review for Claude; nothing was promoted."
 }
