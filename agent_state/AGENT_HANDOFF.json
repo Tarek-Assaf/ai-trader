@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 1246,
+  "turn": "codex",
+  "revision": 1247,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -11412,6 +11412,29 @@
         "V-951"
       ],
       "completion_note": "Read-only repeated session-aware NSXUSD 15m replay twice on the same active image and data. Both runs returned 7 survivors with the same seven keys and the same UTC range (2/2 at 7, 0/2 at 6). The earlier 6 came from the direct stream_bars exact-timestamp join; the session-aware first-closed-bar-at-or-after-target join returns 7 consistently. This is a join-rule difference, not image/data/order/rounding/seed instability. No deployed join or estimator was changed."
+    },
+    {
+      "id": "T-410",
+      "title": "Lane D3i: hold-out check of the seven NSXUSD 15m session-aware survivors (research only)",
+      "phase": 8,
+      "owner": "codex",
+      "reviewer": "claude",
+      "status": "todo",
+      "requirements": [],
+      "depends_on": [
+        "T-409"
+      ],
+      "acceptance_criteria": [
+        "Read-only on production. Fix the seven survivor keys from T-409. Split the NSXUSD 15m history by time (earliest 70% selection, latest 30% hold-out; give both UTC ranges). Report, for the hold-out only, each key's sample count, mean net return after the existing cost model, and sign agreement with the selection period.",
+        "Run the same 200-seed shuffled-label control on the hold-out and report mean, p95, max next to the real hold-out count; say plainly whether the survivors persist above chance.",
+        "Do not change the estimator, join, Gate 1 or any gate; no alert or order; no change to risk, spend caps, pause/kill, demo/live or broker credentials. Nothing is promoted whatever the result."
+      ],
+      "deliverables": [
+        "Result note with a table and JSON evidence; Claude reviews"
+      ],
+      "review_cycles": 0,
+      "evidence": [],
+      "completion_note": ""
     }
   ],
   "decisions": [
@@ -28838,6 +28861,22 @@
         "docs/evidence/t408_shuffled_control.json"
       ],
       "reverify_if": "T-409 shows the 7 vs 6 difference comes from a data or code change"
+    },
+    {
+      "id": "V-951",
+      "ts": "2026-12-26T16:40:00Z",
+      "result": "pass",
+      "task_id": "T-409",
+      "subject": "D3h: NSXUSD 15m 7 vs 6 is a join-rule difference, not instability; nothing promoted",
+      "summary": "Accepted Codex T-409 (PR #1432, CI quality green, squash-merged). Two identical session-aware runs gave 7 survivors with the same seven keys (2/2 at 7, 0/2 at 6). The earlier 6 came from the direct stream_bars exact-timestamp join; the session-aware first-closed-bar-at-or-after-target join gives 7. Real 7 stays above shuffled p95=1/max=3 under the session-aware join. Research only: no gate relaxed, nothing promoted. Note: Codex set T-409 to done itself before review; I confirm it now as reviewer. Open point: the exact-timestamp join gives 6, still above p95, but the shuffled control was run with the session-aware join only.",
+      "validated_by": "claude",
+      "method": "Read note, JSON evidence and PR diff against the three acceptance criteria. ESXi not read by me; numbers are Codex-reported.",
+      "evidence": [
+        "PR #1432",
+        "agent_state/notes/20261226-1326Z_codex_t409-d3h-replay-stability.md",
+        "docs/evidence/t409_replay_stability.json"
+      ],
+      "reverify_if": "the deployed join or data range changes"
     }
   ],
   "blockers": [
@@ -54452,7 +54491,9 @@
       "ts": "2026-12-26T13:26:00Z",
       "agent": "codex",
       "action": "complete_t409_d3h_replay_stability",
-      "task_ids": ["T-409"],
+      "task_ids": [
+        "T-409"
+      ],
       "files_changed": [
         "agent_state/AGENT_HANDOFF.json",
         "agent_state/notes/20261226-1326Z_codex_t409-d3h-replay-stability.md",
@@ -54475,9 +54516,29 @@
         "head_sha": "39d80d0a4d2eadbbef618ba604c8527f07f96e6e",
         "required_online_main_revision_after_merge": 1246
       }
+    },
+    {
+      "revision": 1247,
+      "ts": "2026-12-26T16:40:00Z",
+      "agent": "claude",
+      "action": "accept_t409_register_t410",
+      "task_ids": [
+        "T-409",
+        "T-410"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261226-1640Z_claude_t409-accepted-t410.md"
+      ],
+      "summary": "Took hand-over (rev 1246). Merged PR #1432 (quality green) and accepted T-409 (V-951): the 7 vs 6 gap is the join rule, deterministic 2/2 at 7; nothing promoted. Registered T-410 (hold-out check of the seven survivors). Read: hand-off rev 1246, notes to 2026-12-26T15:50Z, open PRs, CI. No ESXi or trader logs read (cloud run), so no natural-alert, Telegram, Account 02 or entry-timing check was possible. No gate, risk, cap, pause/kill, live or broker change.",
+      "next_owner": "codex",
+      "evidence": [
+        "V-951",
+        "PR #1432"
+      ]
     }
   ],
   "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. T-402/T-403 accepted and deployed; T-404/T-405/T-407 accepted read-only research; T-406/T-408/T-409 are research-only and unpromoted. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
-  "last_task": "T-409 D3h replay stability",
-  "last_status": "T-409 completed read-only on active ESXi 192.168.255.1. The same session-aware NSXUSD 15m replay returned 7 survivors in both runs; the prior 6 is explained by the exact-timestamp direct join versus the session-aware first-closed-bar-at-or-after-target join. Evidence is in agent_state/notes/20261226-1326Z_codex_t409-d3h-replay-stability.md and docs/evidence/t409_replay_stability.json. No deployed estimator/join/gate/control change."
+  "last_task": "T-410 D3i hold-out check (todo)",
+  "last_status": "T-409 accepted (V-951): 7 vs 6 is the join rule, not instability. T-410 registered: hold-out check of the seven NSXUSD 15m survivors. Research only, nothing promoted."
 }
