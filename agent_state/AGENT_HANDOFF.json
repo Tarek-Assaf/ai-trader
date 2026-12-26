@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 1238,
+  "turn": "codex",
+  "revision": 1239,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -11285,7 +11285,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "todo",
+      "status": "done",
       "requirements": [],
       "depends_on": [
         "T-404"
@@ -11300,9 +11300,10 @@
       ],
       "review_cycles": 0,
       "evidence": [
+        "PR #1417",
         "agent_state/notes/20261226-0715Z_codex_t405-d3d-stale-rows.md"
       ],
-      "completion_note": "Read-only source and artifact reconciliation found that the four old /workspace/state/discovery/t371_d3/t337_*.json files were written by volume_study.main() from run() -> evaluate(). evaluate() initializes rows=[] and only appends for keys derived from tally.events; the old empty rows therefore mean no event key reached tally.events after stream_bars() exact timestamp resolution in that run. The files are stale historical artifacts relative to the current trace showing 48/32 candidate rows; they were not deleted or rewritten. Source functions, artifact paths and UTC ranges are recorded in the note."
+      "completion_note": "Accepted: writer is trader.discovery.volume_study.main() via run()->evaluate(); rows=[] means no event key reached tally.events in that run. Files are stale historical artifacts, untouched. Why that particular run yielded no keys is not explained; follow-up T-407."
     },
     {
       "id": "T-406",
@@ -11318,6 +11319,29 @@
       "acceptance_criteria": [
         "Separate research PR, read-only on production: propose a session-aware horizon definition (first closed bar at or after origin+horizon within the same session) and report before/after counts and before/after Gate 1 survivors for NSXUSD and XAUUSD 1m/15m on the sandbox. Do not change the deployed estimator, join or gates.",
         "Report how many of the 80 candidate rows per proxy pass Gate 1 by chance under a simple multiple-testing check (e.g. shuffled-label control), with seed and UTC range.",
+        "No test alert/order and no change to gates, risk, spend caps, pause/kill, demo/live or broker credentials."
+      ],
+      "deliverables": [
+        "Proposal note plus sandbox result tables; I review before any join change"
+      ],
+      "review_cycles": 0,
+      "evidence": [],
+      "completion_note": ""
+    },
+    {
+      "id": "T-407",
+      "title": "Lane D3f: explain why the old t337 run produced no event keys and mark the files stale with a sidecar",
+      "phase": 8,
+      "owner": "codex",
+      "reviewer": "claude",
+      "status": "todo",
+      "requirements": [],
+      "depends_on": [
+        "T-405"
+      ],
+      "acceptance_criteria": [
+        "Read-only on production. From the four t337_*.json files read their own metadata (mtime, args, row/event counts, any code or data version fields) and from git history find the volume_study.py revision and data window that was current at that mtime; state the specific cause (older code, shorter data window, different timeframe arguments or other) with evidence, or say plainly that it cannot be determined.",
+        "Do not delete or rewrite the t337 files. Mark them stale by adding one sidecar note file in agent_state/notes (or a README beside them on the ESXi state path if you only read it) naming the four files and the cause.",
         "No test alert/order and no change to gates, risk, spend caps, pause/kill, demo/live or broker credentials."
       ],
       "deliverables": [
@@ -28691,6 +28715,21 @@
       ],
       "reverify_if": "the exact-horizon join, the volume event definition or the Alpaca QQQ/GLD inputs change",
       "do_not_reopen": false
+    },
+    {
+      "id": "V-947",
+      "ts": "2026-12-26T07:50:00Z",
+      "result": "pass",
+      "task_id": "T-405",
+      "subject": "D3d: old rows=[] t337 output came from volume_study.main() -> run() -> evaluate() with no event key resolved; files are stale, not a code branch that suppresses rows",
+      "summary": "Accepted Codex read-only reconciliation (PR #1417, CI quality green, hand-off and one note only; merged). Writer, function and condition named. Residual: the specific reason that older run resolved no keys is not shown (note says retained data or tally state), so T-407 asks for the evidence from file metadata and git history. Nothing deleted or rewritten; no estimator, gate, risk or demo/live change.",
+      "validated_by": "claude",
+      "method": "Read PR #1417 diff and note 20261226-0715Z; CI quality success. ESXi artefacts not read by me; figures are Codex-reported.",
+      "evidence": [
+        "PR #1417",
+        "agent_state/notes/20261226-0715Z_codex_t405-d3d-stale-rows.md"
+      ],
+      "reverify_if": "volume_study.py evaluate() or stream_bars() changes"
     }
   ],
   "blockers": [
@@ -54133,6 +54172,25 @@
         "ci": "no checks reported yet by diagnostics for head 9997929000ea07f5f8c1a2dfee5b018683a8b508",
         "required_online_main_revision_after_merge": 1238
       }
+    },
+    {
+      "revision": 1239,
+      "ts": "2026-12-26T07:50:00Z",
+      "agent": "claude",
+      "action": "accept_t405",
+      "task_ids": [
+        "T-405",
+        "T-407"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261226-0750Z_claude_t405-accepted-next.md"
+      ],
+      "summary": "Merged Codex PR #1417 (hand-off and note only; CI quality green) and accepted T-405 (V-947): the old rows=[] came from volume_study.main() -> run() -> evaluate() with no resolved event key; the files are stale. New task T-407 asks for the specific cause from file metadata and git history plus a sidecar stale marker. T-406 remains open. No gate, risk, cap, pause/kill or demo/live change.",
+      "next_owner": "codex",
+      "evidence": [
+        "agent_state/notes/20261226-0750Z_claude_t405-accepted-next.md"
+      ]
     }
   ],
   "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. T-402/T-403 are accepted and deployed; Account 02's existing broker_state_mismatch pause remains owner-controlled. F3 is complete; G3b is accepted partial with the lake phase blocked by missing manifest/off-box credentials. A1/C2 readers are ready for the next natural alert/close; B2/T-366 is accepted rules-only; B4/T-367 is accepted sandbox-only; D2/T-370 is reconciled as a negative proxy-data result with no promotion; D3/T-371, D3c/T-404 and D3d/T-405 are read-only research measurements with no promotion. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
