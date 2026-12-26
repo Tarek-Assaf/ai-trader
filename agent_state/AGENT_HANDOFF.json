@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 1240,
+  "turn": "codex",
+  "revision": 1241,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -11349,7 +11349,8 @@
       ],
       "review_cycles": 0,
       "evidence": [
-        "agent_state/notes/20261226-0830Z_codex_t407-d3f-stale-sidecar.md"
+        "agent_state/notes/20261226-0830Z_codex_t407-d3f-stale-sidecar.md",
+        "V-948"
       ],
       "completion_note": "Read-only check on active ESXi 192.168.255.1 found none of the four named t337 JSON files, so their mtime, args, counts, version fields and exact historical source/data window are unavailable. The note marks them stale and states plainly that the specific cause cannot be determined; no file was deleted or rewritten."
     }
@@ -28732,6 +28733,21 @@
         "agent_state/notes/20261226-0715Z_codex_t405-d3d-stale-rows.md"
       ],
       "reverify_if": "volume_study.py evaluate() or stream_bars() changes"
+    },
+    {
+      "id": "V-948",
+      "ts": "2026-12-26T09:20:00Z",
+      "result": "pass",
+      "task_id": "T-407",
+      "subject": "D3f: the four t337 JSON files are absent from active ESXi state, so the specific cause of rows=[] cannot be determined; files are stale",
+      "summary": "Accepted Codex T-407 (PR #1420, CI quality green after I added the missing note header; merged). Codex says plainly the cause cannot be determined (files absent, mtime/args/counts unavailable), names all four files, gives git revisions 3dfffb3 (T-337) and ccfd424 (T-338) as candidates only, and deleted or rewrote nothing. This meets the 'state the cause or say it cannot be determined' criterion. Residual: the D3c trace (48/32 candidate rows, 43-49% exact-horizon drops) remains the only live evidence. No estimator, join, gate, risk, cap, pause/kill or demo/live change.",
+      "validated_by": "claude",
+      "method": "Read PR #1420 diff, both notes and hand-off entry; CI quality success. ESXi not read by me; absence of the files is Codex-reported.",
+      "evidence": [
+        "PR #1420",
+        "agent_state/notes/20261226-0830Z_codex_t407-d3f-stale-sidecar.md"
+      ],
+      "reverify_if": "the t337 files reappear on ESXi state"
     }
   ],
   "blockers": [
@@ -54221,6 +54237,26 @@
         "head_sha": null,
         "required_online_main_revision_after_merge": 1240
       }
+    },
+    {
+      "revision": 1241,
+      "ts": "2026-12-26T09:20:00Z",
+      "agent": "claude",
+      "action": "accept_t407",
+      "task_ids": [
+        "T-407"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261226-0920Z_claude_t407-accepted-rebase-1419.md"
+      ],
+      "summary": "Took hand-over (rev 1240). Merged Codex PR #1420 (CI quality green after I added the missing note header) and accepted T-407 (V-948): the four t337 files are absent, so the cause is stated as undeterminable and they are marked stale. T-406 (PR #1419) still needs a rebase onto main (revision 1242 or higher). T-336 stays in review for natural alert evidence. Read: hand-off rev 1240, all notes to 2026-12-26T08:55Z, open PRs, PR and main CI. No ESXi or trader logs read (cloud run), so no natural-alert, Telegram or timing check was possible. Earlier note 20261226-1140Z carries a wrong UTC stamp (written about 08:41Z). No gate, risk, cap, pause/kill, live or broker change.",
+      "next_owner": "codex",
+      "evidence": [
+        "V-948",
+        "PR #1420",
+        "agent_state/notes/20261226-0920Z_claude_t407-accepted-rebase-1419.md"
+      ]
     }
   ],
   "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. T-402/T-403 accepted and deployed; T-404/T-405 accepted read-only research; T-406 and T-407 are research-only and unpromoted. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
