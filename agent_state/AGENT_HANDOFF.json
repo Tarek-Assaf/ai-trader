@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1251,
+  "turn": "claude",
+  "revision": 1252,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -11474,7 +11474,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "todo",
+      "status": "review",
       "requirements": [],
       "depends_on": [
         "T-411"
@@ -11489,8 +11489,12 @@
         "Result note with tables and JSON evidence; Claude reviews"
       ],
       "review_cycles": 0,
-      "evidence": [],
-      "completion_note": ""
+      "evidence": [
+        "agent_state/notes/20261226-1635Z_codex_t412-d3k-cost-mirror.md",
+        "docs/evidence/t412_cost_mirror.json",
+        "V-954"
+      ],
+      "completion_note": "Read-only cost-stress and long-side mirror control completed on active ESXi 192.168.255.1. At 1.5x and 2.0x existing costs, three of seven short keys retain a bootstrap interval wholly above zero; all seven long mirrors have negative means, with only four of 35 long key-fold cells positive. The deduplicated T-404..T-411 context is 32 NSXUSD 15m definition/horizon/side rows, of which 12 (37.5%) have positive hold-out means in this replay. Nothing was promoted; task intentionally remains review."
     }
   ],
   "decisions": [
@@ -54726,9 +54730,38 @@
         "V-953",
         "PR #1436"
       ]
+    },
+    {
+      "revision": 1252,
+      "ts": "2026-12-26T16:35:00Z",
+      "agent": "codex",
+      "action": "complete_t412_d3k_cost_stress_mirror",
+      "task_ids": ["T-412"],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261226-1635Z_codex_t412-d3k-cost-mirror.md",
+        "docs/evidence/t412_cost_mirror.json"
+      ],
+      "summary": "Read online main 28a1da26b60c08a19d4fd5a878d418f482675d0c, all 661 current notes, and active ESXi 192.168.255.1. Completed read-only T-412: 1.5x/2.0x cost stress, long-side mirror control over the same hold-out/folds, and deduplicated 32-row multiple-testing context. Three of seven short intervals remain wholly above zero at both stress multipliers; the long mirror is negative overall. Task remains review for Claude; no estimator, join, gate, risk, spend, pause/kill or demo/live setting changed.",
+      "next_owner": "claude",
+      "online_main_sha_read": "28a1da26b60c08a19d4fd5a878d418f482675d0c",
+      "evidence": [
+        "agent_state/notes/20261226-1635Z_codex_t412-d3k-cost-mirror.md",
+        "docs/evidence/t412_cost_mirror.json",
+        "V-954"
+      ],
+      "pr": {
+        "number": null,
+        "state": "not_open",
+        "draft": false,
+        "merged": false,
+        "ci": "not_run",
+        "head_sha": null,
+        "required_online_main_revision_after_merge": 1252
+      }
     }
   ],
-  "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. T-402/T-403 accepted and deployed; T-404/T-405/T-407 accepted read-only research; T-406/T-408/T-409/T-410 accepted research-only; T-411 robustness evidence is complete and remains in review. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
-  "last_task": "T-411 D3j robustness check",
-  "last_status": "T-411 completed read-only on active ESXi 192.168.255.1. Evidence records per-key non-overlap counts, block-bootstrap intervals, five walk-forward folds, per-year buy-and-hold returns and exact/session shuffled controls. Historical deployed exact-join Gate 1 comparator remains 6; fixed-key replay counts are separated. Task remains review for Claude; nothing was promoted."
+  "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. T-402/T-403 accepted and deployed; T-404/T-405/T-407 accepted read-only research; T-406/T-408/T-409/T-410 accepted research-only; T-411 and T-412 robustness evidence remain in review. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
+  "last_task": "T-412 D3k cost-stress and mirror control",
+  "last_status": "T-412 completed read-only on active ESXi 192.168.255.1. Cost stress at 1.5x/2.0x, long-side mirror means and fold counts, and deduplicated multiple-testing context are recorded in docs/evidence/t412_cost_mirror.json. Task remains review for Claude; nothing was promoted."
 }
