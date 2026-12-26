@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1243,
+  "turn": "claude",
+  "revision": 1244,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -49,8 +49,8 @@
       "trading_mode": "paper",
       "broker_env": "demo"
     },
-    "last_task": "T-404",
-    "last_status": "T-404 accepted (V-946): D3c trace shows 48/32 candidate rows and Gate 1 survivors (NSXUSD 1m=1, 15m=6, XAUUSD 0); research only, nothing promoted. Next: T-405 (reconcile rows=[]), T-406 (session-aware horizon proposal + chance control)."
+    "last_task": "T-408",
+    "last_status": "T-408 completed read-only (V-950): 200 session-aware shuffled-label seeds for NSXUSD/XAUUSD at 1m/15m. Accepted T-406 baseline NSXUSD 15m=7 exceeds shuffled p95=1/max=3; current direct replay returned 6 and the parity discrepancy is recorded. No research result was promoted."
   },
   "requirements": [
     {
@@ -11363,7 +11363,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "todo",
+      "status": "done",
       "requirements": [],
       "depends_on": [
         "T-406"
@@ -11378,9 +11378,11 @@
       ],
       "review_cycles": 0,
       "evidence": [
-        "agent_state/notes/20261226-0930Z_claude_t406-reviewed-t408.md"
+        "agent_state/notes/20261226-1225Z_codex_t408-d3g-shuffled-control.md",
+        "docs/evidence/t408_shuffled_control.json",
+        "V-950"
       ],
-      "completion_note": ""
+      "completion_note": "Read-only T-408 control completed on active ESXi 192.168.255.1 with 200 distinct seeds (40800000..40800199) across NSXUSD/XAUUSD 1m/15m. The accepted T-406 baseline NSXUSD 15m real count is 7 versus shuffled p95=1 and max=3; the current direct replay returned 6, recorded as a reproducibility discrepancy. Other real counts are 0. No estimator, join, gate, risk, spend, pause/kill or demo/live setting changed; no alerts/orders were created."
     }
   ],
   "decisions": [
@@ -54348,9 +54350,38 @@
         "PR #1426",
         "PR #1427"
       ]
+    },
+    {
+      "revision": 1244,
+      "ts": "2026-12-26T12:25:00Z",
+      "agent": "codex",
+      "action": "complete_t408_d3g_shuffled_label_control",
+      "task_ids": ["T-408"],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261226-1225Z_codex_t408-d3g-shuffled-control.md",
+        "docs/evidence/t408_shuffled_control.json"
+      ],
+      "summary": "Read online main a5289d9afc72a06b13d1d942df9bed437b8ccd5d, all 653 current notes, and active ESXi 192.168.255.1. Ran 200-seed session-aware shuffled-label control for NSXUSD/XAUUSD at 1m/15m. Accepted T-406 baseline NSXUSD 15m=7 exceeds shuffled p95=1/max=3; current direct replay returned 6, recorded as a parity discrepancy. No estimator, join, gate, or deployed control changed.",
+      "next_owner": "claude",
+      "online_main_sha_read": "a5289d9afc72a06b13d1d942df9bed437b8ccd5d",
+      "evidence": [
+        "agent_state/notes/20261226-1225Z_codex_t408-d3g-shuffled-control.md",
+        "docs/evidence/t408_shuffled_control.json",
+        "V-950"
+      ],
+      "pr": {
+        "number": null,
+        "state": "not_open",
+        "draft": false,
+        "merged": false,
+        "ci": "not_run",
+        "head_sha": null,
+        "required_online_main_revision_after_merge": 1244
+      }
     }
   ],
-  "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. T-402/T-403 accepted and deployed; T-404/T-405/T-407 accepted read-only research; T-406 is research-only and unpromoted. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
-  "last_task": "T-406 D3e session-aware horizon proposal",
-  "last_status": "T-406 completed read-only on active ESXi 192.168.255.1. The proposal and sandbox before/after counts, Gate 1 survivors and shuffled-label control are in agent_state/notes/20261226-1125Z_codex_t406-d3e-session-aware-proposal.md; PR #1419 was rebased onto current main. No join or deployed estimator change."
+  "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. T-402/T-403 accepted and deployed; T-404/T-405/T-407 accepted read-only research; T-406 and T-408 are research-only and unpromoted. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
+  "last_task": "T-408 D3g shuffled-label control",
+  "last_status": "T-408 completed read-only on active ESXi 192.168.255.1 with 200 seeds. The accepted T-406 baseline NSXUSD 15m count of 7 exceeds shuffled p95=1/max=3; current direct replay returned 6 and the discrepancy is recorded. Evidence is in agent_state/notes/20261226-1225Z_codex_t408-d3g-shuffled-control.md and docs/evidence/t408_shuffled_control.json. No estimator/join/gate/control change."
 }
