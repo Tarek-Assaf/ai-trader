@@ -1,0 +1,18 @@
+{
+  "task": "T-409 D3h",
+  "run_utc": "2026-12-26",
+  "guest": "192.168.255.1",
+  "image": "322c62955cdf6f835300fb5308453018f48bfb1c",
+  "method": "session-aware first closed 15m bar at or after origin+horizon within the same New York date/session",
+  "utc_range": ["2010-11-14T23:15:00+00:00", "2026-09-25T00:45:00+00:00"],
+  "candidate_rows": 32,
+  "runs": [
+    {"run": 1, "real_gate1_survivors": 7, "survivor_keys": ["ema9_vwap_cross_volume:short:h6", "ema9_vwap_cross_volume:short:h12", "spike_fade:short:h6", "spike_fade:short:h12", "spike_follow:short:h6", "spike_follow:short:h12", "vwap_cross_volume:short:h6"]},
+    {"run": 2, "real_gate1_survivors": 7, "survivor_keys": ["ema9_vwap_cross_volume:short:h6", "ema9_vwap_cross_volume:short:h12", "spike_fade:short:h6", "spike_fade:short:h12", "spike_follow:short:h6", "spike_follow:short:h12", "vwap_cross_volume:short:h6"]}
+  ],
+  "stability": {"runs_at_7": 2, "runs_at_6": 0, "share_at_7": 1.0, "share_at_6": 0.0},
+  "t408_shuffled_control": {"mean": 0.305, "p95": 1, "max": 3},
+  "prior_direct_exact_timestamp_count": 6,
+  "cause": "The prior direct parity check used stream_bars exact timestamp matching; the repeated T-406/T-408 session-aware runner uses the first closed bar at or after the target within the same New York date/session. Same image/data and deterministic repeated session-aware count show the difference is the join rule, not run instability.",
+  "safety": {"production_change": false, "alerts": 0, "orders": 0, "estimator_change": false, "join_change": false, "gate_change": false, "risk_change": false, "spend_cap_change": false, "pause_kill_change": false, "demo_live_change": false}
+}
