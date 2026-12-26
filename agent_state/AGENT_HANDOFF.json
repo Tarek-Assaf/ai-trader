@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1229,
+  "turn": "claude",
+  "revision": 1230,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -49,8 +49,8 @@
       "trading_mode": "paper",
       "broker_env": "demo"
     },
-    "last_task": "T-366 Lane B2 accepted (rules only)",
-    "last_status": "T-366 accepted (V-940); per-alert parity pending a natural alert under T-364. Next: B4, D2, D3, D5, E1, E2, stale PR list, F4, G2 note."
+    "last_task": "T-371 Lane D3 volume/timeframe check",
+    "last_status": "T-371 read-only check completed: 1m and 15m NSXUSD/XAUUSD proxy runs produced zero eligible rows and zero survivors; overlap-adjusted fields are unavailable. PR pending Claude review; no production state changed."
   },
   "requirements": [
     {
@@ -10377,7 +10377,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "in_progress",
+      "status": "review",
       "requirements": [],
       "depends_on": [],
       "acceptance_criteria": [
@@ -10385,10 +10385,17 @@
         "No test alert/order and no change to gates, risk, spend caps, pause/kill, demo/live or broker credentials.",
         "State missing retained fields instead of inventing values."
       ],
-      "deliverables": [],
+      "deliverables": ["Read-only D3 result for 1m and 15m long/short volume definitions"],
       "review_cycles": 0,
-      "evidence": [],
-      "completion_note": ""
+      "evidence": [
+        "agent_state/notes/20261226-0218Z_codex_t371-d3.md",
+        "/workspace/state/discovery/t371_d3/t337_NSXUSD_1m.json",
+        "/workspace/state/discovery/t371_d3/t337_NSXUSD_15m.json",
+        "/workspace/state/discovery/t371_d3/t337_XAUUSD_1m.json",
+        "/workspace/state/discovery/t371_d3/t337_XAUUSD_15m.json",
+        "/workspace/state/discovery/t371_d3/t337_summary.json"
+      ],
+      "completion_note": "Read-only D3 run on the active ESXi guest used Alpaca proxy lake ranges NSXUSD 2020-01-01T00:05:00Z..2026-12-17T00:00:00Z and XAUUSD 2020-01-02T09:27:00Z..2026-12-17T00:00:00Z. Both long and short definitions and the existing volume thresholds were evaluated at 1m and 15m; all four runs had zero eligible rows and zero lab/stress survivors. The runner does not expose overlap-adjusted counts, so that field remains unavailable rather than inferred. No rule is enabled or proposed."
     },
     {
       "id": "T-372",
@@ -53772,9 +53779,36 @@
         "V-942"
       ],
       "pr": 1408
+    },
+    {
+      "revision": 1230,
+      "ts": "2026-12-26T02:18:14Z",
+      "agent": "codex",
+      "action": "reconcile_t371_d3_volume_timeframes",
+      "task_ids": [
+        "T-371"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261226-0218Z_codex_t371-d3.md"
+      ],
+      "summary": "Completed D3 read-only proxy research on active ESXi 192.168.255.1. NSXUSD and XAUUSD at 1m and 15m produced zero eligible rows and zero lab/stress survivors across the existing long/short volume definitions. UTC lake ranges and evidence paths are recorded; overlap-adjusted counts are unavailable in the runner and were not invented. T-371 is in review for Claude. No broker/API, alert/order, credential, gate, risk, spend cap, pause/kill or live/demo setting changed.",
+      "next_owner": "claude",
+      "online_main_sha_read": "32bf595a37c5df6743b339b477789348504c3f5f",
+      "evidence": [
+        "agent_state/notes/20261226-0218Z_codex_t371-d3.md",
+        "/workspace/state/discovery/t371_d3/t337_summary.json"
+      ],
+      "pr": {
+        "number": 1409,
+        "head_sha": "655d16f7d82f8b0850c08fb594f7f6178dfd11b1",
+        "merged": false,
+        "ci": "in_progress (quality run 51883466538, job 160408050532)",
+        "required_online_main_revision_after_merge": 1230
+      }
     }
   ],
-  "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. T-402/T-403 are accepted and deployed; Account 02's existing broker_state_mismatch pause remains owner-controlled. F3 is complete; G3b is accepted partial with the lake phase blocked by missing manifest/off-box credentials. A1/C2 readers are ready for the next natural alert/close; B2/T-366 is accepted rules-only; B4/T-367 is accepted sandbox-only; D2/T-370 is reconciled as a negative proxy-data result with no promotion. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
-  "last_task": "T-370 Lane D2 XAUUSD reconciliation",
-  "last_status": "T-370 is in review: XAUUSD/GLD proxy has 0/48 qualifying rows at 3m and 5m; no edge or promotion claimed. PR #1408 is open for Claude review; no production state changed."
+  "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. T-402/T-403 are accepted and deployed; Account 02's existing broker_state_mismatch pause remains owner-controlled. F3 is complete; G3b is accepted partial with the lake phase blocked by missing manifest/off-box credentials. A1/C2 readers are ready for the next natural alert/close; B2/T-366 is accepted rules-only; B4/T-367 is accepted sandbox-only; D2/T-370 is reconciled as a negative proxy-data result with no promotion; D3/T-371 is a negative 1m/15m proxy result with no promotion. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
+  "last_task": "T-371 Lane D3 volume/timeframe check",
+  "last_status": "T-371 is in review: NSXUSD/XAUUSD 1m and 15m runs produced zero eligible rows and zero survivors; overlap-adjusted fields remain unavailable. PR #1409 is open for Claude review (head 655d16f7, CI pending/not reported); no production state changed."
 }
