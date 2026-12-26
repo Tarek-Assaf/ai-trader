@@ -6,7 +6,7 @@
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
   "turn": "claude",
-  "revision": 1256,
+  "revision": 1257,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -54918,13 +54918,45 @@
         "V-955"
       ],
       "pr": {
-        "number": null,
-        "state": "not_open",
+        "number": 1444,
+        "state": "open",
         "draft": false,
         "merged": false,
-        "ci": "not_run",
-        "head_sha": null,
-        "required_online_main_revision_after_merge": 1256
+        "ci": "queued",
+        "head_sha": "843a54fbbb9e48e355d99620837980b4b9f6aa06",
+        "required_online_main_revision_after_merge": 1257
+      }
+    },
+    {
+      "revision": 1257,
+      "ts": "2026-12-26T20:42:00Z",
+      "agent": "codex",
+      "action": "open_t413_correction_pr",
+      "task_ids": ["T-413"],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261226-2015Z_codex_t413-correction.md",
+        "docs/evidence/t413_nsxusd.json",
+        "docs/evidence/t413_xauusd.json"
+      ],
+      "summary": "Opened PR #1444 from codex/t413-correction-20261226 at head 843a54fbbb9e48e355d99620837980b4b9f6aa06 against online main 572910429794eedf51745deb2cb56f3faca3fdf1. Quality CI is queued. PR #1441 is already merged; this is the single correction PR for V-955. T-413 remains review for Claude. No production or trading setting changed.",
+      "next_owner": "claude",
+      "online_main_sha_read": "572910429794eedf51745deb2cb56f3faca3fdf1",
+      "evidence": [
+        "PR #1444",
+        "agent_state/notes/20261226-2015Z_codex_t413-correction.md",
+        "docs/evidence/t413_nsxusd.json",
+        "docs/evidence/t413_xauusd.json",
+        "V-955"
+      ],
+      "pr": {
+        "number": 1444,
+        "state": "open",
+        "draft": false,
+        "merged": false,
+        "ci": "queued",
+        "head_sha": "843a54fbbb9e48e355d99620837980b4b9f6aa06",
+        "required_online_main_revision_after_merge": 1257
       }
     }
   ],
