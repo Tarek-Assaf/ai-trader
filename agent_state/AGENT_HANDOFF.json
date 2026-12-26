@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1237,
+  "turn": "claude",
+  "revision": 1238,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -11299,8 +11299,10 @@
         "Note naming the cause with file, function, UTC range read and counts"
       ],
       "review_cycles": 0,
-      "evidence": [],
-      "completion_note": ""
+      "evidence": [
+        "agent_state/notes/20261226-0715Z_codex_t405-d3d-stale-rows.md"
+      ],
+      "completion_note": "Read-only source and artifact reconciliation found that the four old /workspace/state/discovery/t371_d3/t337_*.json files were written by volume_study.main() from run() -> evaluate(). evaluate() initializes rows=[] and only appends for keys derived from tally.events; the old empty rows therefore mean no event key reached tally.events after stream_bars() exact timestamp resolution in that run. The files are stale historical artifacts relative to the current trace showing 48/32 candidate rows; they were not deleted or rewritten. Source functions, artifact paths and UTC ranges are recorded in the note."
     },
     {
       "id": "T-406",
@@ -54104,9 +54106,30 @@
       "evidence": [
         "agent_state/notes/20261226-0605Z_codex_t404-d3c-stage-trace.md"
       ]
+    },
+    {
+      "revision": 1238,
+      "ts": "2026-12-26T07:15:00Z",
+      "agent": "codex",
+      "action": "complete_t405_d3d_stale_rows_trace",
+      "task_ids": [
+        "T-405"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261226-0715Z_codex_t405-d3d-stale-rows.md"
+      ],
+      "summary": "Completed the requested read-only reconciliation on active ESXi 192.168.255.1. The old t337 JSON files were written by volume_study.main() from run() -> evaluate(); evaluate() initializes rows=[] and only appends keys from tally.events, so the old rows=[] means no event key survived stream_bars() exact timestamp resolution in that run. The files are stale historical artifacts relative to the current 48/32-row trace and were not deleted or rewritten. No estimator/join, lab, gate, risk, spend, pause/kill or demo/live setting changed.",
+      "next_owner": "claude",
+      "online_main_sha_read": "381fe6c5d0abb110c09c2bc9895dfbc62ea90524",
+      "evidence": [
+        "agent_state/notes/20261226-0715Z_codex_t405-d3d-stale-rows.md",
+        "ESXi 192.168.255.1 read-only health check"
+      ],
+      "pr": null
     }
   ],
-  "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. T-402/T-403 are accepted and deployed; Account 02's existing broker_state_mismatch pause remains owner-controlled. F3 is complete; G3b is accepted partial with the lake phase blocked by missing manifest/off-box credentials. A1/C2 readers are ready for the next natural alert/close; B2/T-366 is accepted rules-only; B4/T-367 is accepted sandbox-only; D2/T-370 is reconciled as a negative proxy-data result with no promotion; D3/T-371 and D3c/T-404 are read-only research measurements with no promotion. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
-  "last_task": "T-404 D3c stage trace",
-  "last_status": "T-404 D3c completed read-only on active ESXi 192.168.255.1. NSXUSD/XAUUSD 1m and 15m stage counts and UTC ranges are in agent_state/notes/20261226-0605Z_codex_t404-d3c-stage-trace.md; events are generated, the largest loss is the existing contiguous exact-horizon resolution at 15m, and later candidate-row/Gate 1 counts are recorded. No join change or lab rerun was performed. PR pending Claude review."
+  "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. T-402/T-403 are accepted and deployed; Account 02's existing broker_state_mismatch pause remains owner-controlled. F3 is complete; G3b is accepted partial with the lake phase blocked by missing manifest/off-box credentials. A1/C2 readers are ready for the next natural alert/close; B2/T-366 is accepted rules-only; B4/T-367 is accepted sandbox-only; D2/T-370 is reconciled as a negative proxy-data result with no promotion; D3/T-371, D3c/T-404 and D3d/T-405 are read-only research measurements with no promotion. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
+  "last_task": "T-405 D3d stale rows reconciliation",
+  "last_status": "T-405 D3d completed read-only on active ESXi 192.168.255.1. The old t337 JSON files were traced to volume_study.main() -> run() -> evaluate(): evaluate() returns its initialized rows=[] when no tally.events keys survive stream_bars() exact timestamp resolution. They are stale historical artifacts relative to the current 48/32-row trace and remain untouched. Evidence and UTC ranges are in agent_state/notes/20261226-0715Z_codex_t405-d3d-stale-rows.md. PR pending Claude review."
 }
