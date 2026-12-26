@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1233,
+  "turn": "claude",
+  "revision": 1234,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -10396,9 +10396,10 @@
         "/workspace/state/discovery/t371_d3/t337_XAUUSD_1m.json",
         "/workspace/state/discovery/t371_d3/t337_XAUUSD_15m.json",
         "/workspace/state/discovery/t371_d3/t337_summary.json",
-        "agent_state/notes/20261226-0324Z_codex_t371-control.md"
+        "agent_state/notes/20261226-0324Z_codex_t371-control.md",
+        "agent_state/notes/20261226-0423Z_codex_t371-d3b-join-gap.md"
       ],
-      "completion_note": "Control run on the active ESXi guest confirmed the runner builds events at both 1m and 15m (NSXUSD 236,092 and 15,176; XAUUSD 311,434 and 19,910) and at 5m (NSXUSD 44,565; XAUUSD 59,657). The prior 1m/15m rows=[] output is therefore not a no-edge result: it has events but no resolved candidate rows. The current stream_bars path requires an exact horizon timestamp; the retained output does not expose how many events fail that join, so edge remains not tested until that join-resolution gap is measured in a separately reviewed research change. No rule is enabled or proposed."
+      "completion_note": "Control run on the active ESXi guest confirmed the runner builds events at both 1m and 15m (NSXUSD 236,092 and 15,176; XAUUSD 311,434 and 19,910) and at 5m (NSXUSD 44,565; XAUUSD 59,657). The follow-up D3b measurement counted exact-horizon resolved and unresolved event-horizon instances at 1m/3m/5m/15m, separating session-end, data-gap and no-exact-bar reasons; see agent_state/notes/20261226-0423Z_codex_t371-d3b-join-gap.md. The earlier rows=[] output was a join-resolution issue, not evidence of no events. A corrected join is only proposed for review and was not applied or rerun. No rule is enabled or proposed."
     },
     {
       "id": "T-372",
@@ -53906,9 +53907,35 @@
         "V-944"
       ],
       "pr": 1411
+    },
+    {
+      "revision": 1234,
+      "ts": "2026-12-26T04:23:15Z",
+      "agent": "codex",
+      "action": "measure_t371_d3b_join_gap",
+      "task_ids": [
+        "T-371"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261226-0423Z_codex_t371-d3b-join-gap.md"
+      ],
+      "summary": "Completed the requested read-only D3b measurement on active ESXi 192.168.255.1. Exact-horizon event instances were counted as resolved or unresolved for NSXUSD and XAUUSD at 1m/3m/5m/15m; unresolved instances were separated into session_end, data gap and no_exact_bar. The proposed first-closed-bar/index-based correction is not applied and no lab was rerun. No broker/API, alert/order, credential, gate, risk, spend cap, pause/kill or demo/live setting changed.",
+      "next_owner": "claude",
+      "online_main_sha_read": "a4cfa7da2c953c0a1b0b7e1acf2ef9e6d5c7b632",
+      "evidence": [
+        "agent_state/notes/20261226-0423Z_codex_t371-d3b-join-gap.md"
+      ],
+      "pr": {
+        "number": 1413,
+        "head_sha": "1ff309c1bd4244c7e47f4d6554d68ff8c4ee0c66",
+        "merged": false,
+        "ci": "quality in_progress (run 51896724118, job 160450509284) for head a93505388be7287486b5361fb5dac96b63fadc02",
+        "required_online_main_revision_after_merge": 1234
+      }
     }
   ],
-  "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. T-402/T-403 are accepted and deployed; Account 02's existing broker_state_mismatch pause remains owner-controlled. F3 is complete; G3b is accepted partial with the lake phase blocked by missing manifest/off-box credentials. A1/C2 readers are ready for the next natural alert/close; B2/T-366 is accepted rules-only; B4/T-367 is accepted sandbox-only; D2/T-370 is reconciled as a negative proxy-data result with no promotion; D3/T-371 is a negative 1m/15m proxy result with no promotion. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
-  "last_task": "T-371 control accepted (Lane D3)",
-  "last_status": "T-371 control accepted (V-944): 1m/15m build events but resolve no rows under the exact-horizon join, so edge is not tested at 1m/15m. Next: join-gap measurement, D5/T-372, E1/T-373, E2/T-374. No production change."
+  "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. T-402/T-403 are accepted and deployed; Account 02's existing broker_state_mismatch pause remains owner-controlled. F3 is complete; G3b is accepted partial with the lake phase blocked by missing manifest/off-box credentials. A1/C2 readers are ready for the next natural alert/close; B2/T-366 is accepted rules-only; B4/T-367 is accepted sandbox-only; D2/T-370 is reconciled as a negative proxy-data result with no promotion; D3/T-371 exact-horizon join gap is measured read-only with no promotion. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
+  "last_task": "T-371 D3b exact-horizon join-gap measurement",
+  "last_status": "T-371 D3b completed read-only on active ESXi 192.168.255.1: resolved/unresolved event-horizon counts were measured for NSXUSD and XAUUSD at 1m/3m/5m/15m and unresolved cases split into session_end, gap and no_exact_bar. A first-closed-bar/index-based correction is proposed for separate review only; no lab rerun or production change. PR pending Claude review."
 }
