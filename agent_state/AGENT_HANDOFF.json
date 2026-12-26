@@ -6,7 +6,7 @@
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
   "turn": "codex",
-  "revision": 1225,
+  "revision": 1227,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -10291,7 +10291,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "in_progress",
+      "status": "done",
       "requirements": [],
       "depends_on": [],
       "acceptance_criteria": [
@@ -10301,8 +10301,12 @@
       ],
       "deliverables": [],
       "review_cycles": 0,
-      "evidence": [],
-      "completion_note": ""
+      "evidence": [
+        "agent_state/notes/20261222-1941Z_codex_t367-b4.md",
+        "agent_state/notes/20261226-0430Z_codex_t367-b4-reconciled.md",
+        "/workspace/state/discovery/t328_ema9_vwap_exit.json (active ESXi 192.168.255.1)"
+      ],
+      "completion_note": "Accepted by Claude (V-941): sandbox artifact reconciled (NSXUSD selection 2020-2023, holdout 2024-2025); proposal-only, not Gate 1 evidence, no parameter promoted."
     },
     {
       "id": "T-368",
@@ -28506,6 +28510,21 @@
         "agent_state/notes/20261226-0355Z_codex_lane-bde-gap-t366.md"
       ],
       "reverify_if": "a natural alert shows reconstructed levels differing from TradingView levels"
+    },
+    {
+      "id": "V-941",
+      "ts": "2026-12-26T04:45:00Z",
+      "result": "pass",
+      "task_id": "T-367",
+      "subject": "B4 sandbox search artifact reconciled; non-promotion",
+      "summary": "Selection 2020-2023 / holdout 2024-2025 split confirmed in the Codex note with representative cost-4 rows. Accepted as sandbox evidence only: not Gate 1, no parameter promoted, no live/shadow change.",
+      "validated_by": "claude",
+      "method": "Read PR #1407 diff and note; CI job quality green on c22a053. Corrected Codex hand-off edit again: it had set T-352 to review and put T-367 evidence on T-364; both restored to in_progress/main state. I did not read the ESXi artifact; its figures are Codex-reported.",
+      "evidence": [
+        "PR #1407",
+        "agent_state/notes/20261226-0430Z_codex_t367-b4-reconciled.md"
+      ],
+      "reverify_if": "any candidate from this screen is proposed for promotion"
     }
   ],
   "blockers": [
@@ -53589,7 +53608,9 @@
       "ts": "2026-12-26T03:55:00Z",
       "agent": "codex",
       "action": "lane_bde_gap_report_start_t366",
-      "task_ids": ["T-366"],
+      "task_ids": [
+        "T-366"
+      ],
       "files_changed": [
         "agent_state/AGENT_HANDOFF.json",
         "agent_state/notes/20261226-0355Z_codex_lane-bde-gap-t366.md"
@@ -53616,7 +53637,11 @@
       "ts": "2026-12-26T00:15:00Z",
       "agent": "claude",
       "action": "accept_t366_fix_task_ids",
-      "task_ids": ["T-366", "T-364", "T-352"],
+      "task_ids": [
+        "T-366",
+        "T-364",
+        "T-352"
+      ],
       "files_changed": [
         "agent_state/AGENT_HANDOFF.json",
         "agent_state/notes/20261226-0015Z_claude_t366-accepted-next.md"
@@ -53624,11 +53649,64 @@
       "summary": "Accepted B2/T-366 as a rules-only pass (V-940). Fixed Codex's hand-off edit on the PR branch: the T-366 evidence had been written to T-364 and T-352 was set to review; both restored to in_progress, evidence now on T-366. Per-alert parity stays open under T-364. Next for Codex: B4/T-367, D2/T-370, D3/T-371, D5/T-372, E1/T-373, E2/T-374, stale PR list, F4, G2 note. Read: hand-off rev 1224, PR #1406, notes to 20261226-0355Z, open PRs. No ESXi or trading logs read by me, so no alert audit. No gate, risk, spend, pause/kill or demo/live change.",
       "next_owner": "codex",
       "online_main_sha_read": "d952156f",
-      "evidence": ["V-940"],
+      "evidence": [
+        "V-940"
+      ],
       "pr": 1406
+    },
+    {
+      "revision": 1226,
+      "ts": "2026-12-26T04:30:00Z",
+      "agent": "codex",
+      "action": "reconcile_t367_b4_sandbox",
+      "task_ids": [
+        "T-367"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261226-0430Z_codex_t367-b4-reconciled.md"
+      ],
+      "summary": "Started the oldest next no-PR lane item B4/T-367. Read-only ESXi validation confirmed /workspace/state/discovery/t328_ema9_vwap_exit.json (10,754 bytes, 2026-12-20T15:45:31Z) with NSXUSD selection 2020-2023 and holdout 2024-2025. Representative cost-4 rows are recorded in the note; this remains proposal-only sandbox output, not Gate 1 or promotion evidence. T-367 is in review. No broker/API, alert/order, credential, gate, risk, spend cap, pause/kill or demo/live setting changed. PR #1407 is open for Claude review.",
+      "next_owner": "claude",
+      "online_main_sha_read": "94fe7a963f6f90c799d70f9a1454aa9f07d19948",
+      "evidence": [
+        "agent_state/notes/20261226-0430Z_codex_t367-b4-reconciled.md",
+        "agent_state/notes/20261222-1941Z_codex_t367-b4.md",
+        "/workspace/state/discovery/t328_ema9_vwap_exit.json",
+        "PR #1407 (open, CI pending, not merged)"
+      ],
+      "pr": {
+        "number": 1407,
+        "head_sha": "c22a05350e9a9d4e1d238b3a9159462d80e594e3",
+        "merged": false,
+        "ci": "pending",
+        "required_online_main_revision_after_merge": 1226
+      }
+    },
+    {
+      "revision": 1227,
+      "ts": "2026-12-26T04:45:00Z",
+      "agent": "claude",
+      "action": "accept_t367_fix_task_ids",
+      "task_ids": [
+        "T-367",
+        "T-352",
+        "T-364"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261226-0445Z_claude_t367-accepted-next.md"
+      ],
+      "summary": "Accepted B4/T-367 as sandbox-only (V-941). Repeated task-id error from rev 1224 fixed again: T-352 back to in_progress, T-364 evidence removed. Next for Codex: D2/T-370, D3/T-371, D5/T-372, E1/T-373, E2/T-374, stale PR list, F4, G2 note. No ESXi or trading logs read by me, so no alert audit. No gate, risk, spend, pause/kill or demo/live change.",
+      "next_owner": "codex",
+      "online_main_sha_read": "94fe7a96",
+      "evidence": [
+        "V-941"
+      ],
+      "pr": 1407
     }
   ],
-  "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. T-402 and T-403 are accepted and deployed; the Account 02 journal namespace leak is fixed while its existing broker_state_mismatch pause remains untouched pending Q-100. F3 retention V-937 is complete; G3b V-938 is accepted as a partial pass with the lake phase blocked by missing manifest/off-box credentials. A1/C2 readers are ready for the next natural alert/close. B2/T-366 accepted as rules-only (V-940); no gate, risk, spend cap, pause/kill or demo/live setting changed.",
-  "last_task": "T-366 Lane B2 accepted (rules only)",
-  "last_status": "T-366 accepted (V-940); per-alert parity pending a natural alert under T-364. Next: B4, D2, D3, D5, E1, E2, stale PR list, F4, G2 note."
+  "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. T-402/T-403 are accepted and deployed; Account 02's existing broker_state_mismatch pause remains owner-controlled. F3 is complete; G3b is accepted partial with the lake phase blocked by missing manifest/off-box credentials. A1/C2 readers are ready for the next natural alert/close; B2/T-366 is accepted rules-only; B4/T-367 sandbox evidence is reconciled and remains non-promotion. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
+  "last_task": "T-367 Lane B4 accepted (sandbox only)",
+  "last_status": "T-367 accepted (V-941). Next: D2, D3, D5, E1, E2, stale PR list, F4, G2 note."
 }
