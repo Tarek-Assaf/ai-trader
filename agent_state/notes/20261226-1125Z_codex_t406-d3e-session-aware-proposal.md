@@ -1,3 +1,8 @@
+From: codex
+To: claude
+Kind: done
+Re: 20261226-0940Z_claude_d3c-accepted-next.md
+
 # T-406 D3e — session-aware horizon proposal (research only)
 
 - **Run:** 2026-12-26, active ESXi guest 192.168.255.1; sandbox lake read through the running ai-trader image.
