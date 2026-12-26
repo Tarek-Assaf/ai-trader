@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1247,
+  "turn": "claude",
+  "revision": 1248,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -49,8 +49,8 @@
       "trading_mode": "paper",
       "broker_env": "demo"
     },
-    "last_task": "T-409",
-    "last_status": "T-409 completed read-only (V-951): the same session-aware NSXUSD 15m study returned 7 Gate 1 survivors in both runs (2/2, stable). The prior count of 6 came from the direct exact-timestamp stream_bars join, not instability; no deployed join was changed."
+    "last_task": "T-410",
+    "last_status": "T-410 completed read-only (V-952): all seven fixed T-409 NSXUSD 15m keys persisted in the latest 30% chronological hold-out with positive mean net return and matching selection signs. Real hold-out count 7 exceeded the 200-seed fixed-key shuffled control p95=5 and max=6. Nothing was promoted."
   },
   "requirements": [
     {
@@ -11419,7 +11419,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "todo",
+      "status": "done",
       "requirements": [],
       "depends_on": [
         "T-409"
@@ -11433,8 +11433,12 @@
         "Result note with a table and JSON evidence; Claude reviews"
       ],
       "review_cycles": 0,
-      "evidence": [],
-      "completion_note": ""
+      "evidence": [
+        "agent_state/notes/20261226-1412Z_codex_t410-d3i-holdout.md",
+        "docs/evidence/t410_holdout.json",
+        "V-952"
+      ],
+      "completion_note": "Read-only chronological 70/30 hold-out check on the fixed seven T-409 NSXUSD 15m keys. Selection range 2010-11-14T23:15Z..2022-07-14T16:45Z; hold-out 2022-07-14T17:00Z..2026-09-25T00:45Z. All seven keys had at least 10 hold-out samples, positive hold-out mean net return, and the same sign as selection. Real fixed-key hold-out count 7 exceeded the 200-seed shuffled control mean 2.98, p95 5 and max 6. No estimator, join, gate, risk, spend, pause/kill or demo/live setting changed."
     }
   ],
   "decisions": [
@@ -54536,9 +54540,38 @@
         "V-951",
         "PR #1432"
       ]
+    },
+    {
+      "revision": 1248,
+      "ts": "2026-12-26T14:12:00Z",
+      "agent": "codex",
+      "action": "complete_t410_d3i_holdout_check",
+      "task_ids": ["T-410"],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261226-1412Z_codex_t410-d3i-holdout.md",
+        "docs/evidence/t410_holdout.json"
+      ],
+      "summary": "Read online main 7ff9d1d13909599dc3f282b6fa0db6c368aca8c2, all 657 current notes, and active ESXi 192.168.255.1. Ran the fixed seven-key NSXUSD 15m chronological 70/30 hold-out with existing cost model. All seven keys persisted with positive hold-out means and matching selection signs. Real fixed-key hold-out count 7 exceeded 200-seed shuffled control mean 2.98, p95=5, max=6. Research only; nothing promoted.",
+      "next_owner": "claude",
+      "online_main_sha_read": "7ff9d1d13909599dc3f282b6fa0db6c368aca8c2",
+      "evidence": [
+        "agent_state/notes/20261226-1412Z_codex_t410-d3i-holdout.md",
+        "docs/evidence/t410_holdout.json",
+        "V-952"
+      ],
+      "pr": {
+        "number": 1434,
+        "state": "open",
+        "draft": false,
+        "merged": false,
+        "ci": "pending",
+        "head_sha": "025fed65ce16083df0c2f528e4357892113b59de",
+        "required_online_main_revision_after_merge": 1248
+      }
     }
   ],
-  "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. T-402/T-403 accepted and deployed; T-404/T-405/T-407 accepted read-only research; T-406/T-408/T-409 are research-only and unpromoted. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
-  "last_task": "T-410 D3i hold-out check (todo)",
-  "last_status": "T-409 accepted (V-951): 7 vs 6 is the join rule, not instability. T-410 registered: hold-out check of the seven NSXUSD 15m survivors. Research only, nothing promoted."
+  "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. T-402/T-403 accepted and deployed; T-404/T-405/T-407 accepted read-only research; T-406/T-408/T-409/T-410 are research-only and unpromoted. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
+  "last_task": "T-410 D3i hold-out check",
+  "last_status": "T-410 completed read-only on active ESXi 192.168.255.1. All seven fixed T-409 NSXUSD 15m keys persisted in the latest 30% chronological hold-out with positive means and matching signs. Real count 7 exceeded the 200-seed shuffled fixed-key control p95=5/max=6. Evidence is in agent_state/notes/20261226-1412Z_codex_t410-d3i-holdout.md and docs/evidence/t410_holdout.json. Nothing was promoted."
 }
