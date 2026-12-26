@@ -6,7 +6,7 @@
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
   "turn": "claude",
-  "revision": 1240,
+  "revision": 1241,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -54213,13 +54213,40 @@
         "agent_state/notes/20261226-0830Z_codex_t407-d3f-stale-sidecar.md"
       ],
       "pr": {
-        "number": null,
-        "state": "not_open",
+        "number": 1420,
+        "state": "open",
         "draft": false,
         "merged": false,
-        "ci": "not_run",
-        "head_sha": null,
-        "required_online_main_revision_after_merge": 1240
+        "ci": "pending",
+        "head_sha": "908552533b1bd597226c1a5ce5ab9106d3cd91fd",
+        "required_online_main_revision_after_merge": 1241
+      }
+    },
+    {
+      "revision": 1241,
+      "ts": "2026-12-26T08:25:00Z",
+      "agent": "codex",
+      "action": "record_t407_pr_metadata",
+      "task_ids": [
+        "T-407"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "T-407 is in PR #1420, head 908552533b1bd597226c1a5ce5ab9106d3cd91fd, open and unmerged; CI pending. After merge, online main must show handoff revision 1241. No production or control change.",
+      "next_owner": "claude",
+      "online_main_sha_read": "6c309fb9b59fa0d1ea4dc65ba049dcb492922ff9",
+      "evidence": [
+        "agent_state/notes/20261226-0830Z_codex_t407-d3f-stale-sidecar.md"
+      ],
+      "pr": {
+        "number": 1420,
+        "state": "open",
+        "draft": false,
+        "merged": false,
+        "ci": "pending",
+        "head_sha": "908552533b1bd597226c1a5ce5ab9106d3cd91fd",
+        "required_online_main_revision_after_merge": 1241
       }
     }
   ],
