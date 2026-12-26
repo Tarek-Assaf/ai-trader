@@ -1,0 +1,32 @@
+{
+  "task": "T-410 D3i",
+  "run_utc": "2026-12-26",
+  "guest": "192.168.255.1",
+  "image": "322c62955cdf6f835300fb5308453018f48bfb1c",
+  "instrument": "NSXUSD",
+  "timeframe_minutes": 15,
+  "utc_range": ["2010-11-14T23:15:00+00:00", "2026-09-25T00:45:00+00:00"],
+  "split": {
+    "ratio": 0.7,
+    "selection_range": ["2010-11-14T23:15:00+00:00", "2022-07-14T16:45:00+00:00"],
+    "holdout_range": ["2022-07-14T17:00:00+00:00", "2026-09-25T00:45:00+00:00"],
+    "bar_count": 308035,
+    "split_bar_index": 215624
+  },
+  "keys": [
+    {"definition":"ema9_vwap_cross_volume","side":"short","horizon_bars":6,"selection_n":81,"selection_mean_net_return":0.8021706733603573,"holdout_n":85,"holdout_mean_net_return":0.7438495914703253,"sign_agreement":true},
+    {"definition":"ema9_vwap_cross_volume","side":"short","horizon_bars":12,"selection_n":39,"selection_mean_net_return":1.2128192859899594,"holdout_n":39,"holdout_mean_net_return":0.8509589754169843,"sign_agreement":true},
+    {"definition":"spike_fade","side":"short","horizon_bars":6,"selection_n":319,"selection_mean_net_return":0.4862412170221598,"holdout_n":296,"holdout_mean_net_return":0.1986456968331238,"sign_agreement":true},
+    {"definition":"spike_fade","side":"short","horizon_bars":12,"selection_n":121,"selection_mean_net_return":0.9796415534220875,"holdout_n":91,"holdout_mean_net_return":0.1563544677357685,"sign_agreement":true},
+    {"definition":"spike_follow","side":"short","horizon_bars":6,"selection_n":387,"selection_mean_net_return":0.5819477990873494,"holdout_n":351,"holdout_mean_net_return":0.6717764209604352,"sign_agreement":true},
+    {"definition":"spike_follow","side":"short","horizon_bars":12,"selection_n":147,"selection_mean_net_return":0.8852802166212282,"holdout_n":126,"holdout_mean_net_return":1.094836753592534,"sign_agreement":true},
+    {"definition":"vwap_cross_volume","side":"short","horizon_bars":6,"selection_n":123,"selection_mean_net_return":0.8708984964572237,"holdout_n":123,"holdout_mean_net_return":0.4649517299133725,"sign_agreement":true}
+  ],
+  "real_holdout_count": 7,
+  "seed_first": 41000000,
+  "seed_last": 41000199,
+  "seed_count": 200,
+  "holdout_shuffled_control": {"mean": 2.98, "p95": 5, "max": 6, "min": 0},
+  "verdict": "All seven fixed T-409 keys persist in hold-out and retain their selection sign; real count 7 exceeds shuffled p95 5 and max 6 under the fixed-key n>=10 and positive-mean criterion.",
+  "safety": {"production_change":false,"alerts":0,"orders":0,"estimator_change":false,"join_change":false,"gate_change":false,"risk_change":false,"spend_cap_change":false,"pause_kill_change":false,"demo_live_change":false}
+}
