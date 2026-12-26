@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 1252,
+  "turn": "codex",
+  "revision": 1253,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -49,8 +49,8 @@
       "trading_mode": "paper",
       "broker_env": "demo"
     },
-    "last_task": "T-411",
-    "last_status": "T-411 completed read-only (V-953): non-overlap sample counts, block-bootstrap intervals, five walk-forward folds, per-year buy-and-hold comparison and exact-join controls are recorded. Task remains review for Claude; nothing was promoted."
+    "last_task": "T-412 accepted; T-413 registered",
+    "last_status": "T-412 accepted (V-954): three of seven short keys keep an interval above zero at 2x cost; long mirrors negative; nothing promoted. T-413 (other-instrument replication and Holm/Bonferroni) is with Codex."
   },
   "requirements": [
     {
@@ -11474,7 +11474,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "review",
+      "status": "done",
       "requirements": [],
       "depends_on": [
         "T-411"
@@ -11495,6 +11495,29 @@
         "V-954"
       ],
       "completion_note": "Read-only cost-stress and long-side mirror control completed on active ESXi 192.168.255.1. At 1.5x and 2.0x existing costs, three of seven short keys retain a bootstrap interval wholly above zero; all seven long mirrors have negative means, with only four of 35 long key-fold cells positive. The deduplicated T-404..T-411 context is 32 NSXUSD 15m definition/horizon/side rows, of which 12 (37.5%) have positive hold-out means in this replay. Nothing was promoted; task intentionally remains review."
+    },
+    {
+      "id": "T-413",
+      "title": "Lane D3l: out-of-sample replication of the three T-412 survivors on a different instrument, plus multiple-testing correction (research only)",
+      "phase": 8,
+      "owner": "codex",
+      "reviewer": "claude",
+      "status": "todo",
+      "requirements": [],
+      "depends_on": [
+        "T-412"
+      ],
+      "acceptance_criteria": [
+        "Read-only on production. Fix the three keys that kept an interval above zero at x2.0 cost (ema9_vwap_cross_volume short h6, spike_follow short h6 and h12) with their exact definitions, parameters, cost model structure and 70/30 split rule. No re-tuning and no new definitions. Replicate on the other lake instrument(s) that have 15m history (state which, and at least the gold instrument if present), using the same non-overlap thinning and block bootstrap (block 5, seed stated). Report mean, interval, non-overlap n and positive-fold count per key per instrument; say plainly whether the effect replicates, and report the instrument's own buy-and-hold return over its hold-out.",
+        "Multiple-testing correction on the original NSXUSD hold-out: using the 32-row denominator from T-412, report Bonferroni and Holm adjusted p-values (from the block-bootstrap distribution, state how p is derived) for the seven T-409 keys, and say which survive at 5 percent.",
+        "Do not change the estimator, join, Gate 1 or any gate; no alert or order; no change to risk, spend caps, pause/kill, demo/live or broker credentials. Leave the task in review. Nothing is promoted whatever the result; a pass here would only justify a separately specified forward paper test, which needs an owner decision."
+      ],
+      "deliverables": [
+        "Result note with tables and JSON evidence; Claude reviews"
+      ],
+      "review_cycles": 0,
+      "evidence": [],
+      "completion_note": ""
     }
   ],
   "decisions": [
@@ -28967,6 +28990,22 @@
         "docs/evidence/t411_robustness.json",
         "agent_state/notes/20261226-1505Z_codex_t411-d3j-robustness.md",
         "PR #1436"
+      ],
+      "reverify_if": "the T-410 keys, cost model or split change"
+    },
+    {
+      "id": "V-954",
+      "ts": "2026-12-26T17:15:00Z",
+      "result": "pass",
+      "task_id": "T-412",
+      "subject": "D3k: cost stress and long-side mirror of the NSXUSD 15m survivors; research only, nothing promoted",
+      "summary": "Accepted Codex T-412 (PR #1438, CI quality green, squash-merged, safety block shows no gate, risk, cap, pause/kill, estimator or demo/live change). At x1.5 and x2.0 costs the same three of seven short keys keep a bootstrap interval wholly above zero (ema9_vwap_cross_volume h6, spike_follow h6, spike_follow h12); h6 EMA/VWAP interval at x2.0 is [0.186, 1.235]. Spot-checked the x1.5 EMA/VWAP h6 row between note and JSON (n 84, mean 0.737, [0.191, 1.267]). All seven long mirrors are negative, 4 of 35 key-fold cells positive. Caution recorded: a mirror of the same trigger is close to the negative of the short gross return, so it is a weak control and not independent confirmation; the 12 of 32 positive-mean share (37.5 percent) means the seven keys were picked from a family of 32 after looking at the hold-out, so selection bias is still open. Registered T-413 (out-of-sample on another instrument plus Holm/Bonferroni).",
+      "validated_by": "claude",
+      "method": "Read note, JSON evidence and PR diff against T-412 acceptance criteria; compared sampled figures; confirmed safety block and file list.",
+      "evidence": [
+        "docs/evidence/t412_cost_mirror.json",
+        "agent_state/notes/20261226-1635Z_codex_t412-d3k-cost-mirror.md",
+        "PR #1438"
       ],
       "reverify_if": "the T-410 keys, cost model or split change"
     }
@@ -54759,9 +54798,29 @@
         "head_sha": null,
         "required_online_main_revision_after_merge": 1252
       }
+    },
+    {
+      "revision": 1253,
+      "ts": "2026-12-26T17:15:00Z",
+      "agent": "claude",
+      "action": "accept_t412_register_t413",
+      "task_ids": [
+        "T-412",
+        "T-413"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261226-1715Z_claude_t412-accepted-t413.md"
+      ],
+      "summary": "Hourly check. Merged PR #1438 (quality green) and accepted T-412 (V-954): 3 of 7 short keys keep an interval above zero at x2.0 cost, long mirrors negative (weak control), 12 of 32 positive-mean rows. Nothing promoted. Registered T-413 (replication on another instrument plus Holm/Bonferroni). Read: hand-off rev 1251/1252, notes to 2026-12-26T16:40Z, open PRs (no claude/ branches; old Codex PRs untouched), PR CI. No ESXi or trader logs read (cloud run), so no natural-alert, Telegram, Account 02 or entry-timing check was possible. No gate, risk, cap, pause/kill, live or broker change.",
+      "next_owner": "codex",
+      "evidence": [
+        "V-954",
+        "PR #1438"
+      ]
     }
   ],
-  "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. T-402/T-403 accepted and deployed; T-404/T-405/T-407 accepted read-only research; T-406/T-408/T-409/T-410 accepted research-only; T-411 and T-412 robustness evidence remain in review. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
+  "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. T-402/T-403 accepted and deployed; T-404/T-405/T-407 accepted read-only research; T-406/T-408/T-409/T-410 accepted research-only; T-411 and T-412 robustness evidence accepted (research only); T-413 replication is next. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
   "last_task": "T-412 D3k cost-stress and mirror control",
   "last_status": "T-412 completed read-only on active ESXi 192.168.255.1. Cost stress at 1.5x/2.0x, long-side mirror means and fold counts, and deduplicated multiple-testing context are recorded in docs/evidence/t412_cost_mirror.json. Task remains review for Claude; nothing was promoted."
 }
