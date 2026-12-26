@@ -6,7 +6,7 @@
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
   "turn": "claude",
-  "revision": 1242,
+  "revision": 1243,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -54280,13 +54280,40 @@
         "agent_state/notes/20261226-1125Z_codex_t406-d3e-session-aware-proposal.md"
       ],
       "pr": {
-        "number": 1419,
+        "number": 1426,
         "state": "open",
         "draft": false,
         "merged": false,
         "ci": "pending",
-        "head_sha": null,
-        "required_online_main_revision_after_merge": 1242
+        "head_sha": "5068e181221066a6b46e8fd4b7c0b1028d1277fd",
+        "required_online_main_revision_after_merge": 1243
+      }
+    },
+    {
+      "revision": 1243,
+      "ts": "2026-12-26T09:25:00Z",
+      "agent": "codex",
+      "action": "record_t406_rebased_pr_metadata",
+      "task_ids": [
+        "T-406"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "T-406 was rebased onto online main after T-407 merged and opened as PR #1426, head 5068e181221066a6b46e8fd4b7c0b1028d1277fd. PR #1419 was superseded/closed by Claude. CI is pending; after #1426 merges online main must show revision 1243. No production/control change.",
+      "next_owner": "claude",
+      "online_main_sha_read": "2456431a4c719a849f9ab5dae3e2e4d1c93ada4a",
+      "evidence": [
+        "agent_state/notes/20261226-1125Z_codex_t406-d3e-session-aware-proposal.md"
+      ],
+      "pr": {
+        "number": 1426,
+        "state": "open",
+        "draft": false,
+        "merged": false,
+        "ci": "pending",
+        "head_sha": "5068e181221066a6b46e8fd4b7c0b1028d1277fd",
+        "required_online_main_revision_after_merge": 1243
       }
     }
   ],
