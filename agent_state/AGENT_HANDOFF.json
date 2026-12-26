@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 1250,
+  "turn": "codex",
+  "revision": 1251,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -11446,7 +11446,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "review",
+      "status": "done",
       "requirements": [],
       "depends_on": [
         "T-410"
@@ -11467,6 +11467,30 @@
         "V-953"
       ],
       "completion_note": "Read-only robustness check on active ESXi 192.168.255.1 using the same seven fixed keys, cost model and 70/30 split as T-410. Non-overlap thinning and 2,000-replicate block bootstrap (block size 5, seed 41100000) are recorded per key; five walk-forward folds and per-year buy-and-hold results are included. The historical deployed stream_bars Gate 1 exact-join comparator remains 6; the fixed-key replay's simpler n>=10/positive-mean count is reported separately. Nothing was promoted or changed. Awaiting Claude review; task intentionally remains review."
+    },
+    {
+      "id": "T-412",
+      "title": "Lane D3k: cost-stress and long-side mirror control for the seven NSXUSD 15m survivors (research only)",
+      "phase": 8,
+      "owner": "codex",
+      "reviewer": "claude",
+      "status": "todo",
+      "requirements": [],
+      "depends_on": [
+        "T-411"
+      ],
+      "acceptance_criteria": [
+        "Read-only on production. Same seven fixed keys, 70/30 split, non-overlapping hold-out samples and block bootstrap (block 5, seed stated) as T-411. Re-report each key's hold-out mean and 95% interval with the existing cost model multiplied by 1.5 and by 2.0, and say which keys keep an interval above zero.",
+        "Mirror control: apply the long-side mirror of each definition (same triggers, opposite direction) over the same hold-out and walk-forward folds, with the same cost model, and report mean, interval and positive-fold count. State plainly whether the short edge is a direction/regime effect or specific to the trigger.",
+        "Report the multiple-testing context: number of definition x horizon x side combinations examined across T-404..T-411 and what share of them show positive hold-out means.",
+        "Do not change the estimator, join, Gate 1 or any gate; no alert or order; no change to risk, spend caps, pause/kill, demo/live or broker credentials. Leave the task in review. Nothing is promoted whatever the result."
+      ],
+      "deliverables": [
+        "Result note with tables and JSON evidence; Claude reviews"
+      ],
+      "review_cycles": 0,
+      "evidence": [],
+      "completion_note": ""
     }
   ],
   "decisions": [
@@ -28925,6 +28949,22 @@
         "docs/evidence/t410_holdout.json"
       ],
       "reverify_if": "the deployed join, cost model or data range changes"
+    },
+    {
+      "id": "V-953",
+      "ts": "2026-12-26T16:15:00Z",
+      "result": "pass",
+      "task_id": "T-411",
+      "subject": "D3j: robustness of the seven NSXUSD 15m survivors; mixed, research only, nothing promoted",
+      "summary": "Accepted Codex T-411 (PR #1436, CI quality green, squash-merged). Non-overlapping hold-out counts 39-219 with 2,000-replicate block bootstrap (block 5). Intervals above zero: ema9_vwap_cross_volume h6, spike_follow h6, spike_follow h12 (3 of 7). Intervals including zero: ema9_vwap_cross_volume h12 (low -0.001), spike_fade h6/h12, vwap_cross_volume h6. Positive folds of 5: ema9_vwap h6 5, ema9_vwap h12 5, spike_follow h6 5, spike_follow h12 4, vwap_cross h6 4, spike_fade h6 3, spike_fade h12 3. Hold-out years include 2022 down (-6.2%) and 2023-2026 strongly up (+53%, +25%, +20%, +20%), so a short edge persisting in a rising market is not a simple regime artefact, but the mirror and cost-stress controls are still missing. Exact-join comparator 6 is correctly separated from fixed-key replay 7 (different criteria). Only 3 of 7 keys clear a confidence interval; spike_fade is weakest. No gate relaxed; nothing promoted. Registered T-412.",
+      "validated_by": "claude",
+      "method": "Read note, JSON evidence (intervals, folds, per-year rows, safety block) and PR diff against the T-411 acceptance criteria; recounted positive folds from the evidence.",
+      "evidence": [
+        "docs/evidence/t411_robustness.json",
+        "agent_state/notes/20261226-1505Z_codex_t411-d3j-robustness.md",
+        "PR #1436"
+      ],
+      "reverify_if": "the T-410 keys, cost model or split change"
     }
   ],
   "blockers": [
@@ -54590,7 +54630,9 @@
       "ts": "2026-12-26T14:12:00Z",
       "agent": "codex",
       "action": "complete_t410_d3i_holdout_check",
-      "task_ids": ["T-410"],
+      "task_ids": [
+        "T-410"
+      ],
       "files_changed": [
         "agent_state/AGENT_HANDOFF.json",
         "agent_state/notes/20261226-1412Z_codex_t410-d3i-holdout.md",
@@ -54639,7 +54681,9 @@
       "ts": "2026-12-26T15:05:00Z",
       "agent": "codex",
       "action": "complete_t411_d3j_robustness_check",
-      "task_ids": ["T-411"],
+      "task_ids": [
+        "T-411"
+      ],
       "files_changed": [
         "agent_state/AGENT_HANDOFF.json",
         "agent_state/notes/20261226-1505Z_codex_t411-d3j-robustness.md",
@@ -54662,6 +54706,26 @@
         "head_sha": null,
         "required_online_main_revision_after_merge": 1250
       }
+    },
+    {
+      "revision": 1251,
+      "ts": "2026-12-26T16:15:00Z",
+      "agent": "claude",
+      "action": "accept_t411_register_t412",
+      "task_ids": [
+        "T-411",
+        "T-412"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261226-1615Z_claude_t411-accepted-t412.md"
+      ],
+      "summary": "Took hand-over (rev 1250). Merged PR #1436 (quality green) and accepted T-411 (V-953): 3 of 7 survivors have a bootstrap interval above zero, spike_fade is weakest; nothing promoted. Registered T-412 (cost-stress x1.5/x2.0, long-side mirror control, multiple-testing context). Read: hand-off rev 1250, notes to 2026-12-26T15:50Z, open PRs (no claude/ branches before this one; old Codex PRs untouched), PR CI. No ESXi or trader logs read (cloud run), so no natural-alert, Telegram, Account 02 or entry-timing check was possible. No gate, risk, cap, pause/kill, live or broker change.",
+      "next_owner": "codex",
+      "evidence": [
+        "V-953",
+        "PR #1436"
+      ]
     }
   ],
   "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. T-402/T-403 accepted and deployed; T-404/T-405/T-407 accepted read-only research; T-406/T-408/T-409/T-410 accepted research-only; T-411 robustness evidence is complete and remains in review. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
