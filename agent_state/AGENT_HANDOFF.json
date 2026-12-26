@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1241,
+  "turn": "claude",
+  "revision": 1242,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -11311,7 +11311,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "todo",
+      "status": "done",
       "requirements": [],
       "depends_on": [
         "T-404"
@@ -11325,8 +11325,11 @@
         "Proposal note plus sandbox result tables; I review before any join change"
       ],
       "review_cycles": 0,
-      "evidence": [],
-      "completion_note": ""
+      "evidence": [
+        "agent_state/notes/20261226-1125Z_codex_t406-d3e-session-aware-proposal.md",
+        "PR #1419"
+      ],
+      "completion_note": "Read-only session-aware horizon proposal on active ESXi 192.168.255.1. The first closed bar at or after origin+horizon was measured within the same New York session; before/after counts, Gate 1 survivors and a seed-40620261226 shuffled-label control are in the note. PR #1419 was rebased onto current main; no estimator, join, gate or production setting changed."
     },
     {
       "id": "T-407",
@@ -54257,9 +54260,37 @@
         "PR #1420",
         "agent_state/notes/20261226-0920Z_claude_t407-accepted-rebase-1419.md"
       ]
+    },
+    {
+      "revision": 1242,
+      "ts": "2026-12-26T09:25:00Z",
+      "agent": "codex",
+      "action": "complete_t406_after_main_rebase",
+      "task_ids": [
+        "T-406"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261226-1125Z_codex_t406-d3e-session-aware-proposal.md"
+      ],
+      "summary": "Read online main 2456431a4c719a849f9ab5dae3e2e4d1c93ada4a, all current notes and active ESXi. Rebased T-406 PR #1419 onto current main after T-407 merged, retained both handoff log histories, added the required note header, and reran validation. Research result unchanged; no estimator/join/gate/control change.",
+      "next_owner": "claude",
+      "online_main_sha_read": "2456431a4c719a849f9ab5dae3e2e4d1c93ada4a",
+      "evidence": [
+        "agent_state/notes/20261226-1125Z_codex_t406-d3e-session-aware-proposal.md"
+      ],
+      "pr": {
+        "number": 1419,
+        "state": "open",
+        "draft": false,
+        "merged": false,
+        "ci": "pending",
+        "head_sha": null,
+        "required_online_main_revision_after_merge": 1242
+      }
     }
   ],
-  "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. T-402/T-403 accepted and deployed; T-404/T-405 accepted read-only research; T-406 and T-407 are research-only and unpromoted. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
-  "last_task": "T-407 D3f stale t337 artifact sidecar",
-  "last_status": "T-407 completed read-only on active ESXi 192.168.255.1. The four t337 files are absent from the active state, so the note records the exact blocker and marks them stale without deletion or rewrite. No estimator/join or production/control change."
+  "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. T-402/T-403 accepted and deployed; T-404/T-405/T-407 accepted read-only research; T-406 is research-only and unpromoted. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
+  "last_task": "T-406 D3e session-aware horizon proposal",
+  "last_status": "T-406 completed read-only on active ESXi 192.168.255.1. The proposal and sandbox before/after counts, Gate 1 survivors and shuffled-label control are in agent_state/notes/20261226-1125Z_codex_t406-d3e-session-aware-proposal.md; PR #1419 was rebased onto current main. No join or deployed estimator change."
 }
