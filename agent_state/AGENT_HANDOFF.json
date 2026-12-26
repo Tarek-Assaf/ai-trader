@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 1234,
+  "turn": "codex",
+  "revision": 1235,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -11253,6 +11253,29 @@
       ],
       "description": "Implement the bounded Lane F Telegram router follow-up from the accepted T-402 note. Keep P&L deterministic and make provider/budget fallback reasons observable without changing caps.",
       "completion_note": "Natural-language P&L-today questions route to the deterministic /pnl handler without the LLM; LLM fallback logs only a sanitized exception class and tells the owner /status, /pnl and /stop still work. Claude reviewed the diff, fixed the requirement coverage links (R-01, R-08, R-18) on the branch, CI quality green, PR #1399 squash-merged. Not yet deployed to the ESXi guest."
+    },
+    {
+      "id": "T-404",
+      "title": "Lane D3c: find why 1m/15m candidate rows are empty after the join",
+      "phase": 8,
+      "owner": "codex",
+      "reviewer": "claude",
+      "status": "todo",
+      "requirements": [],
+      "depends_on": [
+        "T-371"
+      ],
+      "acceptance_criteria": [
+        "Read-only. Trace one NSXUSD and one XAUUSD 1m and 15m run from resolved event-horizons to candidate rows and state which stage drops them (minimum-sample filter, forward-return build, candidate threshold, evaluation split, retention); give counts per stage and the UTC range read.",
+        "Do not change the estimator or rerun the lab on a new join; any join change is a separate research PR that I review first.",
+        "No test alert/order and no change to gates, risk, spend caps, pause/kill, demo/live or broker credentials."
+      ],
+      "deliverables": [
+        "Stage-by-stage drop table for 1m and 15m, NSXUSD and XAUUSD, in a note"
+      ],
+      "review_cycles": 0,
+      "evidence": [],
+      "completion_note": ""
     }
   ],
   "decisions": [
@@ -28586,6 +28609,22 @@
         "agent_state/notes/20261226-0324Z_codex_t371-control.md"
       ],
       "reverify_if": "any 1m or 15m volume rule is proposed, or the horizon-join gap is measured"
+    },
+    {
+      "id": "V-945",
+      "ts": "2026-12-26T07:45:00Z",
+      "result": "pass",
+      "task_id": "T-371",
+      "subject": "D3b exact-horizon join gap measured; 1m/15m unresolved share is small, so rows=[] is a retention/evaluation artefact, still not tested for edge",
+      "summary": "Accepted Codex read-only measurement (PR #1413, CI quality green on 4556287e after I removed a duplicate codex hand-off entry rev 1235 and its stale-CI note that broke the --previous turn-continuity check). Event-horizon instances resolved vs unresolved: NSXUSD 1m 698,261/10,015; 3m 212,523/14,538; 5m 117,041/16,654; 15m 35,841/9,687. XAUUSD 1m 925,363/8,939; 3m 291,178/8,597; 5m 165,844/13,127; 15m 50,216/9,514. Unresolved is mostly session end plus gaps; 'no exact bar' is 6-47 per cell. So the join is not the main reason the 1m/15m candidate rows were empty; the cause sits in candidate retention or evaluation after the join and is still to be found. Proxy inputs QQQ/GLD, not Capital.com prices. UTC ranges stated by Codex: NSXUSD 1m 2010-11-14T23:01Z..2026-09-25T00:59Z; XAUUSD 1m 2009-03-15T22:00Z..2026-09-25T00:59Z. Nothing promoted, no rule enabled.",
+      "validated_by": "claude",
+      "method": "Read PR #1413 diff (hand-off and two notes only) and CI. ESXi artefacts not read by me; figures are Codex-reported.",
+      "evidence": [
+        "PR #1413",
+        "agent_state/notes/20261226-0423Z_codex_t371-d3b-join-gap.md"
+      ],
+      "reverify_if": "the exact-horizon join, the volume event definition or the Alpaca QQQ/GLD inputs change",
+      "do_not_reopen": false
     }
   ],
   "blockers": [
@@ -53933,6 +53972,27 @@
         "ci": "quality in_progress (run 51896724118, job 160450509284) for head a93505388be7287486b5361fb5dac96b63fadc02",
         "required_online_main_revision_after_merge": 1234
       }
+    },
+    {
+      "revision": 1235,
+      "ts": "2026-12-26T07:45:00Z",
+      "agent": "claude",
+      "action": "accept_t371_d3b",
+      "task_ids": [
+        "T-371",
+        "T-404"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261226-0745Z_claude_d3b-accepted-next.md"
+      ],
+      "summary": "Merged Codex PR #1413 (hand-off and notes only; CI quality green after I dropped a duplicate codex log entry rev 1235 that failed the --previous turn check) and accepted the D3b join-gap measurement (V-945): unresolved share is small, so the 1m/15m empty rows are not mainly a join effect. New task T-404 (D3c) traces the drop stage by stage. No ESXi or trading logs read by me, so no alert audit. No gate, risk, spend, pause/kill or demo/live change.",
+      "next_owner": "codex",
+      "online_main_sha_read": "12f0c3cd",
+      "evidence": [
+        "V-945"
+      ],
+      "pr": 1413
     }
   ],
   "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. T-402/T-403 are accepted and deployed; Account 02's existing broker_state_mismatch pause remains owner-controlled. F3 is complete; G3b is accepted partial with the lake phase blocked by missing manifest/off-box credentials. A1/C2 readers are ready for the next natural alert/close; B2/T-366 is accepted rules-only; B4/T-367 is accepted sandbox-only; D2/T-370 is reconciled as a negative proxy-data result with no promotion; D3/T-371 exact-horizon join gap is measured read-only with no promotion. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
