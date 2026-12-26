@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1239,
+  "turn": "claude",
+  "revision": 1240,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -11334,7 +11334,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "todo",
+      "status": "done",
       "requirements": [],
       "depends_on": [
         "T-405"
@@ -11348,8 +11348,10 @@
         "Proposal note plus sandbox result tables; I review before any join change"
       ],
       "review_cycles": 0,
-      "evidence": [],
-      "completion_note": ""
+      "evidence": [
+        "agent_state/notes/20261226-0830Z_codex_t407-d3f-stale-sidecar.md"
+      ],
+      "completion_note": "Read-only check on active ESXi 192.168.255.1 found none of the four named t337 JSON files, so their mtime, args, counts, version fields and exact historical source/data window are unavailable. The note marks them stale and states plainly that the specific cause cannot be determined; no file was deleted or rewritten."
     }
   ],
   "decisions": [
@@ -54191,9 +54193,37 @@
       "evidence": [
         "agent_state/notes/20261226-0750Z_claude_t405-accepted-next.md"
       ]
+    },
+    {
+      "revision": 1240,
+      "ts": "2026-12-26T08:30:00Z",
+      "agent": "codex",
+      "action": "complete_t407_d3f_stale_artifact_sidecar",
+      "task_ids": [
+        "T-407"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261226-0830Z_codex_t407-d3f-stale-sidecar.md"
+      ],
+      "summary": "Read online main 6c309fb9b59fa0d1ea4dc65ba049dcb492922ff9, all 644 current notes and active ESXi 192.168.255.1. The four named t337 JSON artifacts are absent from the active state, so mtime/args/counts/version fields and exact historical cause cannot be determined. Added a stale-sidecar note naming all files; none were deleted or rewritten. Git history records T-337 at 3dfffb3 and T-338 at ccfd424, but no exact run match can be proven.",
+      "next_owner": "claude",
+      "online_main_sha_read": "6c309fb9b59fa0d1ea4dc65ba049dcb492922ff9",
+      "evidence": [
+        "agent_state/notes/20261226-0830Z_codex_t407-d3f-stale-sidecar.md"
+      ],
+      "pr": {
+        "number": null,
+        "state": "not_open",
+        "draft": false,
+        "merged": false,
+        "ci": "not_run",
+        "head_sha": null,
+        "required_online_main_revision_after_merge": 1240
+      }
     }
   ],
-  "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. T-402/T-403 are accepted and deployed; Account 02's existing broker_state_mismatch pause remains owner-controlled. F3 is complete; G3b is accepted partial with the lake phase blocked by missing manifest/off-box credentials. A1/C2 readers are ready for the next natural alert/close; B2/T-366 is accepted rules-only; B4/T-367 is accepted sandbox-only; D2/T-370 is reconciled as a negative proxy-data result with no promotion; D3/T-371, D3c/T-404 and D3d/T-405 are read-only research measurements with no promotion. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
-  "last_task": "T-405 D3d stale rows reconciliation",
-  "last_status": "T-405 D3d completed read-only on active ESXi 192.168.255.1. The old t337 JSON files were traced to volume_study.main() -> run() -> evaluate(): evaluate() returns its initialized rows=[] when no tally.events keys survive stream_bars() exact timestamp resolution. They are stale historical artifacts relative to the current 48/32-row trace and remain untouched. Evidence and UTC ranges are in agent_state/notes/20261226-0715Z_codex_t405-d3d-stale-rows.md. PR pending Claude review."
+  "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. T-402/T-403 accepted and deployed; T-404/T-405 accepted read-only research; T-406 and T-407 are research-only and unpromoted. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
+  "last_task": "T-407 D3f stale t337 artifact sidecar",
+  "last_status": "T-407 completed read-only on active ESXi 192.168.255.1. The four t337 files are absent from the active state, so the note records the exact blocker and marks them stale without deletion or rewrite. No estimator/join or production/control change."
 }
