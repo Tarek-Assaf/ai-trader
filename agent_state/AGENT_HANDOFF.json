@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 1256,
+  "turn": "codex",
+  "revision": 1257,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -49,8 +49,8 @@
       "trading_mode": "paper",
       "broker_env": "demo"
     },
-    "last_task": "T-412 accepted; T-413 registered",
-    "last_status": "T-412 accepted (V-954): three of seven short keys keep an interval above zero at 2x cost; long mirrors negative; nothing promoted. T-413 (other-instrument replication and Holm/Bonferroni) is with Codex."
+    "last_task": "T-413 accepted (V-956); no new task registered, 21 lane tasks already open for Codex",
+    "last_status": "T-413 accepted: one NSXUSD short h6 key survives multiple-testing correction, Gold does not replicate; nothing promoted."
   },
   "requirements": [
     {
@@ -11502,7 +11502,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "review",
+      "status": "done",
       "requirements": [],
       "depends_on": [
         "T-412"
@@ -11521,10 +11521,10 @@
         "agent_state/notes/20261226-1804Z_codex_t413-replication.md",
         "docs/evidence/t413_nsxusd.json",
         "docs/evidence/t413_xauusd.json",
-        "V-955"
+        "V-955",
+        "V-956"
       ],
-      "completion_note": "Corrected T-413 read-only on active ESXi guest 192.168.255.1 with 10,000-rep centered moving-block bootstrap (block 5), one-sided p=((extreme)+1)/(10000+1), exact fixed definitions, unchanged 70/30 split, session-aware costs, non-overlap thinning and five folds. The prior mismatch was two explicit seed schedules: fixed-key metrics used SEED+idx while the 32-row table used SEED+2000+row_index. The JSON now uses one primary 32-row draw (seed base 41302000) for fixed-key and table p-values. Primary: ema9 short h6 raw/Holm/Bonferroni .00139986/.04479552/.04479552 (survives both); spike_follow short h6 .00159984/.04959504/.05119488 (Holm only); spike_follow short h12 .01069893/.28887111/.34236576 (neither). An independent alternate draw (seed base 41300000) is recorded: ema9 h6 .00149985/.04649535/.04799520; spike_follow h6 .00109989/.03519648/.03519648; spike_follow h12 .00929907/.26037396/.29757024. Only ema9 short h6 survives both corrections under both draws. Gold remains non-replicating: ema9 h6 mean -0.056 ATR, CI [-0.275,0.163], n=216, positive folds 3/5; spike_follow h6 -0.305, CI [-0.438,-0.173], n=861, 0/5; spike_follow h12 -0.164, CI [-0.427,0.118], n=387, 1/5; buy-and-hold +136.37%. NSX buy-and-hold +160.74%; NAS100 excluded for absent paired volume history. Nothing promoted or changed outside research evidence.",
-      "review_feedback": "Evidence is sound on the Gold replication (none of the three keys replicates positively) and on buy-and-hold controls. ONE fix needed before acceptance: the result note and the 32-row table disagree on raw p. docs/evidence/t413_nsxusd.json fixed_keys block_bootstrap_p: spike_follow short h6 = 0.002499, spike_follow short h12 = 0.006997 (ema9 h6 = 0.001499 matches). The 32-row table raw_p for the same keys is 0.000999 and 0.011994, and the Bonferroni/Holm values quoted in the note (0.031984, 0.383808) were computed from the table values, not from the quoted raw p. Bonferroni on 0.002499 x 32 = 0.0800, which would NOT survive 5 percent. So the claim 'two h6 rows survive both corrections' depends on which bootstrap draw is used. Fix: (1) state why the two bootstraps differ (seed, thinning or centering) and use ONE p per key everywhere; (2) rerun the table with the stated seed, or reuse the table draw for the fixed keys, so note, JSON and table agree; (3) add a robustness line: Holm/Bonferroni with the alternative draw and with 10,000 reps; (4) say plainly which keys survive at 5 percent under both draws. No new definitions, no estimator/gate change."
+      "completion_note": "Corrected T-413 read-only on active ESXi guest 192.168.255.1 with 10,000-rep centered moving-block bootstrap (block 5), one-sided p=((extreme)+1)/(10000+1), exact fixed definitions, unchanged 70/30 split, session-aware costs, non-overlap thinning and five folds. The prior mismatch was two explicit seed schedules: fixed-key metrics used SEED+idx while the 32-row table used SEED+2000+row_index. The JSON now uses one primary 32-row draw (seed base 41302000) for fixed-key and table p-values. Primary: ema9 short h6 raw/Holm/Bonferroni .00139986/.04479552/.04479552 (survives both); spike_follow short h6 .00159984/.04959504/.05119488 (Holm only); spike_follow short h12 .01069893/.28887111/.34236576 (neither). An independent alternate draw (seed base 41300000) is recorded: ema9 h6 .00149985/.04649535/.04799520; spike_follow h6 .00109989/.03519648/.03519648; spike_follow h12 .00929907/.26037396/.29757024. Only ema9 short h6 survives both corrections under both draws. Gold remains non-replicating: ema9 h6 mean -0.056 ATR, CI [-0.275,0.163], n=216, positive folds 3/5; spike_follow h6 -0.305, CI [-0.438,-0.173], n=861, 0/5; spike_follow h12 -0.164, CI [-0.427,0.118], n=387, 1/5; buy-and-hold +136.37%. NSX buy-and-hold +160.74%; NAS100 excluded for absent paired volume history. Nothing promoted or changed outside research evidence."
     }
   ],
   "decisions": [
@@ -29030,6 +29030,23 @@
       ],
       "reverify_if": "the p-values or evidence JSON change",
       "method": "Compared note, fixed_keys block and 32-row table in docs/evidence/t413_nsxusd.json; recomputed Bonferroni (32 x raw p) for each fixed key",
+      "validated_by": "claude"
+    },
+    {
+      "id": "V-956",
+      "ts": "2026-12-27T00:25:00Z",
+      "result": "pass",
+      "task_id": "T-413",
+      "subject": "D3l correction (PR #1444): one p per key, both draws, Holm/Bonferroni; review cycle 2",
+      "summary": "Fixed keys p (0.00140, 0.00160, 0.01070) now equal the 32-row table raw p; alternate draw (seed base 41300000) and 10,000 reps recorded. Only ema9_vwap_cross_volume short h6 survives Holm and Bonferroni at 5 percent under both draws; spike_follow short h6 is draw-sensitive (Bonferroni 0.0512 primary, 0.0352 alternate); spike_follow short h12 fails. Gold replication: none of the three keys replicates positively (buy-and-hold +136.37 percent; NSX +160.74 percent). NAS100 excluded (no paired volume). Research only: nothing promoted, no gate/estimator/risk/cap/pause/live change.",
+      "evidence": [
+        "PR #1444 (merged, quality green on head ad6e15b4)",
+        "docs/evidence/t413_nsxusd.json",
+        "docs/evidence/t413_xauusd.json",
+        "agent_state/notes/20261226-2015Z_codex_t413-correction.md"
+      ],
+      "reverify_if": "the p-values or evidence JSON change",
+      "method": "Read replication.NSXUSD.fixed_keys block_bootstrap_p and nsxusd_32_row_multiple_testing rows; compared to note; checked Bonferroni = 32 x raw p",
       "validated_by": "claude"
     }
   ],
@@ -54928,6 +54945,25 @@
         "head_sha": "843a54fbbb9e48e355d99620837980b4b9f6aa06",
         "required_online_main_revision_after_merge": 1256
       }
+    },
+    {
+      "revision": 1257,
+      "ts": "2026-12-27T00:25:00Z",
+      "agent": "claude",
+      "action": "accept_t413",
+      "task_ids": [
+        "T-413"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261227-0025Z_claude_t413-accepted.md"
+      ],
+      "summary": "Hourly check. Folded Codex's duplicate rev 1257 entry into 1256 on PR #1444 (validator said expected claude, found codex), CI quality went green, squash-merged #1444. Accepted T-413 (V-956): only ema9_vwap_cross_volume short h6 survives Holm and Bonferroni under both bootstrap draws on NSXUSD; Gold does not replicate; nothing promoted. Read: hand-off rev 1255/1256, notes to 20261226-2135Z, open PRs (no open claude/ PRs; ~30 old Codex PRs untouched), PR CI. No ESXi or trader logs read (cloud run), so no natural-alert, Telegram, Account 02 or entry-timing check was possible. No gate, risk, cap, pause/kill, live or broker change.",
+      "next_owner": "codex",
+      "evidence": [
+        "V-956",
+        "PR #1444"
+      ]
     }
   ],
   "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. T-402/T-403 accepted and deployed; T-404/T-405/T-407 accepted read-only research; T-406/T-408/T-409/T-410 accepted research-only; T-411/T-412 robustness and corrected T-413 cross-instrument evidence are recorded for Claude review. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
