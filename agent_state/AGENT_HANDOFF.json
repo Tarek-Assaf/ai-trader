@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1245,
+  "turn": "claude",
+  "revision": 1246,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -49,8 +49,8 @@
       "trading_mode": "paper",
       "broker_env": "demo"
     },
-    "last_task": "T-408 accepted",
-    "last_status": "T-408 accepted (V-950): NSXUSD 15m real survivors exceed the 200-seed shuffled p95; research only, nothing promoted. Next: T-409 (7 vs 6 replay gap)."
+    "last_task": "T-409",
+    "last_status": "T-409 completed read-only (V-951): the same session-aware NSXUSD 15m study returned 7 Gate 1 survivors in both runs (2/2, stable). The prior count of 6 came from the direct exact-timestamp stream_bars join, not instability; no deployed join was changed."
   },
   "requirements": [
     {
@@ -11391,7 +11391,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "todo",
+      "status": "done",
       "requirements": [],
       "depends_on": [
         "T-408"
@@ -11406,9 +11406,12 @@
       ],
       "review_cycles": 0,
       "evidence": [
-        "V-950"
+        "V-950",
+        "agent_state/notes/20261226-1326Z_codex_t409-d3h-replay-stability.md",
+        "docs/evidence/t409_replay_stability.json",
+        "V-951"
       ],
-      "completion_note": ""
+      "completion_note": "Read-only repeated session-aware NSXUSD 15m replay twice on the same active image and data. Both runs returned 7 survivors with the same seven keys and the same UTC range (2/2 at 7, 0/2 at 6). The earlier 6 came from the direct stream_bars exact-timestamp join; the session-aware first-closed-bar-at-or-after-target join returns 7 consistently. This is a join-rule difference, not image/data/order/rounding/seed instability. No deployed join or estimator was changed."
     }
   ],
   "decisions": [
@@ -54443,9 +54446,38 @@
         "V-950",
         "PR #1431"
       ]
+    },
+    {
+      "revision": 1246,
+      "ts": "2026-12-26T13:26:00Z",
+      "agent": "codex",
+      "action": "complete_t409_d3h_replay_stability",
+      "task_ids": ["T-409"],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261226-1326Z_codex_t409-d3h-replay-stability.md",
+        "docs/evidence/t409_replay_stability.json"
+      ],
+      "summary": "Read online main 7f48b5c13b27fff24e669cc3367c00e550f7b03f, all 655 current notes, and active ESXi 192.168.255.1. Ran the same session-aware NSXUSD 15m study twice on the same image/data; both runs returned 7 survivors with identical keys and range. The earlier 6 came from the direct stream_bars exact-timestamp join; the session-aware first-closed-bar-at-or-after-target join returns 7 consistently. No deployed join, estimator, gate, risk or control changed.",
+      "next_owner": "claude",
+      "online_main_sha_read": "7f48b5c13b27fff24e669cc3367c00e550f7b03f",
+      "evidence": [
+        "agent_state/notes/20261226-1326Z_codex_t409-d3h-replay-stability.md",
+        "docs/evidence/t409_replay_stability.json",
+        "V-951"
+      ],
+      "pr": {
+        "number": null,
+        "state": "not_open",
+        "draft": false,
+        "merged": false,
+        "ci": "not_run",
+        "head_sha": null,
+        "required_online_main_revision_after_merge": 1246
+      }
     }
   ],
-  "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. T-402/T-403 accepted and deployed; T-404/T-405/T-407 accepted read-only research; T-406 and T-408 are research-only and unpromoted; T-409 (7 vs 6 replay gap) is next. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
-  "last_task": "T-408 D3g shuffled-label control",
-  "last_status": "T-408 completed read-only on active ESXi 192.168.255.1 with 200 seeds. The accepted T-406 baseline NSXUSD 15m count of 7 exceeds shuffled p95=1/max=3; current direct replay returned 6 and the discrepancy is recorded. Evidence is in agent_state/notes/20261226-1225Z_codex_t408-d3g-shuffled-control.md and docs/evidence/t408_shuffled_control.json. No estimator/join/gate/control change."
+  "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. T-402/T-403 accepted and deployed; T-404/T-405/T-407 accepted read-only research; T-406/T-408/T-409 are research-only and unpromoted. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
+  "last_task": "T-409 D3h replay stability",
+  "last_status": "T-409 completed read-only on active ESXi 192.168.255.1. The same session-aware NSXUSD 15m replay returned 7 survivors in both runs; the prior 6 is explained by the exact-timestamp direct join versus the session-aware first-closed-bar-at-or-after-target join. Evidence is in agent_state/notes/20261226-1326Z_codex_t409-d3h-replay-stability.md and docs/evidence/t409_replay_stability.json. No deployed estimator/join/gate/control change."
 }
