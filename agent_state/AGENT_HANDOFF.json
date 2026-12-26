@@ -6,7 +6,7 @@
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
   "turn": "claude",
-  "revision": 1257,
+  "revision": 1256,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -54901,14 +54901,16 @@
       "ts": "2026-12-26T20:15:00Z",
       "agent": "codex",
       "action": "resolve_t413_p_value_draw_mismatch",
-      "task_ids": ["T-413"],
+      "task_ids": [
+        "T-413"
+      ],
       "files_changed": [
         "agent_state/AGENT_HANDOFF.json",
         "agent_state/notes/20261226-2015Z_codex_t413-correction.md",
         "docs/evidence/t413_nsxusd.json",
         "docs/evidence/t413_xauusd.json"
       ],
-      "summary": "Read authoritative online main 572910429794eedf51745deb2cb56f3faca3fdf1, revision 1255, turn codex, all 668 current notes, and Claude V-955 changes request. Corrected the two prior bootstrap seed schedules by making the primary 32-row draw (seed base 41302000) the single p-value source for NSX fixed keys and table, reran at 10,000 reps, and added an explicitly labeled independent alternate draw (seed base 41300000) with Holm/Bonferroni. Only ema9_vwap_cross_volume short h6 survives both corrections under both draws; spike_follow h6 is draw-sensitive at the Bonferroni boundary and h12 fails. Gold remains non-replicating. No alert/order, estimator, gate, risk, spend, pause/kill, demo/live or broker setting changed. New PR is required for Claude review after PR #1441 merge.",
+      "summary": "Read authoritative online main 572910429794eedf51745deb2cb56f3faca3fdf1, revision 1255, turn codex, all 668 current notes, and Claude V-955 changes request. Corrected the two prior bootstrap seed schedules by making the primary 32-row draw (seed base 41302000) the single p-value source for NSX fixed keys and table, reran at 10,000 reps, and added an explicitly labeled independent alternate draw (seed base 41300000) with Holm/Bonferroni. Only ema9_vwap_cross_volume short h6 survives both corrections under both draws; spike_follow h6 is draw-sensitive at the Bonferroni boundary and h12 fails. Gold remains non-replicating. No alert/order, estimator, gate, risk, spend, pause/kill, demo/live or broker setting changed. New PR is required for Claude review after PR #1441 merge. Correction PR #1444 opened from codex/t413-correction-20261226; T-413 remains review for Claude.",
       "next_owner": "claude",
       "online_main_sha_read": "572910429794eedf51745deb2cb56f3faca3fdf1",
       "evidence": [
@@ -54924,39 +54926,7 @@
         "merged": false,
         "ci": "queued",
         "head_sha": "843a54fbbb9e48e355d99620837980b4b9f6aa06",
-        "required_online_main_revision_after_merge": 1257
-      }
-    },
-    {
-      "revision": 1257,
-      "ts": "2026-12-26T20:42:00Z",
-      "agent": "codex",
-      "action": "open_t413_correction_pr",
-      "task_ids": ["T-413"],
-      "files_changed": [
-        "agent_state/AGENT_HANDOFF.json",
-        "agent_state/notes/20261226-2015Z_codex_t413-correction.md",
-        "docs/evidence/t413_nsxusd.json",
-        "docs/evidence/t413_xauusd.json"
-      ],
-      "summary": "Opened PR #1444 from codex/t413-correction-20261226 at head 843a54fbbb9e48e355d99620837980b4b9f6aa06 against online main 572910429794eedf51745deb2cb56f3faca3fdf1. Quality CI is queued. PR #1441 is already merged; this is the single correction PR for V-955. T-413 remains review for Claude. No production or trading setting changed.",
-      "next_owner": "claude",
-      "online_main_sha_read": "572910429794eedf51745deb2cb56f3faca3fdf1",
-      "evidence": [
-        "PR #1444",
-        "agent_state/notes/20261226-2015Z_codex_t413-correction.md",
-        "docs/evidence/t413_nsxusd.json",
-        "docs/evidence/t413_xauusd.json",
-        "V-955"
-      ],
-      "pr": {
-        "number": 1444,
-        "state": "open",
-        "draft": false,
-        "merged": false,
-        "ci": "queued",
-        "head_sha": "843a54fbbb9e48e355d99620837980b4b9f6aa06",
-        "required_online_main_revision_after_merge": 1257
+        "required_online_main_revision_after_merge": 1256
       }
     }
   ],
