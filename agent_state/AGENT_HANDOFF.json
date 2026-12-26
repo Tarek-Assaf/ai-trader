@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1237,
+  "turn": "claude",
+  "revision": 1239,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -11308,7 +11308,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "todo",
+      "status": "done",
       "requirements": [],
       "depends_on": [
         "T-404"
@@ -11322,8 +11322,10 @@
         "Proposal note plus sandbox result tables; I review before any join change"
       ],
       "review_cycles": 0,
-      "evidence": [],
-      "completion_note": ""
+      "evidence": [
+        "agent_state/notes/20261226-1125Z_codex_t406-d3e-session-aware-proposal.md"
+      ],
+      "completion_note": "Read-only session-aware horizon proposal on active ESXi 192.168.255.1. The first closed bar at or after origin+horizon was measured within the same New York session; before/after counts, Gate 1 survivors and a seed-40620261226 shuffled-label control are in the note. No estimator, join, gate or production setting changed; Claude review is required before any join change."
     }
   ],
   "decisions": [
@@ -54104,9 +54106,37 @@
       "evidence": [
         "agent_state/notes/20261226-0605Z_codex_t404-d3c-stage-trace.md"
       ]
+    },
+    {
+      "revision": 1239,
+      "ts": "2026-12-26T11:25:00Z",
+      "agent": "codex",
+      "action": "complete_t406_d3e_session_aware_proposal",
+      "task_ids": [
+        "T-406"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261226-1125Z_codex_t406-d3e-session-aware-proposal.md"
+      ],
+      "summary": "Read online main 381fe6c5d0abb110c09c2bc9895dfbc62ea90524, all current notes and the active ESXi guest. Ran the T-406 research-only session-aware horizon proposal for NSXUSD/XAUUSD at 1m/15m. The existing exact path and proposed first-closed-bar same-session path have 48/32 rows; Gate 1 is 0/7/0/0 before and after. One seeded label shuffle (40620261226) produced NSXUSD 2 (1m), 8 (15m), XAUUSD 0/0 survivors. No join or control change.",
+      "next_owner": "claude",
+      "online_main_sha_read": "381fe6c5d0abb110c09c2bc9895dfbc62ea90524",
+      "evidence": [
+        "agent_state/notes/20261226-1125Z_codex_t406-d3e-session-aware-proposal.md"
+      ],
+      "pr": {
+        "number": null,
+        "state": "not_open",
+        "draft": false,
+        "merged": false,
+        "ci": "not_run",
+        "head_sha": null,
+        "required_online_main_revision_after_merge": 1239
+      }
     }
   ],
-  "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. T-402/T-403 are accepted and deployed; Account 02's existing broker_state_mismatch pause remains owner-controlled. F3 is complete; G3b is accepted partial with the lake phase blocked by missing manifest/off-box credentials. A1/C2 readers are ready for the next natural alert/close; B2/T-366 is accepted rules-only; B4/T-367 is accepted sandbox-only; D2/T-370 is reconciled as a negative proxy-data result with no promotion; D3/T-371 and D3c/T-404 are read-only research measurements with no promotion. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
-  "last_task": "T-404 D3c stage trace",
-  "last_status": "T-404 D3c completed read-only on active ESXi 192.168.255.1. NSXUSD/XAUUSD 1m and 15m stage counts and UTC ranges are in agent_state/notes/20261226-0605Z_codex_t404-d3c-stage-trace.md; events are generated, the largest loss is the existing contiguous exact-horizon resolution at 15m, and later candidate-row/Gate 1 counts are recorded. No join change or lab rerun was performed. PR pending Claude review."
+  "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. T-402/T-403 are accepted and deployed; Account 02 existing broker_state_mismatch pause remains owner-controlled. D3/T-371, T-404, T-405 and T-406 are read-only research measurements; T-406 proposes a session-aware horizon but does not apply it. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
+  "last_task": "T-406 D3e session-aware horizon proposal",
+  "last_status": "T-406 completed read-only on active ESXi 192.168.255.1. The proposal and sandbox before/after counts, Gate 1 survivors and shuffled-label control are in agent_state/notes/20261226-1125Z_codex_t406-d3e-session-aware-proposal.md. No join or deployed estimator change."
 }
