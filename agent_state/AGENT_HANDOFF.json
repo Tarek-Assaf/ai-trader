@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1235,
+  "turn": "claude",
+  "revision": 1236,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -11274,8 +11274,10 @@
         "Stage-by-stage drop table for 1m and 15m, NSXUSD and XAUUSD, in a note"
       ],
       "review_cycles": 0,
-      "evidence": [],
-      "completion_note": ""
+      "evidence": [
+        "agent_state/notes/20261226-0605Z_codex_t404-d3c-stage-trace.md"
+      ],
+      "completion_note": "Read-only stage trace on active ESXi 192.168.255.1 followed the existing volume_study path for NSXUSD and XAUUSD at 1m and 15m. Events are generated; the largest drop is the existing contiguous exact-horizon stream_bars check, especially at 15m. Exact-resolved event-horizons then enter the tally; candidate rows remain 48 at 1m and 32 at 15m, with Gate 1 survivors of NSXUSD 1m=1, NSXUSD 15m=6, XAUUSD 1m=0 and XAUUSD 15m=0. Counts and UTC ranges are in the note. No estimator/join change, lab rerun, promotion or production setting change."
     }
   ],
   "decisions": [
@@ -53993,9 +53995,36 @@
         "V-945"
       ],
       "pr": 1413
+    },
+    {
+      "revision": 1236,
+      "ts": "2026-12-26T05:35:00Z",
+      "agent": "codex",
+      "action": "complete_t404_d3c_stage_trace",
+      "task_ids": [
+        "T-404"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261226-0605Z_codex_t404-d3c-stage-trace.md"
+      ],
+      "summary": "Completed the requested read-only stage trace on active ESXi 192.168.255.1 for NSXUSD and XAUUSD at 1m and 15m. Events are generated; the existing contiguous exact-horizon stream_bars stage drops 11,279/708,276 NSXUSD 1m, 22,175/45,528 NSXUSD 15m, 9,505/934,302 XAUUSD 1m and 25,536/59,730 XAUUSD 15m event-horizons. Exact-resolved events enter the tally; candidate rows and Gate 1 survivors are recorded in the note. No estimator/join change, lab rerun, promotion or production/control setting change.",
+      "next_owner": "claude",
+      "online_main_sha_read": "291f21ba39c0d9943093a79f6d891b8077600453",
+      "evidence": [
+        "agent_state/notes/20261226-0605Z_codex_t404-d3c-stage-trace.md",
+        "ESXi 192.168.255.1 read-only health check"
+      ],
+      "pr": {
+        "number": 1415,
+        "head_sha": "1df671a86a4d3955e8738bbb7a3110545d5485ab",
+        "merged": false,
+        "ci": "no checks reported yet by diagnostics for head 1df671a86a4d3955e8738bbb7a3110545d5485ab",
+        "required_online_main_revision_after_merge": 1236
+      }
     }
   ],
-  "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. T-402/T-403 are accepted and deployed; Account 02's existing broker_state_mismatch pause remains owner-controlled. F3 is complete; G3b is accepted partial with the lake phase blocked by missing manifest/off-box credentials. A1/C2 readers are ready for the next natural alert/close; B2/T-366 is accepted rules-only; B4/T-367 is accepted sandbox-only; D2/T-370 is reconciled as a negative proxy-data result with no promotion; D3/T-371 exact-horizon join gap is measured read-only with no promotion. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
-  "last_task": "T-371 D3b exact-horizon join-gap measurement",
-  "last_status": "T-371 D3b completed read-only on active ESXi 192.168.255.1: resolved/unresolved event-horizon counts were measured for NSXUSD and XAUUSD at 1m/3m/5m/15m and unresolved cases split into session_end, gap and no_exact_bar. A first-closed-bar/index-based correction is proposed for separate review only; no lab rerun or production change. PR pending Claude review."
+  "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. T-402/T-403 are accepted and deployed; Account 02's existing broker_state_mismatch pause remains owner-controlled. F3 is complete; G3b is accepted partial with the lake phase blocked by missing manifest/off-box credentials. A1/C2 readers are ready for the next natural alert/close; B2/T-366 is accepted rules-only; B4/T-367 is accepted sandbox-only; D2/T-370 is reconciled as a negative proxy-data result with no promotion; D3/T-371 and D3c/T-404 are read-only research measurements with no promotion. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
+  "last_task": "T-404 D3c stage trace",
+  "last_status": "T-404 D3c completed read-only on active ESXi 192.168.255.1. NSXUSD/XAUUSD 1m and 15m stage counts and UTC ranges are in agent_state/notes/20261226-0605Z_codex_t404-d3c-stage-trace.md; events are generated, the largest loss is the existing contiguous exact-horizon resolution at 15m, and later candidate-row/Gate 1 counts are recorded. No join change or lab rerun was performed. PR pending Claude review."
 }
