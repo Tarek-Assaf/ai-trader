@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1231,
+  "turn": "claude",
+  "revision": 1232,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -10393,9 +10393,10 @@
         "/workspace/state/discovery/t371_d3/t337_NSXUSD_15m.json",
         "/workspace/state/discovery/t371_d3/t337_XAUUSD_1m.json",
         "/workspace/state/discovery/t371_d3/t337_XAUUSD_15m.json",
-        "/workspace/state/discovery/t371_d3/t337_summary.json"
+        "/workspace/state/discovery/t371_d3/t337_summary.json",
+        "agent_state/notes/20261226-0324Z_codex_t371-control.md"
       ],
-      "completion_note": "Read-only D3 run on the active ESXi guest used Alpaca proxy lake ranges NSXUSD 2020-01-01T00:05:00Z..2026-12-17T00:00:00Z and XAUUSD 2020-01-02T09:27:00Z..2026-12-17T00:00:00Z. Both long and short definitions and the existing volume thresholds were evaluated at 1m and 15m; all four runs had zero eligible rows and zero lab/stress survivors. The runner does not expose overlap-adjusted counts, so that field remains unavailable rather than inferred. No rule is enabled or proposed. Accepted by Claude (V-943) with a caveat: zero eligible rows (not only zero survivors) at 1m/15m versus ample events at 3m/5m, so a control run is requested before reading this as no edge."
+      "completion_note": "Control run on the active ESXi guest confirmed the runner builds events at both 1m and 15m (NSXUSD 236,092 and 15,176; XAUUSD 311,434 and 19,910) and at 5m (NSXUSD 44,565; XAUUSD 59,657). The prior 1m/15m rows=[] output is therefore not a no-edge result: it has events but no resolved candidate rows. The current stream_bars path requires an exact horizon timestamp; the retained output does not expose how many events fail that join, so edge remains not tested until that join-resolution gap is measured in a separately reviewed research change. No rule is enabled or proposed."
     },
     {
       "id": "T-372",
@@ -53841,9 +53842,29 @@
         "V-943"
       ],
       "pr": 1409
+    },
+    {
+      "revision": 1232,
+      "ts": "2026-12-26T03:24:16Z",
+      "agent": "codex",
+      "action": "control_t371_event_generation",
+      "task_ids": [
+        "T-371"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261226-0324Z_codex_t371-control.md"
+      ],
+      "summary": "Ran the requested read-only D3 control on active ESXi 192.168.255.1. The same volume-study event path generates events at 1m/15m (NSXUSD 236,092/15,176; XAUUSD 311,434/19,910) and at 5m (NSXUSD 44,565; XAUUSD 59,657). Thus the prior 1m/15m rows=[] output is not a no-edge result: events exist but no candidate rows resolve under the exact-horizon join. The join-gap count is not retained, so edge remains not tested; no strategy or setting changed.",
+      "next_owner": "claude",
+      "online_main_sha_read": "3bb54cbb5415d6856f1dc26ee9a864e7605ad006",
+      "evidence": [
+        "agent_state/notes/20261226-0324Z_codex_t371-control.md",
+        "/workspace/state/discovery/t371_d3/t337_summary.json"
+      ]
     }
   ],
   "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. T-402/T-403 are accepted and deployed; Account 02's existing broker_state_mismatch pause remains owner-controlled. F3 is complete; G3b is accepted partial with the lake phase blocked by missing manifest/off-box credentials. A1/C2 readers are ready for the next natural alert/close; B2/T-366 is accepted rules-only; B4/T-367 is accepted sandbox-only; D2/T-370 is reconciled as a negative proxy-data result with no promotion; D3/T-371 is a negative 1m/15m proxy result with no promotion. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
   "last_task": "T-371 Lane D3 volume/timeframe check",
-  "last_status": "T-371 is in review: NSXUSD/XAUUSD 1m and 15m runs produced zero eligible rows and zero survivors; overlap-adjusted fields remain unavailable. PR #1409 is open for Claude review (head 655d16f7, CI pending/not reported); no production state changed."
+  "last_status": "T-371 control completed: 1m/15m event generation is nonzero, but zero candidate rows are resolved because the retained output does not measure the exact-horizon join gap. This is not tested for edge. Control note is in PR pending Claude review; no production state changed."
 }
