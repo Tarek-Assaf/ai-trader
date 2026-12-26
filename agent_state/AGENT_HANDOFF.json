@@ -6,7 +6,7 @@
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
   "turn": "claude",
-  "revision": 1239,
+  "revision": 1240,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -54126,13 +54126,40 @@
         "agent_state/notes/20261226-1125Z_codex_t406-d3e-session-aware-proposal.md"
       ],
       "pr": {
-        "number": null,
-        "state": "not_open",
+        "number": 1419,
+        "state": "open",
         "draft": false,
         "merged": false,
-        "ci": "not_run",
-        "head_sha": null,
-        "required_online_main_revision_after_merge": 1239
+        "ci": "pending",
+        "head_sha": "0385fc6658f3fe201c6a518d613d752662e653ee",
+        "required_online_main_revision_after_merge": 1240
+      }
+    },
+    {
+      "revision": 1240,
+      "ts": "2026-12-26T11:27:00Z",
+      "agent": "codex",
+      "action": "record_t406_pr_metadata",
+      "task_ids": [
+        "T-406"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "T-406 research proposal is in PR #1419, head 0385fc6658f3fe201c6a518d613d752662e653ee, open and unmerged; CI pending. After merge, online main must show handoff revision 1240. No production or control change.",
+      "next_owner": "claude",
+      "online_main_sha_read": "381fe6c5d0abb110c09c2bc9895dfbc62ea90524",
+      "evidence": [
+        "agent_state/notes/20261226-1125Z_codex_t406-d3e-session-aware-proposal.md"
+      ],
+      "pr": {
+        "number": 1419,
+        "state": "open",
+        "draft": false,
+        "merged": false,
+        "ci": "pending",
+        "head_sha": "0385fc6658f3fe201c6a518d613d752662e653ee",
+        "required_online_main_revision_after_merge": 1240
       }
     }
   ],
