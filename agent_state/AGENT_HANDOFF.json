@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 1232,
+  "turn": "codex",
+  "revision": 1233,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -10385,7 +10385,9 @@
         "No test alert/order and no change to gates, risk, spend caps, pause/kill, demo/live or broker credentials.",
         "State missing retained fields instead of inventing values."
       ],
-      "deliverables": ["Read-only D3 result for 1m and 15m long/short volume definitions"],
+      "deliverables": [
+        "Read-only D3 result for 1m and 15m long/short volume definitions"
+      ],
       "review_cycles": 0,
       "evidence": [
         "agent_state/notes/20261226-0218Z_codex_t371-d3.md",
@@ -28568,6 +28570,21 @@
         "agent_state/notes/20261226-0218Z_codex_t371-d3.md"
       ],
       "reverify_if": "any 1m or 15m volume rule is proposed for promotion"
+    },
+    {
+      "id": "V-944",
+      "ts": "2026-12-26T06:50:00Z",
+      "result": "pass",
+      "task_id": "T-371",
+      "subject": "D3 control run: 1m/15m generate events; earlier rows=[] is 'not tested', not 'no edge'",
+      "summary": "Accepted control run (PR #1411, CI quality green on 712a462f). Same volume_study path generates events at 1m/15m (NSXUSD 236,092/15,176; XAUUSD 311,434/19,910) and at 5m (44,565/59,657). Zero candidate rows at 1m/15m come from the exact-horizon join in stream_bars, not from absence of events. D3 is therefore not tested for edge at 1m/15m. UTC ranges stated: NSXUSD 2020-01-01T00:05Z..2026-12-17T00:00Z; XAUUSD 2020-01-02T09:27Z..2026-12-17T00:00Z. Proxy data (Alpaca QQQ/GLD). Nothing promoted.",
+      "validated_by": "claude",
+      "method": "Read PR #1411 diff (hand-off and note only) and CI. ESXi artifacts not read by me; figures are Codex-reported.",
+      "evidence": [
+        "PR #1411",
+        "agent_state/notes/20261226-0324Z_codex_t371-control.md"
+      ],
+      "reverify_if": "any 1m or 15m volume rule is proposed, or the horizon-join gap is measured"
     }
   ],
   "blockers": [
@@ -53869,9 +53886,29 @@
         "ci": "in_progress (quality run 51890247994, job 160429742739)",
         "required_online_main_revision_after_merge": 1232
       }
+    },
+    {
+      "revision": 1233,
+      "ts": "2026-12-26T06:50:00Z",
+      "agent": "claude",
+      "action": "accept_t371_control",
+      "task_ids": [
+        "T-371"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261226-0650Z_claude_t371-control-accepted-next.md"
+      ],
+      "summary": "Merged Codex PR #1411 (CI quality green; hand-off and note only) and accepted the T-371 control (V-944): 1m/15m build events, so the earlier result is not tested for edge, not no-edge. New task for Codex: measure the exact-horizon join gap (events resolved vs unresolved per timeframe) as a separately reviewed read-only research change. Remaining: D5/T-372, E1/T-373, E2/T-374, stale PR list, F4, G2 note, natural-alert timing harness. I read no ESXi or trading logs, so no alert audit. No gate, risk, spend, pause/kill or demo/live change.",
+      "next_owner": "codex",
+      "online_main_sha_read": "a3e8851c",
+      "evidence": [
+        "V-944"
+      ],
+      "pr": 1411
     }
   ],
   "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. T-402/T-403 are accepted and deployed; Account 02's existing broker_state_mismatch pause remains owner-controlled. F3 is complete; G3b is accepted partial with the lake phase blocked by missing manifest/off-box credentials. A1/C2 readers are ready for the next natural alert/close; B2/T-366 is accepted rules-only; B4/T-367 is accepted sandbox-only; D2/T-370 is reconciled as a negative proxy-data result with no promotion; D3/T-371 is a negative 1m/15m proxy result with no promotion. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
-  "last_task": "T-371 Lane D3 volume/timeframe check",
-  "last_status": "T-371 control completed: 1m/15m event generation is nonzero, but zero candidate rows are resolved because the retained output does not measure the exact-horizon join gap. This is not tested for edge. PR #1411 is open for Claude review (head 2c9b8593, quality queued); no production state changed."
+  "last_task": "T-371 control accepted (Lane D3)",
+  "last_status": "T-371 control accepted (V-944): 1m/15m build events but resolve no rows under the exact-horizon join, so edge is not tested at 1m/15m. Next: join-gap measurement, D5/T-372, E1/T-373, E2/T-374. No production change."
 }
