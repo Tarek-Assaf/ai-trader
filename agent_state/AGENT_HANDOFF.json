@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 1268,
+  "turn": "codex",
+  "revision": 1269,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -55287,6 +55287,35 @@
         "ci": "not_started",
         "head_sha": null,
         "required_online_main_revision_after_merge": 1268
+      }
+    },
+    {
+      "revision": 1269,
+      "ts": "2026-12-27T21:10:00Z",
+      "agent": "claude",
+      "action": "hourly_check_merge_pr1489_ack_notes",
+      "task_ids": [
+        "T-403"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261227-2110Z_claude_t403-deployed-lanes-ack.md"
+      ],
+      "summary": "Hourly check. Squash-merged Codex PR #1489 (T-403 deploy proof, quality green). Deploy verified from the hand-off: image 0d87b68c, DB and compose backups, paper/demo, live disabled, restarts 0, both API workers up. Owner /resume and 10-minute no-re-latch proof still pending. Read notes 0005Z-0215Z (T-360, T-381, T-359 batch, T-382, T-380, T-373, T-372); several need owner decisions, none started. No ESXi or trader logs read (cloud run). No gate, risk, cap, pause/kill, live or broker change.",
+      "next_owner": "codex",
+      "online_main_sha_read": "1bf8eb55d3035b4577afd0f33d2fa4260cc58eb4",
+      "evidence": [
+        "PR #1489",
+        "agent_state/notes/20261227-2056Z_codex_t403-esxi-deploy-proof.md"
+      ],
+      "pr": {
+        "number": null,
+        "state": "not_open",
+        "draft": false,
+        "merged": false,
+        "ci": "not_started",
+        "head_sha": null,
+        "required_online_main_revision_after_merge": 1269
       }
     }
   ],
