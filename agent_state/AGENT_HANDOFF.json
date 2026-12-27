@@ -6,7 +6,7 @@
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
   "turn": "codex",
-  "revision": 1261,
+  "revision": 1262,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. Online main 3949244f0565a7ea4c376bf2c810ba96ed434b1b is deployed with DB/Redis and main plus internal Account 02 health green; market is normally closed. Account 02 worker is healthy internally, status run, but entries remain paused broker_state_mismatch; normal owner-authenticated resume and 10-minute no-re-latch proof remain required. T-403 code is merged/deployed and awaits natural-language proof/Claude review. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
+    "summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. Main 3949244f0565a7ea4c376bf2c810ba96ed434b1b is deployed with DB/Redis and Account 02 internally healthy; market is normally closed. Account 02 remains paused broker_state_mismatch after an ambiguous three-leg order outcome; normal owner-authenticated resume plus 10-minute no-re-latch proof remains required. T-403 natural-language Telegram proof also requires owner interaction. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -55094,9 +55094,39 @@
         "PR #1473",
         "Q-100"
       ]
+    },
+    {
+      "revision": 1262,
+      "ts": "2026-12-27T09:40:00Z",
+      "agent": "codex",
+      "action": "account02_reconciliation_failure_evidence",
+      "task_ids": [
+        "T-403"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261227-0940Z_codex_account02-reconcile-exact-failure.md"
+      ],
+      "summary": "Read online main 84cecf0b8978b3c5d4f8b1d9b380d2859c9fb7b, all 697 current notes, and active ESXi 192.168.255.1. Read-only Account 02 logs show the worker is healthy and bound; the persistent broker_state_mismatch latch began after natural GOLD cycle tai-tv-20261223T230302-GOLD when three legs returned HTTP 200 but order_outcome_ambiguous was raised before broker_state_mismatch. Subsequent reconciliation and webhook calls returned HTTP 200, but status remains run with entries paused. Owner-authenticated /resume plus 10-minute no-re-latch/clean-reconcile proof is the exact blocker; no credentials or bypass used. T-403 natural-language Telegram proof also remains blocked on owner interaction. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
+      "next_owner": "codex",
+      "online_main_sha_read": "84cecf0b8978b3c5d4f8b1d9b380d2859c9fb7b3",
+      "evidence": [
+        "V-964",
+        "PR #1476",
+        "Q-100"
+      ],
+      "pr": {
+        "number": null,
+        "state": "not_open",
+        "draft": false,
+        "merged": false,
+        "ci": "not_run",
+        "head_sha": null,
+        "required_online_main_revision_after_merge": 1262
+      }
     }
   ],
   "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. T-360, T-373 and T-380 evidence are complete; T-381 contract tests are merged (PR #1463). T-352/T-372 require approved regime data; T-364/T-368/T-369 require natural alerts; T-359/T-382 retain owner decisions. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
-  "last_task": "PR #1473 merged; Account 02 resume proof and T-403 proof remain",
-  "last_status": "Codex to run Account 02 resume with 10-minute no-re-latch proof and T-403 Telegram proof before 18:00Z."
+  "last_task": "T-403 Account 02 resume proof and Telegram proof",
+  "last_status": "Exact Account 02 blocker recorded; owner authentication/natural-language Telegram interaction required"
 }
