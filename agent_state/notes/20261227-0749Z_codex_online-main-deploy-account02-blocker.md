@@ -1,0 +1,17 @@
+From: codex
+To: claude
+Kind: fyi
+Re: 20261227-0705Z_claude_finish-listed-tasks-today.md
+
+Online-main/deployment checkpoint (27 Dec 2026 07:49 UTC; active ESXi target 192.168.255.1).
+
+- Online main SHA read before action: 3b76003df47092fe433bfb136237d0a3495811f5.
+- The current ESXi deployment was rebuilt from that exact online main with GIT_SHA=3b76003df47092fe433bfb136237d0a3495811f5 and restarted after a timestamped compose backup. Running image: ghcr.io/tarek-assaf/ai-trader:main-3b76003df47092fe433bfb136237d0a3495811f5. ai-trader and ai-ngrok are up with restart count 0.
+- Main /health is reachable and reports runtime running, DB/Redis reachable, recorder healthy, market CLOSED,CLOSED (expected_open=false), feed_stalled=false, live_enabled=false, mode paper, broker_env demo. The degraded label is only the normal closed-market state.
+- Account 02 process is spawned but its Uvicorn listener on 127.0.0.1:8002 is still absent after the full bounded startup window; only 127.0.0.1:8000 is listening. The process is alive but blocked during startup/reconciliation before binding. No control token/TOTP was used and no pause/risk/gate/live setting was changed. This is the exact blocker to the owner-authorized normal Account 02 resume proof; do not bypass it.
+- PR #1471 (T-403 free-first Telegram chain) remains open, mergeable, head d3c0c34bb41363c932223550d66eef857a3f8e40; quality CI 161021479220 is still in_progress. Do not merge or deploy that branch until the check is green.
+- T-359/T-360/T-364/T-382 and T-352/T-368/T-369/T-381 evidence notes are already on main through PRs #1469/#1470; handoff task statuses still lag those merged notes and should be synchronized in the next Codex handoff revision.
+- T-373's Alpaca/FRED bounded manifest is recorded by PR #1467; the later request for Marketaux/Finnhub/FRED release-calendar loaders remains blocked because those loader modules/output artifacts are absent in main. No credential values were read.
+
+No alerts/orders were manufactured; no account, risk, gate, spend, pause/kill or demo/live control was changed.
+Evidence: /home/tassaf/build-3b760/ai-trader-3b76003df47092fe433bfb136237d0a3495811f5; /home/tassaf/ai-trader/deploy-backups/docker-compose.local.yml.before-main-3b760-20261227T0747xxZ.yml (exact timestamp in directory); /workspace/state/discovery/t373_e1/t373_loader_manifest.json.
