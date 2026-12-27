@@ -390,6 +390,42 @@ def test_rejected_resolution_chunks_activity_older_than_one_day(tmp_path):
     assert max(windows) <= timedelta(hours=23)
 
 
+def test_owner_resume_resolves_flat_orphaned_intent_without_retry(tmp_path):
+    manager, broker, journal, _, _, order = setup(tmp_path)
+    journal.reserve(order.client_order_id, order)
+    journal.mark(order.client_order_id, "ambiguous")
+    manager._pause("broker_state_mismatch")
+
+    manager.resume()
+
+    assert not manager.paused
+    assert not journal.is_paused()
+    assert journal.get(order.client_order_id)["execution_state"] == "rejected"
+    assert broker.calls == 0
+
+
+def test_owner_resume_keeps_pause_for_cycle_matching_activity(tmp_path):
+    manager, broker, journal, _, _, order = setup(tmp_path)
+    journal.reserve(order.client_order_id, order)
+    journal.mark(order.client_order_id, "ambiguous")
+    manager._pause("broker_state_mismatch")
+    reserved_at = datetime.fromisoformat(journal.get(order.client_order_id)["reserved_at"])
+    broker.get_activity = lambda start, end: (
+        {
+            "epic": order.epic,
+            "direction": order.direction.value,
+            "size": str(order.size),
+            "timestamp": reserved_at.isoformat(),
+        },
+    )
+
+    with pytest.raises(ExecutionPaused, match="resume blocked: broker_state_mismatch"):
+        manager.resume()
+
+    assert manager.paused
+    assert journal.get(order.client_order_id)["execution_state"] == "ambiguous"
+
+
 def test_accepted_timeout_can_be_matched_and_resumed_without_resubmission(tmp_path):
     manager, broker, journal, _, _, order = setup(tmp_path)
     broker.timeout = True
