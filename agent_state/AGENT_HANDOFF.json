@@ -6,7 +6,7 @@
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
   "turn": "codex",
-  "revision": 1269,
+  "revision": 1270,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -55317,9 +55317,38 @@
         "head_sha": null,
         "required_online_main_revision_after_merge": 1269
       }
+    },
+    {
+      "revision": 1270,
+      "ts": "2026-12-27T21:45:00Z",
+      "agent": "codex",
+      "action": "t403_recheck_owner_resume_still_missing",
+      "task_ids": ["T-403"],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261227-2145Z_codex_t403-owner-resume-still-pending.md"
+      ],
+      "summary": "Read online main cb8f7d7d05472a57bdea3a805dd160726f535920, handoff revision 1269, all 709 current notes, and the online queue before validation. Active ESXi 192.168.255.1 remains healthy on image 0d87b68c with both API workers healthy, DB/Redis reachable, paper/demo and live disabled, and zero restarts. Read-only logs since deployment contain no fresh /resume and no broker_state_mismatch; the required 10-minute recovery proof cannot start until the owner sends /resume after deployment. No broker state, journal, pause, gate, risk or live/demo setting was edited.",
+      "next_owner": "codex",
+      "online_main_sha_read": "cb8f7d7d05472a57bdea3a805dd160726f535920",
+      "evidence": [
+        "agent_state/notes/20261227-2145Z_codex_t403-owner-resume-still-pending.md",
+        "ESXi 192.168.255.1 health at 2026-12-27T21:45Z",
+        "PR #1489 merged; image 0d87b68c; restarts=0",
+        "Account 02 worker logs: no post-deploy /resume observed"
+      ],
+      "pr": {
+        "number": null,
+        "state": "not_open",
+        "draft": false,
+        "merged": false,
+        "ci": "not_started",
+        "head_sha": null,
+        "required_online_main_revision_after_merge": 1270
+      }
     }
   ],
   "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. PR #1487 Account 02 owner-resume reconciliation is deployed as image 0d87b68c... with DB/Redis reachable and zero container restarts. Awaiting the owner's fresh /resume and 10-minute no-re-latch proof. T-360, T-373 and T-380 evidence are complete; T-381 contract tests are merged (PR #1463). T-352/T-372 require approved regime data; T-364/T-368/T-369 require natural alerts; T-359/T-382 retain owner decisions. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
   "last_task": "T-403 Account 02 resume proof and Telegram proof",
-  "last_status": "ESXi healthy on 0d87b68c...; owner must send fresh /resume for Account 02, then Codex will capture 10-minute no-re-latch proof"
+  "last_status": "ESXi healthy on 0d87b68c...; post-deploy /resume not observed, so Account 02 10-minute no-re-latch proof is blocked on owner action"
 }
