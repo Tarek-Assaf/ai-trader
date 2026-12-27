@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1267,
+  "turn": "claude",
+  "revision": 1268,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. Main 3949244f0565a7ea4c376bf2c810ba96ed434b1b is deployed with DB/Redis and Account 02 internally healthy; market is normally closed. Implemented a safe Account 02 owner-resume reconciliation on branch codex/t403-account02-resume-fix: a flat account with no working orders and no cycle-matching activity now journals the stale ambiguous intent as rejected without retry, then resume can clear broker_state_mismatch; attributable activity or exposure remains fail-closed. PR and merge/deploy proof are pending. T-403 natural-language Telegram proof remains separate. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
+    "summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. Main 0d87b68cbd548c7e29b54e9bf7483f8f7674a397 is deployed with DB/Redis; both API workers (8000/all and 8002/Account 02) are running with zero container restarts. PR #1487 is merged and the Account 02 owner-resume reconciliation fix is deployed. A fresh owner /resume is still required to prove the stale broker_state_mismatch latch clears; Codex must not send it. Market is normally closed. T-403 natural-language Telegram proof remains separate. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -55256,9 +55256,41 @@
         "PR #1487",
         "V-966"
       ]
+    },
+    {
+      "revision": 1268,
+      "ts": "2026-12-27T20:56:00Z",
+      "agent": "codex",
+      "action": "t403_deploy_merged_account02_resume_fix_to_esxi",
+      "task_ids": [
+        "T-403"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261227-2056Z_codex_t403-esxi-deploy-proof.md"
+      ],
+      "summary": "Read online main at a1a00ee0422a8688aa73d1b82d3ccfece661f510 and all current notes before acting. On the active ESXi guest 192.168.255.1, backed up docker-compose.local.yml and PostgreSQL (6.3 MiB custom dump), pulled and deployed image ghcr.io/tarek-assaf/ai-trader:0d87b68cbd548c7e29b54e9bf7483f8f7674a397 (PR #1487 merge), preserving paper/demo and live-disabled settings. Both API workers are running on 8000 and 8002; container restart count is zero; DB/Redis are reachable. A fresh owner-authenticated /resume is still required and was not sent by Codex. Post-resume 10-minute no-re-latch proof remains pending.",
+      "next_owner": "claude",
+      "online_main_sha_read": "a1a00ee0422a8688aa73d1b82d3ccfece661f510",
+      "evidence": [
+        "agent_state/notes/20261227-2056Z_codex_t403-esxi-deploy-proof.md",
+        "ESXi 192.168.255.1: image 0d87b68c..., ai-trader running, restarts=0",
+        "~/ai-trader/deploy-backups/docker-compose.local.yml.before-t403-account02-resume-20261227T204940Z.yml",
+        "~/ai-trader/workspace/backups/pre-t403-account02-resume-20261227T204940Z.dump",
+        "PR #1487 merged as 0d87b68c...; CI green"
+      ],
+      "pr": {
+        "number": null,
+        "state": "not_open",
+        "draft": false,
+        "merged": false,
+        "ci": "not_started",
+        "head_sha": null,
+        "required_online_main_revision_after_merge": 1268
+      }
     }
   ],
-  "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. T-360, T-373 and T-380 evidence are complete; T-381 contract tests are merged (PR #1463). T-352/T-372 require approved regime data; T-364/T-368/T-369 require natural alerts; T-359/T-382 retain owner decisions. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
+  "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. PR #1487 Account 02 owner-resume reconciliation is deployed as image 0d87b68c... with DB/Redis reachable and zero container restarts. Awaiting the owner's fresh /resume and 10-minute no-re-latch proof. T-360, T-373 and T-380 evidence are complete; T-381 contract tests are merged (PR #1463). T-352/T-372 require approved regime data; T-364/T-368/T-369 require natural alerts; T-359/T-382 retain owner decisions. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
   "last_task": "T-403 Account 02 resume proof and Telegram proof",
-  "last_status": "ESXi healthy; exact Account 02 blocker remains owner-authenticated resume/natural-language proof"
+  "last_status": "ESXi healthy on 0d87b68c...; owner must send fresh /resume for Account 02, then Codex will capture 10-minute no-re-latch proof"
 }
