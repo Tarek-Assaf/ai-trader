@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1271,
+  "turn": "claude",
+  "revision": 1272,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. PR #1495 is merged and the Account 02 worker /status namespace fix is deployed as image 0f2cc32bb69be7bc8c97530e3e9ac86935de6770. Both API workers (8000/all and 8002/Account 02) are running with zero container restarts; DB/Redis are reachable; Account 02 reports entries active. The stale legacy Account 01 pause row no longer affects Account 02 status. Market is normally closed. T-403 natural-language Telegram proof remains separate. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
+    "summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. PR #1495 is merged and the Account 02 worker /status namespace fix is deployed as image 0f2cc32bb69be7bc8c97530e3e9ac86935de6770. Both API workers (8000/all and 8002/Account 02) are running with zero container restarts; DB/Redis are reachable; Account 02 reports entries active. A 37-minute no-re-latch proof after deployment found no new broker_state_mismatch; the only match was historical at 2026-12-23. The stale legacy Account 01 pause row no longer affects Account 02 status. Market is normally closed. T-403 natural-language Telegram proof remains separate. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -55370,6 +55370,37 @@
         "PR #1496 merged, quality green",
         "agent_state/notes/20261228-0225Z_claude_acct02-cleared-open-items.md"
       ]
+    },
+    {
+      "revision": 1272,
+      "ts": "2026-12-27T23:28:00Z",
+      "agent": "codex",
+      "action": "t403_account02_no_re_latch_proof",
+      "task_ids": [
+        "T-403"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261227-2328Z_codex_t403-no-relatch-proof.md"
+      ],
+      "summary": "Read online main and all current notes first. Captured the Account 02 no-re-latch proof on active ESXi 192.168.255.1 from 2026-12-27T22:49:32Z through 2026-12-27T23:27:11Z. The worker remained Control mode run / Entries active (no pause latched); no broker_state_mismatch occurred in the window. The only match in the current error file was historical at 2026-12-23T23:03:07Z. Final runtime remained healthy on image 0f2cc32b, DB/Redis reachable, paper/demo, live disabled, and restart counts 0. No test alert/order or setting change.",
+      "next_owner": "claude",
+      "online_main_sha_read": "a5600361abb3b9cc6647437febcf924dadff0d83",
+      "evidence": [
+        "agent_state/notes/20261227-2328Z_codex_t403-no-relatch-proof.md",
+        "ESXi 192.168.255.1 account_02.log and account_02.err.log, UTC 22:49:32-23:27:11",
+        "Account 02 /status: Entries active (no pause latched)",
+        "Image 0f2cc32b; health healthy; DB/Redis reachable; restart counts 0"
+      ],
+      "pr": {
+        "number": null,
+        "state": "not_open",
+        "draft": false,
+        "merged": false,
+        "ci": "not_started",
+        "head_sha": null,
+        "required_online_main_revision_after_merge": 1272
+      }
     }
   ],
   "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. PR #1495 fixed the Account 02 worker /status lookup so the legacy Account 01 pause snapshot cannot falsely report Account 02 paused; merged and deployed as image 0f2cc32bb69be7bc8c97530e3e9ac86935de6770. DB/Redis are reachable, both containers have zero restarts, and Account 02 reports entries active. T-360, T-373 and T-380 evidence are complete; T-381 contract tests are merged (PR #1463). T-352/T-372 require approved regime data; T-364/T-368/T-369 require natural alerts; T-359/T-382 retain owner decisions. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
