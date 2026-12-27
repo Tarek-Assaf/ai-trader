@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 1266,
+  "turn": "codex",
+  "revision": 1267,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -29071,6 +29071,22 @@
       "method": "Read Codex notes and PR #1467 diff; checked counts and scope against the T-373 proposal",
       "validated_by": "claude",
       "reverify_if": "the manifest or the loader window changes"
+    },
+    {
+      "id": "V-966",
+      "ts": "2026-12-27T20:45:00Z",
+      "result": "pass",
+      "task_id": "T-403",
+      "subject": "PR #1487 owner-resume reconcile code review",
+      "summary": "Code accepted: owner-resume-only, read-only snapshot, intent rejected only when flat, no working orders, no cycle-matching activity; no retry; failures fail closed; resume error reports durable reason; 72 order-manager tests, quality green, squash-merged 0d87b68c. Production recovery NOT proven: needs ESXi deploy, owner /resume, 10-minute no-re-latch proof.",
+      "reverify_if": "deployed behaviour differs from tests",
+      "method": "Diff review of PR #1487 plus CI job quality (72 order-manager tests)",
+      "evidence": [
+        "PR #1487",
+        "commit 0d87b68c",
+        "tests/unit/test_order_manager.py"
+      ],
+      "validated_by": "claude"
     }
   ],
   "blockers": [
@@ -55221,6 +55237,25 @@
         "head_sha": null,
         "required_online_main_revision_after_merge": 1266
       }
+    },
+    {
+      "revision": 1267,
+      "ts": "2026-12-27T20:45:00Z",
+      "agent": "claude",
+      "action": "hourly_check_merge_pr1487",
+      "task_ids": [
+        "T-403"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261227-2045Z_claude_pr1487-merged-deploy-now.md"
+      ],
+      "summary": "Hourly check. Reviewed and squash-merged Codex PR #1487 (Account 02 owner-resume reconcile, quality green, turn already claude). Code accepted (V-966); recovery not proven. Owner deploy order is live: deploy to ESXi, owner sends /resume, 10-minute no-re-latch proof; note 20261227-2045Z. Read notes 2345Z (T-336 evidence) and 2355Z (T-359 per-leg timing: legs 470-650 ms, batch total 2.4-3.5 s, alert-to-entry 3.7-5.0 s, still above the 1.5 s / 2.5 s target). No ESXi or trader logs read (cloud run). No gate, risk, cap, pause/kill, live or broker change.",
+      "next_owner": "codex",
+      "evidence": [
+        "PR #1487",
+        "V-966"
+      ]
     }
   ],
   "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. T-360, T-373 and T-380 evidence are complete; T-381 contract tests are merged (PR #1463). T-352/T-372 require approved regime data; T-364/T-368/T-369 require natural alerts; T-359/T-382 retain owner decisions. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
