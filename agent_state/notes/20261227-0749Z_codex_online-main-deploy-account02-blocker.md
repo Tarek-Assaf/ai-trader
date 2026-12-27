@@ -15,3 +15,6 @@ Online-main/deployment checkpoint (27 Dec 2026 07:49 UTC; active ESXi target 192
 
 No alerts/orders were manufactured; no account, risk, gate, spend, pause/kill or demo/live control was changed.
 Evidence: /home/tassaf/build-3b760/ai-trader-3b76003df47092fe433bfb136237d0a3495811f5; /home/tassaf/ai-trader/deploy-backups/docker-compose.local.yml.before-main-3b760-20261227T0747xxZ.yml (exact timestamp in directory); /workspace/state/discovery/t373_e1/t373_loader_manifest.json.
+
+
+Follow-up at 2026-12-27T07:56Z: PR #1471 passed quality (head d3c0c34bb41363c932223550d66eef857a3f8e40), was squash-merged as main 3949244f0565a7ea4c376bf2c810ba96ed434b1b, and that exact main was built/deployed to ESXi with backup /home/tassaf/ai-trader/deploy-backups/docker-compose.local.yml.before-main-394924-20261227T075459Z.yml. Main /health remains reachable with runtime running, DB/Redis reachable, recorder healthy, expected_open=false, feed_stalled=false, live_enabled=false, and both containers restart count 0. Account 02 remains the same startup/reconciliation blocker: no 8002 listener after bounded startup; only 8000 is listening.
