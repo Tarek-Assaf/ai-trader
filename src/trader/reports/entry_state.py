@@ -8,10 +8,16 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.engine import Engine
 
+from trader.core.accounts import DEFAULT_ACCOUNT_ID
 from trader.core.db import tables
+from trader.execution.journal import pause_snapshot_id
 
 
-def entry_state_lines(engine: Engine | None, mode: Callable[[], Any] | None) -> list[str]:
+def entry_state_lines(
+    engine: Engine | None,
+    mode: Callable[[], Any] | None,
+    account_id: str = DEFAULT_ACCOUNT_ID,
+) -> list[str]:
     """Control mode plus the latched execution pause (and its reason), if any."""
     lines: list[str] = []
     if callable(mode):
@@ -27,7 +33,7 @@ def entry_state_lines(engine: Engine | None, mode: Callable[[], Any] | None) -> 
     try:
         with engine.connect() as connection:
             payload = connection.execute(
-                select(table.c.payload).where(table.c.id == "execution-pause")
+                select(table.c.payload).where(table.c.id == pause_snapshot_id(account_id))
             ).first()
     except Exception:  # noqa: BLE001
         lines.append("Entries: unknown (could not read the pause state)")

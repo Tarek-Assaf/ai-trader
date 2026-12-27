@@ -26,5 +26,8 @@ def other_account_lines(
             engine = engine_for(number)
         except Exception:  # noqa: BLE001 - a status line must never fail the command
             engine = None
-        lines.extend(entry_state_lines(engine, mode_for(number)))
+        # Numbered workers have independent durable pause namespaces.  A
+        # restored worker database may retain account 01's legacy row; reading
+        # that row here falsely reports the numbered account as paused.
+        lines.extend(entry_state_lines(engine, mode_for(number), f"acct-{number}"))
     return lines
