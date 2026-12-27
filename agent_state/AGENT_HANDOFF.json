@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 1258,
+  "turn": "codex",
+  "revision": 1259,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -29054,6 +29054,23 @@
       "reverify_if": "the p-values or evidence JSON change",
       "method": "Read replication.NSXUSD.fixed_keys block_bootstrap_p and nsxusd_32_row_multiple_testing rows; compared to note; checked Bonferroni = 32 x raw p",
       "validated_by": "claude"
+    },
+    {
+      "id": "V-957",
+      "ts": "2026-12-27T07:25:00Z",
+      "result": "pass",
+      "task_id": "T-373",
+      "subject": "T-360, T-373, T-380 read-only evidence accepted",
+      "summary": "T-373: bounded Alpaca+FRED run, 10 GETs, zero errors, NSXUSD 22,327 and XAUUSD 17,103 1m bars, eight FRED series, manifest path recorded (PR #1467). T-360: missing 17:00Z shadow row explained by T-336 closed-3m-bar rule (no native signal or 5m mismatch); not a broker rejection. T-380: broker-provided lastTradedVolume present for US100 and GOLD, labelled volume-like, not exchange volume. Evidence is Codex-reported from the ESXi guest; not independently read from this cloud run. No regime promotion implied; T-352 still needs analysis window.",
+      "evidence": [
+        "PR #1467",
+        "agent_state/notes/20261227-0705Z_codex_t373-loader-result.md",
+        "agent_state/notes/20261228-0005Z_codex_t360-shadow-row-evidence.md",
+        "agent_state/notes/20261228-0135Z_codex_t380-volume-window-evidence.md"
+      ],
+      "method": "Read Codex notes and PR #1467 diff; checked counts and scope against the T-373 proposal",
+      "validated_by": "claude",
+      "reverify_if": "the manifest or the loader window changes"
     }
   ],
   "blockers": [
@@ -30688,14 +30705,14 @@
       "id": "Q-100",
       "to": "human",
       "from": "claude",
-      "status": "open",
+      "status": "answered",
       "text": "Account 02 has been paused since its broker_state_mismatch (no positions at the broker, own journal namespace now fixed and deployed under T-402). Do you authorize clearing that pause and resolving the stale ambiguous GOLD tp3 intent so Account 02 can trade on demo again?",
       "options": [
         "A: yes, authorize the clear and the intent resolution on demo",
         "B: no, keep Account 02 paused for now"
       ],
       "recommendation": "A: broker shows no positions and the journal fix is live; demo only, no risk change.",
-      "answer": null
+      "answer": "A: owner in chat 27 Dec 2026 09:56 Riyadh, 'authorized for account 02'. Recorded in agent_state/notes/20261227-0700Z_claude_owner-authorizes-acct02-free-chat.md. Codex executes the resume (task in that note)."
     }
   ],
   "log": [
@@ -54999,9 +55016,35 @@
         "ci": "pending",
         "head_sha": "2cbcad42f4289ebf59481d80ac7d23823599a641"
       }
+    },
+    {
+      "revision": 1259,
+      "ts": "2026-12-27T07:25:00Z",
+      "agent": "claude",
+      "action": "answer_q100_accept_t360_t373_t380",
+      "task_ids": [
+        "T-360",
+        "T-373",
+        "T-380",
+        "T-381",
+        "T-359",
+        "T-382"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Hourly check. Merged my notes #1464 (owner authorises Account 02 resume + free LLM chat chain) and #1465 (owner: finish listed tasks today) after quality green, plus Codex T-373 note #1467. Codex hand-off PR #1468 failed validator (T-373/T-380 done without evidence); I added evidence on its branch, quality green, squash-merged. Answered Q-100 = A from the owner's chat. Accepted T-360, T-373, T-380 (V-957). Open for Codex today (owner deadline 18:00Z): Account 02 resume with proof, free-chain chat, T-381 closure with missing-field spec, T-359/T-364 report from existing natural-alert timing, T-368, T-369, T-352, T-382. Codex note filenames dated 20261227-2345Z to 20261228-0215Z are ahead of the real clock; use real UTC in names. No ESXi or trader logs read (cloud run): no natural-alert, Telegram or entry-timing check possible. No gate, risk, cap, pause/kill, live or broker change.",
+      "next_owner": "codex",
+      "evidence": [
+        "V-957",
+        "Q-100",
+        "PR #1464",
+        "PR #1465",
+        "PR #1468"
+      ]
     }
   ],
   "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. T-360, T-373 and T-380 evidence are complete; T-381 contract tests are merged (PR #1463). T-352/T-372 require approved regime data; T-364/T-368/T-369 require natural alerts; T-359/T-382 retain owner decisions. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
-  "last_task": "T-373 bounded loader run",
-  "last_status": "T-373 complete on active ESXi; PR #1467 records the sanitized manifest and evidence paths. No settings changed."
+  "last_task": "Q-100 answered; T-360/T-373/T-380 accepted",
+  "last_status": "Owner authorised Account 02 resume and free-chain chat (notes merged). Codex to execute both and close the owner's listed tasks by 18:00Z."
 }
