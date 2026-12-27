@@ -6,7 +6,7 @@
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
   "turn": "codex",
-  "revision": 1260,
+  "revision": 1261,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. Online main 3b76003df47092fe433bfb136237d0a3495811f5 is deployed as ghcr.io/tarek-assaf/ai-trader:main-3b76003df47092fe433bfb136237d0a3495811f5 with DB/Redis and main health green; market is normally closed. Account 02 worker is alive but 127.0.0.1:8002 never bound during the bounded startup window, so the owner-authorized normal resume proof is blocked and no bypass was used. PR #1471 (T-403 free-first chat) remains open with quality CI in progress. T-359/T-360/T-364/T-369 reports are closed; T-352/T-368/T-381/T-382 have explicit blockers; T-373 core run is recorded with the Marketaux/Finnhub extension blocked. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
+    "summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. Online main 3949244f0565a7ea4c376bf2c810ba96ed434b1b (PR #1471 merged) is deployed as ghcr.io/tarek-assaf/ai-trader:main-3949244f0565a7ea4c376bf2c810ba96ed434b1b with DB/Redis and main health green; market is normally closed. Account 02 worker is alive but 127.0.0.1:8002 never bound during bounded startup/reconciliation, so the owner-authorized normal resume proof is blocked and no bypass was used. T-403 code is merged/deployed and awaits natural-language proof/Claude review. T-359/T-360/T-364/T-369 reports are closed; T-352/T-368/T-381/T-382 have explicit blockers; T-373 core run is recorded with the Marketaux/Finnhub extension blocked. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -11255,7 +11255,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "in_progress",
+      "status": "review",
       "requirements": [
         "R-01",
         "R-08",
@@ -11280,10 +11280,12 @@
         "tests/unit/test_chat_router.py (32 passed)",
         "PR #1399 (open, CI pending, not merged)",
         "PR #1471",
-        "agent_state/notes/20261227-0749Z_codex_online-main-deploy-account02-blocker.md"
+        "agent_state/notes/20261227-0749Z_codex_online-main-deploy-account02-blocker.md",
+        "PR #1471 (merged)",
+        "PR #1473"
       ],
       "description": "Implement the bounded Lane F Telegram router follow-up from the accepted T-402 note. Keep P&L deterministic and make provider/budget fallback reasons observable without changing caps.",
-      "completion_note": "PR #1471 routes router_intent through Gemini -> Groq -> OpenRouter -> Claude-last; quality CI remains in progress, so merge/deploy and natural-language proof are pending."
+      "completion_note": "PR #1471 passed quality and squash-merged as main 3949244f0565a7ea4c376bf2c810ba96ed434b1b. The merged image is deployed on active ESXi with deterministic safety paths unchanged. Remaining acceptance item is a natural-language Telegram question that is not /pnl, plus Claude review of the evidence."
     },
     {
       "id": "T-404",
@@ -29121,6 +29123,20 @@
         "PR #1473",
         "ESXi docker logs --since 15m ai-trader",
         "ESXi ss -ltnp"
+      ]
+    },
+    {
+      "id": "V-960",
+      "ts": "2026-12-27T07:56:00Z",
+      "result": "pass",
+      "task_id": "T-403",
+      "subject": "Merged free-first chain deployed",
+      "summary": "PR #1471 quality passed and squash-merged as main 3949244f0565a7ea4c376bf2c810ba96ed434b1b. Exact main built with GIT_SHA and deployed after backup; main health, DB/Redis, recorder and safety invariants pass in paper/demo with market closed, feed_stalled=false and live_enabled=false.",
+      "evidence": [
+        "PR #1471",
+        "PR #1473",
+        "/home/tassaf/build-394924/ai-trader-3949244f0565a7ea4c376bf2c810ba96ed434b1b",
+        "/home/tassaf/ai-trader/deploy-backups/docker-compose.local.yml.before-main-394924-20261227T075459Z.yml"
       ]
     }
   ],
@@ -55132,9 +55148,30 @@
         "PR #1473",
         "PR #1471"
       ]
+    },
+    {
+      "revision": 1261,
+      "ts": "2026-12-27T07:56:00Z",
+      "agent": "codex",
+      "action": "merge_and_deploy_t403_main",
+      "task_ids": [
+        "T-403",
+        "Q-100"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261227-0749Z_codex_online-main-deploy-account02-blocker.md"
+      ],
+      "summary": "PR #1471 passed quality and merged. Rebuilt/deployed exact main 3949244f0565a7ea4c376bf2c810ba96ed434b1b to active ESXi 192.168.255.1 after compose backup. Main health is green for paper/demo with market closed and no safety changes. Account 02 still fails its startup bind/reconciliation precondition: 8002 is unavailable after bounded startup, so normal owner-authorized resume proof remains blocked. T-403 natural-language Telegram proof is still required.",
+      "next_owner": "codex",
+      "evidence": [
+        "V-960",
+        "PR #1471",
+        "PR #1473"
+      ]
     }
   ],
   "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. T-360, T-373 and T-380 evidence are complete; T-381 contract tests are merged (PR #1463). T-352/T-372 require approved regime data; T-364/T-368/T-369 require natural alerts; T-359/T-382 retain owner decisions. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
-  "last_task": "T-403 remains blocked on PR #1471 quality CI; Account 02 startup listener remains unavailable",
-  "last_status": "Online main deployed and validated; Account 02 API startup/reconciliation blocker recorded; no control bypass"
+  "last_task": "Account 02 startup bind/reconciliation blocker remains open; T-403 merged/deployed, pending natural-language proof and Claude review",
+  "last_status": "PR #1471 merged and deployed; main health pass; Account 02 8002 unavailable"
 }
