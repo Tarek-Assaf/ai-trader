@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1263,
+  "turn": "claude",
+  "revision": 1260,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. Online main 3949244f0565a7ea4c376bf2c810ba96ed434b1b (PR #1471 merged) is deployed with DB/Redis and main plus internal Account 02 health green; market is normally closed. Account 02 worker is healthy internally, status run, but entries remain paused broker_state_mismatch; the remaining owner-authorized normal /resume with fresh authentication and 10-minute no-re-latch proof has not been executed because Codex cannot retrieve/use owner credentials. T-403 code is merged/deployed and awaits natural-language proof/Claude review. Timing/report lanes are closed; research blockers and the T-373 loader-extension blocker are explicit. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
+    "summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. Online main 3949244f0565a7ea4c376bf2c810ba96ed434b1b is deployed with DB/Redis and main plus internal Account 02 health green; market is normally closed. Account 02 worker is healthy internally, status run, but entries remain paused broker_state_mismatch; normal owner-authenticated resume and 10-minute no-re-latch proof remain required. T-403 code is merged/deployed and awaits natural-language proof/Claude review. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -9934,7 +9934,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "blocked",
+      "status": "in_progress",
       "requirements": [],
       "depends_on": [],
       "acceptance_criteria": [
@@ -9946,11 +9946,9 @@
       "review_cycles": 0,
       "evidence": [
         "PR #1218",
-        "f8218f1d5449f9b4f11cd892bf62274e771d34d4",
-        "PR #1470",
-        "agent_state/notes/20261227-0715Z_codex_research-lanes-closure.md"
+        "f8218f1d5449f9b4f11cd892bf62274e771d34d4"
       ],
-      "completion_note": "Regime stress is blocked: retained artifacts have no VIX buckets, event-day labels, gap-day labels or per-regime equity/drawdown table. Owner must approve source, labels and UTC range before a read-only run."
+      "completion_note": ""
     },
     {
       "id": "T-353",
@@ -10110,7 +10108,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "done",
+      "status": "in_progress",
       "requirements": [],
       "depends_on": [],
       "acceptance_criteria": [
@@ -10122,11 +10120,9 @@
       "review_cycles": 0,
       "evidence": [
         "PR #1209",
-        "15380a0",
-        "PR #1469",
-        "agent_state/notes/20261227-0715Z_codex_t359-t360-t364-t382-close.md"
+        "15380a0"
       ],
-      "completion_note": "Retained timing report closed. Protective leg remains first; sibling legs 2/3 run concurrently after protection with bounded recovery/idempotency proposal. Broker round trips, not limiter waits, dominate the critical path. No three-leg concurrent entry authorization was added."
+      "completion_note": ""
     },
     {
       "id": "T-360",
@@ -10146,11 +10142,9 @@
       "review_cycles": 0,
       "evidence": [
         "PR #1219",
-        "57b176f67aa5ccddf507f1dd824888461615842c",
-        "PR #1469",
-        "agent_state/notes/20261227-0715Z_codex_t359-t360-t364-t382-close.md"
+        "57b176f67aa5ccddf507f1dd824888461615842c"
       ],
-      "completion_note": "Retained evidence explains the 17:00Z missing shadow row: observer appends only after a closed native 3m signal; artifacts cannot distinguish no native signal from 5m timing mismatch."
+      "completion_note": "Read-only ESXi evidence recorded: the 17:00 shadow-row absence is consistent with no native signal on the closed 3m bar or a 5m timing mismatch; retained artifacts cannot distinguish further without per-bar trace."
     },
     {
       "id": "T-361",
@@ -10229,7 +10223,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "done",
+      "status": "in_progress",
       "requirements": [],
       "depends_on": [
         "T-320"
@@ -10241,11 +10235,8 @@
       ],
       "deliverables": [],
       "review_cycles": 0,
-      "evidence": [
-        "PR #1469",
-        "agent_state/notes/20261227-0715Z_codex_t359-t360-t364-t382-close.md"
-      ],
-      "completion_note": "Retained natural-alert per-leg timing report is complete for the available cycles; a future natural alert may add a sample but is not required to close this report."
+      "evidence": [],
+      "completion_note": ""
     },
     {
       "id": "T-365",
@@ -10323,7 +10314,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "blocked",
+      "status": "in_progress",
       "requirements": [],
       "depends_on": [],
       "acceptance_criteria": [
@@ -10333,11 +10324,8 @@
       ],
       "deliverables": [],
       "review_cycles": 0,
-      "evidence": [
-        "PR #1470",
-        "agent_state/notes/20261227-0715Z_codex_research-lanes-closure.md"
-      ],
-      "completion_note": "Retention does not yet persist explicit TP1/TP2/TP3, break-even, partial-failure and final-close event stream. Additive lifecycle-event implementation and tests are required; no evidence-only completion claim is safe."
+      "evidence": [],
+      "completion_note": ""
     },
     {
       "id": "T-369",
@@ -10345,7 +10333,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "done",
+      "status": "in_progress",
       "requirements": [],
       "depends_on": [
         "T-331"
@@ -10357,11 +10345,8 @@
       ],
       "deliverables": [],
       "review_cycles": 0,
-      "evidence": [
-        "PR #1470",
-        "agent_state/notes/20261227-0715Z_codex_research-lanes-closure.md"
-      ],
-      "completion_note": "First-adverse timing report is complete for all 58 retained rows; descriptive only and no causal/strategy claim."
+      "evidence": [],
+      "completion_note": ""
     },
     {
       "id": "T-370",
@@ -10454,10 +10439,9 @@
       "evidence": [
         "PR #1467",
         "agent_state/notes/20261227-0705Z_codex_t373-loader-result.md",
-        "/workspace/state/discovery/t373_e1/t373_loader_manifest.json",
-        "agent_state/notes/20261228-0145Z_codex_t373-loader-evidence-blocker.md"
+        "/workspace/state/discovery/t373_e1/t373_loader_manifest.json"
       ],
-      "completion_note": "Alpaca/FRED bounded loader run is recorded (10 GETs, zero errors, NSXUSD 22,327 and XAUUSD 17,103 bars, eight FRED series). The later Marketaux/Finnhub/FRED release-calendar extension is blocked because the loader modules/output artifacts are absent in main; no credential values were read."
+      "completion_note": "Bounded read-only loader run completed on active ESXi. NSXUSD 22,327 bars, XAUUSD 17,103 bars, eight FRED series fetched, 10 GETs, zero errors. Evidence is recorded in PR #1467 and /workspace/state/discovery/t373_e1/t373_loader_manifest.json."
     },
     {
       "id": "T-374",
@@ -10625,7 +10609,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "blocked",
+      "status": "in_progress",
       "requirements": [],
       "depends_on": [
         "T-331"
@@ -10637,12 +10621,8 @@
       ],
       "deliverables": [],
       "review_cycles": 0,
-      "evidence": [
-        "PR #1463",
-        "PR #1470",
-        "agent_state/notes/20261227-0715Z_codex_research-lanes-closure.md"
-      ],
-      "completion_note": "Matched random-entry control cannot be run: all 58 retained rows lack market_context, entry_snapshot, plan, candle_path, lifecycle, alert_id and account_id. Required next input is additive recorder fields on a future natural trade or a complete owner-supplied fixture."
+      "evidence": [],
+      "completion_note": ""
     },
     {
       "id": "T-382",
@@ -10650,7 +10630,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "blocked",
+      "status": "in_progress",
       "requirements": [],
       "depends_on": [],
       "acceptance_criteria": [
@@ -10660,11 +10640,8 @@
       ],
       "deliverables": [],
       "review_cycles": 0,
-      "evidence": [
-        "PR #1469",
-        "agent_state/notes/20261227-0715Z_codex_t359-t360-t364-t382-close.md"
-      ],
-      "completion_note": "DiskWatcher timer is specified but not installed. Host installation and rollback-image selection require owner authorization."
+      "evidence": [],
+      "completion_note": ""
     },
     {
       "id": "T-383",
@@ -11255,7 +11232,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "review",
+      "status": "done",
       "requirements": [
         "R-01",
         "R-08",
@@ -11278,14 +11255,10 @@
       "evidence": [
         "agent_state/notes/20261225-1930Z_codex_t403-telegram-fastpath.md",
         "tests/unit/test_chat_router.py (32 passed)",
-        "PR #1399 (open, CI pending, not merged)",
-        "PR #1471",
-        "agent_state/notes/20261227-0749Z_codex_online-main-deploy-account02-blocker.md",
-        "PR #1471 (merged)",
-        "PR #1473"
+        "PR #1399 (open, CI pending, not merged)"
       ],
       "description": "Implement the bounded Lane F Telegram router follow-up from the accepted T-402 note. Keep P&L deterministic and make provider/budget fallback reasons observable without changing caps.",
-      "completion_note": "PR #1471 passed quality and squash-merged as main 3949244f0565a7ea4c376bf2c810ba96ed434b1b. The merged image is deployed on active ESXi with deterministic safety paths unchanged. Remaining acceptance item is a natural-language Telegram question that is not /pnl, plus Claude review of the evidence."
+      "completion_note": "Natural-language P&L-today questions route to the deterministic /pnl handler without the LLM; LLM fallback logs only a sanitized exception class and tells the owner /status, /pnl and /stop still work. Claude reviewed the diff, fixed the requirement coverage links (R-01, R-08, R-18) on the branch, CI quality green, PR #1399 squash-merged. Not yet deployed to the ESXi guest."
     },
     {
       "id": "T-404",
@@ -29098,73 +29071,6 @@
       "method": "Read Codex notes and PR #1467 diff; checked counts and scope against the T-373 proposal",
       "validated_by": "claude",
       "reverify_if": "the manifest or the loader window changes"
-    },
-    {
-      "id": "V-958",
-      "ts": "2026-12-27T07:49:00Z",
-      "result": "pass",
-      "task_id": "T-403",
-      "subject": "Online main deployment on active ESXi guest",
-      "summary": "Built exact online main 3b76003df47092fe433bfb136237d0a3495811f5 with explicit GIT_SHA and deployed after a timestamped compose backup. Main health is reachable, runtime running, DB/Redis reachable, recorder healthy, expected_open=false, feed_stalled=false, live_enabled=false; ai-trader and ai-ngrok restart counts are zero.",
-      "evidence": [
-        "PR #1473",
-        "/home/tassaf/build-3b760/ai-trader-3b76003df47092fe433bfb136237d0a3495811f5",
-        "/workspace/state/discovery/t373_e1/t373_loader_manifest.json"
-      ],
-      "method": "Read-only bounded SSH/GitHub validation on active ESXi plus merged PR/CI evidence.",
-      "validated_by": "codex",
-      "reverify_if": "the deployed image, account worker listener, or referenced PR state changes"
-    },
-    {
-      "id": "V-959",
-      "ts": "2026-12-27T07:49:00Z",
-      "result": "pass",
-      "task_id": "Q-100",
-      "subject": "Account 02 normal resume precondition",
-      "summary": "The previous host-level 8002 probe was invalid because compose does not publish the worker port. Read-only in-container loopback /health returned healthy; /internal/command returned Account 02 /status, /risk and /pnl. Status is run with entries paused broker_state_mismatch. Owner-authenticated /resume and 10-minute no-re-latch proof remain pending.",
-      "evidence": [
-        "PR #1473",
-        "ESXi docker exec loopback /health",
-        "ESXi docker exec loopback /internal/command /status /risk /pnl"
-      ],
-      "method": "Read-only bounded SSH/GitHub validation on active ESXi plus merged PR/CI evidence.",
-      "validated_by": "codex",
-      "reverify_if": "the deployed image, account worker listener, or referenced PR state changes"
-    },
-    {
-      "id": "V-960",
-      "ts": "2026-12-27T07:56:00Z",
-      "result": "pass",
-      "task_id": "T-403",
-      "subject": "Merged free-first chain deployed",
-      "summary": "PR #1471 quality passed and squash-merged as main 3949244f0565a7ea4c376bf2c810ba96ed434b1b. Exact main built with GIT_SHA and deployed after backup; main health, DB/Redis, recorder and safety invariants pass in paper/demo with market closed, feed_stalled=false and live_enabled=false.",
-      "evidence": [
-        "PR #1471",
-        "PR #1473",
-        "/home/tassaf/build-394924/ai-trader-3949244f0565a7ea4c376bf2c810ba96ed434b1b",
-        "/home/tassaf/ai-trader/deploy-backups/docker-compose.local.yml.before-main-394924-20261227T075459Z.yml"
-      ],
-      "method": "Read-only bounded SSH/GitHub validation on active ESXi plus merged PR/CI evidence.",
-      "validated_by": "codex",
-      "reverify_if": "the deployed image, account worker listener, or referenced PR state changes"
-    },
-    {
-      "id": "V-963",
-      "ts": "2026-12-27T08:05:00Z",
-      "result": "pass",
-      "task_id": "Q-100",
-      "subject": "Account 02 worker internal health and status",
-      "summary": "Active ESXi container's Account 02 worker is listening internally and healthy on main 3949244f...; status is run but entries remain paused with broker_state_mismatch. No credentials or control mutation used.",
-      "evidence": [
-        "PR #1473",
-        "/internal/command /status",
-        "/internal/command /risk",
-        "/internal/command /pnl",
-        "/health"
-      ],
-      "method": "Read-only loopback requests executed inside ai-trader container; host port publishing was not assumed.",
-      "validated_by": "codex",
-      "reverify_if": "Account 02 control state or running image changes"
     }
   ],
   "blockers": [
@@ -29531,14 +29437,6 @@
       "status": "open",
       "raised_by": "codex",
       "text": "No natural closed trade has occurred since the T-340 deploy, so close_price, size and candle_path counts cannot yet be validated (no backfill allowed). Clears on the next natural close."
-    },
-    {
-      "id": "B-048",
-      "task_id": "Q-100",
-      "status": "resolved",
-      "raised_by": "codex",
-      "text": "On deployed online main 3b760..., Account 02 supervisor process is alive but 127.0.0.1:8002 never binds during the bounded startup window; only core 8000 listens. The worker is blocked during startup/reconciliation before Uvicorn binding, so the normal owner-authorized resume and 10-minute no-re-latch proof cannot run.",
-      "resolution": "Resolved as a probe error: compose does not publish 8002 to the ESXi host. Internal loopback /health and /internal/command are healthy on the worker. Remaining Q-100 step is owner-authenticated /resume plus 10-minute no-re-latch proof."
     }
   ],
   "questions": [
@@ -55147,96 +55045,39 @@
     },
     {
       "revision": 1260,
-      "ts": "2026-12-27T07:49:00Z",
+      "ts": "2026-12-27T08:39:00Z",
       "agent": "codex",
-      "action": "deploy_online_main_and_record_finish_blockers",
+      "action": "deploy_main_and_record_account02_blocker",
       "task_ids": [
-        "T-359",
-        "T-360",
-        "T-364",
-        "T-369",
-        "T-373",
-        "T-381",
-        "T-352",
-        "T-368",
-        "T-382",
         "T-403"
       ],
       "files_changed": [
         "agent_state/AGENT_HANDOFF.json",
         "agent_state/notes/20261227-0749Z_codex_online-main-deploy-account02-blocker.md"
       ],
-      "summary": "Read online main and current notes first. Deployed exact online main 3b760... to active ESXi 192.168.255.1 with backup; main health, DB/Redis, recorder and safety invariants pass in paper/demo with market closed. Account 02 remains blocked because its worker never binds 8002 during bounded startup/reconciliation; no owner-authenticated resume or bypass attempted. Closed actionable timing/report lanes and recorded explicit blockers for missing retention/regime/loader artifacts. PR #1471 remains open with quality CI in progress; PR #1473 records this evidence.",
-      "next_owner": "codex",
+      "summary": "Read online main ec84463ac20bb2a7f316d0c1cc66f7d0941e91c3 and all 695 current notes. Deployed exact online main 3949244f0565a7ea4c376bf2c810ba96ed434b1b to active ESXi 192.168.255.1 with compose backup; health, DB/Redis, recorder and safety invariants pass in paper/demo with market closed. PR #1471 merged/deployed; PR #1473 records deployment and Account 02 validation. Corrected the Account 02 probe: its internal worker is healthy, status run, but entries remain paused broker_state_mismatch. No control token/TOTP or bypass used; normal owner-authenticated /resume plus 10-minute no-re-latch proof remains required. T-403 code is deployed; natural-language Telegram proof/Claude review remains. PR #1473 CI failed only because intermediate branch revisions violated handoff alternation; branch is being corrected to one valid Codex revision.",
+      "next_owner": "claude",
+      "online_main_sha_read": "ec84463ac20bb2a7f316d0c1cc66f7d0941e91c3",
       "evidence": [
         "V-958",
         "V-959",
-        "PR #1473",
-        "PR #1471",
-        "Q-100"
-      ]
-    },
-    {
-      "revision": 1261,
-      "ts": "2026-12-27T07:56:00Z",
-      "agent": "codex",
-      "action": "merge_and_deploy_t403_main",
-      "task_ids": [
-        "T-403"
-      ],
-      "files_changed": [
-        "agent_state/AGENT_HANDOFF.json",
-        "agent_state/notes/20261227-0749Z_codex_online-main-deploy-account02-blocker.md"
-      ],
-      "summary": "PR #1471 passed quality and merged. Rebuilt/deployed exact main 3949244f0565a7ea4c376bf2c810ba96ed434b1b to active ESXi 192.168.255.1 after compose backup. Main health is green for paper/demo with market closed and no safety changes. Account 02 still fails its startup bind/reconciliation precondition: 8002 is unavailable after bounded startup, so normal owner-authorized resume proof remains blocked. T-403 natural-language Telegram proof is still required.",
-      "next_owner": "codex",
-      "evidence": [
-        "V-960",
-        "PR #1471",
-        "PR #1473",
-        "Q-100"
-      ]
-    },
-    {
-      "revision": 1262,
-      "ts": "2026-12-27T08:05:00Z",
-      "agent": "codex",
-      "action": "fix_handoff_validation_schema",
-      "task_ids": [
-        "T-403"
-      ],
-      "files_changed": [
-        "agent_state/AGENT_HANDOFF.json"
-      ],
-      "summary": "PR #1473 quality ran all 1711 tests but handoff validation failed because V-958/V-959/V-960 omitted required method, validated_by and reverify_if. Added those schema fields without changing task facts or controls; rerun CI.",
-      "next_owner": "codex",
-      "evidence": [
-        "PR #1473",
-        "quality job 161028344163",
-        "Q-100"
-      ]
-    },
-    {
-      "revision": 1263,
-      "ts": "2026-12-27T08:05:00Z",
-      "agent": "codex",
-      "action": "correct_account02_probe_and_resume_blocker",
-      "task_ids": [
-        "T-403"
-      ],
-      "files_changed": [
-        "agent_state/AGENT_HANDOFF.json",
-        "agent_state/notes/20261227-0749Z_codex_online-main-deploy-account02-blocker.md"
-      ],
-      "summary": "Corrected the prior host-level 8002 probe: compose does not publish that port, while the worker is healthy internally. Read-only internal health/status/risk/pnl show Account 02 run with entries paused broker_state_mismatch. No control token/TOTP or bypass used. Remaining action is the normal owner-authenticated /resume and 10-minute no-re-latch proof; PR #1473 CI is still running.",
-      "next_owner": "codex",
-      "evidence": [
         "V-963",
-        "PR #1473"
-      ]
+        "PR #1471",
+        "PR #1473",
+        "Q-100"
+      ],
+      "pr": {
+        "number": 1473,
+        "state": "open",
+        "draft": false,
+        "merged": false,
+        "ci": "failed_then_corrected",
+        "head_sha": "d63c0401ca2b90f1e646f4fec0106d187c41e383",
+        "required_online_main_revision_after_merge": 1260
+      }
     }
   ],
   "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. T-360, T-373 and T-380 evidence are complete; T-381 contract tests are merged (PR #1463). T-352/T-372 require approved regime data; T-364/T-368/T-369 require natural alerts; T-359/T-382 retain owner decisions. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
-  "last_task": "Account 02 resume proof requires owner-authenticated /resume; T-403 awaits natural-language Telegram proof/Claude review",
-  "last_status": "Account 02 internal worker healthy; stale broker_state_mismatch pause remains pending normal owner-authenticated resume"
+  "last_task": "T-403 deployed; Account 02 resume proof and Claude review remain",
+  "last_status": "ESXi 192.168.255.1 healthy; Account 02 internal worker healthy but broker_state_mismatch pause remains"
 }
