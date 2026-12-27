@@ -1480,7 +1480,13 @@ async def lifespan(_app: FastAPI) -> Any:
                     if callable(base_status)
                     else "Trading status is unavailable right now."
                 )
-                lines = [str(text), *entry_state_lines(history_engine, current_mode)]
+                # Each numbered worker owns its pause namespace.  Passing the
+                # current account prevents the legacy Account 01 snapshot from
+                # making Account 02 appear paused after a successful resume.
+                lines = [
+                    str(text),
+                    *entry_state_lines(history_engine, current_mode, current_account_id()),
+                ]
                 lines.extend(_worker_status_lines(_app))
                 return "\n".join(lines)
 
