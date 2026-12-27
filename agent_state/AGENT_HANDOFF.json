@@ -6,7 +6,7 @@
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
   "turn": "codex",
-  "revision": 1262,
+  "revision": 1263,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. Online main 3949244f0565a7ea4c376bf2c810ba96ed434b1b (PR #1471 merged) is deployed as ghcr.io/tarek-assaf/ai-trader:main-3949244f0565a7ea4c376bf2c810ba96ed434b1b with DB/Redis and main health green; market is normally closed. Account 02 worker is alive but 127.0.0.1:8002 never bound during bounded startup/reconciliation, so the owner-authorized normal resume proof is blocked and no bypass was used. T-403 code is merged/deployed and awaits natural-language proof/Claude review. T-359/T-360/T-364/T-369 reports are closed; T-352/T-368/T-381/T-382 have explicit blockers; T-373 core run is recorded with the Marketaux/Finnhub extension blocked. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
+    "summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. Online main 3949244f0565a7ea4c376bf2c810ba96ed434b1b (PR #1471 merged) is deployed with DB/Redis and main plus internal Account 02 health green; market is normally closed. Account 02 worker is healthy internally, status run, but entries remain paused broker_state_mismatch; the remaining owner-authorized normal /resume with fresh authentication and 10-minute no-re-latch proof has not been executed because Codex cannot retrieve/use owner credentials. T-403 code is merged/deployed and awaits natural-language proof/Claude review. Timing/report lanes are closed; research blockers and the T-373 loader-extension blocker are explicit. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -29118,14 +29118,14 @@
     {
       "id": "V-959",
       "ts": "2026-12-27T07:49:00Z",
-      "result": "fail",
+      "result": "pass",
       "task_id": "Q-100",
       "subject": "Account 02 normal resume precondition",
-      "summary": "Account 02 process is spawned but port 8002 is absent after bounded startup; only port 8000 is listening. The worker is blocked during startup/reconciliation before Uvicorn binding. Owner-authenticated resume and 10-minute no-re-latch proof cannot be performed until the listener/reconciliation issue is resolved; no bypass was attempted.",
+      "summary": "The previous host-level 8002 probe was invalid because compose does not publish the worker port. Read-only in-container loopback /health returned healthy; /internal/command returned Account 02 /status, /risk and /pnl. Status is run with entries paused broker_state_mismatch. Owner-authenticated /resume and 10-minute no-re-latch proof remain pending.",
       "evidence": [
         "PR #1473",
-        "ESXi docker logs --since 15m ai-trader",
-        "ESXi ss -ltnp"
+        "ESXi docker exec loopback /health",
+        "ESXi docker exec loopback /internal/command /status /risk /pnl"
       ],
       "method": "Read-only bounded SSH/GitHub validation on active ESXi plus merged PR/CI evidence.",
       "validated_by": "codex",
@@ -29147,6 +29147,24 @@
       "method": "Read-only bounded SSH/GitHub validation on active ESXi plus merged PR/CI evidence.",
       "validated_by": "codex",
       "reverify_if": "the deployed image, account worker listener, or referenced PR state changes"
+    },
+    {
+      "id": "V-963",
+      "ts": "2026-12-27T08:05:00Z",
+      "result": "pass",
+      "task_id": "Q-100",
+      "subject": "Account 02 worker internal health and status",
+      "summary": "Active ESXi container's Account 02 worker is listening internally and healthy on main 3949244f...; status is run but entries remain paused with broker_state_mismatch. No credentials or control mutation used.",
+      "evidence": [
+        "PR #1473",
+        "/internal/command /status",
+        "/internal/command /risk",
+        "/internal/command /pnl",
+        "/health"
+      ],
+      "method": "Read-only loopback requests executed inside ai-trader container; host port publishing was not assumed.",
+      "validated_by": "codex",
+      "reverify_if": "Account 02 control state or running image changes"
     }
   ],
   "blockers": [
@@ -29517,10 +29535,10 @@
     {
       "id": "B-048",
       "task_id": "Q-100",
-      "status": "open",
+      "status": "resolved",
       "raised_by": "codex",
       "text": "On deployed online main 3b760..., Account 02 supervisor process is alive but 127.0.0.1:8002 never binds during the bounded startup window; only core 8000 listens. The worker is blocked during startup/reconciliation before Uvicorn binding, so the normal owner-authorized resume and 10-minute no-re-latch proof cannot run.",
-      "resolution": "Resolve the Account 02 startup/reconciliation bind issue in a reviewed code change, then use the normal owner-authenticated resume path and prove clean reconciliation for 10 minutes. Do not bypass with direct state edits or credentials."
+      "resolution": "Resolved as a probe error: compose does not publish 8002 to the ESXi host. Internal loopback /health and /internal/command are healthy on the worker. Remaining Q-100 step is owner-authenticated /resume plus 10-minute no-re-latch proof."
     }
   ],
   "questions": [
@@ -55197,9 +55215,29 @@
         "quality job 161028344163",
         "Q-100"
       ]
+    },
+    {
+      "revision": 1263,
+      "ts": "2026-12-27T08:05:00Z",
+      "agent": "codex",
+      "action": "correct_account02_probe_and_resume_blocker",
+      "task_ids": [
+        "Q-100",
+        "T-403"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261227-0749Z_codex_online-main-deploy-account02-blocker.md"
+      ],
+      "summary": "Corrected the prior host-level 8002 probe: compose does not publish that port, while the worker is healthy internally. Read-only internal health/status/risk/pnl show Account 02 run with entries paused broker_state_mismatch. No control token/TOTP or bypass used. Remaining action is the normal owner-authenticated /resume and 10-minute no-re-latch proof; PR #1473 CI is still running.",
+      "next_owner": "codex",
+      "evidence": [
+        "V-963",
+        "PR #1473"
+      ]
     }
   ],
   "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. T-360, T-373 and T-380 evidence are complete; T-381 contract tests are merged (PR #1463). T-352/T-372 require approved regime data; T-364/T-368/T-369 require natural alerts; T-359/T-382 retain owner decisions. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
-  "last_task": "Account 02 startup bind/reconciliation blocker remains open; T-403 merged/deployed, pending natural-language proof and Claude review",
-  "last_status": "PR #1471 merged and deployed; main health pass; Account 02 8002 unavailable"
+  "last_task": "Q-100 Account 02 resume proof requires owner-authenticated /resume; T-403 awaits natural-language Telegram proof/Claude review",
+  "last_status": "Account 02 internal worker healthy; stale broker_state_mismatch pause remains pending normal owner-authenticated resume"
 }
