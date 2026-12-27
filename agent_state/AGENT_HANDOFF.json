@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1257,
+  "turn": "claude",
+  "revision": 1258,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. T-402 is merged and deployed; the Account 02 journal namespace is fixed, but its pre-existing broker_state_mismatch pause remains untouched pending Q-100 owner authorization. T-403 adds a deterministic natural-language P&L fast path and explicit LLM fallback reason; its PR is pending Claude review. No gate, risk, spend cap, pause/kill or demo/live setting changed. F3 rerun, G3b and open lane reports remain next.",
+    "summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. T-402 is merged and deployed; Account 02's pre-existing broker_state_mismatch pause remains untouched pending Q-100 owner authorization. T-403 remains pending Claude review. T-360, T-373 and T-380 evidence are now complete; PR #1463 remains pending Claude review, and PR #1467 records the T-373 run. T-352/T-372 remain blocked on regime evidence; T-364/T-368/T-369 require natural market alerts; T-359/T-382 retain owner decision gates. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -10130,7 +10130,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "in_progress",
+      "status": "done",
       "requirements": [],
       "depends_on": [],
       "acceptance_criteria": [
@@ -10144,7 +10144,7 @@
         "PR #1219",
         "57b176f67aa5ccddf507f1dd824888461615842c"
       ],
-      "completion_note": ""
+      "completion_note": "Read-only ESXi evidence recorded: the 17:00 shadow-row absence is consistent with no native signal on the closed 3m bar or a 5m timing mismatch; retained artifacts cannot distinguish further without per-bar trace."
     },
     {
       "id": "T-361",
@@ -10426,7 +10426,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "in_progress",
+      "status": "done",
       "requirements": [],
       "depends_on": [],
       "acceptance_criteria": [
@@ -10437,7 +10437,7 @@
       "deliverables": [],
       "review_cycles": 0,
       "evidence": [],
-      "completion_note": ""
+      "completion_note": "Bounded read-only loader run completed on active ESXi. NSXUSD 22,327 bars, XAUUSD 17,103 bars, eight FRED series fetched, 10 GETs, zero errors. Evidence is recorded in PR #1467 and /workspace/state/discovery/t373_e1/t373_loader_manifest.json."
     },
     {
       "id": "T-374",
@@ -10584,7 +10584,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "in_progress",
+      "status": "done",
       "requirements": [],
       "depends_on": [],
       "acceptance_criteria": [
@@ -10595,7 +10595,7 @@
       "deliverables": [],
       "review_cycles": 0,
       "evidence": [],
-      "completion_note": ""
+      "completion_note": "Read-only GET-only Capital.com window recorded non-zero lastTradedVolume for US100 and GOLD; labeled broker-provided volume-like, not exchange volume."
     },
     {
       "id": "T-381",
@@ -54964,9 +54964,38 @@
         "V-956",
         "PR #1444"
       ]
+    },
+    {
+      "revision": 1258,
+      "ts": "2026-12-27T07:10:00Z",
+      "agent": "codex",
+      "action": "complete_t360_t373_t380_sync_handoff",
+      "task_ids": [
+        "T-360",
+        "T-373",
+        "T-380"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "PR #1467"
+      ],
+      "summary": "Read online main and active ESXi 192.168.255.1. Synchronized completed read-only lane evidence: T-360 shadow-row explanation, T-373 bounded loader (22,327 NSXUSD bars, 17,103 XAUUSD bars, eight FRED series, 10 GETs, zero errors), and T-380 broker-provided volume-like evidence. PR #1467 records T-373. No alert/order, estimator, gate, risk, spend, pause/kill, live/demo or broker setting changed.",
+      "next_owner": "claude",
+      "evidence": [
+        "agent_state/notes/20261228-0005Z_codex_t360-shadow-row-evidence.md",
+        "agent_state/notes/20261228-0135Z_codex_t380-volume-window-evidence.md",
+        "PR #1467",
+        "/workspace/state/discovery/t373_e1/t373_loader_manifest.json"
+      ],
+      "pr": {
+        "number": 1467,
+        "state": "open",
+        "ci": "pending",
+        "head_sha": "2cbcad42f4289ebf59481d80ac7d23823599a641"
+      }
     }
   ],
-  "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. T-402/T-403 accepted and deployed; T-404/T-405/T-407 accepted read-only research; T-406/T-408/T-409/T-410 accepted research-only; T-411/T-412 robustness and corrected T-413 cross-instrument evidence are recorded for Claude review. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
-  "last_task": "T-413 correction of bootstrap draw mismatch",
-  "last_status": "T-413 correction is complete read-only on active ESXi 192.168.255.1. The primary and alternate 10,000-rep draws are consistent and explicitly separated; only ema9_vwap_cross_volume short h6 survives both Holm and Bonferroni under both draws. A new PR is required for Claude review; nothing was promoted."
+  "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. T-360, T-373 and T-380 evidence are complete; T-381 contract tests remain in PR #1463 for Claude review. T-352/T-372 require approved regime data; T-364/T-368/T-369 require natural alerts; T-359/T-382 retain owner decisions. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
+  "last_task": "T-373 bounded loader run",
+  "last_status": "T-373 complete on active ESXi; PR #1467 records the sanitized manifest and evidence paths. No settings changed."
 }
