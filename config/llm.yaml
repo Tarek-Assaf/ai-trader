@@ -131,7 +131,8 @@ share:
   free_heavy_gemini: free_heavy_groq
 
 roles:
-  router_intent: cheap
+  # Telegram natural-language intent uses free providers first; paid Claude is the final fallback.
+  router_intent: free_light_gemini
   data_summarizer: cheap
   news_macro_analyst: mid
   technical_analyst: mid

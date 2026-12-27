@@ -297,7 +297,7 @@ def test_the_checked_in_config_uses_all_free_providers_before_paid_fallback() ->
     path = Path(__file__).resolve().parents[2] / "config" / "llm.yaml"
     raw = yaml.safe_load(path.read_text(encoding="utf-8"))
     client = LLMClient(config=raw, providers={}, ledger=Ledger())
-    for role in ("discovery_planner", "discovery_researcher", "discovery_analyst"):
+    for role in ("router_intent", "discovery_planner", "discovery_researcher", "discovery_analyst"):
         chain: list[str] = []
         name: str | None = client.roles[role]
         while name is not None and name not in chain:
