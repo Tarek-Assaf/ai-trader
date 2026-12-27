@@ -6,7 +6,7 @@
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
   "turn": "codex",
-  "revision": 1261,
+  "revision": 1262,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -29110,7 +29110,10 @@
         "PR #1473",
         "/home/tassaf/build-3b760/ai-trader-3b76003df47092fe433bfb136237d0a3495811f5",
         "/workspace/state/discovery/t373_e1/t373_loader_manifest.json"
-      ]
+      ],
+      "method": "Read-only bounded SSH/GitHub validation on active ESXi plus merged PR/CI evidence.",
+      "validated_by": "codex",
+      "reverify_if": "the deployed image, account worker listener, or referenced PR state changes"
     },
     {
       "id": "V-959",
@@ -29123,7 +29126,10 @@
         "PR #1473",
         "ESXi docker logs --since 15m ai-trader",
         "ESXi ss -ltnp"
-      ]
+      ],
+      "method": "Read-only bounded SSH/GitHub validation on active ESXi plus merged PR/CI evidence.",
+      "validated_by": "codex",
+      "reverify_if": "the deployed image, account worker listener, or referenced PR state changes"
     },
     {
       "id": "V-960",
@@ -29137,7 +29143,10 @@
         "PR #1473",
         "/home/tassaf/build-394924/ai-trader-3949244f0565a7ea4c376bf2c810ba96ed434b1b",
         "/home/tassaf/ai-trader/deploy-backups/docker-compose.local.yml.before-main-394924-20261227T075459Z.yml"
-      ]
+      ],
+      "method": "Read-only bounded SSH/GitHub validation on active ESXi plus merged PR/CI evidence.",
+      "validated_by": "codex",
+      "reverify_if": "the deployed image, account worker listener, or referenced PR state changes"
     }
   ],
   "blockers": [
@@ -55168,6 +55177,25 @@
         "V-960",
         "PR #1471",
         "PR #1473"
+      ]
+    },
+    {
+      "revision": 1262,
+      "ts": "2026-12-27T08:05:00Z",
+      "agent": "codex",
+      "action": "fix_handoff_validation_schema",
+      "task_ids": [
+        "T-403",
+        "Q-100"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "PR #1473 quality ran all 1711 tests but handoff validation failed because V-958/V-959/V-960 omitted required method, validated_by and reverify_if. Added those schema fields without changing task facts or controls; rerun CI.",
+      "next_owner": "codex",
+      "evidence": [
+        "PR #1473",
+        "quality job 161028344163"
       ]
     }
   ],
