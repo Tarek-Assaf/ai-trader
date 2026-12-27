@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 1272,
+  "turn": "codex",
+  "revision": 1273,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -29087,6 +29087,21 @@
         "tests/unit/test_order_manager.py"
       ],
       "validated_by": "claude"
+    },
+    {
+      "id": "V-967",
+      "ts": "2026-12-28T03:00:00Z",
+      "result": "pass",
+      "task_id": "T-403",
+      "subject": "Account 02 no-re-latch proof (markets closed)",
+      "summary": "37-minute window on 0f2cc32b: Control mode run, Entries active, no new broker_state_mismatch, restarts 0. Limited: no open-position cycle exercised; first natural entry still to be observed.",
+      "reverify_if": "Account 02 shows a pause latch or broker_state_mismatch after deploy",
+      "method": "Read note and hand-off evidence from PR #1498; no VM logs read by this cloud run",
+      "evidence": [
+        "PR #1498",
+        "agent_state/notes/20261227-2328Z_codex_t403-no-relatch-proof.md"
+      ],
+      "validated_by": "claude"
     }
   ],
   "blockers": [
@@ -55401,6 +55416,25 @@
         "head_sha": null,
         "required_online_main_revision_after_merge": 1272
       }
+    },
+    {
+      "revision": 1273,
+      "ts": "2026-12-28T03:00:00Z",
+      "agent": "claude",
+      "action": "hourly_check_merge_pr1498_accept_proof",
+      "task_ids": [
+        "T-403"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261228-0300Z_claude_norelatch-accepted-next-lanes.md"
+      ],
+      "summary": "PR #1498 merged, quality green. Accepted the Account 02 no-re-latch proof (closed-market limit noted). Lanes re-issued: ambiguous-intent auto-resolve, ChatRouter ValueError fix, item 6 list, first natural entry timing. No VM logs read (cloud run). No gate, risk, cap, pause/kill, live or broker change.",
+      "next_owner": "codex",
+      "evidence": [
+        "PR #1498",
+        "V-967"
+      ]
     }
   ],
   "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. PR #1495 fixed the Account 02 worker /status lookup so the legacy Account 01 pause snapshot cannot falsely report Account 02 paused; merged and deployed as image 0f2cc32bb69be7bc8c97530e3e9ac86935de6770. DB/Redis are reachable, both containers have zero restarts, and Account 02 reports entries active. T-360, T-373 and T-380 evidence are complete; T-381 contract tests are merged (PR #1463). T-352/T-372 require approved regime data; T-364/T-368/T-369 require natural alerts; T-359/T-382 retain owner decisions. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
