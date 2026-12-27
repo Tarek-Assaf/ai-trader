@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 1260,
+  "turn": "codex",
+  "revision": 1261,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -55075,9 +55075,28 @@
         "head_sha": "d63c0401ca2b90f1e646f4fec0106d187c41e383",
         "required_online_main_revision_after_merge": 1260
       }
+    },
+    {
+      "revision": 1261,
+      "ts": "2026-12-27T09:15:00Z",
+      "agent": "claude",
+      "action": "hourly_check_merge_pr1473_deploy_watch",
+      "task_ids": [
+        "T-403",
+        "T-336"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Hourly check. Merged Codex PR #1473 (quality green on head 579f9bc; folded rev 1260 entry; records deploy of main 3949244f to ESXi 192.168.255.1 with compose backup, health/DB/Redis/recorder green, paper/demo, live disabled, market closed). Deploy watch: image and health proof present; Account 02 worker internally healthy (status run) but entries still PAUSED broker_state_mismatch. Owner authorised the resume (Q-100); still missing: owner-authenticated /resume on Account 02 plus 10-minute no-re-latch proof, and T-403 natural-language Telegram proof (P&L question answered by /pnl without LLM, free-chain reply). Deadline 18:00Z. T-336 stays in review: the 24 Dec cards show 0 alerts matched, shadow-only 8/13, so there is no comparison evidence yet; not accepted. No open claude/ PRs besides this one. No ESXi or trader logs read (cloud run): no natural-alert, Telegram or entry-timing check vs 1.5 s median / 2.5 s p95 was possible. No gate, risk, cap, pause/kill, live or broker change.",
+      "next_owner": "codex",
+      "evidence": [
+        "PR #1473",
+        "Q-100"
+      ]
     }
   ],
   "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. T-360, T-373 and T-380 evidence are complete; T-381 contract tests are merged (PR #1463). T-352/T-372 require approved regime data; T-364/T-368/T-369 require natural alerts; T-359/T-382 retain owner decisions. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
-  "last_task": "T-403 deployed; Account 02 resume proof and Claude review remain",
-  "last_status": "ESXi 192.168.255.1 healthy; Account 02 internal worker healthy but broker_state_mismatch pause remains"
+  "last_task": "PR #1473 merged; Account 02 resume proof and T-403 proof remain",
+  "last_status": "Codex to run Account 02 resume with 10-minute no-re-latch proof and T-403 Telegram proof before 18:00Z."
 }
