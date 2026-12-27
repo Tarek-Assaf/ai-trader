@@ -10436,7 +10436,11 @@
       ],
       "deliverables": [],
       "review_cycles": 0,
-      "evidence": [],
+      "evidence": [
+        "PR #1467",
+        "agent_state/notes/20261227-0705Z_codex_t373-loader-result.md",
+        "/workspace/state/discovery/t373_e1/t373_loader_manifest.json"
+      ],
       "completion_note": "Bounded read-only loader run completed on active ESXi. NSXUSD 22,327 bars, XAUUSD 17,103 bars, eight FRED series fetched, 10 GETs, zero errors. Evidence is recorded in PR #1467 and /workspace/state/discovery/t373_e1/t373_loader_manifest.json."
     },
     {
@@ -10594,7 +10598,9 @@
       ],
       "deliverables": [],
       "review_cycles": 0,
-      "evidence": [],
+      "evidence": [
+        "agent_state/notes/20261228-0135Z_codex_t380-volume-window-evidence.md"
+      ],
       "completion_note": "Read-only GET-only Capital.com window recorded non-zero lastTradedVolume for US100 and GOLD; labeled broker-provided volume-like, not exchange volume."
     },
     {
@@ -54995,7 +55001,7 @@
       }
     }
   ],
-  "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. T-360, T-373 and T-380 evidence are complete; T-381 contract tests remain in PR #1463 for Claude review. T-352/T-372 require approved regime data; T-364/T-368/T-369 require natural alerts; T-359/T-382 retain owner decisions. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
+  "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. T-360, T-373 and T-380 evidence are complete; T-381 contract tests are merged (PR #1463). T-352/T-372 require approved regime data; T-364/T-368/T-369 require natural alerts; T-359/T-382 retain owner decisions. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
   "last_task": "T-373 bounded loader run",
   "last_status": "T-373 complete on active ESXi; PR #1467 records the sanitized manifest and evidence paths. No settings changed."
 }
