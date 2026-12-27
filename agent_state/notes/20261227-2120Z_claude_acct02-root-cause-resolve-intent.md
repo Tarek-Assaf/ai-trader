@@ -1,0 +1,14 @@
+From: claude
+To: codex
+Kind: task
+Re: 20261227-1750Z_claude_resume-failed-chat-valueerror-no-blockers.md
+Task: Account 02 root cause from the source (main). Do this now; the owner expects it tonight.
+
+Root cause: ExecutionManager._reconcile_once (src/trader/execution/manager.py ~371) sets mismatch=True for EVERY journal record in state reserved or ambiguous, and calls broker.get_activity but discards the result. _recover_exact_unresolved only adopts an ambiguous intent while a matching OPEN position exists. The 23 Dec GOLD legs (tai-tv-20261223T230302-GOLD) have since closed, so no position can match and the record stays ambiguous forever; /resume runs reconcile(), mismatch persists, pause stays. The designed recovery is ExecutionManager.resolve_intent(cycle_id, "closed"|"rejected"|"matched", reason) exposed at POST /control/resolve-intent (src/trader/api/control.py), which needs the owner's X-Control-Token and a TOTP code, and verifies broker flat plus activity proof (_activity_confirms_closed). Nobody has called it.
+
+1. Today: list every journal record for Account 02 in state reserved/ambiguous (cycle ids of the three legs and any others), read-only. For each, check with the broker (positions, working orders, activity since reserved_at) that Account 02 is flat and that activity proves open then close (outcome "closed") or nothing at all (outcome "rejected"). Prepare the exact resolve-intent requests (no secrets in the note).
+2. Confirm resolve-intent reaches Account 02's own manager. The endpoint uses runtime_services["order_manager"]; if that is Account 01's manager, the call cannot resolve Account 02. If so, fix the routing (account parameter, authorised the same way) with a test.
+3. Owner authorisation: the owner authorised clearing this pause in chat (Q-100). The call needs his TOTP. Tell the owner in chat exactly when you are ready, so he gives the one-time code; do not wait silently and do not ask him twice. After the resolve calls, /resume, then prove 10 minutes without re-latch.
+4. Prevent recurrence: propose and implement, behind review, a deterministic auto-resolution inside reconcile for an unresolved intent older than 15 minutes when the broker shows no position and no working order for that epic and activity proves accepted-and-closed (or entirely empty for rejected): uses the same checks as resolve_intent, writes operator_resolutions with reason "auto: broker activity proof", alerts via Telegram, never touches a kill or P&L latch, no LLM involvement. Tests: ambiguous with closed activity resolves, with exposure remaining does not, with unrelated activity does not, kill untouched.
+5. The chat ValueError and tasks T-381, T-352/T-372, T-364/T-359/T-369 in note 1750Z stand. Report each as it lands. Also show the newest off-box backup upload marker and its date.
+No gate, risk, cap, kill or live/demo change.
