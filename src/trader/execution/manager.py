@@ -11,6 +11,7 @@ from concurrent.futures import Future, ThreadPoolExecutor
 from contextlib import contextmanager
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime, timedelta
+from decimal import Decimal, InvalidOperation
 from typing import Protocol
 
 from trader.execution.brokers.base import (
@@ -712,8 +713,16 @@ class OrderManager:
             was_killed = self._journal.is_killed()
             if was_killed and not self._flatten_everything():
                 raise ExecutionPaused("kill is latched until all broker orders are closed")
+            # A resume is an owner-authenticated recovery action.  Give it one
+            # bounded chance to reconcile intents left in ``reserved`` or
+            # ``ambiguous`` after a lost broker response.  The normal polling
+            # path remains fail-closed; only this explicit resume path may
+            # resolve an intent as rejected, and only after positions,
+            # working orders, and cycle-matching broker activity are absent.
+            self._resolve_unresolved_for_owner_resume()
             if not self.reconcile():
-                raise ExecutionPaused("broker state is unresolved")
+                reason = self._journal.pause_reason() or "broker state is unresolved"
+                raise ExecutionPaused(f"resume blocked: {reason}")
             if was_killed:
                 self._journal.clear_kill()
             self._journal.clear_pause()
@@ -721,6 +730,170 @@ class OrderManager:
             self._external_pause_latched = False
             self._last_pause_alert = None
             self._kill_alerted = False
+
+    def _resolve_unresolved_for_owner_resume(self) -> None:
+        """Resolve only provably orphaned intents during explicit owner resume.
+
+        A lost confirmation must never be retried automatically.  If the fresh
+        broker snapshot is flat, there are no working orders, and the activity
+        history contains no event attributable to the unresolved cycle, the
+        owner has supplied the final recovery authorization by invoking
+        ``/resume``.  We journal the intent as rejected (without sending an
+        order) so the next reconciliation can clear the stale mismatch latch.
+        Any attributable activity remains unresolved and therefore keeps the
+        account paused.
+        """
+        records = tuple(
+            record
+            for record in self._journal.records()
+            if record.get("execution_state") in {"reserved", "ambiguous"}
+        )
+        if not records:
+            return
+
+        positions = tuple(self._broker.get_positions())
+        working_orders = tuple(self._broker.get_open_orders())
+        if positions or working_orders:
+            # Let the regular reconcile path adopt exact positions or report
+            # the concrete broker mismatch.  Never infer rejection while the
+            # account has any exposure or pending order.
+            return
+
+        starts: list[datetime] = []
+        for record in records:
+            try:
+                starts.append(datetime.fromisoformat(str(record["reserved_at"])))
+            except (KeyError, TypeError, ValueError):
+                # A malformed intent is not safe to auto-resolve.
+                return
+        activity = self._activity_since(min(starts), datetime.now(UTC))
+        for record in records:
+            raw_order = record.get("execution_order")
+            if not isinstance(raw_order, Mapping):
+                return
+            try:
+                order = restored_order(raw_order)
+            except (KeyError, TypeError, ValueError):
+                return
+            if self._activity_matches_unresolved_order(record, order, activity):
+                # Activity that could belong to this cycle is evidence of a
+                # broker outcome, not proof of rejection.  Keep the latch.
+                continue
+            self._journal.mark(
+                order.client_order_id,
+                "rejected",
+                resolution_reason=(
+                    "owner-authenticated resume verified no broker position, "
+                    "working order, or cycle-matching activity; no retry"
+                ),
+            )
+
+    @classmethod
+    def _activity_matches_unresolved_order(
+        cls,
+        record: Mapping[str, object],
+        order: OrderRequest,
+        activity: Sequence[Mapping[str, object]],
+    ) -> bool:
+        """Return true only for activity plausibly attributable to this intent.
+
+        Capital.com history rows vary by endpoint version.  Prefer explicit
+        deal/client references; fall back to epic, side, size and a nearby
+        timestamp only when all are present.  An unrelated same-epic event must
+        not prevent an owner from recovering an account-level stale latch.
+        """
+        expected_ids = {
+            str(value).strip()
+            for value in (
+                record.get("deal_id"),
+                order.client_order_id,
+            )
+            if value is not None and str(value).strip()
+        }
+        try:
+            reserved_at = datetime.fromisoformat(str(record["reserved_at"]))
+        except (KeyError, TypeError, ValueError):
+            return True
+        for item in activity:
+            if not isinstance(item, Mapping):
+                continue
+            identifiers = cls._activity_identifiers(item)
+            if identifiers & expected_ids:
+                return True
+            epic = item.get("epic")
+            market = item.get("market")
+            if epic is None and isinstance(market, Mapping):
+                epic = market.get("epic")
+            if str(epic or "").strip() != order.epic:
+                continue
+            direction = cls._activity_direction(item)
+            if direction is None or direction != order.direction.value:
+                continue
+            size = cls._activity_size(item)
+            if size is None or size != order.size:
+                continue
+            timestamp = cls._activity_timestamp(item)
+            if timestamp is None:
+                continue
+            if abs((timestamp - reserved_at).total_seconds()) <= 300:
+                return True
+        return False
+
+    @staticmethod
+    def _activity_identifiers(item: Mapping[str, object]) -> set[str]:
+        names = (
+            "dealId",
+            "deal_id",
+            "orderId",
+            "order_id",
+            "clientOrderId",
+            "client_order_id",
+            "dealReference",
+            "deal_reference",
+            "reference",
+        )
+        values: set[str] = set()
+        for name in names:
+            value = item.get(name)
+            if isinstance(value, str) and value.strip():
+                values.add(value.strip())
+        return values
+
+    @staticmethod
+    def _activity_direction(item: Mapping[str, object]) -> str | None:
+        for name in ("direction", "side", "dealDirection", "positionDirection"):
+            value = item.get(name)
+            if isinstance(value, str) and value.upper() in {"BUY", "SELL"}:
+                return value.upper()
+        return None
+
+    @staticmethod
+    def _activity_size(item: Mapping[str, object]) -> Decimal | None:
+        for name in ("size", "quantity", "dealSize", "filledSize"):
+            value = item.get(name)
+            if value is None or isinstance(value, bool):
+                continue
+            try:
+                parsed = Decimal(str(value))
+            except (InvalidOperation, ValueError):
+                continue
+            if parsed.is_finite() and parsed > 0:
+                return parsed
+        return None
+
+    @staticmethod
+    def _activity_timestamp(item: Mapping[str, object]) -> datetime | None:
+        for name in ("timestamp", "date", "createdDate", "activityDate", "time"):
+            value = item.get(name)
+            if isinstance(value, datetime):
+                return value if value.tzinfo is not None else value.replace(tzinfo=UTC)
+            if isinstance(value, str) and value.strip():
+                try:
+                    parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+                except ValueError:
+                    continue
+                return parsed if parsed.tzinfo is not None else parsed.replace(tzinfo=UTC)
+        return None
 
     def _read_controls(self) -> ControlMode:
         if self._control_source is None:
