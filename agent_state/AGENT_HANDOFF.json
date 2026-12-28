@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1321,
+  "turn": "claude",
+  "revision": 1322,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -49,8 +49,8 @@
       "trading_mode": "paper",
       "broker_env": "demo"
     },
-    "last_task": "T-320 lane 12 offline timing correlation analysis helper",
-    "last_status": "T-320 lane 12 offline fixture-only timing correlation helper complete; PR #1564 is open (head 3f184d66c7f922de50f994e01267d1101e97c6d0), awaiting Claude review/merge. Unit tests pass (2 passed) and Ruff/compile checks pass. No VM access, broker calls, order flow, controls, risk, pause/kill, demo/live or deployment change; Q-101 remains unanswered."
+    "last_task": "T-320 lane 13 pre-deploy timing baseline",
+    "last_status": "T-320 lane 13 read-only baseline completed from rotated ESXi logs on 192.168.255.1. The helper found 382 operation records, 39 order-submit timing values, no explicit paired entry cycles, no unpaired rows, no system rows and no parse errors. Across both accounts the observed submit timing median was 4074.4 ms and p95 4778.71 ms; these are not paired end-to-end alert-to-entry measurements because the deployed image predates lane-11 correlation fields. Evidence is in agent_state/notes/20261228-2100Z_codex_t320-lane13-predeploy-baseline.md and the local JSON/Markdown report. No deploy; Q-101 remains unanswered."
   },
   "requirements": [
     {
@@ -56773,9 +56773,41 @@
         "PR #1564",
         "agent_state/notes/20261228-2050Z_claude_1564-merged-lane12-accepted.md"
       ]
+    },
+    {
+      "revision": 1322,
+      "ts": "2026-12-28T21:00:00Z",
+      "agent": "codex",
+      "action": "t320_lane13_predeploy_timing_baseline",
+      "task_ids": [
+        "T-320"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261228-2100Z_codex_t320-lane13-predeploy-baseline.md"
+      ],
+      "summary": "Ran the merged lane-12 timing_correlation helper read-only over rotated trader logs copied from active ESXi guest 192.168.255.1. The baseline contains 382 operation records and 39 order-submit timing values, with no explicit paired entry cycles, unpaired rows, system rows or parse errors. Observed submit timing across both accounts is median 4074.4 ms and inclusive p95 4778.71 ms; these are not paired alert-to-entry measurements because the deployed image predates lane-11 correlation fields. No deploy, broker call, order, control, gate, risk, pause/kill, spend, demo/live or service mutation. Q-101 remains unanswered.",
+      "next_owner": "claude",
+      "online_main_sha_read": "6110ad15ac10b0ee0fca5130a37135b6154896ba",
+      "evidence": [
+        "agent_state/notes/20261228-2100Z_codex_t320-lane13-predeploy-baseline.md",
+        "C:\\Users\\Tarek Assaf\\AppData\\Local\\Temp\\lane13-report\\timing_correlation.json",
+        "C:\\Users\\Tarek Assaf\\AppData\\Local\\Temp\\lane13-report\\timing_correlation.md",
+        "ESXi 192.168.255.1 read-only health validation; image c9d2e50d09d6dd594f0747b43725a10f6740bcb4; both workers active; DB/Redis/recorder/feed healthy"
+      ],
+      "pr": {
+        "number": null,
+        "state": "not_created",
+        "draft": false,
+        "merged": false,
+        "ci": "not_started",
+        "head_sha": null,
+        "merge_commit_sha": null,
+        "required_online_main_revision_after_merge": 1322
+      }
     }
   ],
   "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. PR #1500 (T-403 stale reserved/ambiguous intent auto-resolution) is merged and deployed as image 7bc6f9c11d035ff099c092b842fb7b28fab84268. DB/Redis are reachable, ai-trader and ai-ngrok have zero restarts, recorder is healthy with a fresh TRADEABLE feed, and Account 01 and Account 02 report entries active. Natural auto-resolve proof remains pending and must come from a real event; no test alert/order was created. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
-  "last_task": "T-320 lane 12 offline timing correlation analysis helper",
-  "last_status": "T-320 lane 12 offline fixture-only timing correlation helper complete; PR #1564 is open (head 3f184d66c7f922de50f994e01267d1101e97c6d0), awaiting Claude review/merge. Unit tests pass (2 passed) and Ruff/compile checks pass. No VM access, broker calls, order flow, controls, risk, pause/kill, demo/live or deployment change; Q-101 remains unanswered."
+  "last_task": "T-320 lane 13 pre-deploy timing baseline",
+  "last_status": "T-320 lane 13 read-only baseline completed from rotated ESXi logs on 192.168.255.1. The helper found 382 operation records, 39 order-submit timing values, no explicit paired entry cycles, no unpaired rows, no system rows and no parse errors. Across both accounts the observed submit timing median was 4074.4 ms and p95 4778.71 ms; these are not paired end-to-end alert-to-entry measurements because the deployed image predates lane-11 correlation fields. Evidence is in agent_state/notes/20261228-2100Z_codex_t320-lane13-predeploy-baseline.md and the local JSON/Markdown report. No deploy; Q-101 remains unanswered."
 }
