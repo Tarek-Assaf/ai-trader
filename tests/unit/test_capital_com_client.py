@@ -14,7 +14,10 @@ from trader.integrations.capital_com import (
     CapitalComError,
     Resolution,
 )
-from trader.integrations.capital_com.client import order_timing_context
+from trader.integrations.capital_com.client import (
+    current_order_timing_context,
+    order_timing_context,
+)
 from trader.integrations.capital_com.rate_limit import RateLimitError, RedisRateLimiter
 
 
@@ -400,6 +403,23 @@ def test_timing_log_for_open_request_is_sanitized(
     assert "request_sent_ms=" in records[0]
     assert "response_received_ms=" in records[0]
     assert "connection=unknown" in records[0]
+    assert "cycle_id=cycle-tp1" in records[0]
     assert "client_order_id=cycle-tp1" in records[0]
+    assert "operation_class=entry" in records[0]
     assert "key-secret" not in records[0]
     assert "password-secret" not in records[0]
+
+
+def test_timing_context_rejects_unknown_class_and_inherits_parent_cycle() -> None:
+    with pytest.raises(ValueError, match="unknown timing operation class"):
+        with order_timing_context("leg-1", operation_class="unknown"):
+            pass
+
+    with order_timing_context(None, cycle_id="cycle-1", operation_class="entry"):
+        with order_timing_context("leg-1", operation_class="partial_exit"):
+            context = current_order_timing_context()
+
+    assert context is not None
+    assert context.cycle_id == "cycle-1"
+    assert context.client_order_id == "leg-1"
+    assert context.operation_class == "partial_exit"

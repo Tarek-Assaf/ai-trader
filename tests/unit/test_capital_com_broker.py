@@ -161,6 +161,9 @@ def test_batch_order_logs_dispatch_and_request_spans_without_extra_reads(caplog)
     assert "open_response_received_ms=" in span
     assert "confirm_request_started_ms=" in span
     assert "confirm_response_received_ms=" in span
+    assert "cycle_id=system:entry:local-001" in span
+    assert "client_order_id=local-001" in span
+    assert "operation_class=entry" in span
 
 
 def test_batch_orders_use_one_open_confirmation_per_leg_without_position_reads() -> None:

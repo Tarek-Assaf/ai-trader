@@ -166,6 +166,16 @@ class OrderManager:
     def positions(self) -> tuple[Position, ...]:
         return self._positions
 
+    @contextmanager
+    def _timing_context(self, cycle_id: str, operation_class: str) -> Iterator[None]:
+        """Propagate sanitized correlation fields when the broker supports them."""
+        factory = getattr(self._broker, "timing_context", None)
+        if callable(factory):
+            with factory(cycle_id, operation_class):
+                yield
+        else:
+            yield
+
     def _pause(self, reason: str) -> None:
         self._paused = True
         try:
@@ -1317,13 +1327,14 @@ class OrderManager:
                     self._pause("control_blocked_order_persistence_failed")
                 raise ExecutionPaused("control activated before broker submission")
             try:
-                if self._batch_submission:
-                    place_order = getattr(
-                        self._broker, "place_order_batch", self._broker.place_order
-                    )
-                    receipt = place_order(order)
-                else:
-                    receipt = self._broker.place_order(order)
+                with self._timing_context(cycle_id, "entry"):
+                    if self._batch_submission:
+                        place_order = getattr(
+                            self._broker, "place_order_batch", self._broker.place_order
+                        )
+                        receipt = place_order(order)
+                    else:
+                        receipt = self._broker.place_order(order)
                 broker_done = time.perf_counter()
                 receipt_validation_started = broker_done
                 if (
@@ -1352,11 +1363,13 @@ class OrderManager:
                 post_reconcile_done = time.perf_counter()
                 submit_done = time.perf_counter()
                 LOGGER.info(
-                    "order submit timing cycle_id=%s reconcile_ms=%.1f guardian_ms=%.1f "
+                    "order submit timing cycle_id=%s client_order_id=%s "
+                    "operation_class=entry reconcile_ms=%.1f guardian_ms=%.1f "
                     "reservation_ms=%.1f broker_ms=%.1f receipt_validation_ms=%.1f "
                     "journal_ms=%.1f verification_schedule_ms=%.1f total_ms=%.1f "
                     "alert_to_entry_ms=%s",
                     cycle_id,
+                    order.client_order_id,
                     (preflight_reconcile_done - reconcile_started) * 1000,
                     (guardian_done - guardian_started) * 1000,
                     (reserved_done - reservation_started) * 1000,
@@ -1454,8 +1467,11 @@ class OrderManager:
         if not callable(place):
             place = self._broker.place_order
         LOGGER.info(
-            "capital batch leg dispatch timing client_order_id=%s thread=%s dispatch_start_ms=%.1f",
+            "capital batch leg dispatch timing cycle_id=%s client_order_id=%s "
+            "operation_class=%s thread=%s dispatch_start_ms=%.1f",
+            cycle_id,
             order.client_order_id,
+            "retry" if retry_refusal else "entry",
             threading.current_thread().name,
             time.time() * 1000,
         )
@@ -1470,7 +1486,8 @@ class OrderManager:
                         client_order_id=bounded_leg_cycle_id(order.client_order_id, 99),
                     )
                 )
-                receipt = place(wire_order)
+                with self._timing_context(cycle_id, "retry" if attempt else "entry"):
+                    receipt = place(wire_order)
                 if wire_order is not order:
                     receipt = replace(receipt, client_order_id=order.client_order_id)
                 break
@@ -1657,8 +1674,9 @@ class OrderManager:
             ) + tuple(r.position for r in receipts if r is not None)
             self._schedule_post_submit_verification()
             LOGGER.info(
-                "staged batch order submit timing cycle_id=%s legs=%s leg1_ms=%.1f "
-                "siblings_ms=%.1f total_ms=%.1f alert_to_entry_ms=%s",
+                "staged batch order submit timing cycle_id=%s client_order_id=null "
+                "operation_class=entry legs=%s leg1_ms=%.1f siblings_ms=%.1f "
+                "total_ms=%.1f alert_to_entry_ms=%s",
                 cycle_id,
                 len([receipt for receipt in receipts if receipt is not None]),
                 (leg1_finished - started) * 1000,
@@ -1779,7 +1797,10 @@ class OrderManager:
                     if callable(set_retry_guard):
                         set_retry_guard(lambda: self._require_batch_retry_controls())
                     try:
-                        batch_receipts = tuple(batch_place(tuple(order for _, order in prepared)))
+                        with self._timing_context(cycle_id, "entry"):
+                            batch_receipts = tuple(
+                                batch_place(tuple(order for _, order in prepared))
+                            )
                     finally:
                         if callable(set_retry_guard):
                             set_retry_guard(None)
@@ -1825,7 +1846,8 @@ class OrderManager:
                 self._schedule_post_submit_verification()
                 verification_ms = (time.perf_counter() - verification_started) * 1000
                 LOGGER.info(
-                    "batch order submit timing cycle_id=%s legs=%s reconcile_before_ms=%.1f "
+                    "batch order submit timing cycle_id=%s client_order_id=null "
+                    "operation_class=entry legs=%s reconcile_before_ms=%.1f "
                     "preflight_ms=%.1f broker_call_ms=%.1f verification_schedule_ms=%.1f "
                     "total_ms=%.1f alert_to_entry_ms=%s",
                     cycle_id,

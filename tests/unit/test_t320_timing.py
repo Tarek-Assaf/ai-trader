@@ -57,6 +57,8 @@ def test_manager_stages_measure_their_own_step(tmp_path, caplog, monkeypatch):
     line = _line(caplog, "order submit timing")
     for stage in (
         "reconcile_ms=100.0 ",
+        "client_order_id=cycle-1",
+        "operation_class=entry",
         "guardian_ms=200.0 ",
         "reservation_ms=30.0 ",
         "broker_ms=400.0 ",
@@ -81,6 +83,8 @@ def test_three_leg_group_logs_verification_and_alert_time(tmp_path, caplog, monk
 
     line = _line(caplog, "batch order submit timing")
     assert "reconcile_before_ms=100.0 " in line
+    assert "client_order_id=null" in line
+    assert "operation_class=entry" in line
     assert "verification_schedule_ms=100.0 " in line
     assert "alert_to_entry_ms=1200.0" in line
     assert not manager._alert_received_at
