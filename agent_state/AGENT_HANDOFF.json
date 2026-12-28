@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 1278,
+  "turn": "codex",
+  "revision": 1279,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -29133,6 +29133,21 @@
         "agent_state/notes/20261228-0136Z_codex_t403-deploy-proof.md"
       ],
       "validated_by": "claude"
+    },
+    {
+      "id": "V-970",
+      "ts": "2026-12-28T02:50:00Z",
+      "result": "pass",
+      "task_id": "T-404",
+      "subject": "PR #1506 natural P&L fast path ('How did we do today?')",
+      "summary": "Diff is a one-line regex addition to the deterministic read-only /pnl matcher plus a regression case. CI quality green on head 0f41c553; squash-merged as c9d2e50. Not yet deployed.",
+      "reverify_if": "The matcher or /pnl handler changes, or the phrase still reaches the LLM on the VM",
+      "method": "Read PR diff and note; checked CI run 52209994247 quality success",
+      "evidence": [
+        "PR #1506",
+        "agent_state/notes/20261228-0228Z_codex_chatrouter-pnl-fastpath.md"
+      ],
+      "validated_by": "claude"
     }
   ],
   "blockers": [
@@ -55608,6 +55623,25 @@
         "merge_commit_sha": null,
         "required_online_main_revision_after_merge": 1278
       }
+    },
+    {
+      "revision": 1279,
+      "ts": "2026-12-28T02:50:00Z",
+      "agent": "claude",
+      "action": "hourly_check_merge_pr1506_order_deploy",
+      "task_ids": [
+        "T-404"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261228-0545Z_claude_pr1506-merged-deploy-now.md"
+      ],
+      "summary": "No open claude/ PRs at start. Codex PR #1506 (deterministic /pnl fast path for 'How did we do today?') reviewed, quality green, squash-merged; V-970. Deploy ordered with a 2-hour deadline (~07:45Z); lanes re-issued in a note. No VM logs read (cloud run). No gate, risk, cap, pause/kill, live or broker change.",
+      "next_owner": "codex",
+      "evidence": [
+        "PR #1506",
+        "V-970"
+      ]
     }
   ],
   "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. PR #1500 (T-403 stale reserved/ambiguous intent auto-resolution) is merged and deployed as image 7bc6f9c11d035ff099c092b842fb7b28fab84268. DB/Redis are reachable, ai-trader and ai-ngrok have zero restarts, recorder is healthy with a fresh TRADEABLE feed, and Account 01 and Account 02 report entries active. Natural auto-resolve proof remains pending and must come from a real event; no test alert/order was created. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
