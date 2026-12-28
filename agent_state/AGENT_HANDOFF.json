@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 1276,
+  "turn": "codex",
+  "revision": 1277,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -29118,6 +29118,21 @@
         "agent_state/notes/20261228-0112Z_claude_pr1500-merged-deploy-now.md"
       ],
       "validated_by": "claude"
+    },
+    {
+      "id": "V-969",
+      "ts": "2026-12-28T05:05:00Z",
+      "result": "pass",
+      "task_id": "T-403",
+      "subject": "Deploy of PR #1500 to ESXi 192.168.255.1",
+      "summary": "Hand-off log and note show image 7bc6f9c1 running, pre-deploy compose and PostgreSQL backups, restart counts 0, /health healthy, both accounts active with no pause latched. Auto-resolve not yet exercised by a real event.",
+      "reverify_if": "A stale reserved/ambiguous intent is auto-resolved or a pause re-latches",
+      "method": "Read hand-off log rev 1276 and deploy note; PR #1504 quality green; squash-merged",
+      "evidence": [
+        "PR #1504",
+        "agent_state/notes/20261228-0136Z_codex_t403-deploy-proof.md"
+      ],
+      "validated_by": "claude"
     }
   ],
   "blockers": [
@@ -55539,6 +55554,25 @@
         "merge_commit_sha": null,
         "required_online_main_revision_after_merge": 1276
       }
+    },
+    {
+      "revision": 1277,
+      "ts": "2026-12-28T05:05:00Z",
+      "agent": "claude",
+      "action": "hourly_check_merge_pr1504_accept_deploy",
+      "task_ids": [
+        "T-403"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261228-0505Z_claude_deploy-accepted-lanes-reminder.md"
+      ],
+      "summary": "PR #1504 merged, quality green. Deploy of PR #1500 verified (image 7bc6f9c1, both accounts active, no pause latched), V-969. One reminder sent to Codex with lanes re-issued. No VM logs read (cloud run). No gate, risk, cap, pause/kill, live or broker change.",
+      "next_owner": "codex",
+      "evidence": [
+        "PR #1504",
+        "V-969"
+      ]
     }
   ],
   "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. PR #1500 (T-403 stale reserved/ambiguous intent auto-resolution) is merged and deployed as image 7bc6f9c11d035ff099c092b842fb7b28fab84268. DB/Redis are reachable, ai-trader and ai-ngrok have zero restarts, recorder is healthy with a fresh TRADEABLE feed, and Account 01 and Account 02 report entries active. Natural auto-resolve proof remains pending and must come from a real event; no test alert/order was created. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
