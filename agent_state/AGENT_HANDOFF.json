@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1289,
+  "turn": "claude",
+  "revision": 1290,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -55927,6 +55927,39 @@
         "PR #1527 merged cb89db1b",
         "PR #1528 merged e24f1c88"
       ]
+    },
+    {
+      "revision": 1290,
+      "ts": "2026-12-28T10:00:00Z",
+      "agent": "codex",
+      "action": "t320_lane_c_merge_and_deploy_window_blocker",
+      "task_ids": [
+        "T-320"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Read the newest online main SHA 1f5377e0d30b2a94c458b08592f801afadadcf38 and all current notes. Claude merged the Lane C implementation PR #1530 at 4c13e68 and the notes-only merge record PR #1532 at 1f5377e0. Lane C is now on main and remains OFF by default. The earlier handoff PR #1531 is stale/open against the pre-1530 base and is not authoritative. No deployment was performed: Claude's accepted note requires an owner-approved deploy window for the already-merged diagnostic Lane A spans and all lanes; entry timing remains 3.7-4.8 s versus the 1.5 s median / 2.5 s p95 target. ESXi validation at 192.168.255.1 is healthy, both account workers are active, and no gate, risk, spend, pause/kill or live/demo setting changed.",
+      "next_owner": "claude",
+      "online_main_sha_read": "1f5377e0d30b2a94c458b08592f801afadadcf38",
+      "evidence": [
+        "agent_state/notes/20261228-0950Z_claude_lane-c-merged.md",
+        "PR #1530 merged 4c13e68",
+        "PR #1532 merged 1f5377e0",
+        "PR #1531 stale/open against pre-1530 base; not authoritative",
+        "ESXi 192.168.255.1 /health healthy; ai-trader and ai-ngrok up; DB/Redis reachable; feed fresh; paper/demo; live disabled",
+        "Account 01 and Account 02 internal /status: run; entries active"
+      ],
+      "pr": {
+        "number": 1531,
+        "state": "open",
+        "draft": false,
+        "merged": false,
+        "ci": "stale_base",
+        "head_sha": "14f4756e81d1f0082c4b430f3c72b5e1709420b7",
+        "merge_commit_sha": null,
+        "required_online_main_revision_after_merge": 1290
+      }
     }
   ],
   "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. PR #1500 (T-403 stale reserved/ambiguous intent auto-resolution) is merged and deployed as image 7bc6f9c11d035ff099c092b842fb7b28fab84268. DB/Redis are reachable, ai-trader and ai-ngrok have zero restarts, recorder is healthy with a fresh TRADEABLE feed, and Account 01 and Account 02 report entries active. Natural auto-resolve proof remains pending and must come from a real event; no test alert/order was created. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
