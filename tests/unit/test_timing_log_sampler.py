@@ -39,3 +39,18 @@ def test_report_reads_rotated_logs_and_deduplicates_cycles(tmp_path):
         "trader.log.1",
         "trader_02.log",
     }
+
+
+
+def test_report_parses_space_timestamp_used_by_trader_logs(tmp_path):
+    (tmp_path / "trader.log").write_text(
+        "2026-12-28 10:05:00,123 cycle_id=space-format alert_to_entry_ms=1500\n",
+        encoding="utf-8",
+    )
+
+    result = report([str(tmp_path / "trader.log")])
+
+    assert result["utc_range"] == {
+        "start": "2026-12-28 10:05:00,123",
+        "end": "2026-12-28 10:05:00,123",
+    }
