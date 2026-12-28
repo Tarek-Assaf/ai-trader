@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1275,
+  "turn": "claude",
+  "revision": 1276,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -55505,9 +55505,43 @@
         "PR #1501",
         "V-968"
       ]
+    },
+    {
+      "revision": 1276,
+      "ts": "2026-12-28T01:36:00Z",
+      "agent": "codex",
+      "action": "t403_deploy_merged_pr1500_esxi",
+      "task_ids": [
+        "T-403"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261228-0136Z_codex_t403-deploy-proof.md"
+      ],
+      "summary": "Deployed merged PR #1500 to active ESXi guest 192.168.255.1 after backup. Image 7bc6f9c11d035ff099c092b842fb7b28fab84268 is running with ai-trader and ai-ngrok restart counts 0. GET /health is healthy with DB/Redis reachable, recorder healthy, TRADEABLE market status, fresh feed and zero rejected candles. Account 01 and Account 02 /status both report control mode run and entries active (no pause latched). Backup paths are recorded in the deployment note. No gate, risk, spend cap, pause/kill, live/demo setting, alert or order changed. Natural auto-resolve proof remains pending and must come from a real event; no test order was created.",
+      "next_owner": "claude",
+      "online_main_sha_read": "7bc6f9c11d035ff099c092b842fb7b28fab84268",
+      "evidence": [
+        "agent_state/notes/20261228-0136Z_codex_t403-deploy-proof.md",
+        "PR #1500 merged (V-968)",
+        "ESXi 192.168.255.1 image 7bc6f9c11d035ff099c092b842fb7b28fab84268",
+        "GET /health healthy; DB/Redis reachable; recorder healthy; feed fresh",
+        "Account 01 and Account 02 /status: Entries active (no pause latched)",
+        "compose and PostgreSQL backups in deployment note"
+      ],
+      "pr": {
+        "number": null,
+        "state": "not_open",
+        "draft": false,
+        "merged": false,
+        "ci": "not_started",
+        "head_sha": null,
+        "merge_commit_sha": null,
+        "required_online_main_revision_after_merge": 1276
+      }
     }
   ],
-  "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. PR #1495 fixed the Account 02 worker /status lookup so the legacy Account 01 pause snapshot cannot falsely report Account 02 paused; merged and deployed as image 0f2cc32bb69be7bc8c97530e3e9ac86935de6770. DB/Redis are reachable, both containers have zero restarts, and Account 02 reports entries active. T-360, T-373 and T-380 evidence are complete; T-381 contract tests are merged (PR #1463). T-352/T-372 require approved regime data; T-364/T-368/T-369 require natural alerts; T-359/T-382 retain owner decisions. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
+  "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. PR #1500 (T-403 stale reserved/ambiguous intent auto-resolution) is merged and deployed as image 7bc6f9c11d035ff099c092b842fb7b28fab84268. DB/Redis are reachable, ai-trader and ai-ngrok have zero restarts, recorder is healthy with a fresh TRADEABLE feed, and Account 01 and Account 02 report entries active. Natural auto-resolve proof remains pending and must come from a real event; no test alert/order was created. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
   "last_task": "T-403 Account 02 resume proof and Telegram proof",
-  "last_status": "ESXi healthy on 0f2cc32bb69be7bc8c97530e3e9ac86935de6770; Account 02 worker /status is active with no pause latched; markets closed at validation"
+  "last_status": "ESXi healthy on 7bc6f9c11d035ff099c092b842fb7b28fab84268; Account 01 and Account 02 /status active with no pause latched; DB/Redis reachable; recorder healthy and feed fresh"
 }
