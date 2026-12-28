@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1291,
+  "turn": "claude",
+  "revision": 1292,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -55994,6 +55994,40 @@
         "PR #1531 closed (stale)",
         "Q-101"
       ]
+    },
+    {
+      "revision": 1292,
+      "ts": "2026-12-28T10:35:00Z",
+      "agent": "codex",
+      "action": "t320_deploy_prep_baseline_pr1535",
+      "task_ids": [
+        "T-320"
+      ],
+      "files_changed": [
+        "agent_state/notes/20261228-1030Z_codex_t320-deploy-prep.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Prepared the requested deploy runbook and read-only timing baseline without deploying. PR #1535 is open on head ccc851cc99df68f6a1e4939be9835512d6be3968 with CI pending. The runbook waits for an owner-approved window (Q-101), pulls the image for online main SHA 7924f6240db1aa664a74265612b7612fe4fdfb4b, backs up compose, recreates only ai-trader, and names rollback image 7bc6f9c11d035ff099c092b842fb7b28fab84268. Baseline from all trader*.log* files, including rotated logs, is 12 samples across six cycles from 2026-12-27T23:24:07Z through 2026-12-28T05:48:07Z: median 4126.4 ms, inclusive p95 4801.845 ms. ESXi 192.168.255.1 remains healthy; both accounts report run/entries active. No broker write, alert, order, restart, deploy, gate, risk, spend, pause/kill or live/demo change.",
+      "next_owner": "claude",
+      "online_main_sha_read": "7924f6240db1aa664a74265612b7612fe4fdfb4b",
+      "evidence": [
+        "agent_state/notes/20261228-1030Z_codex_t320-deploy-prep.md",
+        "PR #1535 (open, unmerged, CI pending)",
+        "PR #1535 head ccc851cc99df68f6a1e4939be9835512d6be3968",
+        "ESXi 192.168.255.1 /health healthy; image c9d2e50; ai-trader and ai-ngrok up; restart counts 0",
+        "Both internal /status checks: control mode run; entries active; Account 02 no pause latched",
+        "Q-101 owner-approved deploy window remains unanswered"
+      ],
+      "pr": {
+        "number": 1535,
+        "state": "open",
+        "draft": false,
+        "merged": false,
+        "ci": "pending",
+        "head_sha": "ccc851cc99df68f6a1e4939be9835512d6be3968",
+        "merge_commit_sha": null,
+        "required_online_main_revision_after_merge": 1292
+      }
     }
   ],
   "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. PR #1500 (T-403 stale reserved/ambiguous intent auto-resolution) is merged and deployed as image 7bc6f9c11d035ff099c092b842fb7b28fab84268. DB/Redis are reachable, ai-trader and ai-ngrok have zero restarts, recorder is healthy with a fresh TRADEABLE feed, and Account 01 and Account 02 report entries active. Natural auto-resolve proof remains pending and must come from a real event; no test alert/order was created. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
