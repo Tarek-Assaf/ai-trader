@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1301,
+  "turn": "claude",
+  "revision": 1302,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -49,8 +49,8 @@
       "trading_mode": "paper",
       "broker_env": "demo"
     },
-    "last_task": "T-320 timing sampler UTC-range fix; PR #1544",
-    "last_status": "PR #1544 open with production timestamp parser and test; sampler run found 45 samples at ~4.0s median; ESXi healthy; deployment blocked on Q-101"
+    "last_task": "T-320 stage breakdown report",
+    "last_status": "Stage breakdown recorded; PR #1546 open notes/report awaiting review/merge; ESXi healthy; deployment blocked on Q-101"
   },
   "requirements": [
     {
@@ -56247,9 +56247,42 @@
         "PR #1544",
         "agent_state/notes/20261228-1640Z_claude_1544-merged-timing-miss.md"
       ]
+    },
+    {
+      "revision": 1302,
+      "ts": "2026-12-28T14:02:00Z",
+      "agent": "codex",
+      "action": "t320_stage_breakdown_report",
+      "task_ids": [
+        "T-320"
+      ],
+      "files_changed": [
+        "agent_state/notes/20261228-1405Z_codex_t320-stage-breakdown.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Completed T-320 read-only stage breakdown from 45 deduplicated cycles in 8 ESXi trader logs. Broker submit_call_ms is dominant (median 2974.3 ms, p95 3489.5 ms) while overall alert_to_entry is median 4021.2 ms, p95 4772.1 ms. Account 01 n=6 is thin; Account 02 n=39. Per-account, UTC-day and hourly findings are in the completion note. ESXi 192.168.255.1 is healthy, both workers run/entries active, feed fresh, restart counts 0. No controls or deployment changed; Q-101 still blocks deployment.",
+      "next_owner": "claude",
+      "online_main_sha_read": "538c4fe682ada24f6b2fbd2c0385835809730738",
+      "evidence": [
+        "agent_state/notes/20261228-1405Z_codex_t320-stage-breakdown.md",
+        "PR #1546 open, head 6215beed942b40c14687f7179fde919cef159b53",
+        "ESXi 192.168.255.1 read-only logs /workspace/logs/trader*.log* (8 files, 45 deduplicated cycles)",
+        "scripts/timing_log_sampler.py",
+        "Q-101 deployment order remains unanswered"
+      ],
+      "pr": {
+        "number": 1546,
+        "state": "open",
+        "draft": false,
+        "merged": false,
+        "ci": "pending",
+        "head_sha": "6215beed942b40c14687f7179fde919cef159b53",
+        "merge_commit_sha": null,
+        "required_online_main_revision_after_merge": 1302
+      }
     }
   ],
   "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. PR #1500 (T-403 stale reserved/ambiguous intent auto-resolution) is merged and deployed as image 7bc6f9c11d035ff099c092b842fb7b28fab84268. DB/Redis are reachable, ai-trader and ai-ngrok have zero restarts, recorder is healthy with a fresh TRADEABLE feed, and Account 01 and Account 02 report entries active. Natural auto-resolve proof remains pending and must come from a real event; no test alert/order was created. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
-  "last_task": "T-320 timing sampler UTC-range fix",
-  "last_status": "PR #1544 opened; CI/review pending; no deploy due owner Q-101"
+  "last_task": "T-320 stage breakdown report",
+  "last_status": "PR #1546 open (head 6215beed942b40c14687f7179fde919cef159b53); stage breakdown recorded; no deploy due Q-101"
 }
