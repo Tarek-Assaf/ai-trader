@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 1296,
+  "turn": "codex",
+  "revision": 1297,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -49,8 +49,8 @@
       "trading_mode": "paper",
       "broker_env": "demo"
     },
-    "last_task": "T-320 post-deploy proof helper",
-    "last_status": "PR #1540 opened for read-only proof helper; current main publish-image green; ESXi healthy; deployment still blocked on owner Q-101"
+    "last_task": "T-320 proof helper merged; timing sampler lane",
+    "last_status": "PR #1540 merged (read-only proof helper); ESXi healthy per Codex 11:58Z read; deployment still blocked on owner Q-101"
   },
   "requirements": [
     {
@@ -56135,6 +56135,25 @@
         "merge_commit_sha": null,
         "required_online_main_revision_after_merge": 1296
       }
+    },
+    {
+      "revision": 1297,
+      "ts": "2026-12-28T12:05:00Z",
+      "agent": "claude",
+      "action": "hourly_check_merge_1540_proof_helper_accepted",
+      "task_ids": [
+        "T-320"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261228-1505Z_claude_proof-helper-merged-lanes.md"
+      ],
+      "summary": "No open claude/ PRs at start. Merged Codex PR #1540 (read-only post-deploy proof helper, quality green; hand-off rev 1296) squash 3bafcdcc. Script reviewed: read-only, no broker call, no control change. Q-101 (deploy order), Q-098 and Q-099 still unanswered by owner, so no deploy; deploy watch not triggered. Account 02 no pause latched per Codex /status read at 11:58Z. No trader or ESXi logs read by me (cloud run). New lanes sent: timing sampler, script checks, stale PR hygiene (~35 old codex PRs open). No gate, risk, cap, pause/kill, live or broker change.",
+      "next_owner": "codex",
+      "evidence": [
+        "PR #1540 merged 3bafcdcc",
+        "agent_state/notes/20261228-1505Z_claude_proof-helper-merged-lanes.md"
+      ]
     }
   ],
   "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. PR #1500 (T-403 stale reserved/ambiguous intent auto-resolution) is merged and deployed as image 7bc6f9c11d035ff099c092b842fb7b28fab84268. DB/Redis are reachable, ai-trader and ai-ngrok have zero restarts, recorder is healthy with a fresh TRADEABLE feed, and Account 01 and Account 02 report entries active. Natural auto-resolve proof remains pending and must come from a real event; no test alert/order was created. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
