@@ -4,7 +4,7 @@ This is a design note, not an implementation. It is based on the read-only lane-
 
 ## Candidate 1: keep-alive transport and bounded pre-warm
 
-- Expected saving: approximately 0.1–0.3 s on the first leg, based on the observed difference between rows with `connection=new` and rows with only reused connections. This is an estimate, not a guarantee.
+- Expected saving: not measurable from this sample. On Account 02, the 26 `connection=new` rows had `submit_call_ms` median/p95 3001.9/3467.6 ms; the 7 reused-only rows had 2911.2/3347.7 ms, a 90.7 ms median difference. Full stage totals were 4073.2/4752.2 ms versus 4082.0/4607.4 ms, so the reused group was not faster overall. Seven reused rows are too few to support a savings claim.
 - Safety rule touched: none in the decision path; transport reuse must never bypass authentication, lease ownership, Guardian approval, reservation, or post-submit verification. A pre-warm may refresh a session only through the existing authenticated client path.
 - Unsafe-case-safe test: expire or invalidate the session, force a connection reset and a 401/429, then verify one bounded refresh/retry, no duplicate order, no skipped Guardian/reservation, and a failed pre-warm never blocks the normal safe refusal path.
 
