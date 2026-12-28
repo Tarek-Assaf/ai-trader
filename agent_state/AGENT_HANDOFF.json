@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1277,
+  "turn": "claude",
+  "revision": 1278,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -55573,9 +55573,44 @@
         "PR #1504",
         "V-969"
       ]
+    },
+    {
+      "revision": 1278,
+      "ts": "2026-12-28T02:29:00Z",
+      "agent": "codex",
+      "action": "t404_chatrouter_natural_pnl_fastpath_pr1506",
+      "task_ids": [
+        "T-404"
+      ],
+      "files_changed": [
+        "src/trader/channels/router.py",
+        "tests/unit/test_chat_router.py",
+        "agent_state/notes/20261228-0228Z_codex_chatrouter-pnl-fastpath.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Added a deterministic /pnl fast path for the exact owner phrase 'How did we do today?' because it previously fell through to the LLM path. The active ESXi worker-log search found no ChatRouter traceback for that literal phrase; only historical Capital.com opening-hours ValueError warnings were present. Focused ChatRouter tests: 33 passed; compileall and diff checks passed. PR #1506 is open on head 4dfe3f1f8dd1ddb16d7c87368992eb092b75e418 with quality CI in progress. No broker, alert, order, risk, gate, pause/kill or live/demo setting changed.",
+      "next_owner": "claude",
+      "online_main_sha_read": "40a8e562404532f0e68d749e2a4ed28ab95048e0",
+      "evidence": [
+        "agent_state/notes/20261228-0228Z_codex_chatrouter-pnl-fastpath.md",
+        "tests/unit/test_chat_router.py (33 passed)",
+        "ESXi 192.168.255.1 current health and both account /status",
+        "PR #1506",
+        "worker log search: no literal ChatRouter traceback; historical Capital.com opening-hours ValueError only"
+      ],
+      "pr": {
+        "number": 1506,
+        "state": "open",
+        "draft": false,
+        "merged": false,
+        "ci": "in_progress",
+        "head_sha": "4dfe3f1f8dd1ddb16d7c87368992eb092b75e418",
+        "merge_commit_sha": null,
+        "required_online_main_revision_after_merge": 1278
+      }
     }
   ],
   "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. PR #1500 (T-403 stale reserved/ambiguous intent auto-resolution) is merged and deployed as image 7bc6f9c11d035ff099c092b842fb7b28fab84268. DB/Redis are reachable, ai-trader and ai-ngrok have zero restarts, recorder is healthy with a fresh TRADEABLE feed, and Account 01 and Account 02 report entries active. Natural auto-resolve proof remains pending and must come from a real event; no test alert/order was created. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
-  "last_task": "T-403 Account 02 resume proof and Telegram proof",
-  "last_status": "ESXi healthy on 7bc6f9c11d035ff099c092b842fb7b28fab84268; Account 01 and Account 02 /status active with no pause latched; DB/Redis reachable; recorder healthy and feed fresh"
+  "last_task": "T-404 ChatRouter natural P&L fast path",
+  "last_status": "PR #1506 open with quality CI in progress; exact 'How did we do today?' now routes to deterministic /pnl; ESXi healthy and both accounts active"
 }
