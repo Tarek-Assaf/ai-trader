@@ -2,7 +2,6 @@ from pathlib import Path
 
 from scripts.timing_log_sampler import report
 
-
 FIXTURE = Path(__file__).parents[1] / "fixtures" / "timing_trader.log"
 
 

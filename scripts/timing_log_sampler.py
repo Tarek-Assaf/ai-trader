@@ -160,7 +160,10 @@ def markdown(result: dict[str, Any]) -> str:
         "# Trader alert-to-entry timing",
         "",
         f"- Files read: {', '.join(item['path'] for item in result['files']) or 'none'}",
-        f"- UTC range: {result['utc_range']['start'] or 'unavailable'} to {result['utc_range']['end'] or 'unavailable'}",
+        (
+            f"- UTC range: {result['utc_range']['start'] or 'unavailable'} to "
+            f"{result['utc_range']['end'] or 'unavailable'}"
+        ),
         f"- Samples: {overall['sample_count']}",
         f"- Median: {overall['median_ms']} ms",
         f"- p95 (nearest-rank): {overall['p95_ms']} ms",
