@@ -1454,8 +1454,7 @@ class OrderManager:
         if not callable(place):
             place = self._broker.place_order
         LOGGER.info(
-            "capital batch leg dispatch timing client_order_id=%s thread=%s "
-            "dispatch_start_ms=%.1f",
+            "capital batch leg dispatch timing client_order_id=%s thread=%s dispatch_start_ms=%.1f",
             order.client_order_id,
             threading.current_thread().name,
             time.time() * 1000,
