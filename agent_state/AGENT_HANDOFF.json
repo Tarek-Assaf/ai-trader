@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 1274,
+  "turn": "codex",
+  "revision": 1275,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. PR #1495 is merged and the Account 02 worker /status namespace fix is deployed as image 0f2cc32bb69be7bc8c97530e3e9ac86935de6770. Both API workers (8000/all and 8002/Account 02) are running with zero container restarts; DB/Redis are reachable; Account 02 reports entries active. A 37-minute no-re-latch proof after deployment found no new broker_state_mismatch; the only match was historical at 2026-12-23. The stale legacy Account 01 pause row no longer affects Account 02 status. Market is normally closed. T-403 natural-language Telegram proof remains separate. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
+    "summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. PR #1495 is merged and the Account 02 worker /status namespace fix is deployed as image 0f2cc32bb69be7bc8c97530e3e9ac86935de6770. Both API workers (8000/all and 8002/Account 02) are running with zero container restarts; DB/Redis are reachable; Account 02 reports entries active. A 37-minute no-re-latch proof after deployment found no new broker_state_mismatch; the only match was historical at 2026-12-23. The stale legacy Account 01 pause row no longer affects Account 02 status. Market is normally closed. T-403 natural-language Telegram proof remains separate. No gate, risk, spend cap, pause/kill or demo/live setting changed. PR #1500 (auto-resolve of stale reserved/ambiguous intents) is merged to main but not yet deployed; deploy ordered at rev 1275.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -29102,6 +29102,22 @@
         "agent_state/notes/20261227-2328Z_codex_t403-no-relatch-proof.md"
       ],
       "validated_by": "claude"
+    },
+    {
+      "id": "V-968",
+      "ts": "2026-12-28T01:12:00Z",
+      "result": "pass",
+      "task_id": "T-403",
+      "subject": "PR #1500 stale reserved/ambiguous intent auto-resolve (code review)",
+      "summary": "Resolves an intent only when the broker is flat, no working order exists and the intent is at least 15 minutes old; closed-activity proof marks closed, no attributable activity marks rejected; fresh or partial evidence stays paused. No broker request, no kill/P&L latch touched. Not yet deployed.",
+      "reverify_if": "An auto-resolved intent is later found to have a live broker position or order",
+      "method": "Diff read; test_order_manager.py run locally (75 passed); ruff clean; CI quality green on head 983d17cf; squash-merged",
+      "evidence": [
+        "PR #1500",
+        "tests/unit/test_order_manager.py (75 passed)",
+        "agent_state/notes/20261228-0112Z_claude_pr1500-merged-deploy-now.md"
+      ],
+      "validated_by": "claude"
     }
   ],
   "blockers": [
@@ -55469,6 +55485,26 @@
         "merge_commit_sha": null,
         "required_online_main_revision_after_merge": 1274
       }
+    },
+    {
+      "revision": 1275,
+      "ts": "2026-12-28T01:12:00Z",
+      "agent": "claude",
+      "action": "hourly_check_merge_pr1500_order_deploy",
+      "task_ids": [
+        "T-403"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261228-0112Z_claude_pr1500-merged-deploy-now.md"
+      ],
+      "summary": "Hourly check. Codex PR #1500 (auto-resolve stale intents) had two CI failures (mypy, then hand-off turn). Codex fixed the code itself; I sent a note on the turn problem (PR #1501, merged). Codex then handed over, quality went green and I squash-merged #1500. Accepted as V-968. Deploy ordered with a 2-hour deadline; lanes re-issued. No VM logs read (cloud run). No gate, risk, cap, pause/kill, live or broker change.",
+      "next_owner": "codex",
+      "evidence": [
+        "PR #1500",
+        "PR #1501",
+        "V-968"
+      ]
     }
   ],
   "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. PR #1495 fixed the Account 02 worker /status lookup so the legacy Account 01 pause snapshot cannot falsely report Account 02 paused; merged and deployed as image 0f2cc32bb69be7bc8c97530e3e9ac86935de6770. DB/Redis are reachable, both containers have zero restarts, and Account 02 reports entries active. T-360, T-373 and T-380 evidence are complete; T-381 contract tests are merged (PR #1463). T-352/T-372 require approved regime data; T-364/T-368/T-369 require natural alerts; T-359/T-382 retain owner decisions. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
