@@ -93,7 +93,12 @@ def _deduplicate(samples: list[Sample]) -> tuple[list[Sample], list[dict[str, An
         key = (sample.account, sample.cycle_id)
         if key in seen:
             duplicates.append(
-                {"account": sample.account, "cycle_id": sample.cycle_id, "path": sample.path, "line": sample.line}
+                {
+                    "account": sample.account,
+                    "cycle_id": sample.cycle_id,
+                    "path": sample.path,
+                    "line": sample.line,
+                }
             )
             continue
         seen.add(key)
@@ -120,7 +125,9 @@ def report(patterns: list[str]) -> dict[str, Any]:
     files: list[dict[str, Any]] = []
     for path in paths:
         file_samples = [sample for sample in samples if sample.path == str(path)]
-        file_timestamps = sorted(sample.timestamp for sample in file_samples if sample.timestamp is not None)
+        file_timestamps = sorted(
+            sample.timestamp for sample in file_samples if sample.timestamp is not None
+        )
         files.append(
             {
                 "path": str(path),
@@ -189,7 +196,9 @@ def main(argv: list[str] | None = None) -> int:
     output = markdown(result)
     print(output, end="")
     if args.json_out:
-        args.json_out.write_text(json.dumps(result, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+        args.json_out.write_text(
+            json.dumps(result, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+        )
     if args.markdown_out:
         args.markdown_out.write_text(output, encoding="utf-8")
     return 0 if result["overall"]["sample_count"] else 1
