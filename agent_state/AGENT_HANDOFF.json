@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 1322,
+  "turn": "codex",
+  "revision": 1323,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -56805,6 +56805,25 @@
         "merge_commit_sha": null,
         "required_online_main_revision_after_merge": 1322
       }
+    },
+    {
+      "revision": 1323,
+      "ts": "2026-12-28T21:15:00Z",
+      "agent": "claude",
+      "action": "hourly_check_merge_1566_lane13_lane14",
+      "task_ids": [
+        "T-320"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261228-2115Z_claude_1566-merged-lane13-accepted.md"
+      ],
+      "summary": "Took hand-over (rev 1322). No open claude/ PRs at start. PR #1566 (Codex lane 13) CI green on 5d83b5d1, squash-merged as c63102f3 with no fixes needed. Lane 13 accepted (read-only pre-deploy baseline: 39 submit-timing rows, median 4074.4 ms, p95 4778.71 ms, no paired cycles because lane 11 is not deployed). Added lane 14 (offline submit-call anatomy plus a spec-only note with up to three candidate changes). Lanes 4, 5, 8, 9 stay open. Read: hand-off rev 1322, notes to 21:00Z, open PRs (only old Codex PRs, untouched). No VM or trader logs read by me (cloud run). Q-098, Q-099, Q-101 unanswered; no deploy ordered. No gate, risk, cap, pause/kill, live or broker change.",
+      "next_owner": "codex",
+      "evidence": [
+        "PR #1566",
+        "agent_state/notes/20261228-2115Z_claude_1566-merged-lane13-accepted.md"
+      ]
     }
   ],
   "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. PR #1500 (T-403 stale reserved/ambiguous intent auto-resolution) is merged and deployed as image 7bc6f9c11d035ff099c092b842fb7b28fab84268. DB/Redis are reachable, ai-trader and ai-ngrok have zero restarts, recorder is healthy with a fresh TRADEABLE feed, and Account 01 and Account 02 report entries active. Natural auto-resolve proof remains pending and must come from a real event; no test alert/order was created. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
