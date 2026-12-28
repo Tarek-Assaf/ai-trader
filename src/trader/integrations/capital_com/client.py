@@ -8,6 +8,7 @@ import random
 import threading
 import time
 import weakref
+from dataclasses import dataclass
 from collections.abc import Callable, Iterator, Mapping
 from contextlib import contextmanager
 from contextvars import ContextVar
@@ -37,7 +38,21 @@ _TRANSPORT_RETRY_BASE_SECONDS = 1.0
 _KEEPALIVE_SECONDS = 300.0
 _SHARED_SESSION_LOCK = threading.RLock()
 _SHARED_SESSIONS: dict[tuple[str, str, object], dict[str, object]] = {}
-_ORDER_TIMING_CONTEXT: ContextVar[str | None] = ContextVar(
+_OPERATION_CLASSES = frozenset(
+    {"entry", "retry", "snapshot_recovery", "protective_stop", "partial_exit"}
+)
+
+
+@dataclass(frozen=True, slots=True)
+class OrderTimingContext:
+    """Sanitized correlation fields carried by broker timing log rows."""
+
+    cycle_id: str
+    client_order_id: str | None
+    operation_class: str
+
+
+_ORDER_TIMING_CONTEXT: ContextVar[OrderTimingContext | None] = ContextVar(
     "capital_order_timing_context", default=None
 )
 
@@ -46,13 +61,42 @@ _NO_PRICES_CODE = "error.prices.not-found"
 
 
 @contextmanager
-def order_timing_context(client_order_id: str) -> Iterator[None]:
-    """Correlate per-leg broker timing logs without adding data to requests."""
-    ctx_reset = _ORDER_TIMING_CONTEXT.set(client_order_id)
+def order_timing_context(
+    client_order_id: str | None,
+    *,
+    cycle_id: str | None = None,
+    operation_class: str | None = None,
+) -> Iterator[None]:
+    """Correlate timing rows without adding identifiers to broker requests.
+
+    Nested calls inherit the parent cycle and operation class.  This allows the
+    manager's parent cycle to survive the client-level open/confirm contexts.
+    """
+    parent = _ORDER_TIMING_CONTEXT.get()
+    resolved_class = operation_class or (parent.operation_class if parent else "entry")
+    if resolved_class not in _OPERATION_CLASSES:
+        raise ValueError(f"unknown timing operation class: {resolved_class}")
+    resolved_cycle = (
+        cycle_id
+        or (parent.cycle_id if parent else None)
+        or client_order_id
+        or "system:capital_request"
+    )
+    resolved_client_order_id = (
+        client_order_id if client_order_id is not None
+        else (parent.client_order_id if parent else None)
+    )
+    context = OrderTimingContext(resolved_cycle, resolved_client_order_id, resolved_class)
+    ctx_reset = _ORDER_TIMING_CONTEXT.set(context)
     try:
         yield
     finally:
         _ORDER_TIMING_CONTEXT.reset(ctx_reset)
+
+
+def current_order_timing_context() -> OrderTimingContext | None:
+    """Return the current sanitized timing context for adapter log rows."""
+    return _ORDER_TIMING_CONTEXT.get()
 
 
 class CapitalComError(RuntimeError):
@@ -233,15 +277,22 @@ class CapitalComClient:
                             if len(self._connection_ids) > 256:
                                 self._connection_ids.clear()
                                 self._connection_ids.add(stream_id)
+                    timing_context = _ORDER_TIMING_CONTEXT.get() or OrderTimingContext(
+                        "system:capital_request", None, "snapshot_recovery"
+                    )
                     _LOG.info(
                         "capital request timing op=%s thread=%s attempt=%s "
+                        "cycle_id=%s client_order_id=%s operation_class=%s "
                         "limiter_before_ms=%.1f limiter_after_ms=%.1f "
                         "request_sent_ms=%.1f response_received_ms=%.1f "
                         "limiter_wait_ms=%.1f http_roundtrip_ms=%.1f "
-                        "total_ms=%.1f connection=%s status=%s client_order_id=%s",
+                        "total_ms=%.1f connection=%s status=%s",
                         timing_label,
                         threading.current_thread().name,
                         attempt,
+                        timing_context.cycle_id,
+                        timing_context.client_order_id or "null",
+                        timing_context.operation_class,
                         limiter_before,
                         limiter_after,
                         request_sent,
@@ -251,7 +302,6 @@ class CapitalComClient:
                         (request_finished - limiter_started) * 1000,
                         connection_state,
                         response.status_code,
-                        _ORDER_TIMING_CONTEXT.get() or "na",
                     )
             except httpx.HTTPError as exc:
                 transport_attempt += 1
