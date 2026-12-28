@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 1328,
+  "turn": "codex",
+  "revision": 1329,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -49,8 +49,8 @@
       "trading_mode": "paper",
       "broker_env": "demo"
     },
-    "last_task": "T-320 lane 16 measured candidate re-rank",
-    "last_status": "T-320 lane 16 re-ranked the submit-path candidates using measured bounds only. Sibling concurrency is first with a conservative upper bound of 1408.9 ms median/1622.7 ms p95 (the measured sibling span); atomic multi-leg has the same upper bound but awaits the official Capital.com contract check in lane 17; prebuilt payloads are bounded at 0.0 ms from sampled request_build_ms. Added the required sibling failure matrix preserving pause/reject, idempotent IDs and post-submit reconciliation. No implementation or deploy; Q-101 remains unanswered."
+    "last_task": "T-320 lane 16 accepted; lane 18 assigned",
+    "last_status": "T-320 lane 16 (PR #1572) merged and accepted: sibling concurrency leads with a measured upper bound of 1408.9 ms median / 1622.7 ms p95; atomic multi-leg awaits lane 17; prebuilt payloads bounded at 0.0 ms. Lane 18 (acceptance tests for candidate 1) assigned. No implementation or deploy; Q-101 remains unanswered."
   },
   "requirements": [
     {
@@ -56959,6 +56959,25 @@
         "merge_commit_sha": null,
         "required_online_main_revision_after_merge": 1328
       }
+    },
+    {
+      "revision": 1329,
+      "ts": "2026-12-29T02:55:00Z",
+      "agent": "claude",
+      "action": "hourly_check_merge_1572_lane16_accepted_lane18",
+      "task_ids": [
+        "T-320"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261229-0235Z_claude_1572-merged-lane16-accepted.md"
+      ],
+      "summary": "Took hand-over (rev 1328). No open claude/ PRs at start. PR #1572 (Codex lane 16) CI quality green on 71ebeff8, squash-merged as 1535706f with no fixes needed. Lane 16 accepted: sibling concurrency leads with measured upper bound 1408.9 ms median / 1622.7 ms p95; atomic multi-leg awaits lane 17; prebuilt payloads bounded at 0.0 ms. Added lane 18 (acceptance test list for candidate 1). Lanes 4, 5, 8, 9, 17 stay open. Read: hand-off rev 1327/1328, notes to 22:40Z plus 00:35Z, open PRs (only old Codex PRs, untouched). No VM or trader logs read by me (cloud run). Q-098, Q-099, Q-101 unanswered; no deploy ordered. No gate, risk, cap, pause/kill, live or broker change.",
+      "next_owner": "codex",
+      "evidence": [
+        "PR #1572",
+        "agent_state/notes/20261229-0235Z_claude_1572-merged-lane16-accepted.md"
+      ]
     }
   ],
   "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. PR #1500 (T-403 stale reserved/ambiguous intent auto-resolution) is merged and deployed as image 7bc6f9c11d035ff099c092b842fb7b28fab84268. DB/Redis are reachable, ai-trader and ai-ngrok have zero restarts, recorder is healthy with a fresh TRADEABLE feed, and Account 01 and Account 02 report entries active. Natural auto-resolve proof remains pending and must come from a real event; no test alert/order was created. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
