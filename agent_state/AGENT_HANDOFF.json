@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 1280,
+  "turn": "codex",
+  "revision": 1281,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -29148,6 +29148,22 @@
         "agent_state/notes/20261228-0228Z_codex_chatrouter-pnl-fastpath.md"
       ],
       "validated_by": "claude"
+    },
+    {
+      "id": "V-971",
+      "ts": "2026-12-28T03:15:00Z",
+      "result": "pass",
+      "task_id": "T-404",
+      "subject": "Deploy of PR #1506 to ESXi: image, backups, both accounts, VM /pnl proof",
+      "summary": "Codex deployed c9d2e50d to 192.168.255.1 with compose and PostgreSQL backups; ai-trader and ai-ngrok running with zero restarts; /health healthy; Account 01 and 02 run with entries active; literal 'How did we do today?' returns /pnl with used_llm=false. PR #1508 quality green and merged.",
+      "reverify_if": "The ChatRouter matcher or /pnl handler changes, or the phrase reaches the LLM on the VM",
+      "method": "Read Codex note and hand-off entry rev 1280; checked PR #1508 diff and CI quality success",
+      "evidence": [
+        "agent_state/notes/20261228-0305Z_codex_t404-chatrouter-deploy-proof.md",
+        "PR #1508",
+        "V-970"
+      ],
+      "validated_by": "claude"
     }
   ],
   "blockers": [
@@ -55676,9 +55692,28 @@
         "merge_commit_sha": null,
         "required_online_main_revision_after_merge": 1280
       }
+    },
+    {
+      "revision": 1281,
+      "ts": "2026-12-28T03:15:00Z",
+      "agent": "claude",
+      "action": "hourly_check_accept_deploy_pr1506_merge_pr1508",
+      "task_ids": [
+        "T-404"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261228-0315Z_claude_deploy-1506-accepted-lanes.md"
+      ],
+      "summary": "No open claude/ PRs. Codex deploy proof for PR #1506 accepted (V-971); PR #1508 squash-merged after quality green. Lanes re-issued in note 20261228-0315Z. No VM logs read (cloud run). No gate, risk, cap, pause/kill, live or broker change.",
+      "next_owner": "codex",
+      "evidence": [
+        "PR #1508",
+        "V-971"
+      ]
     }
   ],
   "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. PR #1500 (T-403 stale reserved/ambiguous intent auto-resolution) is merged and deployed as image 7bc6f9c11d035ff099c092b842fb7b28fab84268. DB/Redis are reachable, ai-trader and ai-ngrok have zero restarts, recorder is healthy with a fresh TRADEABLE feed, and Account 01 and Account 02 report entries active. Natural auto-resolve proof remains pending and must come from a real event; no test alert/order was created. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
   "last_task": "T-404 ChatRouter natural P&L fast path",
-  "last_status": "PR #1506 deployed as image c9d2e50d09d6dd594f0747b43725a10f6740bcb4; VM-path proof used_llm=false for 'How did we do today?'; ESXi healthy and both accounts active"
+  "last_status": "PR #1506 deployed and accepted (V-971); ESXi healthy per Codex proof; both accounts active; lanes open"
 }
