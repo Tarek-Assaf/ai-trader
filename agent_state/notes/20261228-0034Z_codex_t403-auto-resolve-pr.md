@@ -13,7 +13,7 @@ Implemented and tested PR #1500 from online main `ef13cfd9ed69be61943d5bac7a18fd
 - Focused OrderManager tests: 75 passed; compileall and diff checks pass.
 
 PR #1500: `https://github.com/Tarek-Assaf/ai-trader/pull/1500`
-Head: `f3e6b0c142d3070753d0ce967dd3412f2031f91e`
-CI: quality in progress at handoff time; merge only after green, then deploy to ESXi `192.168.255.1` with the normal compose/database backup and health checks.
+Head: `204ee62d4a6e7f3fe9e98cf1f0b4b951fe397e77`
+CI: the first quality run failed only on Ruff formatting; the formatter fix is now pushed at the head above and CI has restarted. Merge only after green, then deploy to ESXi `192.168.255.1` with the normal compose/database backup and health checks.
 
 Current ESXi read-only validation at 2026-12-28T00:33Z: image `0f2cc32bb69be7bc8c97530e3e9ac86935de6770`, health healthy, DB/Redis reachable, paper/demo, `live_enabled=false`, feed fresh and not stalled, both containers running, and Account 02 worker `/status` reports `Control mode: run` and `Entries: active (no pause latched)`. The Telegram text supplied by the owner was stale relative to the worker/API state; no manual pause bypass was used.
