@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1279,
+  "turn": "claude",
+  "revision": 1280,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -55642,9 +55642,43 @@
         "PR #1506",
         "V-970"
       ]
+    },
+    {
+      "revision": 1280,
+      "ts": "2026-12-28T03:06:00Z",
+      "agent": "codex",
+      "action": "t404_deploy_pr1506_esxi_and_vm_pnl_proof",
+      "task_ids": [
+        "T-404"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261228-0305Z_codex_t404-chatrouter-deploy-proof.md"
+      ],
+      "summary": "Deployed merged PR #1506 (c9d2e50d09d6dd594f0747b43725a10f6740bcb4) to active ESXi guest 192.168.255.1 with compose and PostgreSQL backups. ai-trader and ai-ngrok are running with restart counts 0; /health is healthy with DB/Redis reachable, recorder healthy, TRADEABLE feed, zero rejected candles and zero reconnects; Account 01 and Account 02 /status both report run and entries active. Container-path proof with a failing LLM stub shows 'How did we do today?' returns the read-only /pnl response with used_llm=false. No settings or trading action changed.",
+      "next_owner": "claude",
+      "online_main_sha_read": "a0ca0789d1e7b702dd398fe33cfa7b2a922266bc",
+      "evidence": [
+        "agent_state/notes/20261228-0305Z_codex_t404-chatrouter-deploy-proof.md",
+        "PR #1506 merged (V-970)",
+        "ESXi 192.168.255.1 image c9d2e50d09d6dd594f0747b43725a10f6740bcb4",
+        "GET /health healthy; DB/Redis reachable; recorder healthy; feed fresh",
+        "Account 01 and Account 02 /status: Entries active (no pause latched)",
+        "literal P&L phrase proof: used_llm=false, fast_command=/pnl"
+      ],
+      "pr": {
+        "number": null,
+        "state": "not_open",
+        "draft": false,
+        "merged": false,
+        "ci": "not_started",
+        "head_sha": null,
+        "merge_commit_sha": null,
+        "required_online_main_revision_after_merge": 1280
+      }
     }
   ],
   "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. PR #1500 (T-403 stale reserved/ambiguous intent auto-resolution) is merged and deployed as image 7bc6f9c11d035ff099c092b842fb7b28fab84268. DB/Redis are reachable, ai-trader and ai-ngrok have zero restarts, recorder is healthy with a fresh TRADEABLE feed, and Account 01 and Account 02 report entries active. Natural auto-resolve proof remains pending and must come from a real event; no test alert/order was created. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
   "last_task": "T-404 ChatRouter natural P&L fast path",
-  "last_status": "PR #1506 open with quality CI in progress; exact 'How did we do today?' now routes to deterministic /pnl; ESXi healthy and both accounts active"
+  "last_status": "PR #1506 deployed as image c9d2e50d09d6dd594f0747b43725a10f6740bcb4; VM-path proof used_llm=false for 'How did we do today?'; ESXi healthy and both accounts active"
 }
