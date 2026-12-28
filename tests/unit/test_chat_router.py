@@ -69,6 +69,7 @@ def test_read_only_fast_phrases_are_deterministic() -> None:
         "what's my pnl today",
         "profit today",
         "how much did we make today",
+        "How did we do today?",
     ),
 )
 def test_natural_pnl_questions_use_deterministic_fast_path(text: str) -> None:

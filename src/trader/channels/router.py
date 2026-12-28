@@ -127,7 +127,8 @@ class ChatRouter:
                 r"(?:what(?:'s|\s+is)\s+)?(?:(?:my|the)\s+)?(?:p&l|pnl|profit)"
                 r"(?:\s+(?:for\s+)?today)?|"
                 r"how\s+much\s+(?:did\s+we\s+make|is\s+the\s+profit)"
-                r"(?:\s+today)?)[.!?]*$"
+                r"(?:\s+today)?|"
+                r"how\s+did\s+we\s+do(?:\s+today)?)[.!?]*$"
             ),
         ),
     )
