@@ -174,6 +174,60 @@ def test_tai_market_open_fails_closed_and_throttles_retries() -> None:
     assert client.calls == 2
 
 
+def test_gold_market_hours_prewarm_populates_callback_cache(monkeypatch) -> None:
+    from trader.api.app import _tai_market_hours_prewarm, _tai_market_open
+
+    details = {
+        "instrument": {
+            "openingHours": {
+                "mon": ["00:00 - 23:59"],
+                "tue": ["00:00 - 23:59"],
+                "wed": ["00:00 - 23:59"],
+                "thu": ["00:00 - 23:59"],
+                "fri": ["00:00 - 23:59"],
+                "sat": [],
+                "sun": [],
+                "zone": "UTC",
+            }
+        }
+    }
+
+    class Client:
+        calls = 0
+
+        def market_details(self, epic: str) -> dict[str, object]:
+            assert epic == "GOLD"
+            self.calls += 1
+            return details
+
+    client = Client()
+    cache: dict[str, object] = {}
+    monkeypatch.setenv("TAI_GOLD_MARKET_HOURS_PREWARM", "on")
+    _tai_market_hours_prewarm(client, ["GOLD"], cache)
+
+    is_open = _tai_market_open(client, "GOLD", hours_cache=cache)
+    assert is_open(datetime(2026, 10, 19, 8, 0, tzinfo=UTC)) is True
+    assert client.calls == 1
+
+
+def test_gold_market_hours_prewarm_is_off_by_default(monkeypatch) -> None:
+    from trader.api.app import _tai_market_hours_prewarm
+
+    class Client:
+        calls = 0
+
+        def market_details(self, _epic: str) -> dict[str, object]:
+            self.calls += 1
+            return {}
+
+    monkeypatch.delenv("TAI_GOLD_MARKET_HOURS_PREWARM", raising=False)
+    client = Client()
+    cache: dict[str, object] = {}
+    _tai_market_hours_prewarm(client, ["GOLD"], cache)
+    assert client.calls == 0
+    assert cache == {}
+
+
 def test_tailer_logs_first_poll_and_fed_minutes(
     tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:

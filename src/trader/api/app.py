@@ -433,6 +433,8 @@ def _build_tai_demo_runtime(
     adapters: dict[str, Any] = {}
     tailers: list[Any] = []
     shadow_books: dict[str, Any] = {}
+    market_hours_cache: dict[str, Any] = {}
+    _tai_market_hours_prewarm(capital_client, epics, market_hours_cache)
     shadow_enabled = bool(getattr(settings, "t336_shadow_enabled", False))
     if shadow_enabled:
         from trader.data.market_hours import MarketHours
@@ -481,7 +483,11 @@ def _build_tai_demo_runtime(
             else None
         )
         rules_provider = CapitalInstrumentRulesProvider(capital_client, epic)
-        market_open = _tai_market_open(capital_client, epic)
+        market_open = _tai_market_open(
+            capital_client,
+            epic,
+            hours_cache=market_hours_cache,
+        )
         app.state.tai_market_open_callbacks[epic.upper()] = market_open
         app.state.tai_market_open_callbacks[configured[epic].upper()] = market_open
         market_source = TaiMarketSource(rules_provider, signal, epic)
@@ -642,11 +648,22 @@ def _closed_trade_sync(
     )
 
 
-def _tai_market_open(capital_client: Any, epic: str) -> Callable[[datetime], bool]:
-    """Broker opening hours for the stale-feed guard; unknown hours count as closed."""
+def _tai_market_open(
+    capital_client: Any,
+    epic: str,
+    *,
+    hours_cache: dict[str, Any] | None = None,
+) -> Callable[[datetime], bool]:
+    """Broker opening hours for the stale-feed guard; unknown hours count as closed.
+
+    ``hours_cache`` is injectable so the optional GOLD prewarm can share the
+    parsed schedule with the callback. The default remains the original lazy
+    per-epic cache, preserving fail-closed behavior.
+    """
     from trader.data.market_hours import MarketHours
 
-    state: dict[str, Any] = {"hours": None, "tried": None}
+    key = epic.upper()
+    state: dict[str, Any] = {"hours": (hours_cache or {}).get(key), "tried": None}
 
     def is_open(now: datetime) -> bool:
         hours = state["hours"]
@@ -660,9 +677,40 @@ def _tai_market_open(capital_client: Any, epic: str) -> Callable[[datetime], boo
             except Exception:  # noqa: BLE001 - unknown hours must not raise stale alerts
                 return False
             state["hours"] = hours
+            if hours_cache is not None:
+                hours_cache[key] = hours
         return bool(hours.is_open(now))
 
     return is_open
+
+
+def _tai_market_hours_prewarm(
+    capital_client: Any,
+    epics: list[str],
+    hours_cache: dict[str, Any],
+) -> None:
+    """Optionally prewarm GOLD broker hours without changing safety decisions.
+
+    This lane is deliberately OFF unless ``TAI_GOLD_MARKET_HOURS_PREWARM`` is
+    explicitly enabled. A failed prewarm is logged and left uncached; the normal
+    callback then retries with its existing ten-minute throttle and still fails
+    closed when broker hours are unavailable.
+    """
+    enabled = os.getenv("TAI_GOLD_MARKET_HOURS_PREWARM", "off").strip().lower()
+    if enabled not in {"1", "true", "yes", "on"}:
+        return
+    from trader.data.market_hours import MarketHours
+
+    for epic in epics:
+        if epic.upper() not in {"GOLD", "XAUUSD"}:
+            continue
+        key = epic.upper()
+        try:
+            hours_cache[key] = MarketHours.from_market_details(capital_client.market_details(epic))
+        except Exception:  # noqa: BLE001 - prewarm must never make startup fail
+            _LOG.warning("Tai market-hours prewarm unavailable for %s", epic, exc_info=True)
+            continue
+        _LOG.info("Tai market-hours prewarm ready for %s", epic)
 
 
 async def _tai_feed_loop(app: FastAPI) -> None:
