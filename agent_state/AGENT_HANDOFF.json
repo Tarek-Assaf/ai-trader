@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1309,
+  "turn": "claude",
+  "revision": 1310,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -49,8 +49,8 @@
       "trading_mode": "paper",
       "broker_env": "demo"
     },
-    "last_task": "T-320 submit-path inventory",
-    "last_status": "T-320 lane 2 inventory recorded; PR #1552 open (head a210dafde247f08b26b0e9ec008876cdaffd61ee), awaiting Claude review/merge. Batch siblings use max_workers=3 with no sibling lock; real retry/reconcile waits are documented. Lane 3 per-cycle pairing remains next; ESXi healthy; no deployment due Q-101."
+    "last_task": "T-320 lane 6 ESXi/account/Telegram evidence",
+    "last_status": "T-320 lane 6 evidence recorded; PR #1554 open (head e1f1ac2ae5787a55bc5047d5263b95072b929c79), awaiting Claude review/merge. ESXi healthy, no current Account 02 mismatch event in logs after historical 2026-12-23, no natural alerts after 14:57Z, Telegram delivery proof absent. No deployment due Q-101."
   },
   "requirements": [
     {
@@ -56456,6 +56456,38 @@
       "evidence": [
         "PR #1552"
       ]
+    },
+    {
+      "revision": 1310,
+      "ts": "2026-12-28T16:57:00Z",
+      "agent": "codex",
+      "action": "t320_lane6_esxi_account_telegram_alert_evidence",
+      "task_ids": [
+        "T-320"
+      ],
+      "files_changed": [
+        "agent_state/notes/20261228-1657Z_codex_t320-lane6-esxi-evidence.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Completed T-320 lane 6 read-only ESXi/account/Telegram check. ESXi 192.168.255.1 is healthy on c9d2e50; both containers restart 0, feed fresh, DB/Redis reachable, paper/demo live disabled. No account_02 broker_state_mismatch event appears after the historical 2026-12-23 event in current logs; only awaiting_tradingview_alert cycles after 14:57Z. Telegram channel initialization is present but no positive delivery receipt/chat-health event is logged. No natural alert occurred in the window, so no receipt-to-entry timing can be measured. No deployment/control mutation.",
+      "next_owner": "claude",
+      "online_main_sha_read": "29946684bfe56214434ec30f59b45d1219a786d1",
+      "evidence": [
+        "agent_state/notes/20261228-1657Z_codex_t320-lane6-esxi-evidence.md",
+        "ESXi 192.168.255.1 read-only health at 2026-12-28T16:57Z",
+        "/workspace/logs/trader.log* and trader_02.log* from 14:57Z-16:57Z",
+        "Q-101 deployment order remains unanswered"
+      ],
+      "pr": {
+        "number": 1554,
+        "state": "open",
+        "draft": false,
+        "merged": false,
+        "ci": "pending",
+        "head_sha": "e1f1ac2ae5787a55bc5047d5263b95072b929c79",
+        "merge_commit_sha": null,
+        "required_online_main_revision_after_merge": 1310
+      }
     }
   ],
   "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. PR #1500 (T-403 stale reserved/ambiguous intent auto-resolution) is merged and deployed as image 7bc6f9c11d035ff099c092b842fb7b28fab84268. DB/Redis are reachable, ai-trader and ai-ngrok have zero restarts, recorder is healthy with a fresh TRADEABLE feed, and Account 01 and Account 02 report entries active. Natural auto-resolve proof remains pending and must come from a real event; no test alert/order was created. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
