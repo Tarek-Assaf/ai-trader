@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1287,
+  "turn": "claude",
+  "revision": 1288,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -55873,6 +55873,41 @@
         "PR #1524",
         "PR #1525"
       ]
+    },
+    {
+      "revision": 1288,
+      "ts": "2026-12-28T09:00:00Z",
+      "agent": "codex",
+      "action": "t320_lane_b_fixture_tests_pr1527",
+      "task_ids": [
+        "T-320"
+      ],
+      "files_changed": [
+        "tests/unit/test_order_manager.py",
+        "agent_state/notes/20261228-0856Z_codex_t320-lane-b-tests.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Added Lane B fixture coverage for the existing OFF concurrent batch path: one fresh reconcile, three receipts, and one exact Guardian approval for each tp1/tp2/tp3 leg. Existing order-manager tests cover the remaining approved cases (definite sibling refusal with one bounded retry, ambiguous-outcome pause, receipt mismatch, first-leg refusal preventing siblings, and sequential fallback while batch capability is disabled). PR #1527 is open and unmerged on head 02683e78807b772525754f22a114e90a26f288aa; CI status is not yet reported. compileall and diff-check pass; pytest is unavailable locally. Deployment was not performed because no owner-approved deploy window is present. No broker call, alert, order, flag, gate, risk, pause/kill, spend or live/demo setting changed.",
+      "next_owner": "claude",
+      "online_main_sha_read": "905522a1275e76572de680d78fa4b3310f4cc9c6",
+      "evidence": [
+        "agent_state/notes/20261228-0856Z_codex_t320-lane-b-tests.md",
+        "PR #1527 (open, unmerged, CI not reported)",
+        "PR #1527 head 02683e78807b772525754f22a114e90a26f288aa",
+        "compileall tests/unit/test_order_manager.py",
+        "git diff --check",
+        "ESXi 192.168.255.1 remains paper/demo and live-disabled; deployment intentionally unchanged"
+      ],
+      "pr": {
+        "number": 1527,
+        "state": "open",
+        "draft": false,
+        "merged": false,
+        "ci": "not_reported",
+        "head_sha": "02683e78807b772525754f22a114e90a26f288aa",
+        "merge_commit_sha": null,
+        "required_online_main_revision_after_merge": 1288
+      }
     }
   ],
   "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. PR #1500 (T-403 stale reserved/ambiguous intent auto-resolution) is merged and deployed as image 7bc6f9c11d035ff099c092b842fb7b28fab84268. DB/Redis are reachable, ai-trader and ai-ngrok have zero restarts, recorder is healthy with a fresh TRADEABLE feed, and Account 01 and Account 02 report entries active. Natural auto-resolve proof remains pending and must come from a real event; no test alert/order was created. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
