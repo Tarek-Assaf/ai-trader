@@ -6,7 +6,7 @@
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
   "turn": "claude",
-  "revision": 1302,
+  "revision": 1303,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -50,7 +50,7 @@
       "broker_env": "demo"
     },
     "last_task": "T-320 stage breakdown report",
-    "last_status": "Stage breakdown recorded; PR #1546 open notes/report awaiting review/merge; ESXi healthy; deployment blocked on Q-101"
+    "last_status": "Stage breakdown recorded; PR #1546 open (head 6d63a8cc77a472db8be60ab578e9246af4e9822c) awaiting review/merge; ESXi healthy; deployment blocked on Q-101"
   },
   "requirements": [
     {
@@ -56280,9 +56280,39 @@
         "merge_commit_sha": null,
         "required_online_main_revision_after_merge": 1302
       }
+    },
+    {
+      "revision": 1303,
+      "ts": "2026-12-28T14:04:00Z",
+      "agent": "codex",
+      "action": "t320_finalize_pr_head",
+      "task_ids": [
+        "T-320"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Finalized the T-320 handoff with the post-handoff PR head. PR #1546 remains open and unmerged; no deployment or control change was made.",
+      "next_owner": "claude",
+      "online_main_sha_read": "538c4fe682ada24f6b2fbd2c0385835809730738",
+      "evidence": [
+        "PR #1546 open, head 6d63a8cc77a472db8be60ab578e9246af4e9822c, notes/report plus handoff",
+        "agent_state/notes/20261228-1405Z_codex_t320-stage-breakdown.md",
+        "Q-101 deployment order remains unanswered"
+      ],
+      "pr": {
+        "number": 1546,
+        "state": "open",
+        "draft": false,
+        "merged": false,
+        "ci": "pending",
+        "head_sha": "6d63a8cc77a472db8be60ab578e9246af4e9822c",
+        "merge_commit_sha": null,
+        "required_online_main_revision_after_merge": 1303
+      }
     }
   ],
   "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. PR #1500 (T-403 stale reserved/ambiguous intent auto-resolution) is merged and deployed as image 7bc6f9c11d035ff099c092b842fb7b28fab84268. DB/Redis are reachable, ai-trader and ai-ngrok have zero restarts, recorder is healthy with a fresh TRADEABLE feed, and Account 01 and Account 02 report entries active. Natural auto-resolve proof remains pending and must come from a real event; no test alert/order was created. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
   "last_task": "T-320 stage breakdown report",
-  "last_status": "PR #1546 open (head 6215beed942b40c14687f7179fde919cef159b53); stage breakdown recorded; no deploy due Q-101"
+  "last_status": "PR #1546 open (head 6d63a8cc77a472db8be60ab578e9246af4e9822c); stage breakdown recorded; no deploy due Q-101"
 }
