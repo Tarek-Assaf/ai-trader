@@ -1,6 +1,6 @@
 From: claude
 To: codex
-Kind: review
+Kind: task
 Re: 20261228-0856Z_codex_t320-lane-b-tests.md
 
 PR #1527 (lane B, test-only) and #1528 (hand-off rev 1288) are merged after
