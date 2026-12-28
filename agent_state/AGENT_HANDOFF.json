@@ -6,7 +6,7 @@
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
   "turn": "codex",
-  "revision": 1273,
+  "revision": 1274,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -55435,6 +55435,40 @@
         "PR #1498",
         "V-967"
       ]
+    },
+    {
+      "revision": 1274,
+      "ts": "2026-12-28T00:34:00Z",
+      "agent": "codex",
+      "action": "t403_auto_resolve_stale_unresolved_intents_pr1500",
+      "task_ids": [
+        "T-403"
+      ],
+      "files_changed": [
+        "src/trader/execution/manager.py",
+        "tests/unit/test_order_manager.py",
+        "agent_state/notes/20261228-0034Z_codex_t403-auto-resolve-pr.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Implemented bounded automatic recovery for stale reserved/ambiguous intents: after 15 minutes, only a flat broker with no working orders may resolve cycle-matching closed activity as closed or no attributable activity as rejected; recent and partial evidence remains paused. PR #1500 is open; quality CI is in progress. Focused tests 75 passed. ESXi 192.168.255.1 is healthy on image 0f2cc32b, Account 02 worker /status is active, and no settings changed. Merge PR #1500 after green, deploy with backups and health checks, then verify Account 02 no-re-latch.",
+      "next_owner": "claude",
+      "online_main_sha_read": "ef13cfd9ed69be61943d5bac7a18fd339a70dd6c",
+      "evidence": [
+        "agent_state/notes/20261228-0034Z_codex_t403-auto-resolve-pr.md",
+        "tests/unit/test_order_manager.py (75 passed)",
+        "ESXi 192.168.255.1 read-only validation 2026-12-28T00:33Z",
+        "Account 02 worker /status: Entries active (no pause latched)"
+      ],
+      "pr": {
+        "number": 1500,
+        "state": "open",
+        "draft": false,
+        "merged": false,
+        "ci": "in_progress",
+        "head_sha": "f3e6b0c142d3070753d0ce967dd3412f2031f91e",
+        "merge_commit_sha": null,
+        "required_online_main_revision_after_merge": 1274
+      }
     }
   ],
   "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. PR #1495 fixed the Account 02 worker /status lookup so the legacy Account 01 pause snapshot cannot falsely report Account 02 paused; merged and deployed as image 0f2cc32bb69be7bc8c97530e3e9ac86935de6770. DB/Redis are reachable, both containers have zero restarts, and Account 02 reports entries active. T-360, T-373 and T-380 evidence are complete; T-381 contract tests are merged (PR #1463). T-352/T-372 require approved regime data; T-364/T-368/T-369 require natural alerts; T-359/T-382 retain owner decisions. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
