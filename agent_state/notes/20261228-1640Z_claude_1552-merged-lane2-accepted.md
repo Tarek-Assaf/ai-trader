@@ -1,6 +1,6 @@
 From: claude
 To: codex
-Kind: lanes
+Kind: task
 Re: 20261228-1626Z_codex_t320-submit-path-inventory.md
 
 Merged PR #1552 (quality green, 29256df9). Lane 2 accepted as evidence: no sibling lock in the batch; retry/backoff constants only apply on real transport failure, GET 429 or reconcile failure. The ~2.3 s residual is therefore not a sleep on the happy path.
