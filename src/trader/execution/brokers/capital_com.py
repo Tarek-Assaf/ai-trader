@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import logging
 import threading
+from contextlib import contextmanager
 import time
 from collections.abc import Callable, Mapping, Sequence
 from concurrent.futures import ThreadPoolExecutor
@@ -24,7 +25,11 @@ from trader.execution.brokers.base import (
     Position,
     TradingDisabledError,
 )
-from trader.integrations.capital_com.client import CapitalComError, order_timing_context
+from trader.integrations.capital_com.client import (
+    CapitalComError,
+    current_order_timing_context,
+    order_timing_context,
+)
 
 _REFUSED_STATUS = frozenset({400, 403, 404, 422})
 LOGGER = logging.getLogger(__name__)
@@ -150,6 +155,21 @@ class CapitalComBroker:
 
         self._batch_retry_guard = guard
 
+    @contextmanager
+    def timing_context(self, cycle_id: str, operation_class: str):
+        """Carry the manager's parent cycle into Capital.com timing rows."""
+        with order_timing_context(
+            None, cycle_id=cycle_id, operation_class=operation_class
+        ):
+            yield
+
+    def _operation_context(self, operation_class: str):
+        current = current_order_timing_context()
+        cycle_id = current.cycle_id if current is not None else f"system:{operation_class}"
+        return order_timing_context(
+            None, cycle_id=cycle_id, operation_class=operation_class
+        )
+
     def get_positions(self) -> Sequence[Position]:
         return tuple(_position(item) for item in self._client.get_positions())
 
@@ -204,8 +224,14 @@ class CapitalComBroker:
         if callable(prepare_session):
             prepare_session()
         session_prepare_ms = (time.perf_counter() - session_prepare_started) * 1000
+        current = current_order_timing_context()
+        cycle_id = current.cycle_id if current is not None else "system:entry_batch"
+        operation_class = current.operation_class if current is not None else "entry"
         LOGGER.info(
-            "capital batch session preparation ms=%.1f legs=%s",
+            "capital batch session preparation cycle_id=%s client_order_id=null "
+            "operation_class=%s ms=%.1f legs=%s",
+            cycle_id,
+            operation_class,
             session_prepare_ms,
             len(orders),
         )
@@ -224,8 +250,10 @@ class CapitalComBroker:
                     failures.append((order, exc))
         pool_wall_ms = (time.perf_counter() - pool_started) * 1000
         LOGGER.info(
-            "capital batch open_confirm pool timing legs=%s pool_wall_ms=%.1f "
-            "accepted=%s failed=%s",
+            "capital batch open_confirm pool timing cycle_id=%s client_order_id=null "
+            "operation_class=%s legs=%s pool_wall_ms=%.1f accepted=%s failed=%s",
+            cycle_id,
+            operation_class,
             len(orders),
             pool_wall_ms,
             len(receipts),
@@ -250,8 +278,17 @@ class CapitalComBroker:
                 # refusal remains a definite rejection.
                 missing.append((order, guard_error))
                 continue
+            current = current_order_timing_context()
+            retry_cycle_id = (
+                current.cycle_id if current is not None else f"system:retry:{order.client_order_id}"
+            )
             try:
-                retry_receipt = self.place_order_batch(retry_order)
+                with order_timing_context(
+                    retry_order.client_order_id,
+                    cycle_id=retry_cycle_id,
+                    operation_class="retry",
+                ):
+                    retry_receipt = self.place_order_batch(retry_order)
             except OrderRejected as retry_error:
                 missing.append((order, retry_error))
             except Exception as retry_error:  # noqa: BLE001 - retry may be ambiguous
@@ -367,12 +404,17 @@ class CapitalComBroker:
             ) from None
         confirm_response_received_ms = time.time() * 1000
         confirm_ms = (time.perf_counter() - confirm_started) * 1000
+        current = current_order_timing_context()
+        cycle_id = current.cycle_id if current is not None else f"system:entry:{order.client_order_id}"
+        operation_class = current.operation_class if current is not None else "entry"
         LOGGER.info(
-            "capital order leg span client_order_id=%s thread=%s "
-            "broker_entered_ms=%.1f open_request_started_ms=%.1f "
+            "capital order leg span cycle_id=%s client_order_id=%s operation_class=%s "
+            "thread=%s broker_entered_ms=%.1f open_request_started_ms=%.1f "
             "open_response_received_ms=%.1f confirm_request_started_ms=%.1f "
             "confirm_response_received_ms=%.1f",
+            cycle_id,
             order.client_order_id,
+            operation_class,
             threading.current_thread().name,
             broker_entered_ms,
             open_request_started_ms,
@@ -381,10 +423,12 @@ class CapitalComBroker:
             confirm_response_received_ms,
         )
         LOGGER.info(
-            "capital order leg timing client_order_id=%s request_build_ms=%.1f "
-            "open_http_ms=%.1f confirm_http_ms=%.1f leg_total_ms=%.1f "
-            "open_position_ms=%.1f confirm_ms=%.1f total_ms=%.1f",
+            "capital order leg timing cycle_id=%s client_order_id=%s operation_class=%s "
+            "request_build_ms=%.1f open_http_ms=%.1f confirm_http_ms=%.1f "
+            "leg_total_ms=%.1f open_position_ms=%.1f confirm_ms=%.1f total_ms=%.1f",
+            cycle_id,
             order.client_order_id,
+            operation_class,
             request_build_ms,
             open_position_ms,
             confirm_ms,
