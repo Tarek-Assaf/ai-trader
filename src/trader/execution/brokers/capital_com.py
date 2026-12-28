@@ -313,6 +313,7 @@ class CapitalComBroker:
         else:
             # The caller holds _write_lock for serialized single-order mutations.
             self._used_order_ids.add(order.client_order_id)
+        broker_entered_ms = time.time() * 1000
         request_build_started = time.perf_counter()
         payload: dict[str, object] = {
             "epic": order.epic,
@@ -325,6 +326,7 @@ class CapitalComBroker:
             payload["profitLevel"] = float(order.profit_level)
         request_build_ms = (time.perf_counter() - request_build_started) * 1000
         request_started = time.perf_counter()
+        open_request_started_ms = time.time() * 1000
         try:
             with order_timing_context(order.client_order_id):
                 created = self._client.open_position(payload)
@@ -336,9 +338,11 @@ class CapitalComBroker:
                 code = getattr(exc, "error_code", None)
                 raise OrderRejected(code if isinstance(code, str) else None) from None
             raise
+        open_response_received_ms = time.time() * 1000
         reference = _required_text(created.get("dealReference"), "dealReference")
         open_position_ms = (time.perf_counter() - request_started) * 1000
         confirm_started = time.perf_counter()
+        confirm_request_started_ms = time.time() * 1000
         try:
             with order_timing_context(order.client_order_id):
                 confirmation = self._client.confirm_deal(reference)
@@ -361,7 +365,21 @@ class CapitalComBroker:
                 "Capital.com open confirmation was not found and the position was not "
                 "uniquely recoverable"
             ) from None
+        confirm_response_received_ms = time.time() * 1000
         confirm_ms = (time.perf_counter() - confirm_started) * 1000
+        LOGGER.info(
+            "capital order leg span client_order_id=%s thread=%s "
+            "broker_entered_ms=%.1f open_request_started_ms=%.1f "
+            "open_response_received_ms=%.1f confirm_request_started_ms=%.1f "
+            "confirm_response_received_ms=%.1f",
+            order.client_order_id,
+            threading.current_thread().name,
+            broker_entered_ms,
+            open_request_started_ms,
+            open_response_received_ms,
+            confirm_request_started_ms,
+            confirm_response_received_ms,
+        )
         LOGGER.info(
             "capital order leg timing client_order_id=%s request_build_ms=%.1f "
             "open_http_ms=%.1f confirm_http_ms=%.1f leg_total_ms=%.1f "
