@@ -73,8 +73,7 @@ def account_for(path: Path) -> str:
 
 def _fields(line: str) -> dict[str, str]:
     return {
-        match.group("key"): match.group("value").strip('"\'')
-        for match in FIELD_RE.finditer(line)
+        match.group("key"): match.group("value").strip("\"'") for match in FIELD_RE.finditer(line)
     }
 
 
@@ -171,9 +170,7 @@ def report(patterns: list[str]) -> dict[str, Any]:
     paired: list[dict[str, Any]] = []
     for key, entry_rows in sorted(cycles.items()):
         values = sorted(
-            row.receipt_to_entry_ms
-            for row in entry_rows
-            if row.receipt_to_entry_ms is not None
+            row.receipt_to_entry_ms for row in entry_rows if row.receipt_to_entry_ms is not None
         )
         cycle_id, client_order_id = key.split("|", 1)
         item: dict[str, Any] = {
@@ -258,7 +255,9 @@ def markdown(result: dict[str, Any]) -> str:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Pair sanitized T-320 timing rows")
     parser.add_argument(
-        "patterns", nargs="*", default=["/workspace/logs/trader*.log*"],
+        "patterns",
+        nargs="*",
+        default=["/workspace/logs/trader*.log*"],
         help="log files or glob patterns",
     )
     parser.add_argument("--json-out", type=Path)
