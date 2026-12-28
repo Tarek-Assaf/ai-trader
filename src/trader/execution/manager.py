@@ -1453,6 +1453,12 @@ class OrderManager:
         place = getattr(self._broker, "place_order_batch", None)
         if not callable(place):
             place = self._broker.place_order
+        LOGGER.info(
+            "capital batch leg dispatch timing client_order_id=%s thread=%s dispatch_start_ms=%.1f",
+            order.client_order_id,
+            threading.current_thread().name,
+            time.time() * 1000,
+        )
         attempts = 2 if retry_refusal else 1
         for attempt in range(attempts):
             try:

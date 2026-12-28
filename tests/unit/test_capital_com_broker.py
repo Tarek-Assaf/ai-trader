@@ -144,7 +144,8 @@ def test_order_attaches_stop_and_confirms_open_position() -> None:
     assert ("confirm_deal", "open-ref") in client.calls
 
 
-def test_batch_order_uses_open_confirmation_without_per_leg_position_read() -> None:
+def test_batch_order_logs_dispatch_and_request_spans_without_extra_reads(caplog) -> None:
+    caplog.set_level("INFO", logger="trader.execution.brokers.capital_com")
     client = FakeCapitalClient()
     broker = CapitalComBroker(client, enable_demo_orders=True)
 
@@ -154,6 +155,12 @@ def test_batch_order_uses_open_confirmation_without_per_leg_position_read() -> N
     assert receipt.position.deal_id == "deal-1"
     assert receipt.position.stop_level == Decimal("99.0")
     assert not any(name == "get_positions" for name, _ in client.calls)
+    messages = [record.getMessage() for record in caplog.records]
+    span = next(message for message in messages if message.startswith("capital order leg span"))
+    assert "open_request_started_ms=" in span
+    assert "open_response_received_ms=" in span
+    assert "confirm_request_started_ms=" in span
+    assert "confirm_response_received_ms=" in span
 
 
 def test_batch_orders_use_one_open_confirmation_per_leg_without_position_reads() -> None:
