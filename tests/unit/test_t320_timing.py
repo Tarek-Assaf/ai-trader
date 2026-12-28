@@ -57,7 +57,7 @@ def test_manager_stages_measure_their_own_step(tmp_path, caplog, monkeypatch):
     line = _line(caplog, "order submit timing")
     for stage in (
         "reconcile_ms=100.0 ",
-        "client_order_id=cycle-1-tp1",
+        "client_order_id=cycle-1",
         "operation_class=entry",
         "guardian_ms=200.0 ",
         "reservation_ms=30.0 ",

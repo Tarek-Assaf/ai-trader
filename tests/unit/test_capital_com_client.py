@@ -412,7 +412,8 @@ def test_timing_log_for_open_request_is_sanitized(
 
 def test_timing_context_rejects_unknown_class_and_inherits_parent_cycle() -> None:
     with pytest.raises(ValueError, match="unknown timing operation class"):
-        order_timing_context("leg-1", operation_class="unknown")
+        with order_timing_context("leg-1", operation_class="unknown"):
+            pass
 
     with order_timing_context(None, cycle_id="cycle-1", operation_class="entry"):
         with order_timing_context("leg-1", operation_class="partial_exit"):
