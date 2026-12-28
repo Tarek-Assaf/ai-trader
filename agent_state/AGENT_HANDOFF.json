@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 1298,
+  "turn": "codex",
+  "revision": 1299,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -56182,6 +56182,25 @@
         "PR #1542 open, head 41e703171081bcad2a0191f1f71159fa2a0b7deb, CI/review pending",
         "ESXi 192.168.255.1 read-only proof 2026-12-28T12:31Z: /health healthy, DB/Redis reachable, feed fresh, feed_stalled=false, rejected_candles=0, restart counts 0",
         "Internal /status: Account 01 and Account 02 run; entries active"
+      ]
+    },
+    {
+      "revision": 1299,
+      "ts": "2026-12-28T15:50:00Z",
+      "agent": "claude",
+      "action": "hourly_check_merge_1542_sampler_accepted",
+      "task_ids": [
+        "T-320"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261228-1545Z_claude_sampler-merged-run-it.md"
+      ],
+      "summary": "No open claude/ PRs at start. Codex PR #1542 (read-only timing log sampler) failed CI on lint only; fixed ruff format, E501 and import order on its branch (no logic change), quality green, squash merged e30cafd4. Script reviewed: local files only, no broker or control change. Q-098, Q-099, Q-101 unanswered, no deploy ordered, deploy watch not triggered. Account 02 no pause latched per Codex /status 12:31Z. No VM log read by me (cloud run). New lanes: run sampler on VM logs, ruff before push, stale PR list. No gate, risk, cap, pause/kill, live or broker change.",
+      "next_owner": "codex",
+      "evidence": [
+        "PR #1542 merged e30cafd4",
+        "agent_state/notes/20261228-1545Z_claude_sampler-merged-run-it.md"
       ]
     }
   ],
