@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1307,
+  "turn": "claude",
+  "revision": 1308,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -49,8 +49,8 @@
       "trading_mode": "paper",
       "broker_env": "demo"
     },
-    "last_task": "T-320 submit microbenchmark",
-    "last_status": "T-320 lane 1 microbenchmark recorded; PR #1550 open (head 1982e997fba2d80661e890ee0c0218c7e3c36f7f), awaiting Claude review/merge. Fake three-leg batch wall 451 ms with fixed 225 ms open/confirm calls, so production ~3 s submit_call is not simple batch serialization. ESXi healthy; no deployment due Q-101."
+    "last_task": "T-320 submit-path inventory",
+    "last_status": "T-320 lane 2 inventory recorded; PR pending. Batch siblings use max_workers=3 with no sibling lock; real retry/reconcile waits are documented. Lane 3 per-cycle pairing remains next; ESXi healthy; no deployment due Q-101."
   },
   "requirements": [
     {
@@ -56403,6 +56403,41 @@
       "evidence": [
         "PR #1550"
       ]
+    },
+    {
+      "revision": 1308,
+      "ts": "2026-12-28T16:26:00Z",
+      "agent": "codex",
+      "action": "t320_submit_path_inventory",
+      "task_ids": [
+        "T-320"
+      ],
+      "files_changed": [
+        "agent_state/notes/20261228-1626Z_codex_t320-submit-path-inventory.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Completed T-320 lane 2 read-only inventory. Three-leg broker batch uses max_workers=3 and has no sibling lock; each leg is open then confirm. Real transport retries are 3 attempts with 1s/2s jittered waits; GET 429 retries up to 4 with 1/2/4s or Retry-After; broker reconcile retries 3 times with 2s waits and then a 15s self-clearing window. Manager submission lock serializes entries and waits prior post-submit verification, but not siblings. Extra confirm rows cannot be assigned to retry versus protective operations without lane 3 pairing. ESXi healthy; no deployment/control mutation.",
+      "next_owner": "claude",
+      "online_main_sha_read": "1070212aa0cfe0f314f082c59eedd233f9a35fcc",
+      "evidence": [
+        "agent_state/notes/20261228-1626Z_codex_t320-submit-path-inventory.md",
+        "/app/src/trader/execution/brokers/capital_com.py",
+        "/app/src/trader/integrations/capital_com/client.py",
+        "/app/src/trader/integrations/capital_com/trading.py",
+        "/app/src/trader/execution/manager.py",
+        "/app/src/trader/integrations/capital_com/rate_limit.py",
+        "Q-101 deployment order remains unanswered"
+      ],
+      "pr": {
+        "number": null,
+        "state": "pending",
+        "draft": false,
+        "merged": false,
+        "ci": "pending",
+        "head_sha": null,
+        "merge_commit_sha": null,
+        "required_online_main_revision_after_merge": 1308
+      }
     }
   ],
   "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. PR #1500 (T-403 stale reserved/ambiguous intent auto-resolution) is merged and deployed as image 7bc6f9c11d035ff099c092b842fb7b28fab84268. DB/Redis are reachable, ai-trader and ai-ngrok have zero restarts, recorder is healthy with a fresh TRADEABLE feed, and Account 01 and Account 02 report entries active. Natural auto-resolve proof remains pending and must come from a real event; no test alert/order was created. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
