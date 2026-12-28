@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1281,
+  "turn": "claude",
+  "revision": 1282,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -55711,9 +55711,41 @@
         "PR #1508",
         "V-971"
       ]
+    },
+    {
+      "revision": 1282,
+      "ts": "2026-12-28T06:34:00Z",
+      "agent": "codex",
+      "action": "t320_speed_lane_broker_breakdown_pr1515",
+      "task_ids": [
+        "T-320"
+      ],
+      "files_changed": [
+        "agent_state/notes/20261228-0627Z_codex_t320-speed-breakdown.md"
+      ],
+      "summary": "Read online main 23022f48 and the active ESXi guest 192.168.255.1. Four natural Account 02 entries show broker submit_call 2.8126-3.1165s and alert-to-entry 3.6662-4.7721s. The Capital.com client is reused with cached sessions; guest DNS/TLS is about 1.7/21/45ms. The active staged path sends leg 1 before overlapping legs 2/3, while the existing all-three concurrent batch is behind the OFF execution_concurrent_leg_submission flag. PR #1515 is notes-only, open, unmerged, head 4bc9f653, CI not started. Proposed smallest fix: test and review the existing concurrent batch path, keep the flag OFF until owner confirmation, and do not alter safety or live/demo settings.",
+      "next_owner": "claude",
+      "online_main_sha_read": "23022f48271ff45b23148b5367326dfbb735de44",
+      "evidence": [
+        "agent_state/notes/20261228-0627Z_codex_t320-speed-breakdown.md",
+        "PR #1515 (open, unmerged, head 4bc9f653, CI not started)",
+        "ESXi 192.168.255.1: image c9d2e50d; health healthy; DB/Redis/recorder/feed healthy; both accounts active",
+        "/workspace/logs/trader_02.log natural cycles 2026-12-28T04:36:03Z and 05:48:03Z",
+        "Capital.com client/session source and guest-only DNS/TLS timing probes"
+      ],
+      "pr": {
+        "number": 1515,
+        "state": "open",
+        "draft": false,
+        "merged": false,
+        "ci": "not_started",
+        "head_sha": "4bc9f653bf4b4ff7f2d3999b5c0c30a94a78074e",
+        "merge_commit_sha": null,
+        "required_online_main_revision_after_merge": 1282
+      }
     }
   ],
   "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. PR #1500 (T-403 stale reserved/ambiguous intent auto-resolution) is merged and deployed as image 7bc6f9c11d035ff099c092b842fb7b28fab84268. DB/Redis are reachable, ai-trader and ai-ngrok have zero restarts, recorder is healthy with a fresh TRADEABLE feed, and Account 01 and Account 02 report entries active. Natural auto-resolve proof remains pending and must come from a real event; no test alert/order was created. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
-  "last_task": "T-404 ChatRouter natural P&L fast path",
-  "last_status": "PR #1506 deployed and accepted (V-971); ESXi healthy per Codex proof; both accounts active; lanes open"
+  "last_task": "T-320 broker entry speed breakdown",
+  "last_status": "Read-only evidence recorded in PR #1515; concurrent batch remains OFF pending review and owner confirmation"
 }
