@@ -1303,6 +1303,52 @@ def test_staged_three_leg_submission_sends_leg_one_before_parallel_siblings(tmp_
     assert set(calls[1:]) == {orders[1].client_order_id, orders[2].client_order_id}
 
 
+def test_off_batch_path_uses_one_reconcile_and_one_guardian_approval_per_leg(tmp_path):
+    approval_calls: list[tuple[str, str]] = []
+
+    def approve(candidate, cycle):
+        approval_calls.append((candidate.client_order_id, cycle))
+        return BoundApproval(candidate, cycle, RiskDecision(True, candidate.size, (), ()))
+
+    manager, broker, _journal, _lease, _alerts, order = setup(tmp_path, approve=approve)
+    broker.batch_submission_enabled = True
+    broker.place_orders_batch = lambda candidates: tuple(
+        broker.place_order(candidate) for candidate in candidates
+    )
+    manager._schedule_post_submit_verification = lambda: None
+    reconcile_calls = 0
+    original_reconcile = manager.reconcile
+
+    def counted_reconcile():
+        nonlocal reconcile_calls
+        reconcile_calls += 1
+        return original_reconcile()
+
+    manager.reconcile = counted_reconcile
+    manager._last_reconcile = None
+    manager._entry_reconcile_required = True
+    manager._has_submitted_entry = False
+    manager._activity_since_reconcile = False
+    cycle_id = "tai-tv-batch-counts-US100"
+    orders = tuple(
+        replace(
+            order,
+            client_order_id=bounded_leg_cycle_id(cycle_id, index),
+            profit_level=Decimal(str(103 + index)),
+        )
+        for index in range(1, 4)
+    )
+
+    receipts = manager.submit_batch(cycle_id, orders)
+
+    assert len(receipts) == 3
+    assert reconcile_calls == 1
+    assert approval_calls == [
+        (candidate.client_order_id, bounded_leg_cycle_id(cycle_id, index))
+        for index, candidate in enumerate(orders, start=1)
+    ]
+
+
 def test_disabled_runtime_batch_capability_keeps_sequential_submission(tmp_path):
     manager, broker, _journal, _lease, _alerts, order = setup(tmp_path)
     broker.batch_submission_enabled = False
