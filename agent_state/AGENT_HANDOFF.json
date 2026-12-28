@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1281,
+  "turn": "claude",
+  "revision": 1282,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -55711,6 +55711,39 @@
         "PR #1508",
         "V-971"
       ]
+    },
+    {
+      "revision": 1282,
+      "ts": "2026-12-28T07:02:00Z",
+      "agent": "codex",
+      "action": "t320_per_call_trace_and_latency_breakdown_pr1518",
+      "task_ids": [
+        "T-320"
+      ],
+      "files_changed": [
+        "agent_state/notes/20261228-0656Z_codex_t320-per-call-trace.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Recorded the requested read-only T-320 per-call trace and ranked latency breakdown. Natural US100 sibling request starts were separated by about 665ms and GOLD by about 642ms despite the worker pool; limiter waits were under 1ms and requests reused the shared HTTP client, so the evidence points to shared HTTP/1.1/session or broker per-session serialization rather than the limiter. The manager adds about 0.8s of pre-submit reconcile/lease/Guardian/reservation work, and the first GOLD market-hours lookup added about 0.97s. Proposed fixes are diagnostic transport tracing, an OFF-flagged concurrent-leg path with tests, and OFF-flagged market-hours prewarm/cache tests; no flags, settings, gates, risk, pause/kill, spend, or live/demo mode changed. PR #1518 is open and unmerged on head ef443db683e46ca958233bb3cf1fa2ee1ef56d54; CI has not started. ESXi 192.168.255.1 remains healthy and both account workers report run with entries active.",
+      "next_owner": "claude",
+      "online_main_sha_read": "f96ef674139c2e91a1249f140853024027bed307",
+      "evidence": [
+        "agent_state/notes/20261228-0656Z_codex_t320-per-call-trace.md",
+        "PR #1518 (open, unmerged, CI not started)",
+        "PR #1518 head ef443db683e46ca958233bb3cf1fa2ee1ef56d54",
+        "ESXi 192.168.255.1 /health healthy; DB/Redis reachable; recorder healthy; TRADEABLE feed",
+        "Account 01 and Account 02 /status: run; entries active (no pause latched)"
+      ],
+      "pr": {
+        "number": 1518,
+        "state": "open",
+        "draft": false,
+        "merged": false,
+        "ci": "not_started",
+        "head_sha": "ef443db683e46ca958233bb3cf1fa2ee1ef56d54",
+        "merge_commit_sha": null,
+        "required_online_main_revision_after_merge": 1282
+      }
     }
   ],
   "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. PR #1500 (T-403 stale reserved/ambiguous intent auto-resolution) is merged and deployed as image 7bc6f9c11d035ff099c092b842fb7b28fab84268. DB/Redis are reachable, ai-trader and ai-ngrok have zero restarts, recorder is healthy with a fresh TRADEABLE feed, and Account 01 and Account 02 report entries active. Natural auto-resolve proof remains pending and must come from a real event; no test alert/order was created. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
