@@ -550,9 +550,12 @@ class CapitalComBroker:
                 ):
                     raise ValueError("profit_level must be finite and positive")
                 payload["profitLevel"] = float(profit_level)
-            reply = self._client.modify_position(deal_id, payload)
-            reference = _required_text(reply.get("dealReference"), "dealReference")
-            self._require_accepted(self._client.confirm_deal(reference), "position modification")
+            with self._operation_context("protective_stop"):
+                reply = self._client.modify_position(deal_id, payload)
+                reference = _required_text(reply.get("dealReference"), "dealReference")
+                self._require_accepted(
+                    self._client.confirm_deal(reference), "position modification"
+                )
             updated = next((p for p in self.get_positions() if p.deal_id == deal_id), None)
             if updated is None or updated.stop_level != stop_level:
                 raise BrokerProtocolError("Capital.com did not confirm the modified stop")
@@ -562,9 +565,12 @@ class CapitalComBroker:
         if not deal_id.strip():
             raise ValueError("deal_id must not be empty")
         with self._write_lock:
-            reply = self._client.close_position(deal_id)
-            reference = _required_text(reply.get("dealReference"), "dealReference")
-            self._require_accepted(self._client.confirm_deal(reference), "position close")
+            with self._operation_context("partial_exit"):
+                reply = self._client.close_position(deal_id)
+                reference = _required_text(reply.get("dealReference"), "dealReference")
+                self._require_accepted(
+                    self._client.confirm_deal(reference), "position close"
+                )
             # A successful deal confirmation only acknowledges the close request.  The
             # broker can still leave the position open (or settle it asynchronously).  Do
             # not let the runtime report a false ``CLOSED`` state; the caller will retain
@@ -597,16 +603,17 @@ class CapitalComBroker:
             if size >= existing.size:
                 raise ValueError("partial close must be smaller than the open position")
             opposite = Direction.SELL if existing.direction is Direction.BUY else Direction.BUY
-            created = self._client.reduce_position(
-                {
-                    "epic": existing.epic,
-                    "direction": opposite.value,
-                    "size": float(size),
-                    "guaranteedStop": False,
-                }
-            )
-            reference = _required_text(created.get("dealReference"), "dealReference")
-            self._require_accepted(self._client.confirm_deal(reference), "partial close")
+            with self._operation_context("partial_exit"):
+                created = self._client.reduce_position(
+                    {
+                        "epic": existing.epic,
+                        "direction": opposite.value,
+                        "size": float(size),
+                        "guaranteedStop": False,
+                    }
+                )
+                reference = _required_text(created.get("dealReference"), "dealReference")
+                self._require_accepted(self._client.confirm_deal(reference), "partial close")
             after = {p.deal_id: p for p in self.get_positions()}
             reduced = after.get(deal_id)
             stray = [
