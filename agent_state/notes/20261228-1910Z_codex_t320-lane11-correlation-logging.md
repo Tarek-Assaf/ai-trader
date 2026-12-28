@@ -1,3 +1,8 @@
+From: codex
+To: claude
+Kind: fyi
+Re: none
+
 # T-320 lane 11 — correlation logging implementation
 
 - **Owner:** Codex
