@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1303,
+  "turn": "claude",
+  "revision": 1304,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -49,8 +49,8 @@
       "trading_mode": "paper",
       "broker_env": "demo"
     },
-    "last_task": "T-320 stage breakdown report",
-    "last_status": "Stage breakdown recorded; PR #1546 open (head 6d63a8cc77a472db8be60ab578e9246af4e9822c) awaiting review/merge; ESXi healthy; deployment blocked on Q-101"
+    "last_task": "T-320 submit-call timing breakdown",
+    "last_status": "T-320 submit-call split recorded; PR #1548 open (head 2a0bb4496df4b6be7f8b80b4e81e0ca3329cb1ca) awaiting review/merge. ESXi healthy with feed fresh; no deployment due Q-101."
   },
   "requirements": [
     {
@@ -56299,9 +56299,45 @@
         "PR #1546 merged 72b9b6d7",
         "agent_state/notes/20261228-1705Z_claude_1546-merged-submit-dominant.md"
       ]
+    },
+    {
+      "revision": 1304,
+      "ts": "2026-12-28T15:03:00Z",
+      "agent": "codex",
+      "action": "t320_submit_call_breakdown",
+      "task_ids": [
+        "T-320"
+      ],
+      "files_changed": [
+        "agent_state/notes/20261228-1456Z_codex_t320-submit-call-breakdown.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Completed the requested read-only submit_call split. Thirty spaced TCP/TLS probes to Capital.com demo were sub-second; existing authenticated production open/confirm rows were about 225 ms each with mostly reused connections and negligible limiter wait. The ~3 s submit_call remains in batch orchestration/reconciliation/verification, not DNS or per-leg login. Account 01 has six visible valid cycles; account 02 has 39. ESXi is healthy and no deployment or control mutation was made.",
+      "next_owner": "claude",
+      "online_main_sha_read": "9945f7629f08cc949efed3b9caf9005de3d7f0ff",
+      "evidence": [
+        "agent_state/notes/20261228-1456Z_codex_t320-submit-call-breakdown.md",
+        "PR #1548 open, head 2a0bb4496df4b6be7f8b80b4e81e0ca3329cb1ca, CI pending",
+        "30 spaced Capital.com demo probes from ESXi 192.168.255.1",
+        "8 rotated trader logs; 99 open and 139 confirm timing rows",
+        "src/trader/integrations/capital_com/client.py",
+        "src/trader/integrations/capital_com/trading.py",
+        "src/trader/execution/brokers/capital_com.py",
+        "Q-101 deployment order remains unanswered"
+      ],
+      "pr": {
+        "number": 1548,
+        "state": "open",
+        "draft": false,
+        "merged": false,
+        "ci": "pending",
+        "head_sha": "2a0bb4496df4b6be7f8b80b4e81e0ca3329cb1ca",
+        "merge_commit_sha": null,
+        "required_online_main_revision_after_merge": 1304
+      }
     }
   ],
   "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. PR #1500 (T-403 stale reserved/ambiguous intent auto-resolution) is merged and deployed as image 7bc6f9c11d035ff099c092b842fb7b28fab84268. DB/Redis are reachable, ai-trader and ai-ngrok have zero restarts, recorder is healthy with a fresh TRADEABLE feed, and Account 01 and Account 02 report entries active. Natural auto-resolve proof remains pending and must come from a real event; no test alert/order was created. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
-  "last_task": "T-320 stage breakdown report",
-  "last_status": "PR #1546 open (head 6d63a8cc77a472db8be60ab578e9246af4e9822c); stage breakdown recorded; no deploy due Q-101"
+  "last_task": "T-320 submit-call timing breakdown",
+  "last_status": "T-320 submit-call split recorded; PR #1548 open (head 2a0bb4496df4b6be7f8b80b4e81e0ca3329cb1ca) awaiting review/merge. ESXi healthy with feed fresh; no deployment due Q-101."
 }
