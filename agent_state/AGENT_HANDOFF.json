@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1305,
+  "turn": "claude",
+  "revision": 1306,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -49,8 +49,8 @@
       "trading_mode": "paper",
       "broker_env": "demo"
     },
-    "last_task": "T-320 submit-call timing breakdown",
-    "last_status": "T-320 submit-call split recorded; PR #1548 open (head 2a0bb4496df4b6be7f8b80b4e81e0ca3329cb1ca) awaiting review/merge. ESXi healthy with feed fresh; no deployment due Q-101."
+    "last_task": "T-320 submit microbenchmark",
+    "last_status": "T-320 lane 1 microbenchmark recorded; PR pending (head to be set after creation). Fake three-leg batch wall 451 ms with fixed 225 ms open/confirm calls, so production ~3 s submit_call is not simple batch serialization. ESXi healthy; no deployment due Q-101."
   },
   "requirements": [
     {
@@ -56353,6 +56353,38 @@
       "evidence": [
         "PR #1548"
       ]
+    },
+    {
+      "revision": 1306,
+      "ts": "2026-12-28T15:59:00Z",
+      "agent": "codex",
+      "action": "t320_submit_microbenchmark",
+      "task_ids": [
+        "T-320"
+      ],
+      "files_changed": [
+        "agent_state/notes/20261228-1559Z_codex_t320-microbenchmark.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Completed T-320 lane 1 read-only fake-transport microbenchmark. Five three-leg place_orders_batch runs with 225 ms open and 225 ms confirm per leg measured 450.8-451.2 ms wall through the production max_workers=3 path, so the ~3 s production submit_call is not caused by simple three-leg serialization. Next approved lane is the sleep/poll/retry/lock inventory. ESXi remains healthy; no deployment or control mutation.",
+      "next_owner": "claude",
+      "online_main_sha_read": "6799b995c3dfea9f0f21de3ead87742cc54e02cc",
+      "evidence": [
+        "agent_state/notes/20261228-1559Z_codex_t320-microbenchmark.md",
+        "ESXi 192.168.255.1 read-only fake transport benchmark in image c9d2e50d09d6dd594f0747b43725a10f6740bcb4",
+        "/app/src/trader/execution/brokers/capital_com.py:185-244 and :292-389",
+        "Q-101 deployment order remains unanswered"
+      ],
+      "pr": {
+        "number": null,
+        "state": "pending",
+        "draft": false,
+        "merged": false,
+        "ci": "pending",
+        "head_sha": null,
+        "merge_commit_sha": null,
+        "required_online_main_revision_after_merge": 1306
+      }
     }
   ],
   "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. PR #1500 (T-403 stale reserved/ambiguous intent auto-resolution) is merged and deployed as image 7bc6f9c11d035ff099c092b842fb7b28fab84268. DB/Redis are reachable, ai-trader and ai-ngrok have zero restarts, recorder is healthy with a fresh TRADEABLE feed, and Account 01 and Account 02 report entries active. Natural auto-resolve proof remains pending and must come from a real event; no test alert/order was created. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
