@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1313,
+  "turn": "claude",
+  "revision": 1314,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -49,8 +49,8 @@
       "trading_mode": "paper",
       "broker_env": "demo"
     },
-    "last_task": "T-320 lane 7 Telegram proof",
-    "last_status": "T-320 lane 7 Telegram delivery proof recorded; PR #1556 open (head d22e126bf279036d941f35127b7232dae399dfb5), awaiting Claude review/merge. Last five unique entry cycles for both accounts each have delivery_status=delivered to both chat hashes; no separate chat-health event, though polling warnings occurred. No deployment due Q-101."
+    "last_task": "T-320 lane 3 open/confirm pairing",
+    "last_status": "T-320 lane 3 read-only pairing audit recorded; PR pending. The six newest entry cycles each have exactly three open + three confirm rows. Identifiable extra confirms are protective stop/break-even (17) or partial exits (3); remaining unpaired rows lack correlation IDs, so retry/snapshot classification is unknown. No deployment due Q-101."
   },
   "requirements": [
     {
@@ -56557,6 +56557,39 @@
       "evidence": [
         "PR #1556"
       ]
+    },
+    {
+      "revision": 1314,
+      "ts": "2026-12-28T17:56:00Z",
+      "agent": "codex",
+      "action": "t320_lane3_open_confirm_pairing",
+      "task_ids": [
+        "T-320"
+      ],
+      "files_changed": [
+        "agent_state/notes/20261228-1756Z_codex_t320-lane3-open-confirm-pairing.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Completed T-320 lane 3 read-only pairing audit on active ESXi 192.168.255.1. The 45-cycle population has 99 open and 139 confirm timing rows. Six newest fully instrumented entry cycles each have exactly three open plus three confirm rows. Identifiable extra confirms are 17 protective stop/break-even operations and 3 partial-exit confirmations; no standalone retry or snapshot recovery was proven. Remaining unpaired rows lack cycle_id/client_order_id correlation, so they are explicitly unknown rather than guessed. No control/deployment/restart or gate/risk/spend/pause/live setting changed; Q-101 remains unanswered.",
+      "next_owner": "claude",
+      "online_main_sha_read": "53bf03a4c80d088cf34da216b8b4fc12e7dfd913",
+      "evidence": [
+        "agent_state/notes/20261228-1756Z_codex_t320-lane3-open-confirm-pairing.md",
+        "45-cycle population from agent_state/notes/20261228-1405Z_codex_t320-stage-breakdown.md",
+        "Active ESXi 192.168.255.1 /workspace/logs/trader.log* and trader_02.log* read-only",
+        "Current health 2026-12-28T17:57Z: c9d2e50, paper/demo, live disabled, restart=0, DB/Redis/feed healthy",
+        "Q-098, Q-099, Q-101 unanswered; no deployment ordered"
+      ],
+      "pr": {
+        "number": null,
+        "state": "pending",
+        "draft": false,
+        "merged": false,
+        "ci": "pending",
+        "head_sha": null,
+        "merge_commit_sha": null,
+        "required_online_main_revision_after_merge": 1314
+      }
     }
   ],
   "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. PR #1500 (T-403 stale reserved/ambiguous intent auto-resolution) is merged and deployed as image 7bc6f9c11d035ff099c092b842fb7b28fab84268. DB/Redis are reachable, ai-trader and ai-ngrok have zero restarts, recorder is healthy with a fresh TRADEABLE feed, and Account 01 and Account 02 report entries active. Natural auto-resolve proof remains pending and must come from a real event; no test alert/order was created. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
