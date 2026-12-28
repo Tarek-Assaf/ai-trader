@@ -369,10 +369,7 @@ class OrderManager:
                 ):
                     mismatch = True
             active_ids = {position.deal_id for position in positions}
-            if any(
-                record["execution_state"] in {"reserved", "ambiguous"}
-                for record in records
-            ):
+            if any(record["execution_state"] in {"reserved", "ambiguous"} for record in records):
                 # Position absence alone cannot prove an order was rejected.
                 # Once an intent is older than the bounded recovery window,
                 # however, a flat broker with no working order can safely
@@ -475,9 +472,7 @@ class OrderManager:
             matching = tuple(
                 item
                 for item in activity
-                if self._activity_matches_unresolved_item(
-                    record, order, item, max_age_seconds=None
-                )
+                if self._activity_matches_unresolved_item(record, order, item, max_age_seconds=None)
             )
             if matching and self._activity_confirms_closed(order, matching):
                 self._journal.mark(
