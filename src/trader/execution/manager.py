@@ -1486,9 +1486,7 @@ class OrderManager:
                         client_order_id=bounded_leg_cycle_id(order.client_order_id, 99),
                     )
                 )
-                with self._timing_context(
-                    cycle_id, "retry" if attempt else "entry"
-                ):
+                with self._timing_context(cycle_id, "retry" if attempt else "entry"):
                     receipt = place(wire_order)
                 if wire_order is not order:
                     receipt = replace(receipt, client_order_id=order.client_order_id)

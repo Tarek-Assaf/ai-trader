@@ -83,7 +83,8 @@ def order_timing_context(
         or "system:capital_request"
     )
     resolved_client_order_id = (
-        client_order_id if client_order_id is not None
+        client_order_id
+        if client_order_id is not None
         else (parent.client_order_id if parent else None)
     )
     context = OrderTimingContext(resolved_cycle, resolved_client_order_id, resolved_class)

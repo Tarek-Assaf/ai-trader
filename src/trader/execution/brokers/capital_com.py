@@ -158,17 +158,13 @@ class CapitalComBroker:
     @contextmanager
     def timing_context(self, cycle_id: str, operation_class: str):
         """Carry the manager's parent cycle into Capital.com timing rows."""
-        with order_timing_context(
-            None, cycle_id=cycle_id, operation_class=operation_class
-        ):
+        with order_timing_context(None, cycle_id=cycle_id, operation_class=operation_class):
             yield
 
     def _operation_context(self, operation_class: str):
         current = current_order_timing_context()
         cycle_id = current.cycle_id if current is not None else f"system:{operation_class}"
-        return order_timing_context(
-            None, cycle_id=cycle_id, operation_class=operation_class
-        )
+        return order_timing_context(None, cycle_id=cycle_id, operation_class=operation_class)
 
     def get_positions(self) -> Sequence[Position]:
         return tuple(_position(item) for item in self._client.get_positions())
@@ -405,7 +401,9 @@ class CapitalComBroker:
         confirm_response_received_ms = time.time() * 1000
         confirm_ms = (time.perf_counter() - confirm_started) * 1000
         current = current_order_timing_context()
-        cycle_id = current.cycle_id if current is not None else f"system:entry:{order.client_order_id}"
+        cycle_id = (
+            current.cycle_id if current is not None else f"system:entry:{order.client_order_id}"
+        )
         operation_class = current.operation_class if current is not None else "entry"
         LOGGER.info(
             "capital order leg span cycle_id=%s client_order_id=%s operation_class=%s "
@@ -568,9 +566,7 @@ class CapitalComBroker:
             with self._operation_context("partial_exit"):
                 reply = self._client.close_position(deal_id)
                 reference = _required_text(reply.get("dealReference"), "dealReference")
-                self._require_accepted(
-                    self._client.confirm_deal(reference), "position close"
-                )
+                self._require_accepted(self._client.confirm_deal(reference), "position close")
             # A successful deal confirmation only acknowledges the close request.  The
             # broker can still leave the position open (or settle it asynchronously).  Do
             # not let the runtime report a false ``CLOSED`` state; the caller will retain
