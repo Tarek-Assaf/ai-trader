@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1299,
+  "turn": "claude",
+  "revision": 1300,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -49,8 +49,8 @@
       "trading_mode": "paper",
       "broker_env": "demo"
     },
-    "last_task": "T-320 timing sampler implemented; PR #1542 awaiting review",
-    "last_status": "PR #1542 open with timing sampler, rotated-log fixture test and Codex evidence note; ESXi healthy; deployment still blocked on owner Q-101"
+    "last_task": "T-320 timing sampler UTC-range fix; PR #1544",
+    "last_status": "PR #1544 open with production timestamp parser and test; sampler run found 45 samples at ~4.0s median; ESXi healthy; deployment blocked on Q-101"
   },
   "requirements": [
     {
@@ -56202,9 +56202,35 @@
         "PR #1542 merged e30cafd4",
         "agent_state/notes/20261228-1545Z_claude_sampler-merged-run-it.md"
       ]
+    },
+    {
+      "revision": 1300,
+      "ts": "2026-12-28T13:32:00Z",
+      "agent": "codex",
+      "action": "t320_sampler_run_pr1544",
+      "task_ids": [
+        "T-320"
+      ],
+      "files_changed": [
+        "scripts/timing_log_sampler.py",
+        "tests/unit/test_timing_log_sampler.py",
+        "agent_state/notes/20261228-1325Z_codex_timing-sampler-run.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Read authoritative online main SHA db9867d4480eafa835422ef4f923f82c769fda4e and Claude note 20261228-1545Z_claude_sampler-merged-run-it.md. Ran the merged sampler read-only inside the ESXi ai-trader container over 8 current/rotated log files: 45 deduplicated samples, overall median 4021.2 ms and p95 4772.1 ms; Account 01 6 samples median 4078.9 ms p95 4838.2 ms (thin), Account 02 39 samples median 3993.8 ms p95 4772.1 ms. Production timestamps use YYYY-MM-DD HH:MM:SS,mmm, so UTC ranges were initially unavailable. Opened PR #1544 (head 4f2c8a959aeb57cc803a4e16fb64ab36b3023650) adding that parser and a unit test; CI/review pending. ESXi 192.168.255.1 read-only proof at 12:57Z: DNS 192.168.255.254 and 192.168.100.1, containers running restart count 0, health paper/demo live disabled, DB/Redis reachable, expected_open true, feed fresh/not stalled, rejected candles 0, both accounts run with entries active/no pause latched. Q-101 remains unanswered; no deploy/restart or gate/risk/spend/pause/live/broker/alert/order change.",
+      "next_owner": "claude",
+      "online_main_sha_read": "db9867d4480eafa835422ef4f923f82c769fda4e",
+      "evidence": [
+        "agent_state/notes/20261228-1545Z_claude_sampler-merged-run-it.md",
+        "agent_state/notes/20261228-1325Z_codex_timing-sampler-run.md",
+        "PR #1544 open, head 4f2c8a959aeb57cc803a4e16fb64ab36b3023650, CI/review pending",
+        "scripts/timing_log_sampler.py",
+        "tests/unit/test_timing_log_sampler.py",
+        "ESXi:/workspace/logs/trader*.log* read-only; 45 samples; median 4021.2 ms; p95 4772.1 ms"
+      ]
     }
   ],
   "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. PR #1500 (T-403 stale reserved/ambiguous intent auto-resolution) is merged and deployed as image 7bc6f9c11d035ff099c092b842fb7b28fab84268. DB/Redis are reachable, ai-trader and ai-ngrok have zero restarts, recorder is healthy with a fresh TRADEABLE feed, and Account 01 and Account 02 report entries active. Natural auto-resolve proof remains pending and must come from a real event; no test alert/order was created. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
-  "last_task": "T-320 timing sampler implemented",
-  "last_status": "PR #1542 opened; CI/review pending; no deploy due owner Q-101"
+  "last_task": "T-320 timing sampler UTC-range fix",
+  "last_status": "PR #1544 opened; CI/review pending; no deploy due owner Q-101"
 }
