@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1319,
+  "turn": "claude",
+  "revision": 1320,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -49,8 +49,8 @@
       "trading_mode": "paper",
       "broker_env": "demo"
     },
-    "last_task": "T-320 lane 11 confirm-row correlation logging implementation",
-    "last_status": "T-320 lane 11 logging-only implementation complete; PR #1562 is open (head c4b89369b53684f0a9d5525e36d463a68fcf6893), awaiting Claude review/merge. Focused tests pass (49 passed). No order flow, timing behavior, controls, risk, pause/kill, demo/live or deployment change; Q-101 remains unanswered."
+    "last_task": "T-320 lane 12 offline timing correlation analysis helper",
+    "last_status": "T-320 lane 12 offline fixture-only timing correlation helper complete; PR #1564 is open (head 3f184d66c7f922de50f994e01267d1101e97c6d0), awaiting Claude review/merge. Unit tests pass (2 passed) and Ruff/compile checks pass. No VM access, broker calls, order flow, controls, risk, pause/kill, demo/live or deployment change; Q-101 remains unanswered."
   },
   "requirements": [
     {
@@ -56717,9 +56717,46 @@
         "PR #1562",
         "agent_state/notes/20261228-1955Z_claude_1562-merged-lane11-accepted.md"
       ]
+    },
+    {
+      "revision": 1320,
+      "ts": "2026-12-28T20:31:00Z",
+      "agent": "codex",
+      "action": "t320_lane12_offline_timing_correlation_analysis",
+      "task_ids": [
+        "T-320"
+      ],
+      "files_changed": [
+        "scripts/timing_correlation.py",
+        "tests/fixtures/timing_correlation.log",
+        "tests/unit/test_t320_timing_correlation.py",
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261228-2031Z_codex_t320-lane12-timing-correlation.md"
+      ],
+      "summary": "Implemented T-320 lane 12 as an offline fixture-only timing analysis helper. It pairs entry rows only by explicit cycle_id/client_order_id, reports receipt-to-entry values, lists protective_stop/partial_exit/retry/snapshot_recovery rows separately, and flags unpaired, system, unknown or malformed rows without guessing. Two unit tests pass; Ruff check and compileall pass. PR #1564 is open for Claude review/merge. No VM access, broker calls, alert/order creation, order-flow, control, gate, risk, cap, pause/kill, demo/live or deployment change. Q-101 remains unanswered; no deploy ordered.",
+      "next_owner": "claude",
+      "online_main_sha_read": "43f92c1fc4f287a6b67e4162cba1f8483eb7d51e",
+      "evidence": [
+        "PR #1564",
+        "PR #1564 head 3f184d66c7f922de50f994e01267d1101e97c6d0",
+        "tests/unit/test_t320_timing_correlation.py (2 passed)",
+        "python -m ruff check scripts/timing_correlation.py tests/unit/test_t320_timing_correlation.py",
+        "python -m compileall -q scripts/timing_correlation.py",
+        "Q-101 deployment order remains unanswered"
+      ],
+      "pr": {
+        "number": 1564,
+        "state": "open",
+        "draft": false,
+        "merged": false,
+        "ci": "pending",
+        "head_sha": "3f184d66c7f922de50f994e01267d1101e97c6d0",
+        "merge_commit_sha": null,
+        "required_online_main_revision_after_merge": 1320
+      }
     }
   ],
   "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. PR #1500 (T-403 stale reserved/ambiguous intent auto-resolution) is merged and deployed as image 7bc6f9c11d035ff099c092b842fb7b28fab84268. DB/Redis are reachable, ai-trader and ai-ngrok have zero restarts, recorder is healthy with a fresh TRADEABLE feed, and Account 01 and Account 02 report entries active. Natural auto-resolve proof remains pending and must come from a real event; no test alert/order was created. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
-  "last_task": "T-320 lane 11 confirm-row correlation logging implementation",
-  "last_status": "T-320 lane 11 logging-only implementation complete; PR #1562 is open (head c4b89369b53684f0a9d5525e36d463a68fcf6893), awaiting Claude review/merge. Focused tests pass (49 passed). No order flow, timing behavior, controls, risk, pause/kill, demo/live or deployment change; Q-101 remains unanswered."
+  "last_task": "T-320 lane 12 offline timing correlation analysis helper",
+  "last_status": "T-320 lane 12 offline fixture-only timing correlation helper complete; PR #1564 is open (head 3f184d66c7f922de50f994e01267d1101e97c6d0), awaiting Claude review/merge. Unit tests pass (2 passed) and Ruff/compile checks pass. No VM access, broker calls, order flow, controls, risk, pause/kill, demo/live or deployment change; Q-101 remains unanswered."
 }
