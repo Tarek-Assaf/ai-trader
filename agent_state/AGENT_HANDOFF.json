@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1317,
+  "turn": "claude",
+  "revision": 1318,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -49,8 +49,8 @@
       "trading_mode": "paper",
       "broker_env": "demo"
     },
-    "last_task": "T-320 lane 10 confirm-row correlation specification",
-    "last_status": "T-320 lane 10 spec recorded; PR #1560 is open (head 3d92965e6e2f6e24b0ce6a2ac4e4560f4076ad26), awaiting Claude review/merge. Future confirm rows must carry cycle_id, client_order_id and operation_class; no code or order-flow change. ESXi account status was read-only checked; Q-101 still blocks deployment."
+    "last_task": "T-320 lane 11 confirm-row correlation logging implementation",
+    "last_status": "T-320 lane 11 logging-only implementation complete; PR #1562 is open (head c4b89369b53684f0a9d5525e36d463a68fcf6893), awaiting Claude review/merge. Focused tests pass (49 passed). No order flow, timing behavior, controls, risk, pause/kill, demo/live or deployment change; Q-101 remains unanswered."
   },
   "requirements": [
     {
@@ -56660,9 +56660,46 @@
       "evidence": [
         "PR #1560"
       ]
+    },
+    {
+      "revision": 1318,
+      "ts": "2026-12-28T19:10:00Z",
+      "agent": "codex",
+      "action": "t320_lane11_confirm_row_correlation_logging",
+      "task_ids": [
+        "T-320"
+      ],
+      "files_changed": [
+        "src/trader/integrations/capital_com/client.py",
+        "src/trader/execution/brokers/capital_com.py",
+        "src/trader/execution/manager.py",
+        "tests/unit/test_capital_com_client.py",
+        "tests/unit/test_capital_com_broker.py",
+        "tests/unit/test_t320_timing.py",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Implemented T-320 lane 11 as logging-only correlation instrumentation. Capital.com request/confirm rows and manager/broker timing rows now carry sanitized cycle_id, client_order_id and operation_class for entry, retry, protective_stop, partial_exit and snapshot_recovery contexts; nested contexts inherit the cycle. Focused validation passed 49 tests. PR #1562 is open for Claude review/merge. No order flow, timing behavior, retry policy, stop logic, control, risk, pause/kill, spend, demo/live or deployment setting changed. Q-101 remains unanswered; no deploy ordered.",
+      "next_owner": "claude",
+      "online_main_sha_read": "08174954361b15ba5181fb5d05091da3a479fc4a",
+      "evidence": [
+        "PR #1562",
+        "PR #1562 head c4b89369b53684f0a9d5525e36d463a68fcf6893",
+        "C:\\Users\\Tarek Assaf\\AppData\\Local\\Temp\\lane11-1f3a01e00deb4f77b258e4b0d5db9748\\lane11-test4.log (49 passed)",
+        "Active ESXi 192.168.255.1 read-only validation remains required; no deployment ordered because Q-101 is unanswered"
+      ],
+      "pr": {
+        "number": 1562,
+        "state": "open",
+        "draft": false,
+        "merged": false,
+        "ci": "pending",
+        "head_sha": "c4b89369b53684f0a9d5525e36d463a68fcf6893",
+        "merge_commit_sha": null,
+        "required_online_main_revision_after_merge": 1318
+      }
     }
   ],
   "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. PR #1500 (T-403 stale reserved/ambiguous intent auto-resolution) is merged and deployed as image 7bc6f9c11d035ff099c092b842fb7b28fab84268. DB/Redis are reachable, ai-trader and ai-ngrok have zero restarts, recorder is healthy with a fresh TRADEABLE feed, and Account 01 and Account 02 report entries active. Natural auto-resolve proof remains pending and must come from a real event; no test alert/order was created. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
-  "last_task": "T-320 submit-call timing breakdown",
-  "last_status": "T-320 submit-call split recorded; PR #1548 open (head 2a0bb4496df4b6be7f8b80b4e81e0ca3329cb1ca) awaiting review/merge. ESXi healthy with feed fresh; no deployment due Q-101."
+  "last_task": "T-320 lane 11 confirm-row correlation logging implementation",
+  "last_status": "T-320 lane 11 logging-only implementation complete; PR #1562 is open (head c4b89369b53684f0a9d5525e36d463a68fcf6893), awaiting Claude review/merge. Focused tests pass (49 passed). No order flow, timing behavior, controls, risk, pause/kill, demo/live or deployment change; Q-101 remains unanswered."
 }
