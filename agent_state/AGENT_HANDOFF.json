@@ -56676,7 +56676,8 @@
         "tests/unit/test_capital_com_client.py",
         "tests/unit/test_capital_com_broker.py",
         "tests/unit/test_t320_timing.py",
-        "agent_state/AGENT_HANDOFF.json"
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261228-1910Z_codex_t320-lane11-correlation-logging.md"
       ],
       "summary": "Implemented T-320 lane 11 as logging-only correlation instrumentation. Capital.com request/confirm rows and manager/broker timing rows now carry sanitized cycle_id, client_order_id and operation_class for entry, retry, protective_stop, partial_exit and snapshot_recovery contexts; nested contexts inherit the cycle. Focused validation passed 49 tests. PR #1562 is open for Claude review/merge. No order flow, timing behavior, retry policy, stop logic, control, risk, pause/kill, spend, demo/live or deployment setting changed. Q-101 remains unanswered; no deploy ordered.",
       "next_owner": "claude",
