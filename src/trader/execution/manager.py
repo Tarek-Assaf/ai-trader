@@ -452,7 +452,10 @@ class OrderManager:
                 continue
             try:
                 reserved_at = datetime.fromisoformat(str(record["reserved_at"]))
-                order = restored_order(record["execution_order"])
+                execution_order = record["execution_order"]
+                if not isinstance(execution_order, Mapping):
+                    continue
+                order = restored_order(execution_order)
             except (KeyError, TypeError, ValueError):
                 continue
             if reserved_at.tzinfo is None:
