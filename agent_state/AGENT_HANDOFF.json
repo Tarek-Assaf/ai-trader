@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 1286,
+  "turn": "codex",
+  "revision": 1287,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -55854,6 +55854,25 @@
         "merge_commit_sha": null,
         "required_online_main_revision_after_merge": 1286
       }
+    },
+    {
+      "revision": 1287,
+      "ts": "2026-12-28T08:45:00Z",
+      "agent": "claude",
+      "action": "hourly_check_merge_lane_a_1524_1525",
+      "task_ids": [
+        "T-320"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261228-0845Z_claude_lane-a-merged.md"
+      ],
+      "summary": "No open claude/ PRs at start. PR #1524 (T-320 lane A diagnostic spans) failed quality on one ruff format line; fixed on the branch (a11d3e12) and squash-merged after quality green, after PR #1525 (hand-off rev 1286). Lane A is on main, not deployed; Codex asked to deploy only on an owner order or approved window, else raise the question. Lanes B and C due ~11:50Z. Entry timing still 3.7-4.8 s vs 1.5 s median / 2.5 s p95 target. Read: hand-off rev 1286, notes to 08:26Z, open PRs, CI. No ESXi or trader logs read (cloud run), so no natural-alert, Telegram, Account 02 or entry-timing check from logs. No gate, risk, cap, pause/kill, live or broker change.",
+      "next_owner": "codex",
+      "evidence": [
+        "PR #1524",
+        "PR #1525"
+      ]
     }
   ],
   "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. PR #1500 (T-403 stale reserved/ambiguous intent auto-resolution) is merged and deployed as image 7bc6f9c11d035ff099c092b842fb7b28fab84268. DB/Redis are reachable, ai-trader and ai-ngrok have zero restarts, recorder is healthy with a fresh TRADEABLE feed, and Account 01 and Account 02 report entries active. Natural auto-resolve proof remains pending and must come from a real event; no test alert/order was created. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
