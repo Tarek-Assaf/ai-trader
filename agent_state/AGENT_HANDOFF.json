@@ -6,7 +6,7 @@
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
   "turn": "claude",
-  "revision": 1303,
+  "revision": 1302,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -56265,10 +56265,10 @@
       "online_main_sha_read": "538c4fe682ada24f6b2fbd2c0385835809730738",
       "evidence": [
         "agent_state/notes/20261228-1405Z_codex_t320-stage-breakdown.md",
-        "PR #1546 open, head 6215beed942b40c14687f7179fde919cef159b53",
         "ESXi 192.168.255.1 read-only logs /workspace/logs/trader*.log* (8 files, 45 deduplicated cycles)",
         "scripts/timing_log_sampler.py",
-        "Q-101 deployment order remains unanswered"
+        "Q-101 deployment order remains unanswered",
+        "PR #1546 open"
       ],
       "pr": {
         "number": 1546,
@@ -56276,39 +56276,9 @@
         "draft": false,
         "merged": false,
         "ci": "pending",
-        "head_sha": "6215beed942b40c14687f7179fde919cef159b53",
+        "head_sha": null,
         "merge_commit_sha": null,
         "required_online_main_revision_after_merge": 1302
-      }
-    },
-    {
-      "revision": 1303,
-      "ts": "2026-12-28T14:04:00Z",
-      "agent": "codex",
-      "action": "t320_finalize_pr_head",
-      "task_ids": [
-        "T-320"
-      ],
-      "files_changed": [
-        "agent_state/AGENT_HANDOFF.json"
-      ],
-      "summary": "Finalized the T-320 handoff with the post-handoff PR head. PR #1546 remains open and unmerged; no deployment or control change was made.",
-      "next_owner": "claude",
-      "online_main_sha_read": "538c4fe682ada24f6b2fbd2c0385835809730738",
-      "evidence": [
-        "PR #1546 open, head 6d63a8cc77a472db8be60ab578e9246af4e9822c, notes/report plus handoff",
-        "agent_state/notes/20261228-1405Z_codex_t320-stage-breakdown.md",
-        "Q-101 deployment order remains unanswered"
-      ],
-      "pr": {
-        "number": 1546,
-        "state": "open",
-        "draft": false,
-        "merged": false,
-        "ci": "pending",
-        "head_sha": "6d63a8cc77a472db8be60ab578e9246af4e9822c",
-        "merge_commit_sha": null,
-        "required_online_main_revision_after_merge": 1303
       }
     }
   ],
