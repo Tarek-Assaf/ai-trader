@@ -283,6 +283,100 @@ def test_exact_broker_position_recovers_ambiguous_intent_without_resubmission(tm
     assert broker.calls == 1
 
 
+def test_stale_flat_ambiguous_intent_auto_resolves_as_rejected(tmp_path):
+    manager, broker, journal, _, _, order = setup(tmp_path)
+    journal.reserve(order.client_order_id, order)
+    journal.mark(order.client_order_id, "ambiguous")
+    payload = journal.get(order.client_order_id)
+    assert payload is not None
+    payload["reserved_at"] = (datetime.now(UTC) - timedelta(minutes=16)).isoformat()
+    with manager._journal._engine.begin() as connection:
+        connection.execute(
+            tables["trade_intents"]
+            .update()
+            .where(tables["trade_intents"].c.id == order.client_order_id)
+            .values(payload=payload)
+        )
+
+    assert manager.reconcile()
+    assert not manager.paused
+    assert journal.get(order.client_order_id)["execution_state"] == "rejected"
+    assert "auto:" in journal.get(order.client_order_id)["operator_resolutions"][-1]["reason"]
+
+
+def test_stale_ambiguous_intent_auto_resolves_closed_activity(tmp_path):
+    manager, broker, journal, _, _, order = setup(tmp_path)
+    journal.reserve(order.client_order_id, order)
+    journal.mark(order.client_order_id, "ambiguous")
+    payload = journal.get(order.client_order_id)
+    assert payload is not None
+    reserved_at = datetime.now(UTC) - timedelta(minutes=16)
+    payload["reserved_at"] = reserved_at.isoformat()
+    with manager._journal._engine.begin() as connection:
+        connection.execute(
+            tables["trade_intents"]
+            .update()
+            .where(tables["trade_intents"].c.id == order.client_order_id)
+            .values(payload=payload)
+        )
+    broker.get_activity = lambda start, end: (
+        {
+            "type": "POSITION",
+            "status": "EXECUTED",
+            "action": "OPENED",
+            "epic": order.epic,
+            "direction": order.direction.value,
+            "size": str(order.size),
+            "timestamp": reserved_at.isoformat(),
+        },
+        {
+            "type": "POSITION",
+            "status": "CLOSED",
+            "action": "CLOSED",
+            "epic": order.epic,
+            "direction": order.direction.value,
+            "size": str(order.size),
+            "timestamp": (reserved_at + timedelta(minutes=1)).isoformat(),
+        },
+    )
+
+    assert manager.reconcile()
+    assert not manager.paused
+    assert journal.get(order.client_order_id)["execution_state"] == "closed"
+
+
+def test_recent_or_partially_attributed_ambiguous_intent_stays_paused(tmp_path):
+    manager, broker, journal, _, _, order = setup(tmp_path)
+    journal.reserve(order.client_order_id, order)
+    journal.mark(order.client_order_id, "ambiguous")
+    reserved_at = datetime.now(UTC) - timedelta(minutes=16)
+    payload = journal.get(order.client_order_id)
+    assert payload is not None
+    payload["reserved_at"] = reserved_at.isoformat()
+    with manager._journal._engine.begin() as connection:
+        connection.execute(
+            tables["trade_intents"]
+            .update()
+            .where(tables["trade_intents"].c.id == order.client_order_id)
+            .values(payload=payload)
+        )
+    broker.get_activity = lambda start, end: (
+        {
+            "type": "ORDER",
+            "status": "ACCEPTED",
+            "action": "OPENED",
+            "epic": order.epic,
+            "direction": order.direction.value,
+            "size": str(order.size),
+            "timestamp": reserved_at.isoformat(),
+        },
+    )
+
+    assert not manager.reconcile()
+    assert manager.paused
+    assert journal.get(order.client_order_id)["execution_state"] == "ambiguous"
+
+
 def test_approval_for_changed_order_is_rejected(tmp_path):
     def wrong(order, cycle):
         return BoundApproval(

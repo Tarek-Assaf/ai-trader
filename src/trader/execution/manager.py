@@ -369,12 +369,19 @@ class OrderManager:
                 ):
                     mismatch = True
             active_ids = {position.deal_id for position in positions}
+            if any(record["execution_state"] in {"reserved", "ambiguous"} for record in records):
+                # Position absence alone cannot prove an order was rejected.
+                # Once an intent is older than the bounded recovery window,
+                # however, a flat broker with no working order can safely
+                # self-heal from cycle-specific closed activity (or from the
+                # complete absence of attributable activity).  This is the
+                # same evidence used by owner-authenticated recovery, but
+                # remains fail-closed for fresh or ambiguous evidence.
+                self._auto_resolve_stale_unresolved(records, positions, working_orders)
+                records = self._journal.records()
             for record in records:
                 state = record["execution_state"]
                 if state in {"reserved", "ambiguous"}:
-                    # Position absence alone cannot prove an order was rejected.
-                    now = datetime.now(UTC)
-                    self._broker.get_activity(now - timedelta(days=1), now)
                     mismatch = True
                 elif state == "submitted" and record["deal_id"] not in active_ids:
                     self._journal.mark(record["execution_order"]["client_order_id"], "closed")
@@ -419,6 +426,75 @@ class OrderManager:
                 self._journal.clear_pause()
                 self._paused = False
             return not mismatch
+
+    def _auto_resolve_stale_unresolved(
+        self,
+        records: Sequence[Mapping[str, object]],
+        positions: Sequence[Position],
+        working_orders: Sequence[object],
+    ) -> bool:
+        """Resolve one stale intent only when flat broker evidence is conclusive.
+
+        A reserved/ambiguous row is never resolved while the account has any
+        position or working order.  After fifteen minutes, an attributable
+        accepted-and-closed activity sequence is marked ``closed``; an intent
+        with no cycle-matching activity is marked ``rejected``.  Unparseable,
+        recent, or partially matching activity remains paused for explicit
+        operator review.  No broker request is sent and no kill/P&L latch is
+        touched.
+        """
+        if positions or working_orders:
+            return False
+        now = datetime.now(UTC)
+        eligible: list[tuple[Mapping[str, object], OrderRequest, datetime]] = []
+        for record in records:
+            if record.get("execution_state") not in {"reserved", "ambiguous"}:
+                continue
+            try:
+                reserved_at = datetime.fromisoformat(str(record["reserved_at"]))
+                execution_order = record["execution_order"]
+                if not isinstance(execution_order, Mapping):
+                    continue
+                order = restored_order(execution_order)
+            except (KeyError, TypeError, ValueError):
+                continue
+            if reserved_at.tzinfo is None:
+                reserved_at = reserved_at.replace(tzinfo=UTC)
+            if now - reserved_at < timedelta(minutes=15):
+                continue
+            eligible.append((record, order, reserved_at))
+        if not eligible:
+            return False
+
+        activity = self._activity_since(
+            min(item[2] for item in eligible),
+            now,
+        )
+        resolved = False
+        for record, order, _ in eligible:
+            matching = tuple(
+                item
+                for item in activity
+                if self._activity_matches_unresolved_item(record, order, item, max_age_seconds=None)
+            )
+            if matching and self._activity_confirms_closed(order, matching):
+                self._journal.mark(
+                    order.client_order_id,
+                    "closed",
+                    resolution_reason="auto: broker activity proof; no retry",
+                )
+                resolved = True
+            elif not matching:
+                self._journal.mark(
+                    order.client_order_id,
+                    "rejected",
+                    resolution_reason=(
+                        "auto: broker flat, no working order, and no cycle-matching "
+                        "activity after 15 minutes; no retry"
+                    ),
+                )
+                resolved = True
+        return resolved
 
     def _reconcile_needed(self) -> bool:
         """Return whether an entry needs a fresh broker snapshot.
@@ -802,42 +878,58 @@ class OrderManager:
         timestamp only when all are present.  An unrelated same-epic event must
         not prevent an owner from recovering an account-level stale latch.
         """
-        expected_ids = {
-            str(value).strip()
-            for value in (
-                record.get("deal_id"),
-                order.client_order_id,
-            )
-            if value is not None and str(value).strip()
-        }
         try:
             reserved_at = datetime.fromisoformat(str(record["reserved_at"]))
         except (KeyError, TypeError, ValueError):
             return True
         for item in activity:
-            if not isinstance(item, Mapping):
-                continue
-            identifiers = cls._activity_identifiers(item)
-            if identifiers & expected_ids:
-                return True
-            epic = item.get("epic")
-            market = item.get("market")
-            if epic is None and isinstance(market, Mapping):
-                epic = market.get("epic")
-            if str(epic or "").strip() != order.epic:
-                continue
-            direction = cls._activity_direction(item)
-            if direction is None or direction != order.direction.value:
-                continue
-            size = cls._activity_size(item)
-            if size is None or size != order.size:
-                continue
-            timestamp = cls._activity_timestamp(item)
-            if timestamp is None:
-                continue
-            if abs((timestamp - reserved_at).total_seconds()) <= 300:
+            if cls._activity_matches_unresolved_item(record, order, item, reserved_at):
                 return True
         return False
+
+    @classmethod
+    def _activity_matches_unresolved_item(
+        cls,
+        record: Mapping[str, object],
+        order: OrderRequest,
+        item: Mapping[str, object],
+        reserved_at: datetime | None = None,
+        max_age_seconds: float | None = 300,
+    ) -> bool:
+        """Return whether one broker activity row can belong to this intent."""
+        if not isinstance(item, Mapping):
+            return False
+        expected_ids = {
+            str(value).strip()
+            for value in (record.get("deal_id"), order.client_order_id)
+            if value is not None and str(value).strip()
+        }
+        if cls._activity_identifiers(item) & expected_ids:
+            return True
+        epic = item.get("epic")
+        market = item.get("market")
+        if epic is None and isinstance(market, Mapping):
+            epic = market.get("epic")
+        if str(epic or "").strip() != order.epic:
+            return False
+        direction = cls._activity_direction(item)
+        if direction is None or direction != order.direction.value:
+            return False
+        size = cls._activity_size(item)
+        if size is None or size != order.size:
+            return False
+        if reserved_at is None:
+            try:
+                reserved_at = datetime.fromisoformat(str(record["reserved_at"]))
+            except (KeyError, TypeError, ValueError):
+                return False
+        timestamp = cls._activity_timestamp(item)
+        if timestamp is None:
+            return False
+        age = (timestamp - reserved_at).total_seconds()
+        if max_age_seconds is None:
+            return age >= -300
+        return abs(age) <= max_age_seconds
 
     @staticmethod
     def _activity_identifiers(item: Mapping[str, object]) -> set[str]:
