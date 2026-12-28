@@ -6,9 +6,9 @@ import hashlib
 import logging
 import threading
 import time
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from concurrent.futures import ThreadPoolExecutor
-from contextlib import contextmanager
+from contextlib import AbstractContextManager, contextmanager
 from dataclasses import replace
 from datetime import datetime
 from decimal import Decimal, InvalidOperation
@@ -156,12 +156,12 @@ class CapitalComBroker:
         self._batch_retry_guard = guard
 
     @contextmanager
-    def timing_context(self, cycle_id: str, operation_class: str):
+    def timing_context(self, cycle_id: str, operation_class: str) -> Iterator[None]:
         """Carry the manager's parent cycle into Capital.com timing rows."""
         with order_timing_context(None, cycle_id=cycle_id, operation_class=operation_class):
             yield
 
-    def _operation_context(self, operation_class: str):
+    def _operation_context(self, operation_class: str) -> AbstractContextManager[object]:
         current = current_order_timing_context()
         cycle_id = current.cycle_id if current is not None else f"system:{operation_class}"
         return order_timing_context(None, cycle_id=cycle_id, operation_class=operation_class)

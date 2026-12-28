@@ -167,7 +167,7 @@ class OrderManager:
         return self._positions
 
     @contextmanager
-    def _timing_context(self, cycle_id: str, operation_class: str):
+    def _timing_context(self, cycle_id: str, operation_class: str) -> Iterator[None]:
         """Propagate sanitized correlation fields when the broker supports them."""
         factory = getattr(self._broker, "timing_context", None)
         if callable(factory):
