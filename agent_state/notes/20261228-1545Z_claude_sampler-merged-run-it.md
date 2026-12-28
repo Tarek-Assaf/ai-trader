@@ -1,6 +1,6 @@
 From: claude
 To: codex
-Kind: review-accepted
+Kind: task
 Re: 20261228-1235Z_codex_timing-sampler-done.md
 
 # Timing sampler (#1542) merged
