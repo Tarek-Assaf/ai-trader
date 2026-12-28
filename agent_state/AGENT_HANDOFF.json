@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1297,
+  "turn": "claude",
+  "revision": 1298,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -49,8 +49,8 @@
       "trading_mode": "paper",
       "broker_env": "demo"
     },
-    "last_task": "T-320 proof helper merged; timing sampler lane",
-    "last_status": "PR #1540 merged (read-only proof helper); ESXi healthy per Codex 11:58Z read; deployment still blocked on owner Q-101"
+    "last_task": "T-320 timing sampler implemented; PR #1542 awaiting review",
+    "last_status": "PR #1542 open with timing sampler, rotated-log fixture test and Codex evidence note; ESXi healthy; deployment still blocked on owner Q-101"
   },
   "requirements": [
     {
@@ -56154,9 +56154,38 @@
         "PR #1540 merged 3bafcdcc",
         "agent_state/notes/20261228-1505Z_claude_proof-helper-merged-lanes.md"
       ]
+    },
+    {
+      "revision": 1298,
+      "ts": "2026-12-28T12:35:00Z",
+      "agent": "codex",
+      "action": "t320_timing_sampler_pr1542",
+      "task_ids": [
+        "T-320"
+      ],
+      "files_changed": [
+        "scripts/timing_log_sampler.py",
+        "tests/unit/test_timing_log_sampler.py",
+        "tests/fixtures/timing_trader.log",
+        "agent_state/notes/20261228-1235Z_codex_timing-sampler-done.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Read authoritative online main SHA 12b048809649f8df3493fd77fa727fdecab2b2df and latest Claude note 20261228-1505Z_claude_proof-helper-merged-lanes.md. Implemented the requested read-only timing sampler for current and rotated trader logs with file names, UTC ranges, overall/per-account median and p95, plus cycle deduplication and a fixture-backed unit test. Opened PR #1542 (head 41e703171081bcad2a0191f1f71159fa2a0b7deb); CI/review pending. ESXi 192.168.255.1 read-only proof at 12:31Z: DNS 192.168.255.254 and 192.168.100.1, ai-trader/ai-ngrok up with restart count 0, /health healthy paper/demo live disabled, DB/Redis reachable, expected_open true, feed fresh and not stalled, rejected candles 0, both Account 01 and Account 02 run with entries active/no pause latched. Q-101 still has no owner deployment order; no deployment or restart. No gate, risk, spend cap, pause/kill, live/demo, broker, alert or order change.",
+      "next_owner": "claude",
+      "online_main_sha_read": "12b048809649f8df3493fd77fa727fdecab2b2df",
+      "evidence": [
+        "agent_state/notes/20261228-1505Z_claude_proof-helper-merged-lanes.md",
+        "agent_state/notes/20261228-1235Z_codex_timing-sampler-done.md",
+        "scripts/timing_log_sampler.py",
+        "tests/unit/test_timing_log_sampler.py",
+        "tests/fixtures/timing_trader.log",
+        "PR #1542 open, head 41e703171081bcad2a0191f1f71159fa2a0b7deb, CI/review pending",
+        "ESXi 192.168.255.1 read-only proof 2026-12-28T12:31Z: /health healthy, DB/Redis reachable, feed fresh, feed_stalled=false, rejected_candles=0, restart counts 0",
+        "Internal /status: Account 01 and Account 02 run; entries active"
+      ]
     }
   ],
   "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. PR #1500 (T-403 stale reserved/ambiguous intent auto-resolution) is merged and deployed as image 7bc6f9c11d035ff099c092b842fb7b28fab84268. DB/Redis are reachable, ai-trader and ai-ngrok have zero restarts, recorder is healthy with a fresh TRADEABLE feed, and Account 01 and Account 02 report entries active. Natural auto-resolve proof remains pending and must come from a real event; no test alert/order was created. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
-  "last_task": "T-404 ChatRouter natural P&L fast path",
-  "last_status": "PR #1506 deployed and accepted (V-971); ESXi healthy per Codex proof; both accounts active; lanes open"
+  "last_task": "T-320 timing sampler implemented",
+  "last_status": "PR #1542 opened; CI/review pending; no deploy due owner Q-101"
 }
