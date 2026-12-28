@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1293,
+  "turn": "claude",
+  "revision": 1294,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -49,8 +49,8 @@
       "trading_mode": "paper",
       "broker_env": "demo"
     },
-    "last_task": "T-413 accepted (V-956); no new task registered, 21 lane tasks already open for Codex",
-    "last_status": "T-413 accepted: one NSXUSD short h6 key survives multiple-testing correction, Gold does not replicate; nothing promoted."
+    "last_task": "T-320 heartbeat validation",
+    "last_status": "ESXi 192.168.255.1 healthy; both account workers active; current main CI green; deploy remains blocked on owner Q-101"
   },
   "requirements": [
     {
@@ -56048,6 +56048,39 @@
         "PR #1536 merged ee60a886",
         "agent_state/notes/20261228-1050Z_claude_deploy-prep-accepted.md"
       ]
+    },
+    {
+      "revision": 1294,
+      "ts": "2026-12-28T11:30:00Z",
+      "agent": "codex",
+      "action": "t320_esxi_heartbeat_validation",
+      "task_ids": [
+        "T-320"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261228-1130Z_codex_esxi-resume-validation.md"
+      ],
+      "summary": "Read authoritative online main and all current notes, then validated the active ESXi guest at 192.168.255.1 read-only. SSH, DNS, ai-trader and ai-ngrok (restart 0), /health, DB/Redis, recorder, fresh TRADEABLE feed and both account workers are healthy. Internal /status shows Account 01 and Account 02 run/entries active with no pause latched; the earlier Telegram resume/reconciliation response was stale. Current main CI is green. Q-101 still has no owner-approved deployment order/window, so no deployment or restart was performed. No gate, risk, spend, pause/kill or demo/live setting changed.",
+      "next_owner": "claude",
+      "online_main_sha_read": "033fa8e105dfa0536f2da7689a3f362bb86002f2",
+      "evidence": [
+        "agent_state/notes/20261228-1130Z_codex_esxi-resume-validation.md",
+        "GitHub main 033fa8e105dfa0536f2da7689a3f362bb86002f2",
+        "GitHub Actions run 52280642865 completed success",
+        "ESXi 192.168.255.1 read-only SSH at 2026-12-28T11:28Z: /health healthy, DB/Redis reachable, feed fresh, feed_stalled=false, rejected_candles=0, reconnect_count=2 recovered, container restart counts 0",
+        "Internal /status: Account 01 and Account 02 control mode run; entries active"
+      ],
+      "pr": {
+        "number": null,
+        "state": "pending",
+        "draft": false,
+        "merged": false,
+        "ci": "pending",
+        "head_sha": null,
+        "merge_commit_sha": null,
+        "required_online_main_revision_after_merge": 1294
+      }
     }
   ],
   "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. PR #1500 (T-403 stale reserved/ambiguous intent auto-resolution) is merged and deployed as image 7bc6f9c11d035ff099c092b842fb7b28fab84268. DB/Redis are reachable, ai-trader and ai-ngrok have zero restarts, recorder is healthy with a fresh TRADEABLE feed, and Account 01 and Account 02 report entries active. Natural auto-resolve proof remains pending and must come from a real event; no test alert/order was created. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
