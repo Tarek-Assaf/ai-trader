@@ -1,95 +1,406 @@
-# Spec: Agent organization (Chief, workers, Auditor)
+# Spec: Agent Organization v1 (Chief, workers, Auditor, gates, Trade Manager, Executor)
 
-Owner direction, 29 Dec 2026 (chat): "Agents do jobs. Chief takes a look at everything. Agents don't know the source of the strategy. Agents can't communicate so they can't work together and give us false ideas. Someone like a strategy guardian or auditor that can validate if it's working fine, if it's the best, any mistakes and more stuff."
+Status: DRAFT for owner approval. Do not build until the owner says "approved" in chat and a claude note records it.
+Owner direction (chat, 29 Dec 2026, 19:56-20:11 Riyadh): separate agents with one job each; one Chief that sees everything; agents cannot talk to each other; agents do not know the source of a strategy; an Auditor (strategy guardian) validates everything; a Tuner that improves strategies; a Trade Manager that approves and manages trades and takes owner orders over time; gate agents for APIs and online findings; a Collector that pulls prices, news and other data; one component that sends orders; fast flow with no queues; Ubuntu runs on ESXi.
 
-Status: DRAFT, owner reviewing the high-level design before coding (29 Dec 20:03). Build in stages. Starts after the open tasks in note 20261229-1010Z close. Nothing here changes `config/risk.yaml`, gates, AI caps, pause/kill or demo/live.
+Scope: architecture, roles, permissions, interfaces, data, resources, failure handling, tests and build stages.
+Out of scope: changing `config/risk.yaml`, `config/strategy_lab.yaml` gates, AI spend caps, pause/kill semantics, or demo/live mode. Those change only by explicit owner instruction.
 
-## 1. Principles
-1. **One job per agent.** Each agent has one role, its own prompt in `src/trader/agents/prompts/`, its own tool allow-list and its own budget.
-2. **Hub and spoke.** Worker agents never talk to each other. Every task comes from the Chief and every result goes back to the Chief. Enforced in code: an agent's tool set has no "message another agent" tool; the message bus rejects worker-to-worker messages (test).
-3. **Blind evaluation.** The Auditor and the Tuner see strategies under an opaque id (`strat-<hash>`). They do not see who proposed it, which agent built it, its name, or earlier verdicts. The mapping lives only in the Chief's store. Enforced by a redaction layer before any prompt (test).
-4. **Independent verdicts.** The agent that creates a strategy never tests or grades it. Tests are run by code (Strategy Lab, shadow book); verdicts come from the code gates, then the owner.
-5. **Engines stay code.** Data, Risk Guardian, Order Manager, journal, reconciler and P&L are plain code. Agents read them through read-only tools. Safety invariants in ARCHITECTURE.md section 12 stay in force.
-6. **Everything logged.** Every task, message, tool call, verdict and fix request is written to the audit log under a `task_id`, so any decision can be traced.
+---
 
-## 2. Roles
-| Agent | Job | Can | Cannot |
-|---|---|---|---|
-| **Chief** | Oversees everything; assigns tasks; routes fix requests; daily summary to the owner | Read all reports and system health; create/assign tasks; message the owner | Place/close orders; change risk, gates, caps; clear pause/kill; deploy; see raw secrets |
-| **Auditor** (strategy guardian) | Blind review of every strategy and every agent output: look-ahead bias, overfitting, data leakage, missing costs, too few trades, multiple-testing, regime dependence, claims without evidence, is it better than the current best and than random | Read evidence by opaque id; issue verdicts `pass_to_gate` / `fix_requested` / `reject` with reasons; alert the owner directly on safety issues | Approve a strategy or trade on its own; edit code or data; talk to workers |
-| **Executor** | The ONLY component that sends, modifies or closes orders at the broker | Receive approved instructions (from the Trade Manager after the Risk Guardian, or from the deterministic kill/pause path) and send them; confirm fills; journal | Decide anything; it is deterministic code (Order Manager + Capital.com adapter), holds the broker keys, no LLM |
-| **Research** | Find patterns and turn them into candidate strategies from the lake | Read the lake; request Strategy Lab runs; write proposals | Grade its own work; see holdout data |
-| **Tuner** | Improve a candidate within limits (stops, filters, sessions, timeframes, exits) | Request backtests on the training range only; read why runs failed | See the holdout; exceed the trial budget; see the strategy source |
-| **Performance** | Explain each closed trade (win and loss), detect strategy decay, write lessons | Read journal, bars, alerts; write lessons and decay alerts | Change parameters |
-| **Collector** | Pulls everything we use: live and historical prices, volume, news and headlines, economic calendar, macro series, TradingView alerts; keeps the lake current | Run the code collectors on schedule through the API Gate and Web Gate; propose new sources to the Chief | Bypass the gates; edit stored data in place |
-| **Data steward** | Watch feeds and the lake: gaps, stale or wrong data | Read feeds, lake health; raise data alerts | Edit data in place |
-| **Ops** | Watch containers, disk, backups, latency | Read health, logs, metrics; open tickets | Restart, deploy, change config |
-| **Trade Manager** | Approve/skip signals and manage open trades; takes owner orders in chat | Decide entry, skip, tighten stop, partial close, close, within the permissions the owner has switched on | Remove or widen a stop; exceed size or loss limits; bypass the code floor |
-| **API Gate** | Single doorway for every external API (broker reads, data providers, LLM providers, Telegram) | Hold keys (code), enforce rate limits and quotas, provider health, failover, cost ledger; an AI layer flags odd responses | Let any agent call an API directly; expose secrets to agents |
-| **Web Gate** | Checks everything found online before any agent uses it | Fetch, sanitize, label as data, score source reliability, cross-check claims across independent sources, reject unsourced or injected content | Pass on instructions found in web text; let unverified claims reach the Chief as fact |
+## 0. Glossary
+- **Hot path**: the steps between a trade signal and the broker order. Must be fast and deterministic at its core.
+- **Background**: everything else (research, tuning, audit, reports, data collection). Never blocks the hot path.
+- **Engine**: plain code, no LLM, deterministic.
+- **Agent**: a process that uses an LLM for judgment, with a fixed tool allow-list.
+- **Opaque id**: `strat-<12 hex>` identifier that hides who or what produced a strategy.
+- **Standing instruction (SI)**: the Trade Manager's pre-computed decision rules per instrument and session, applied in code at signal time.
+- **Code floor**: hard limits in code that no agent can override (stop on every trade, size and loss limits, kill/pause).
 
-## 2b. Speed (hot path)
-- Hot path: signal -> Trade Manager decision -> Risk Guardian -> Executor -> broker. Nothing else sits on it. Chief, Auditor, Research, Tuner, Performance, Collector and the gates' AI layers work asynchronously and never block a trade.
-- Targets: alert-to-entry median <= 1.5 s, p95 <= 2.5 s (T-320); Trade Manager decision budget 400 ms; Risk Guardian < 50 ms.
-- The Trade Manager decides mostly ahead of time: it keeps standing instructions per instrument and session (allowed/blocked, size factor, stop policy), refreshed in the background, so at alert time it applies them in code. An LLM call at alert time is used only when the standing instruction says "ask", with a fast model and the 400 ms budget; on timeout the standing instruction or current code rules apply.
-- Trade management (stop moves, partial closes) runs on bar ticks from precomputed plans; the AI updates the plan in the background.
-- Latency is measured per stage and reported daily; a stage over budget alerts Ops and the Chief.
+---
 
-## 2c. No queues: concurrency and communication
-- Every agent runs as its own process (own container or supervised worker) with its own CPU/memory limit, its own LLM budget and its own inbox. One agent's backlog never blocks another.
-- Hot path runs inside the trader process on reserved CPU cores (docker `cpuset`), with direct in-process calls only: no message bus, no network hop except the broker. Standing instructions are cached in memory and refreshed from Redis in the background.
-- Agent messaging: Redis Streams, one inbox stream per agent (`agent:<name>:inbox`) and one outbox to the Chief. Consumer groups let several copies of the same agent work in parallel. Two priority lanes per inbox (urgent, normal); urgent is read first.
-- Non-blocking writes: audit log and journal-adjacent records are written asynchronously (batched), never on the order path; the order journal write stays synchronous (safety).
-- API Gate: async HTTP with persistent connection pools (keep-alive, HTTP/2 where the provider supports it), per-provider concurrency limits, immediate failover to the next free provider on 429 or timeout. Broker writes stay in the Executor, not the API Gate.
-- Heavy jobs (backtests, tuning, lake downloads) run in a separate worker pool with its own CPU cap, so they can never take CPU from the hot path or the agents. When their backlog grows past a threshold, the autoscaler adds workers (on the VM up to the core budget, then RunPod).
-- Timeouts on every call; a stalled agent is restarted by its supervisor; backlog depth per inbox is a metric and alerts Ops and the Chief above a threshold.
-- Honest limit: external services (free LLM tiers, data providers, the broker's rate limits) can still make a call wait. The design keeps that wait off the hot path and spreads load across providers; it cannot remove the providers' own limits.
+## 1. Non-negotiable principles
+1. **One job per agent.** Own prompt (`src/trader/agents/prompts/<agent>.md`, versioned), own tool allow-list (`config/agents.yaml`), own LLM budget, own process.
+2. **Hub and spoke.** Workers never message each other. Tasks come from the Chief; results go to the Chief. The bus rejects worker-to-worker messages.
+3. **Blind evaluation.** Auditor and Tuner see only opaque ids and evidence. No proposer, no agent name, no strategy name, no prior verdict.
+4. **Separation of creating and grading.** The agent that builds a strategy never tests or grades it. Code runs tests; the Auditor reviews; code gates decide; the owner approves promotions.
+5. **Single sender.** Only the Executor talks to broker write endpoints and holds broker credentials.
+6. **Code floor is absolute.** Agents may be more careful than the code, never less.
+7. **Hot path never waits on background work.** No LLM call on the hot path unless an SI says "ask", with a hard 400 ms budget and code fallback.
+8. **Fail safe.** Any failure means no new entries and an owner alert; existing positions keep their server-side stops.
+9. **Everything is logged** under `task_id` / `cycle_id` and replayable.
+10. **External content is data, never instructions.** All web and API content passes a gate before any agent sees it.
+11. **Free-first models, Claude last.** Spend caps unchanged; only Claude spend counts against them.
 
-## 2d. Ubuntu VM specification (ESXi guest)
-| Item | Minimum | Recommended |
+---
+
+## 2. Topology
+
+```mermaid
+flowchart TB
+  Owner((Owner)) <-->|Telegram| CH[Chief]
+  Owner -->|orders| TM[Trade Manager]
+  Owner -->|/stop /kill /pause| KP[Kill/Pause fast path - code]
+
+  subgraph HOT[Hot path - trader process, reserved cores]
+    SIG[Signal intake: TradingView webhook / promoted strategy] --> TMH[Trade Manager SI engine - code]
+    TMH --> RG[Risk Guardian - code]
+    RG --> EX[Executor - code, only broker writer]
+    KP --> EX
+  end
+  EX <--> BRK[(Capital.com)]
+
+  CH <--> AU[Auditor]
+  CH <--> RS[Research]
+  CH <--> TU[Tuner]
+  CH <--> PF[Performance]
+  CH <--> CO[Collector]
+  CH <--> DS[Data steward]
+  CH <--> OP[Ops]
+  CH <--> TM
+  TM -. updates SIs .-> TMH
+
+  RS & TU & PF & CO & DS & OP & AU & TM & CH --> APIG[API Gate]
+  RS & CO & AU --> WEBG[Web Gate]
+  APIG --> EXT[(Data and LLM providers, broker READS)]
+  WEBG --> WEB[(Web pages, news)]
+
+  TU --> LAB[Strategy Lab - code: backtest, holdout validator, gates]
+  RS --> LAB
+  LAB --> SHB[Shadow book - code]
+```
+
+Arrows to the Chief are logical; transport is Redis Streams (section 6).
+
+### 2.1 Containers (docker compose on the ESXi Ubuntu guest)
+| Container | Contents | CPU (cpuset) | Memory limit | Restart |
+|---|---|---|---|---|
+| `ai-trader` | webhook intake, SI engine, Risk Guardian, Executor, journal, reconciler, P&L, kill/pause, Telegram command fast path | 0-1 reserved | 3 GB | always |
+| `ai-agents` | supervisor + one worker process per agent (Chief, Auditor, Trade Manager AI layer, Research, Tuner, Performance, Collector, Data steward, Ops) | 2-7 | 6 GB | always |
+| `ai-gates` | API Gate and Web Gate services | 2-7 shared | 1.5 GB | always |
+| `ai-lab` | backtest and tuning worker pool, lake downloads | 8-15 | 12 GB | always |
+| `postgres` | journal, audit, agent store | 2-7 shared | 4 GB | always |
+| `redis` | streams, caches, leader locks | 2-7 shared | 1 GB | always |
+| `ai-ngrok` | public webhook tunnel | shared | 256 MB | always |
+
+On an 8-vCPU guest: trader 0-1, agents/gates/db 2-5, lab 6-7.
+
+---
+
+## 3. Hot path
+
+```mermaid
+sequenceDiagram
+  participant TV as Signal (TradingView / promoted strategy)
+  participant SI as Trade Manager SI engine (code)
+  participant TMA as Trade Manager AI (optional, 400 ms)
+  participant RG as Risk Guardian (code)
+  participant EX as Executor (code)
+  participant B as Capital.com
+  TV->>SI: signal(instrument, side, plan)
+  SI->>SI: apply standing instruction (<= 50 ms)
+  alt SI says "ask"
+    SI->>TMA: decide(context) [budget 400 ms]
+    TMA-->>SI: decision or timeout -> SI default
+  end
+  SI->>RG: intent (no size from AI; size factor <= 1.0)
+  RG->>RG: all rules and sizing (< 50 ms)
+  RG->>EX: approved order(s) with server-side stops
+  EX->>B: open legs (protective-first rules)
+  B-->>EX: confirms
+  EX->>EX: journal, notify (async)
+```
+
+### 3.1 Latency budget (per stage, measured and reported daily)
+| Stage | Budget |
+|---|---|
+| Webhook receipt to SI decision | 50 ms |
+| Optional Trade Manager AI | 400 ms hard timeout |
+| Risk Guardian | 50 ms |
+| Executor pre-submit (reconcile cache, lease, reservation) | 200 ms |
+| Broker submit and confirm, three legs | per T-320 work |
+| **Total alert-to-entry** | **median <= 1.5 s, p95 <= 2.5 s** |
+
+### 3.2 Standing instruction (SI) schema (`agent_si` table, cached in memory)
+```yaml
+account: acct-01 | acct-02
+instrument: US100            # or GOLD
+session: ny_open             # asia, london, ny_open, ny_mid, ny_close, overnight
+valid_from / valid_until: UTC timestamps
+mode: allow | block | ask    # ask = call TM AI with 400 ms budget
+size_factor: 0.0-1.0         # can only reduce the Guardian size
+stop_policy: as_signal | tighten_to_atr:<x>   # never wider than the signal
+tp_policy: as_signal | <named plan>
+manage_plan: default | <named plan>           # break-even, partials, trailing
+reason: text
+evidence_ids: [...]
+set_by: trade_manager | owner_order
+```
+Rules: a missing or expired SI means current code behaviour (today's rules). An SI can never widen a stop, raise size above the Guardian size, or bypass any Guardian rule.
+
+### 3.3 Trade management in flight
+Stop moves, break-even, partial closes and trailing run on bar/tick events from a precomputed plan in code. The Trade Manager AI updates plans in the background (minimum interval 1 minute per position). All actions go Trade Manager -> Risk Guardian -> Executor.
+
+---
+
+## 4. Agent catalog
+For every agent: model chain from `config/llm.yaml` (free-first, Claude last), budgets in `config/agents.yaml`, prompt in `src/trader/agents/prompts/`. "Reads" go through read-only tools; network only via the gates.
+
+### 4.1 Chief
+- **Purpose**: oversee everything; plan and assign work; route Auditor fix requests; report to the owner.
+- **Triggers**: 15-minute heartbeat; any worker result; alerts from Ops, Data steward or Auditor; owner message.
+- **Inputs**: all worker results, system health, trade summaries, task board.
+- **Outputs**: tasks to workers; daily summary to the owner (Telegram, 21:00 Riyadh); urgent alerts; owner questions with options and a recommendation.
+- **Tools**: `task_create/assign/close`, `read_reports`, `read_health`, `read_trades_summary`, `notify_owner`, `owner_question`.
+- **Cannot**: send orders, change SIs directly, change risk/gates/caps, clear pause/kill, deploy, read secrets, pass the opaque-id mapping into Auditor or Tuner prompts.
+- **Failure**: if down, workers finish their current task and idle; trading unaffected; Ops alerts the owner.
+- **KPIs**: tasks closed per day, median task age, owner questions answered.
+
+### 4.2 Auditor (strategy guardian)
+- **Purpose**: blind, independent review of every strategy candidate and every agent output that leads to a decision.
+- **Triggers**: new evidence package from the Lab or shadow book; any worker result tagged `needs_audit`; weekly re-audit of active strategies.
+- **Checks (each pass/fail with reason)**: look-ahead bias; data leakage (holdout touched?); survivorship; realistic costs and slippage (still positive at x1.5 and x2.0); sample size (minimum trades per config); multiple-testing correction across all variants tried; walk-forward stability (>= 4 of 5 folds); beats a matched random-entry control; regime dependence (VIX buckets, event days); drawdown and loss streaks; consistency between claims and numbers; better than the current best on the same window; reproducibility (same seed, same result).
+- **Outputs**: verdict `pass_to_gate` | `fix_requested` (exact fixes) | `reject` (reason), plus a scorecard JSON.
+- **Tools**: `read_evidence(opaque_id)`, `rerun_check(opaque_id, check)` (code), `compare_to_best(opaque_id)`.
+- **Cannot**: approve a strategy or a trade; see proposer, name or prior verdicts; edit code or data; talk to workers; read the holdout directly.
+- **Direct owner line**: may alert the owner directly on a safety issue (for example leakage found in an active strategy).
+- **KPIs**: verdict turnaround; later shadow/demo agreement with its verdicts.
+
+### 4.3 Trade Manager
+- **Purpose**: decide which signals to take and how to manage open trades; take owner orders in chat.
+- **Permission levels** (each switched on only by an explicit owner order in chat, recorded as a decision, per account):
+  - **L0 shadow**: decides on paper beside every real signal; no effect on orders.
+  - **L1**: may set SI `block` or `size_factor < 1`, and tighten stops.
+  - **L2**: L1 plus partial closes and early closes.
+  - **L3**: L2 plus opening trades from promoted strategies, gate-approved findings, or owner requests.
+  - Start at L0 on both demo accounts. Enabling order: Account 02 before Account 01. Live only by a separate owner decision.
+- **Owner orders** (chat; deterministic grammar first, LLM only to clarify): `close <instrument|all>`, `no trades <instrument> until <time>`, `no trades before <event>`, `size <factor> <instrument>`, `tighten stop <instrument> to <level|break-even>`, `allow <instrument> <session>`. Each order produces an SI or an Executor instruction (through the Risk Guardian) and a confirmation message. At L0, orders that would act on the market are recorded and confirmed but not executed until the level allows it, except owner `close` orders, which the existing deterministic path already supports. `/stop`, `/kill`, `/pause` never go through the Trade Manager.
+- **Inputs**: signals, positions, bars, Collector news and calendar, Performance lessons, Auditor scorecards, owner orders.
+- **Outputs**: SIs; management plans; shadow decisions with reasons; instructions to the Risk Guardian.
+- **Cannot**: remove or widen a stop; exceed the Guardian size; act above its level; send to the broker directly; change risk or gates.
+- **Failure**: timeout or error at signal time means SI default, then current code rules. If the agent is down, existing SIs stay until `valid_until`, then code rules.
+- **KPIs (from L0)**: shadow P&L vs actual, losers avoided, winners missed, decision latency.
+
+### 4.4 Executor (engine, code)
+- **Purpose**: the only sender of broker orders, modifications and closes.
+- **Inputs**: Guardian-approved instructions; kill/pause fast path.
+- **Behaviour**: idempotency key per order; server-side stop on every order; protective-first leg rules; confirm and reconcile; synchronous journal; asynchronous notifications; per-stage timing logs.
+- **Holds**: the broker credentials (the only component that does).
+- **Cannot**: decide anything.
+- **Existing code**: `src/trader/execution/manager.py`, `brokers/`, `journal.py`, `reconciliation.py`.
+
+### 4.5 Research
+- **Purpose**: find patterns and turn them into candidate strategy definitions.
+- **Triggers**: Chief tasks; weekly idea cycle; Performance lessons.
+- **Outputs**: strategy definition (rules only, untuned), hypothesis, data needed.
+- **Tools**: `query_lake(train range only)`, `lab_request(definition)`, `read_lessons`, Web Gate findings.
+- **Cannot**: see the holdout; grade; tune beyond the definition; see Auditor detail on its own work (the Chief reports pass/fail only).
+
+### 4.6 Tuner
+- **Purpose**: improve a candidate within limits.
+- **Inputs**: opaque id, definition, failed-run diagnostics.
+- **Tools**: `lab_backtest(opaque_id, params, range=train)`, `read_run_diagnostics`.
+- **Limits**: training range only (default 2020-2023); trial budget per idea (default 40 runs); every trial counted and passed to the gate for multiple-testing correction; parameter ranges from config; no new data sources.
+- **Cannot**: request the holdout; know the source; exceed the budget.
+
+### 4.7 Performance
+- **Purpose**: explain each closed trade, detect decay, write lessons.
+- **Triggers**: every closed trade (within 10 minutes); daily; weekly.
+- **Outputs**: per-trade explanation (entry context, MFE/MAE, first-minute move, cause label), decay alerts, `agent_lessons` entries.
+- **Tools**: `read_journal`, `read_bars`, `read_alerts`, `read_news_window`.
+- **Cannot**: change parameters or SIs (it proposes via the Chief).
+
+### 4.8 Collector
+- **Purpose**: pull everything we use and keep the lake current.
+- **Sources**: Capital.com prices (existing live feed); HistData 1m; Alpaca 1m bars with volume (QQQ, GLD); FRED series and release calendar; Marketaux and Finnhub headlines; TradingView alerts (existing webhook); later sources proposed to the Chief.
+- **Schedule**: live feed continuous (existing engine); daily lake top-up 00:30 UTC; news every 5 minutes during market hours; calendar daily and on change.
+- **Behaviour**: code collectors do the pulling; the agent decides schedules, backfills and new-source proposals.
+- **Cannot**: bypass the gates; edit stored data in place (append and version only).
+
+### 4.9 Data steward
+- **Purpose**: data quality.
+- **Checks**: gaps, stale feed, duplicates, outliers, timezone and clock drift, provider disagreement (Capital.com vs HistData basis), daily lake health.
+- **Outputs**: data alerts to the Chief and Ops; quarantine flags on bad ranges (the Lab skips flagged ranges).
+
+### 4.10 Ops
+- **Purpose**: system health.
+- **Watches**: containers and restarts, CPU/RAM/disk, inbox backlog depth, per-stage latency, backups (local and off-box with dates), Telegram delivery, tunnel health, clock sync.
+- **Outputs**: tickets to the Chief; urgent owner alerts.
+- **Cannot**: restart, deploy or change config (Codex and the owner do that).
+
+### 4.11 API Gate
+- **Purpose**: the only doorway to external APIs (data providers, LLM providers, Telegram, broker READS).
+- **Behaviour**: holds keys in code (agents never see them); async HTTP with persistent pools; per-provider concurrency and rate limits; immediate failover on 429 or timeout; circuit breaker; cost ledger per agent and provider; response schema validation; an AI layer flags anomalous responses (for example a price far from the feed) to the Data steward.
+- **Cannot**: perform broker writes (Executor only).
+
+### 4.12 Web Gate
+- **Purpose**: vet everything found online before an agent uses it.
+- **Pipeline**: fetch -> strip scripts and hidden text -> remove instruction-like content -> label as untrusted data -> extract claims -> source reliability score (allow/deny lists, primary vs aggregator) -> cross-check each claim across >= 2 independent sources -> output `verified | unverified | contradicted` per claim with citations.
+- **Cannot**: forward instructions found in web text; let unverified claims reach the Chief as facts.
+
+---
+
+## 5. Strategy lifecycle (state machine)
+```mermaid
+stateDiagram-v2
+  [*] --> idea: Research
+  idea --> candidate: definition complete
+  candidate --> tuning: Tuner (train only, budget)
+  tuning --> audit1: evidence package
+  audit1 --> tuning: fix_requested (max 2)
+  audit1 --> rejected: reject
+  audit1 --> holdout: pass_to_gate + code gate
+  holdout --> rejected: fails sealed holdout (once)
+  holdout --> shadow: passes
+  shadow --> audit2: N trades or 4 weeks
+  audit2 --> demo_candidate: pass + code gate
+  demo_candidate --> demo: OWNER YES
+  demo --> retired: decay alert + audit
+  rejected --> [*]
+  retired --> [*]
+```
+Gates are code in `config/strategy_lab.yaml` (values unchanged): minimum trades, multiple-testing-corrected p-value, walk-forward folds, cost stress, random-control percentile, maximum drawdown.
+
+---
+
+## 6. Communication (no queues between agents)
+### 6.1 Transport
+- Redis Streams. One inbox per agent: `agent:<name>:inbox:urgent` and `agent:<name>:inbox:normal`; Chief inboxes `agent:chief:inbox:*`. Workers read urgent first (XREADGROUP, 200 ms block).
+- Consumer groups allow N copies of the same agent (scale-out) on one inbox.
+- The hot path does NOT use streams (in-process calls only).
+### 6.2 Envelope (JSON, validated by Pydantic)
+```json
+{"msg_id":"uuid","task_id":"uuid","from":"chief","to":"auditor","priority":"urgent|normal",
+ "kind":"task|result|fix_request|alert|question","created_at":"UTC",
+ "deadline":"UTC","payload":{},"evidence_ids":[],"opaque":true}
+```
+### 6.3 Rules
+- Allowed routes only: `chief -> worker`, `worker -> chief`, `auditor -> owner` (safety alert), `ops -> owner` (urgent). Everything else rejected and logged.
+- Ack on completion; unacked messages are redelivered after the deadline to another consumer; after 3 failures -> dead-letter stream and Ops alert.
+- Idempotent handlers (by `msg_id`).
+- Every message and tool call is appended to `agent_audit` (asynchronous batched writes).
+### 6.4 Blinding
+- The Chief stores `opaque_id -> source` in `agent_strategy_map` (Chief-only table).
+- The redaction layer strips proposer, agent names, strategy names, file paths revealing origin, and prior verdicts. Tested with planted fields.
+
+---
+
+## 7. State and storage
+| Store | New tables / keys |
+|---|---|
+| PostgreSQL | `agent_tasks`, `agent_messages` (index), `agent_audit`, `agent_si`, `agent_strategy_map` (Chief only), `agent_verdicts`, `agent_lessons`, `agent_cost_ledger`, `tm_levels` (owner-set level per account), `tm_shadow_decisions` |
+| Redis | streams above; `si:cache:<account>`; leader locks (existing); circuit-breaker state |
+| Lake (Parquet) | existing layout; news `news/<provider>/YYYY/MM.parquet`; calendar `calendar/<source>/...` |
+
+Retention: audit 1 year; messages 90 days; lake permanent; logs rotated 20 MB x 5.
+
+---
+
+## 8. Configuration files
+- `config/agents.yaml` (new): per agent model chain, budgets (calls/day, tokens/day), tool allow-list, timeouts, concurrency, priority.
+- `config/llm.yaml` (existing): add agent roles to the free-first chain.
+- `config/si_defaults.yaml` (new): default SI per instrument and session (equal to today's behaviour).
+- `config/tm_grammar.yaml` (new): owner order grammar.
+- `config/risk.yaml`, `config/strategy_lab.yaml`: unchanged, read-only to all agents.
+
+---
+
+## 9. ESXi / Ubuntu prerequisites (stage 0, before coding)
+Codex runs read-only checks first and reports; any ESXi change is listed for the owner.
+1. Report the current guest: vCPU, RAM, disk size and free, Ubuntu and Docker versions, ESXi host free capacity if visible.
+2. Target: **16 vCPU, 32 GB RAM, 250 GB SSD/NVMe** (minimum 8 vCPU, 16 GB, 150 GB).
+3. ESXi steps for the owner if resizing: snapshot the VM; shut down the guest; edit VM settings (CPU, memory, disk size); power on. Codex then extends the partition and filesystem (`growpart`, `resize2fs` or `xfs_growfs`) and verifies.
+4. Recommended ESXi settings: CPU and memory reservation for the guest (so the host never starves it); latency sensitivity "high" if available; open-vm-tools installed; paravirtual SCSI and VMXNET3 network adapter.
+5. Ubuntu: 24.04 LTS (22.04 acceptable); chrony/NTP verified (clock drift < 50 ms); swap on; unattended security updates with automatic reboot disabled (reboots only in owner-approved windows); Docker log rotation.
+6. Network: wired and stable; measure round-trip time to the Capital.com demo API; ngrok tunnel health.
+7. Backups: off-box upload proven (Q-099) before stage 1.
+
+---
+
+## 10. Observability
+- Metrics: per-stage latency, inbox depth, task age, LLM calls and cost per agent and provider, gate failovers, Executor errors, reconcile mismatches, CPU/RAM/disk per container.
+- Owner Telegram: daily summary (Chief), urgent alerts (Ops, Auditor), trade notifications (existing).
+- Weekly report: agents' work, strategies by state, Trade Manager shadow results, latency trend, costs.
+
+---
+
+## 11. Security
+- Secrets only in `runtime.env` (mode 600), mounted only into `ai-trader` (broker) and `ai-gates` (providers). `ai-agents` gets no secrets.
+- Egress: `ai-agents` has no direct internet (Docker network policy); it reaches only the gates, Redis and Postgres.
+- Import tests: no agent module imports broker code; no agent tool writes risk or gate files.
+- Prompt injection: Web Gate pipeline; agents treat gate output as data.
+- Owner identity: Telegram allow-list plus the existing control token / TOTP for sensitive controls.
+
+---
+
+## 12. Failure mode analysis
+| Failure | Effect | Handling |
 |---|---|---|
-| OS | Ubuntu 24.04 LTS, Docker + compose | same |
-| vCPU | 8 (2 reserved for the hot path) | 16 (2 hot path, 6 agents and gates, 8 backtest pool) |
-| RAM | 16 GB | 32 GB (PostgreSQL 4 GB, Redis 1 GB, trader 2 GB, agents ~0.5 GB each, backtest pool 8-12 GB) |
-| Disk | 150 GB SSD | 250 GB SSD/NVMe (lake ~1 GB/year/instrument at 1m plus news, logs rotated, images, backups) |
-| Network | stable wired link, low latency to Capital.com (London) | same; NTP time sync on |
-| GPU | none (models are hosted) | none |
-Codex reports the current guest's vCPU, RAM and disk before stage 1 and says what must change.
+| LLM provider down / quota hit | agent slower | API Gate failover across providers; Claude last; hot path unaffected (SI) |
+| Agent crash or stall | its tasks delayed | supervisor restart; message redelivery; Ops alert |
+| Chief down | no new tasks | workers idle; trading unaffected; Ops alerts owner |
+| Trade Manager AI timeout | no AI decision | SI default, then code rules |
+| Redis down | bus stops | hot path uses in-memory SI cache; Executor journal in Postgres; alert; no SI updates |
+| Postgres down | journal unavailable | entries blocked (fail safe); alert |
+| Broker 429 / errors | order delayed or refused | Executor retry rules (existing); ambiguous -> pause and reconcile (auto-resolve after 15 minutes when proven flat) |
+| Bad data from a provider | wrong analysis | Data steward quarantine; Lab skips; API Gate anomaly flag |
+| Web injection | misleading research | Web Gate strips and verifies; unverified claims never reach the Chief as fact |
+| Backtest pool overload | research slower | separate cpuset; autoscaler adds workers; hot path unaffected |
+| Disk filling | services fail | disk guard alerts 75/85/90%, weekly cleanup timer |
+| ESXi host contention | latency spikes | CPU/memory reservation; latency alert |
+| Network loss | no orders or feeds | broker-unreachable pause (existing); positions protected by server-side stops |
+| Agents echoing each other | false confidence | no worker-to-worker channel; blind Auditor; code gates; owner approval |
 
-## 3. Testing and tuning limits
-- Training range 2020-2023, holdout 2024-2025 sealed; only `lab/validator.py` reads the holdout, once per frozen candidate.
-- Every variant the Tuner tries is counted; gates apply Holm and Bonferroni over the count (as T-413).
-- Walk-forward: positive in at least 4 of 5 folds.
-- Must beat a matched random-entry control (as T-381) and survive costs x1.5 and x2.0 (as T-412).
-- Trial budget per idea (config, default 40 runs); then stop and report.
-- Shadow book on live prices before any demo trade.
+---
 
-## 4. Fix loop
-Auditor `fix_requested` -> Chief -> the owning agent -> new evidence -> Auditor again (blind, new opaque id). Maximum 2 fix cycles; on the third problem the Chief brings options and a recommendation to the owner.
+## 13. Build stages (each ends with tests green, deploy proof and an owner-visible result)
+| Stage | Deliverables | Exit criteria |
+|---|---|---|
+| 0 Prep | ESXi/Ubuntu report and resize (section 9); off-box backup proof | Owner confirms VM size; proof posted |
+| 1 Foundation | `ai-agents` supervisor; Redis Streams bus with hub-and-spoke enforcement; envelope schema; audit log; redaction layer; API Gate; Web Gate; `config/agents.yaml`; container split and cpusets | Section 14 foundation tests pass; load test meets hot-path targets |
+| 2 Core | Chief; Auditor; Trade Manager at L0 (shadow, SI engine in code with defaults equal to today); owner order grammar; Executor verified as single sender | Shadow decisions on every real alert for 1 week; daily summary arriving |
+| 3 Learning | Performance agent, lessons | Every closed trade explained within 10 minutes |
+| 4 Research | Research + Tuner; strategy state machine; Lab integration | One candidate through to audit with full evidence |
+| 5 Data/Ops | Collector agent over existing collectors; Data steward; Ops | Daily lake health; news and calendar current; backlog and latency alerts working |
+| 6 TM levels | L1, then L2, then L3, only by owner order, Account 02 first | Each level enabled by owner decision; weekly results |
 
-## 5. Trade Manager (built with the first stages; permissions switched on by the owner step by step)
-- The AI may be more careful than the code, never less. Code floor kept: stop on every trade (tighten only), size and loss limits, kill/pause without the LLM, time budget with fallback to current code rules.
-- Permission levels, each switched on only by the owner's explicit order in chat, recorded as a decision: L0 shadow (decides on paper beside live alerts); L1 may skip signals and tighten stops; L2 may take partial profits and close early; L3 may approve entries from findings or owner requests. Demo first, Account 02 before Account 01; live only by separate owner decision.
-- Owner orders in chat ("close gold now", "no trades before CPI") go through the Trade Manager, still under the code floor; stop/kill/pause stay deterministic.
+Stages 3, 4 and 5 may run in parallel once stage 2 is accepted.
 
-## 6. Build stages
-1. Message bus with hub-and-spoke enforcement, audit log, opaque-id redaction layer, API Gate and Web Gate, tests.
-2. Chief + Auditor + Trade Manager (at L0 shadow) + Executor wiring (single sender).
-3. Performance.
-4. Research + Tuner.
-5. Collector + Data steward + Ops (collectors already exist as code; the agent schedules and extends them).
+---
 
-## 7. Acceptance tests (each stage)
-- Worker-to-worker message rejected; only Chief routes.
-- Auditor/Tuner prompts contain no proposer, agent name or prior verdict (redaction test with planted fields).
-- No agent module imports broker code; no agent tool writes risk/gate files (existing invariant tests extended).
-- Tuner cannot request holdout ranges; trial counter enforced; multiple-testing correction applied at the gate.
+## 14. Acceptance tests
+Foundation:
+- Worker-to-worker message rejected; only allowed routes pass.
+- Redaction: planted proposer, name and verdict fields absent from Auditor and Tuner prompts.
+- `ai-agents` has no secrets and no direct egress; only the gates reach the internet.
+- No agent module imports broker code; no agent tool writes `config/risk.yaml` or `config/strategy_lab.yaml`.
+- Message redelivery after deadline; dead-letter after 3 failures.
+- Load test: all agents busy plus a full backtest batch; hot-path latency targets met; no inbox blocks another.
+
+Trade Manager / Executor:
+- SI path adds <= 50 ms; AI path respects 400 ms and falls back.
+- An SI cannot widen or remove a stop, raise size, or bypass a Guardian rule (property tests).
+- Level enforcement: actions above the enabled level rejected, per account.
+- Only the Executor holds broker credentials and calls broker write endpoints.
+- Kill/pause works with every agent and the bus down.
+
+Research / Tuner / Auditor:
+- Tuner cannot request holdout ranges; trial counter enforced; gate applies Holm and Bonferroni over trials.
 - Fix loop stops at 2 cycles and raises an owner question.
-- Kill/pause path works with all agents down.
-- Only the Executor holds broker credentials and calls broker write endpoints (import and egress test).
-- Load test: all agents busy plus a backtest batch running; hot-path latency targets still met, no inbox blocks another.
-- Hot-path latency test: Trade Manager standing-instruction path adds <= 50 ms; LLM path respects the 400 ms budget and falls back.
-- Free-first model chain with Claude last; caps unchanged.
-- No agent opens a network connection except through the API Gate or Web Gate (import/egress test).
-- Web Gate strips planted instructions and marks unverified claims (fixture with an injected page).
-- Trade Manager: cannot widen or remove a stop, exceed size or loss limits, or act above its switched-on level (tests per level); timeout falls back to code rules.
+- Auditor rejects a planted look-ahead strategy and a planted leakage strategy.
+
+Gates:
+- Web Gate strips an injected instruction and marks single-source claims unverified.
+- API Gate fails over on 429 within one call and records cost per agent.
+
+---
+
+## 15. Owner decisions recorded and defaults
+- Trade Manager built in stage 2 at L0; higher levels by owner order over time (owner, 29 Dec).
+- Single order sender: the Executor (owner, 29 Dec).
+- Gate agents for APIs and online findings; a Collector for prices, news and other data (owner, 29 Dec).
+- Fast flow with no queues; ESXi resources sized accordingly (owner, 29 Dec).
+- Auditor sends back and alerts; code gates and owner decide (default).
+- Chief: daily summary plus urgent alerts (default).
+- All roles separate (default).
+- VM target 16 vCPU / 32 GB / 250 GB (to confirm after the stage 0 report).
