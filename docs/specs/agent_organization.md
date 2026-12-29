@@ -143,12 +143,16 @@ Rules: a missing or expired SI means current code behaviour (today's rules). An 
 ### 3.3 Trade management in flight
 Stop moves, break-even, partial closes and trailing run on bar/tick events from a precomputed plan in code. The Trade Manager AI updates plans in the background (minimum interval 1 minute per position). All actions go Trade Manager -> Risk Guardian -> Executor.
 
-### 3.4 Second broker for speed and execution testing: Alpaca paper (owner, 29 Dec 23:51)
-- The Executor gets a second adapter, `AlpacaPaperBroker`, using the Alpaca paper trading endpoint only (`paper-api.alpaca.markets`) with the keys already in `runtime.env`. The live Alpaca endpoint is not configured and is refused in code (test).
-- Purpose: measure our own pipeline speed end to end against a second broker, test the Executor's multi-adapter design, and paper-trade US ETFs/stocks (for example QQQ and GLD, the proxies we already use for volume) when a strategy is tested on them.
-- Instruments differ: Alpaca trades US stocks, ETFs and crypto, not Capital.com CFDs. A US100 signal maps to QQQ only in the shadow/paper comparison, labelled as a proxy.
-- Same rules: only the Executor sends; the Risk Guardian approves every order; server-side stop (bracket order with stop-loss) on every order; paper only; owner decision for anything beyond paper.
-- Reports: per-stage timing for both brokers side by side (our processing vs network vs broker), daily.
+### 3.4 Multiple platforms and multiple accounts at once (owner, 29 Dec 23:51-23:53)
+"We use alpaca as a separate platform with its own configuration. This AI should be able to handle multiple accounts and multiple platforms at once."
+- **Platform adapters.** The Executor has one adapter per platform behind the `BrokerAdapter` interface: `CapitalComBroker` (existing, demo now) and `AlpacaBroker` (new, paper endpoint only for now; the live endpoint is refused in code with a test). More platforms are added as adapters, never as special cases.
+- **Account registry `config/accounts.yaml`.** One entry per account: id, platform, environment (paper | demo | live), credentials reference (env names only), base currency, allowed instruments, sessions, cost model, risk profile reference (limits stay in `config/risk.yaml`, owner-controlled), strategies enabled, Trade Manager level, Telegram label. Adding an account is a config entry plus its secrets in `runtime.env`.
+- **Alpaca is its own platform with its own configuration**: its own instruments (US stocks, ETFs, crypto), market hours, costs, strategies and accounts. It is not a mirror of Capital.com. It can also be used to measure our pipeline speed on a second broker.
+- **Isolation per account.** Each account has its own worker, Executor instance (single sender for that account), journal namespace, pause/kill, reconcile loop, SI set and Trade Manager level. A problem on one account never blocks another. A global kill stops all accounts at once.
+- **Concurrency.** A signal routed to several accounts is processed for all of them in parallel (no account waits for another). Each platform has its own connection pool and rate limits.
+- **Routing.** Each strategy or signal source lists the accounts it may trade; the Trade Manager and Risk Guardian decide per account. Combined exposure limits across accounts are owner settings.
+- **Reports.** Telegram status, P&L and daily reports per account, per platform and in total.
+- Acceptance: a third test account (Alpaca paper) added through config only runs in parallel with the two Capital.com demo accounts; killing one account leaves the others trading; global kill stops all; per-account timing reported side by side.
 
 ---
 
