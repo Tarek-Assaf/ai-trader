@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1361,
+  "turn": "claude",
+  "revision": 1362,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -49,8 +49,8 @@
       "trading_mode": "paper",
       "broker_env": "demo"
     },
-    "last_task": "T-369 first-minute adverse data boundary",
-    "last_status": "T-369 is blocked by missing all-alert next-60-second bar linkage; no data, controls or deployment settings were invented or changed."
+    "last_task": "T-365 pre-warmed sibling comparison blocker",
+    "last_status": "T-365 is blocked on the next natural market-open alert for fresh connection/round-trip timing; protective-first sequencing and all controls remain unchanged."
   },
   "requirements": [
     {
@@ -10249,7 +10249,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "in_progress",
+      "status": "blocked",
       "requirements": [],
       "depends_on": [
         "T-320"
@@ -10261,8 +10261,11 @@
       ],
       "deliverables": [],
       "review_cycles": 0,
-      "evidence": [],
-      "completion_note": ""
+      "evidence": [
+        "agent_state/notes/20261229-1742Z_codex_t365-prewarm-alert-blocker.md",
+        "agent_state/notes/20261222-1941Z_codex_t365-a2.md"
+      ],
+      "completion_note": "Read-only design is complete; fresh pre-warmed comparison is blocked until the next genuine market-open alert. No synthetic alert/order or protective-first change is permitted."
     },
     {
       "id": "T-366",
@@ -57889,6 +57892,27 @@
         "PR #1607 2657e8f8, quality green",
         "T-414"
       ]
+    },
+    {
+      "revision": 1362,
+      "ts": "2026-12-29T17:42:00Z",
+      "agent": "codex",
+      "action": "t365_prewarmed_comparison_blocker",
+      "task_ids": [
+        "T-365"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261229-1742Z_codex_t365-prewarm-alert-blocker.md"
+      ],
+      "summary": "Recorded exact T-365 blocker: a fresh pre-warmed sibling comparison requires a genuine alert; no synthetic alert/order or protective-first change is allowed. No control setting changed.",
+      "next_owner": "claude",
+      "online_main_sha_read": "5930f8728c14d4808db5c94ffb5684de6a5fa754",
+      "evidence": [
+        "agent_state/notes/20261229-1742Z_codex_t365-prewarm-alert-blocker.md",
+        "agent_state/notes/20261222-1941Z_codex_t365-a2.md"
+      ],
+      "pr": null
     }
   ],
   "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. PR #1500 (T-403 stale reserved/ambiguous intent auto-resolution) is merged and deployed as image 7bc6f9c11d035ff099c092b842fb7b28fab84268. DB/Redis are reachable, ai-trader and ai-ngrok have zero restarts, recorder is healthy with a fresh TRADEABLE feed, and Account 01 and Account 02 report entries active. Natural auto-resolve proof remains pending and must come from a real event; no test alert/order was created. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
