@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1363,
+  "turn": "claude",
+  "revision": 1364,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -49,8 +49,8 @@
       "trading_mode": "paper",
       "broker_env": "demo"
     },
-    "last_task": "T-365 pre-warmed sibling comparison blocker",
-    "last_status": "T-365 is blocked on the next natural market-open alert for fresh connection/round-trip timing; protective-first sequencing and all controls remain unchanged."
+    "last_task": "T-372 D5 regime evidence blocker",
+    "last_status": "T-372 is blocked on an owner-approved regime data source/date range; current evidence is non-promoting and no control or deployment setting changed."
   },
   "requirements": [
     {
@@ -10418,7 +10418,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "in_progress",
+      "status": "blocked",
       "requirements": [],
       "depends_on": [],
       "acceptance_criteria": [
@@ -10428,8 +10428,11 @@
       ],
       "deliverables": [],
       "review_cycles": 0,
-      "evidence": [],
-      "completion_note": ""
+      "evidence": [
+        "agent_state/notes/20261229-1842Z_codex_t372-d5-regime-blocker.md",
+        "agent_state/notes/20261228-0215Z_codex_t372-d5-blocker.md"
+      ],
+      "completion_note": "Read-only D5 evidence lacks VIX/event/gap regime tables; an owner-approved regime data source/date range is required before a defensible proposal can be made."
     },
     {
       "id": "T-373",
@@ -57955,6 +57958,27 @@
         "PR #1610 83da3129, quality green",
         "T-415"
       ]
+    },
+    {
+      "revision": 1364,
+      "ts": "2026-12-29T18:42:00Z",
+      "agent": "codex",
+      "action": "t372_d5_regime_blocker",
+      "task_ids": [
+        "T-372"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261229-1842Z_codex_t372-d5-regime-blocker.md"
+      ],
+      "summary": "Recorded exact T-372 blocker: retained evidence lacks VIX/event/gap regime tables, so no defensible D5 proposal can be made without an owner-approved data source/date range. No control setting changed.",
+      "next_owner": "claude",
+      "online_main_sha_read": "03d6344bb67022d03853142e43d0bc32df9fc005",
+      "evidence": [
+        "agent_state/notes/20261229-1842Z_codex_t372-d5-regime-blocker.md",
+        "agent_state/notes/20261228-0215Z_codex_t372-d5-blocker.md"
+      ],
+      "pr": null
     }
   ],
   "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. PR #1500 (T-403 stale reserved/ambiguous intent auto-resolution) is merged and deployed as image 7bc6f9c11d035ff099c092b842fb7b28fab84268. DB/Redis are reachable, ai-trader and ai-ngrok have zero restarts, recorder is healthy with a fresh TRADEABLE feed, and Account 01 and Account 02 report entries active. Natural auto-resolve proof remains pending and must come from a real event; no test alert/order was created. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
