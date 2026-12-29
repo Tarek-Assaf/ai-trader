@@ -1303,6 +1303,97 @@ def test_staged_three_leg_submission_sends_leg_one_before_parallel_siblings(tmp_
     assert set(calls[1:]) == {orders[1].client_order_id, orders[2].client_order_id}
 
 
+def _candidate1_orders(order, cycle_id: str):
+    return tuple(
+        replace(
+            order,
+            client_order_id=bounded_leg_cycle_id(cycle_id, index),
+            profit_level=Decimal(str(103 + index)),
+        )
+        for index in range(1, 4)
+    )
+
+
+def _seed_candidate1_rows(journal, orders, states, *, deal_id="deal-duplicate"):
+    for candidate, state in zip(orders, states, strict=True):
+        assert journal.reserve(candidate.client_order_id, candidate)
+        journal.mark(
+            candidate.client_order_id, state, deal_id=deal_id if state == "submitted" else None
+        )
+
+
+def test_candidate1_duplicate_deal_reference_blocks_next_entry_until_reconcile(tmp_path):
+    manager, _broker, journal, _lease, _alerts, order = setup(tmp_path)
+    orders = _candidate1_orders(order, "tai-tv-candidate1-duplicate-US100")
+    _seed_candidate1_rows(journal, orders, ("submitted", "submitted", "submitted"))
+    manager._pause("order_outcome_ambiguous")
+
+    with pytest.raises(ExecutionPaused, match="order_outcome_ambiguous"):
+        manager.submit("candidate1-next", replace(order, client_order_id="candidate1-next"))
+
+    assert all(
+        journal.get(candidate.client_order_id)["execution_state"] == "submitted"
+        for candidate in orders
+    )
+    assert journal.get("candidate1-next") is None
+
+
+def test_candidate1_orphan_leg_after_sibling_failure_blocks_next_entry(tmp_path):
+    manager, _broker, journal, _lease, _alerts, order = setup(tmp_path)
+    orders = _candidate1_orders(order, "tai-tv-candidate1-orphan-US100")
+    _seed_candidate1_rows(
+        journal, orders, ("submitted", "rejected", "ambiguous"), deal_id="deal-leg-1"
+    )
+    manager._pause("order_outcome_ambiguous")
+
+    with pytest.raises(ExecutionPaused, match="order_outcome_ambiguous"):
+        manager.submit("candidate1-next", replace(order, client_order_id="candidate1-next"))
+
+    assert [journal.get(candidate.client_order_id)["execution_state"] for candidate in orders] == [
+        "submitted",
+        "rejected",
+        "ambiguous",
+    ]
+    assert journal.get("candidate1-next") is None
+
+
+@pytest.mark.xfail(strict=True, reason="candidate 1 not implemented")
+def test_candidate1_partial_fill_records_filled_and_unfilled_legs(tmp_path):
+    """The current sequential path has no sibling partial-fill journal contract."""
+
+    manager, _broker, _journal, _lease, _alerts, _order = setup(tmp_path)
+    del manager
+    raise AssertionError("candidate 1 not implemented")
+
+
+def test_candidate1_reconnect_mid_batch_marks_ambiguous_and_blocks_next_entry(tmp_path):
+    manager, broker, journal, _lease, _alerts, order = setup(tmp_path)
+    broker.timeout = True
+    first = replace(order, client_order_id="candidate1-reconnect")
+
+    with pytest.raises(ExecutionPaused):
+        manager.submit("candidate1-reconnect", first)
+
+    assert journal.get(first.client_order_id)["execution_state"] == "ambiguous"
+    with pytest.raises(ExecutionPaused):
+        manager.submit("candidate1-next", replace(order, client_order_id="candidate1-next"))
+    assert journal.get("candidate1-next") is None
+
+
+def test_candidate1_next_entry_rejected_before_reconcile(tmp_path):
+    manager, broker, journal, _lease, _alerts, order = setup(tmp_path)
+    broker.timeout = True
+    first = replace(order, client_order_id="candidate1-reconcile")
+
+    with pytest.raises(ExecutionPaused):
+        manager.submit("candidate1-reconcile", first)
+    assert journal.get(first.client_order_id)["execution_state"] == "ambiguous"
+
+    with pytest.raises(ExecutionPaused):
+        manager.submit("candidate1-next", replace(order, client_order_id="candidate1-next"))
+    assert journal.get("candidate1-next") is None
+
+
 def test_off_batch_path_uses_one_reconcile_and_one_guardian_approval_per_leg(tmp_path):
     approval_calls: list[tuple[str, str]] = []
 
