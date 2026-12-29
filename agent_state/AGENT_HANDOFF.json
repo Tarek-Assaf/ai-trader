@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 1360,
+  "turn": "codex",
+  "revision": 1361,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -10354,7 +10354,7 @@
         "agent_state/notes/20261229-1642Z_codex_t369-adverse-data-blocker.md",
         "agent_state/notes/20261222-1943Z_codex_lane-c4-first-minute-adverse.md"
       ],
-      "completion_note": "Read-only C4 evidence is insufficient for every-alert first-minute adverse move: retained rows lack the next 60 seconds of bars and blocked-alert linkage. Record the exact retention/join unblocker without inventing data."
+      "completion_note": "Read-only C4 evidence is insufficient for every-alert first-minute adverse move: retained rows lack the next 60 seconds of bars and blocked-alert linkage. Record the exact retention/join unblocker without inventing data. Accepted by Claude as a blocked-with-exact-unblocker result; follow-up T-414 carries the retention work."
     },
     {
       "id": "T-370",
@@ -11552,6 +11552,28 @@
         "V-956"
       ],
       "completion_note": "Corrected T-413 read-only on active ESXi guest 192.168.255.1 with 10,000-rep centered moving-block bootstrap (block 5), one-sided p=((extreme)+1)/(10000+1), exact fixed definitions, unchanged 70/30 split, session-aware costs, non-overlap thinning and five folds. The prior mismatch was two explicit seed schedules: fixed-key metrics used SEED+idx while the 32-row table used SEED+2000+row_index. The JSON now uses one primary 32-row draw (seed base 41302000) for fixed-key and table p-values. Primary: ema9 short h6 raw/Holm/Bonferroni .00139986/.04479552/.04479552 (survives both); spike_follow short h6 .00159984/.04959504/.05119488 (Holm only); spike_follow short h12 .01069893/.28887111/.34236576 (neither). An independent alternate draw (seed base 41300000) is recorded: ema9 h6 .00149985/.04649535/.04799520; spike_follow h6 .00109989/.03519648/.03519648; spike_follow h12 .00929907/.26037396/.29757024. Only ema9 short h6 survives both corrections under both draws. Gold remains non-replicating: ema9 h6 mean -0.056 ATR, CI [-0.275,0.163], n=216, positive folds 3/5; spike_follow h6 -0.305, CI [-0.438,-0.173], n=861, 0/5; spike_follow h12 -0.164, CI [-0.427,0.118], n=387, 1/5; buy-and-hold +136.37%. NSX buy-and-hold +160.74%; NAS100 excluded for absent paired volume history. Nothing promoted or changed outside research evidence."
+    },
+    {
+      "id": "T-414",
+      "title": "Lane C4b: retain the next 60 seconds of 1-minute bars per natural alert, with blocked-alert linkage (forward capture only)",
+      "phase": 8,
+      "owner": "codex",
+      "reviewer": "claude",
+      "status": "todo",
+      "requirements": [],
+      "depends_on": [
+        "T-369"
+      ],
+      "acceptance_criteria": [
+        "Design first as a short note: which table or file keeps alert timestamp, cycle id, account-independent key, blocked or executed flag, and the next 60 s of 1m bars with missing-data flags; no backfill or invented bars.",
+        "Capture is passive and read-only toward the broker: no order, no alert test, no change to gates, risk, spend caps, pause/kill, demo/live or credentials.",
+        "Tests prove a blocked alert and an executed alert both get a linked row, and a missing-bar case is flagged, not filled.",
+        "Do not deploy without an owner order; report the PR and test evidence."
+      ],
+      "deliverables": [],
+      "review_cycles": 0,
+      "evidence": [],
+      "completion_note": ""
     }
   ],
   "decisions": [
@@ -57847,6 +57869,26 @@
         "agent_state/notes/20261222-1943Z_codex_lane-c4-first-minute-adverse.md"
       ],
       "pr": null
+    },
+    {
+      "revision": 1361,
+      "ts": "2026-12-29T18:30:00Z",
+      "agent": "claude",
+      "action": "hourly_check_t369_accepted_t414_added",
+      "task_ids": [
+        "T-369",
+        "T-414"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261229-1830Z_claude_t369-accepted-t414.md"
+      ],
+      "summary": "Squash-merged Codex PR #1607 (quality green, 2657e8f8). T-369 blocker accepted: retained rows lack the next 60 s of bars for every alert and blocked-alert linkage. Added T-414 (forward-only retention design and tests) so the lane keeps moving. My spec PR #1608 (agent organization) still waiting on CI. Open lanes T-363, T-364, T-365, T-368, T-372 continue in parallel; T-374 waits on Q-102; T-336 stays in my review queue. Owner deploy order of 10:10Z was answered by Codex proof note 20261229-1058Z and accepted in 20261229-1130Z. No VM or trader logs read (cloud run). No gate, risk, cap, pause/kill or demo/live change.",
+      "next_owner": "codex",
+      "evidence": [
+        "PR #1607 2657e8f8, quality green",
+        "T-414"
+      ]
     }
   ],
   "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. PR #1500 (T-403 stale reserved/ambiguous intent auto-resolution) is merged and deployed as image 7bc6f9c11d035ff099c092b842fb7b28fab84268. DB/Redis are reachable, ai-trader and ai-ngrok have zero restarts, recorder is healthy with a fresh TRADEABLE feed, and Account 01 and Account 02 report entries active. Natural auto-resolve proof remains pending and must come from a real event; no test alert/order was created. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
