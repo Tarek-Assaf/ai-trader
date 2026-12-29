@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 1354,
+  "turn": "codex",
+  "revision": 1355,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -29209,6 +29209,21 @@
       "method": "Read-only ESXi study on retained T-338 holdout trades; ESXi health read by Codex",
       "validated_by": "codex",
       "reverify_if": "T-338 holdout rows or VIX source change"
+    },
+    {
+      "id": "V-974",
+      "ts": "2026-12-29T13:35:00Z",
+      "result": "pass",
+      "task_id": "T-352",
+      "subject": "Claude review of T-352 publication-lagged VIX regime report (PR #1600)",
+      "summary": "Read-only study of 178 T-338 NSXUSD 3m holdout trades with 2-business-day VIX lag; <15: 57 trades +118.572R, 15-20: 94 trades -1.112R, 20-30: 24 trades +6.234R, >=30: 3 trades (too few). Event-day and gap-day classification honestly reported as not computed. No broker call, order or setting change. Descriptive evidence only, no promotion claim. CI quality failed first on a malformed validation entry (missing schema fields); fixed by Claude on the branch, then green and squash-merged as 75bb30ec.",
+      "method": "Read PR files, Codex note, CI logs; no VM log read by Claude",
+      "evidence": [
+        "PR #1600 75bb30ec",
+        "agent_state/notes/20261229-1246Z_codex_t352-regime-report.md"
+      ],
+      "validated_by": "claude",
+      "reverify_if": "T-338 holdout rows or VIX source change"
     }
   ],
   "blockers": [
@@ -57662,6 +57677,24 @@
         "/workspace/state/discovery/t352_regime_report.json",
         "/workspace/state/discovery/t352_regime_report.md",
         "agent_state/notes/20261229-1246Z_codex_t352-regime-report.md"
+      ]
+    },
+    {
+      "revision": 1355,
+      "ts": "2026-12-29T13:36:00Z",
+      "agent": "claude",
+      "action": "hourly_check_t352_accepted",
+      "task_ids": [
+        "T-352"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261229-1336Z_claude_t352-accepted.md"
+      ],
+      "summary": "Fixed a schema error in Codex's validation entry on PR #1600 (CI quality had failed only on validate_handoff), re-ran CI green and squash-merged as 75bb30ec; T-352 accepted as descriptive evidence only: VIX<15 bucket +118.572R on 57 trades, 15-20 about flat, >=30 only 3 trades; event-day and gap-day not computed. No open claude/ PRs. Parallel lanes T-359, T-363, T-364, T-365, T-368, T-369, T-372, T-374 continue; T-336 remains in my review queue. No gate, risk, cap, pause/kill or demo/live change.",
+      "next_owner": "codex",
+      "evidence": [
+        "PR #1600 75bb30ec, quality green"
       ]
     }
   ],
