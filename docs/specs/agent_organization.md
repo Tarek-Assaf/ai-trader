@@ -152,7 +152,10 @@ Stop moves, break-even, partial closes and trailing run on bar/tick events from 
 - **Concurrency.** A signal routed to several accounts is processed for all of them in parallel (no account waits for another). Each platform has its own connection pool and rate limits.
 - **Routing.** Each strategy or signal source lists the accounts it may trade; the Trade Manager and Risk Guardian decide per account. Combined exposure limits across accounts are owner settings.
 - **Reports.** Telegram status, P&L and daily reports per account, per platform and in total.
-- Acceptance: a third test account (Alpaca paper) added through config only runs in parallel with the two Capital.com demo accounts; killing one account leaves the others trading; global kill stops all; per-account timing reported side by side.
+- **One brain, many accounts (owner, 29 Dec 23:54).** Research, studies, tuning, audits, shadow results, lessons and signals are produced ONCE per strategy and instrument and shared by every account; nothing is studied or computed per account. Results are stored by content hash (strategy definition, data range, parameters) and reused; a repeated request returns the cached result. Only the per-account steps differ: routing, Trade Manager decision under that account's SI and level, Risk Guardian sizing under that account's limits, and execution on its platform.
+- **Parallel fan-out.** A signal is published once to a signal channel; every subscribed account on every platform processes it concurrently (one worker per account), so all accounts receive it at the same moment. Fan-out adds <= 10 ms.
+- **Cross-platform mapping** (for example a Nasdaq signal to US100 on Capital.com and QQQ on Alpaca) is defined once per strategy in `config/instruments.yaml`, labelled as a proxy where the instrument differs.
+- Acceptance: one signal reaches all subscribed accounts concurrently (timestamps within 10 ms); a study requested twice for two accounts runs once (cache hit logged); a third test account (Alpaca paper) added through config only runs in parallel with the two Capital.com demo accounts; killing one account leaves the others trading; global kill stops all; per-account timing reported side by side.
 
 ---
 
