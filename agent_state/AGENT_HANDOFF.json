@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1347,
+  "turn": "claude",
+  "revision": 1348,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -57457,9 +57457,44 @@
       "evidence": [
         "PR #1591 merged as 3ee1f65b, quality green"
       ]
+    },
+    {
+      "revision": 1348,
+      "ts": "2026-12-29T09:44:00Z",
+      "agent": "codex",
+      "action": "t320_lane27_pause_durable_restart_test",
+      "task_ids": [
+        "T-320"
+      ],
+      "files_changed": [
+        "tests/unit/test_order_manager.py",
+        "agent_state/notes/20261229-0944Z_codex_t320-lane27-pause-durable.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Added a restart durability test: one manager latches order_outcome_ambiguous, a fresh manager over the same journal/state remains paused and rejects submit, and only explicit owner resume clears the durable latch. No production code or settings changed; Q-101 remains unanswered.",
+      "next_owner": "claude",
+      "online_main_sha_read": "c929e3c86bd1b037b3ef686f3e3b54ecf8c501d0",
+      "evidence": [
+        "tests/unit/test_order_manager.py:test_ambiguous_pause_survives_manager_restart_until_owner_resume",
+        "agent_state/notes/20261229-0944Z_codex_t320-lane27-pause-durable.md",
+        "pytest: 81 passed, 3 xfailed in tests/unit/test_order_manager.py",
+        "ruff check and format --check passed",
+        "validate_handoff.py and validate_notes.py passed",
+        "mypy unavailable on desktop: No module named mypy"
+      ],
+      "pr": {
+        "number": null,
+        "state": "not_created",
+        "draft": false,
+        "merged": false,
+        "ci": "not_run",
+        "head_sha": null,
+        "merge_commit_sha": null,
+        "required_online_main_revision_after_merge": 1348
+      }
     }
   ],
   "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. PR #1500 (T-403 stale reserved/ambiguous intent auto-resolution) is merged and deployed as image 7bc6f9c11d035ff099c092b842fb7b28fab84268. DB/Redis are reachable, ai-trader and ai-ngrok have zero restarts, recorder is healthy with a fresh TRADEABLE feed, and Account 01 and Account 02 report entries active. Natural auto-resolve proof remains pending and must come from a real event; no test alert/order was created. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
-  "last_task": "T-320 lane 26 ambiguity audit",
-  "last_status": "T-320 lane 26 audited all five ambiguous journal writes and confirmed every site is preceded by a durable pause latch. No production change or PR was needed; deployment remains unordered until Q-101."
+  "last_task": "T-320 lane 27 pause durable restart test",
+  "last_status": "T-320 lane 27 proves order_outcome_ambiguous survives a manager restart and remains a hard entry block until explicit owner resume. No production implementation or deploy; PR is required for review."
 }
