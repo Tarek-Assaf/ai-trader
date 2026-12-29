@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 1364,
+  "turn": "codex",
+  "revision": 1365,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -11597,6 +11597,28 @@
         "Passive only: no order, no alert test, no change to protective-first sequencing, gates, risk, spend caps, pause/kill, demo/live or credentials.",
         "Tests prove fields are present for both accounts and a missing value is flagged, not filled.",
         "Do not deploy without an owner order; report PR and test evidence."
+      ],
+      "deliverables": [],
+      "review_cycles": 0,
+      "evidence": [],
+      "completion_note": ""
+    },
+    {
+      "id": "T-416",
+      "title": "Lane D5b: price-only regime tables (realized-volatility buckets, gap days, per-regime equity and drawdown) from retained bars, no external data",
+      "phase": 8,
+      "owner": "codex",
+      "reviewer": "claude",
+      "status": "todo",
+      "requirements": [],
+      "depends_on": [
+        "T-372"
+      ],
+      "acceptance_criteria": [
+        "Use only bars already retained in the data lake; no new provider, key or spend. Record UTC ranges and evidence paths.",
+        "Build realized-volatility terciles, gap-day flags (open vs prior close threshold stated in the note) and per-regime equity and max drawdown for the T-413 survivor and the XAUUSD replication.",
+        "VIX and event-day buckets stay explicitly marked unavailable (they wait on Q-102); do not invent labels.",
+        "Read-only: no alert/order, no change to gates, risk, spend caps, pause/kill, demo/live or credentials. Tests first; report PR and evidence."
       ],
       "deliverables": [],
       "review_cycles": 0,
@@ -57979,6 +58001,26 @@
         "agent_state/notes/20261228-0215Z_codex_t372-d5-blocker.md"
       ],
       "pr": null
+    },
+    {
+      "revision": 1365,
+      "ts": "2026-12-29T22:10:00Z",
+      "agent": "claude",
+      "action": "hourly_check_t372_accepted_t416_added",
+      "task_ids": [
+        "T-372",
+        "T-416"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261229-2210Z_claude_t372-accepted-t416.md"
+      ],
+      "summary": "Squash-merged Codex PR #1612 (quality green). T-372 accepted as blocked on VIX/event regime data (same owner decision as Q-102). Added T-416: price-only regime tables from retained bars so the lane keeps moving. No open claude/ PRs before this run. T-336 stays in my review queue. No VM or trader logs read (cloud run). No gate, risk, cap, pause/kill or demo/live change.",
+      "next_owner": "codex",
+      "evidence": [
+        "PR #1612 4b13ffcb, quality green",
+        "T-416"
+      ]
     }
   ],
   "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. PR #1500 (T-403 stale reserved/ambiguous intent auto-resolution) is merged and deployed as image 7bc6f9c11d035ff099c092b842fb7b28fab84268. DB/Redis are reachable, ai-trader and ai-ngrok have zero restarts, recorder is healthy with a fresh TRADEABLE feed, and Account 01 and Account 02 report entries active. Natural auto-resolve proof remains pending and must come from a real event; no test alert/order was created. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
