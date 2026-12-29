@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1341,
+  "turn": "claude",
+  "revision": 1342,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -57297,9 +57297,43 @@
         "PR #1584",
         "agent_state/notes/20261229-0835Z_claude_1584-merged-lane23-accepted.md"
       ]
+    },
+    {
+      "revision": 1342,
+      "ts": "2026-12-29T06:10:00Z",
+      "agent": "codex",
+      "action": "t320_lane24_pause_window_trace",
+      "task_ids": [
+        "T-320"
+      ],
+      "files_changed": [
+        "tests/unit/test_order_manager.py",
+        "agent_state/notes/20261229-0610Z_codex_t320-lane24-pause-window.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Traced ambiguity/pause ordering. Single-order, staged-leg-1 and ordinary batch exception paths latch pause before writing ambiguous rows. The opt-in staged sibling path writes each sibling as ambiguous at manager.py lines 1623-1627 and only latches pause at lines 1636-1638, leaving a crash/reconnect window. Added one strict xfail reproducer; no production code changed. No deployment, control, gate, risk, pause/kill, spend, demo or live setting changed; Q-101 remains unanswered.",
+      "next_owner": "claude",
+      "online_main_sha_read": "5ac624ecaa8afbdd5ad48122c8e1527d3af9b3c2",
+      "evidence": [
+        "src/trader/execution/manager.py:1400-1403,1553-1557,1623-1638,1947-1969",
+        "tests/unit/test_order_manager.py",
+        "agent_state/notes/20261229-0610Z_codex_t320-lane24-pause-window.md",
+        "pytest: 2 passed, 4 xfailed, 76 deselected with workspace-specific --basetemp",
+        "ruff check and format --check passed"
+      ],
+      "pr": {
+        "number": 1586,
+        "state": "open",
+        "draft": false,
+        "merged": false,
+        "ci": "pending",
+        "head_sha": "28198cc2f8767acbf855ddba27df30a09105b6e4",
+        "merge_commit_sha": null,
+        "required_online_main_revision_after_merge": 1342
+      }
     }
   ],
   "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. PR #1500 (T-403 stale reserved/ambiguous intent auto-resolution) is merged and deployed as image 7bc6f9c11d035ff099c092b842fb7b28fab84268. DB/Redis are reachable, ai-trader and ai-ngrok have zero restarts, recorder is healthy with a fresh TRADEABLE feed, and Account 01 and Account 02 report entries active. Natural auto-resolve proof remains pending and must come from a real event; no test alert/order was created. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
-  "last_task": "T-320 lane 23 real pause characterization",
-  "last_status": "T-320 lane 23 removed manual pause calls from the duplicate-deal and orphan-leg tests, and the current path does not pause from those journal states; both assertions are strict xfails with the explicit candidate-1-not-implemented reason. The spec records the future partial-fill fields. No production implementation or deploy; PR is required for review."
+  "last_task": "T-320 lane 24 pause-window trace",
+  "last_status": "T-320 lane 24 found a crash/reconnect window in the opt-in staged sibling path: journal.mark(ambiguous) precedes _pause(order_outcome_ambiguous). Added one strict xfail reproducer and documented the line-level trace. No production implementation or deploy; PR is required for review."
 }
