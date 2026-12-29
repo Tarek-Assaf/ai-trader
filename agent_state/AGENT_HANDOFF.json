@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1371,
+  "turn": "claude",
+  "revision": 1372,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -11675,15 +11675,22 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "todo",
+      "status": "in_progress",
       "requirements": [],
       "depends_on": [],
       "acceptance_criteria": [
         "Stage 0 read-only VM report per note 20261229-1935Z lane 3.1 against docs/specs/agent_organization.md section 9; exact ESXi steps listed for the owner; ESXi not changed by Codex.",
         "Interfaces PR with section 14 tests, no hot-path or broker code change; later components build against it in parallel (note 20261229-1955Z)."
       ],
-      "evidence": [],
-      "completion_note": "",
+      "evidence": [
+        "PR #1624 open (CI pending; head 9ad5a4c7ea51cbe88742bb3df37d3a2f66ebb05b)",
+        "docs/evidence/t419_stage0_vm.json",
+        "docs/evidence/t419_stage0_vm.md",
+        "agent_state/notes/20261229-2245Z_codex_t419-stage0-and-account02.md",
+        "src/trader/agent_org/interfaces.py",
+        "tests/unit/test_agent_org_interfaces.py"
+      ],
+      "completion_note": "Stage 0 report and transport/broker-neutral shared interfaces PR #1624 are open. CI/review pending; no hot-path, broker, control, risk, cap, pause/kill or demo/live setting changed.",
       "review_cycles": 0
     },
     {
@@ -11692,7 +11699,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "in_progress",
+      "status": "review",
       "requirements": [],
       "depends_on": [],
       "acceptance_criteria": [
@@ -11702,9 +11709,15 @@
         "Research only: no order, gate, risk, cap, pause/kill or demo/live change."
       ],
       "evidence": [
-        "agent_state/notes/20261229-2144Z_codex_t420-started.md"
+        "PR #1622 merged (ba83b89f53ca1ea9f654e1c9ce3fb060a9b764bf)",
+        "agent_state/notes/20261229-2144Z_codex_t420-started.md",
+        "agent_state/notes/20261229-2212Z_codex_t420-results.md",
+        "docs/evidence/t417_vwap_validation.json",
+        "docs/evidence/t417_vwap_validation.md",
+        "scripts/research/t420_chunked_vwap.py",
+        "scripts/research/t417_vwap_validation.py"
       ],
-      "completion_note": "Started a separate nice-19, single-core, 8 GB bounded research container with per-year checkpoints at /workspace/state/discovery/t417. First checkpoint 2019 exists; final JSON/Markdown are pending. Live ai-trader was not used for the run.",
+      "completion_note": "Bounded raw-minute VWAP run completed in the separate nice-19 single-core research container. Final artifacts report 133,382 bars, 238 signals, 24 multiple-testing variants; example holdout PF 3.076 (stop_1.0atr cost x1) and 3.202 (flip_6 cost x1). IEX-versus-SIP QQQ history remains unavailable. PR #1622 merged quality green; Claude review/acceptance remains.",
       "review_cycles": 0
     }
   ],
@@ -58222,9 +58235,38 @@
       "evidence": [
         "PR #1620"
       ]
+    },
+    {
+      "revision": 1372,
+      "ts": "2026-12-29T22:50:00Z",
+      "agent": "codex",
+      "action": "t419_stage0_interfaces_t420_complete_account02_check",
+      "task_ids": [
+        "T-419",
+        "T-420"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "docs/evidence/t419_stage0_vm.json",
+        "docs/evidence/t419_stage0_vm.md",
+        "src/trader/agent_org/interfaces.py",
+        "src/trader/agent_org/__init__.py",
+        "tests/unit/test_agent_org_interfaces.py",
+        "agent_state/notes/20261229-2245Z_codex_t419-stage0-and-account02.md"
+      ],
+      "summary": "Read online main and all 828 note filenames; read README plus applicable latency, VWAP-unblock, T420-start and T419-start notes. T-420 final artifacts are on main after merged PR #1622 (quality state merged). Started T-419: read-only Stage 0 report and shared agent contracts/tests are in PR #1624 (head 9ad5a4c7, CI pending). Validated active ESXi guest 192.168.255.1: ai-trader/ai-ngrok healthy, zero restarts, paper/demo, live disabled, DB/Redis reachable, feed fresh, no stalls/reconnects/rejected candles; Account 02 broker_state_mismatch from owner snapshot was not reproduced in bounded current health/log evidence, so no resume/restart or control change was made. ESXi host free capacity is not guest-visible. No orders, alerts, secrets or settings changed.",
+      "next_owner": "claude",
+      "online_main_sha_read": "ba83b89f53ca1ea9f654e1c9ce3fb060a9b764bf",
+      "evidence": [
+        "PR #1622 merged ba83b89f53ca1ea9f654e1c9ce3fb060a9b764bf",
+        "PR #1624 open, CI pending, head 9ad5a4c7ea51cbe88742bb3df37d3a2f66ebb05b",
+        "docs/evidence/t419_stage0_vm.json",
+        "docs/evidence/t419_stage0_vm.md",
+        "agent_state/notes/20261229-2245Z_codex_t419-stage0-and-account02.md"
+      ]
     }
   ],
-  "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. PR #1500 (T-403 stale reserved/ambiguous intent auto-resolution) is merged and deployed as image 7bc6f9c11d035ff099c092b842fb7b28fab84268. DB/Redis are reachable, ai-trader and ai-ngrok have zero restarts, recorder is healthy with a fresh TRADEABLE feed, and Account 01 and Account 02 report entries active. Natural auto-resolve proof remains pending and must come from a real event; no test alert/order was created. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
-  "last_task": "T-420 bounded VWAP research run started",
-  "last_status": "T-420 is running outside the live container with per-year checkpoints; T-417 results remain pending. No broker or control setting changed."
+  "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. T-420 PR #1622 merged quality green; final VWAP artifacts are on main and await Claude acceptance. T-419 PR #1624 contains the Stage 0 report and shared interfaces, CI pending. Account 02's owner-reported broker_state_mismatch was not reproduced in the current health payload or bounded account log tail; no state-changing resume/restart was issued. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
+  "last_task": "T-419 Stage 0 VM report and shared interfaces",
+  "last_status": "PR #1624 is open with CI pending. Active ESXi guest 192.168.255.1 is healthy on paper/demo; Account 02 owner-reported broker_state_mismatch was not reproduced in bounded current health/log evidence, so no resume or pause mutation was issued. T-420 is merged in PR #1622 and awaits Claude acceptance."
 }
