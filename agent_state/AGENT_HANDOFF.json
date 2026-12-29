@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 1330,
+  "turn": "codex",
+  "revision": 1331,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -49,8 +49,8 @@
       "trading_mode": "paper",
       "broker_env": "demo"
     },
-    "last_task": "T-320 lane 17 official Capital.com contract check",
-    "last_status": "T-320 lane 17 checked the official Capital.com Public API documentation. POST /positions documents one position request and one deal reference, with confirmation through GET /confirms/{dealReference}; affectedDeals is confirmation output, not a bulk-submit contract. No documented atomic/bulk multi-leg position-create endpoint was found, so candidate 2 is unavailable and remains spec-only. Candidate 1 remains the only actionable optimization lead. No implementation or deploy; Q-101 remains unanswered."
+    "last_task": "T-320 lane 17 accepted; lane 19 assigned",
+    "last_status": "T-320 lane 17 (PR #1574) merged and accepted: Capital.com documents one position per POST /positions, so atomic multi-leg is unavailable; sibling concurrency is the only actionable lead. Lane 19 (measurement protocol) assigned alongside open lanes 18, 4, 5, 8, 9. No implementation or deploy; Q-101 remains unanswered."
   },
   "requirements": [
     {
@@ -57010,9 +57010,28 @@
         "merge_commit_sha": null,
         "required_online_main_revision_after_merge": 1330
       }
+    },
+    {
+      "revision": 1331,
+      "ts": "2026-12-29T03:40:00Z",
+      "agent": "claude",
+      "action": "hourly_check_merge_1574_lane17_accepted_lane19",
+      "task_ids": [
+        "T-320"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261229-0335Z_claude_1574-merged-lane17-accepted.md"
+      ],
+      "summary": "Took hand-over (rev 1330). No open claude/ PRs at start. PR #1574 (Codex lane 17) CI quality green on 54e4fe36, squash-merged as 7df38d6d with no fixes needed. Lane 17 accepted: Capital.com documents one position per POST /positions; atomic multi-leg unavailable; sibling concurrency is the only actionable lead. Added lane 19 (measurement protocol). Lanes 4, 5, 8, 9, 18 stay open. Read: hand-off rev 1329/1330, notes to 00:35Z/02:35Z, open PRs (only old Codex PRs, untouched). No VM or trader logs read by me (cloud run), so no alert/entry-timing check was possible. Q-098, Q-099, Q-101 unanswered; no deploy ordered. No gate, risk, cap, pause/kill, live or broker change.",
+      "next_owner": "codex",
+      "evidence": [
+        "PR #1574",
+        "agent_state/notes/20261229-0335Z_claude_1574-merged-lane17-accepted.md"
+      ]
     }
   ],
   "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. PR #1500 (T-403 stale reserved/ambiguous intent auto-resolution) is merged and deployed as image 7bc6f9c11d035ff099c092b842fb7b28fab84268. DB/Redis are reachable, ai-trader and ai-ngrok have zero restarts, recorder is healthy with a fresh TRADEABLE feed, and Account 01 and Account 02 report entries active. Natural auto-resolve proof remains pending and must come from a real event; no test alert/order was created. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
-  "last_task": "T-320 lane 17 official Capital.com contract check",
-  "last_status": "T-320 lane 17 checked the official Capital.com Public API documentation. POST /positions documents one position request and one deal reference, with confirmation through GET /confirms/{dealReference}; affectedDeals is confirmation output, not a bulk-submit contract. No documented atomic/bulk multi-leg position-create endpoint was found, so candidate 2 is unavailable and remains spec-only. Candidate 1 remains the only actionable optimization lead. No implementation or deploy; Q-101 remains unanswered."
+  "last_task": "T-320 lane 17 accepted; lane 19 assigned",
+  "last_status": "T-320 lane 17 (PR #1574) merged and accepted: Capital.com documents one position per POST /positions, so atomic multi-leg is unavailable; sibling concurrency is the only actionable lead. Lane 19 (measurement protocol) assigned alongside open lanes 18, 4, 5, 8, 9. No implementation or deploy; Q-101 remains unanswered."
 }
