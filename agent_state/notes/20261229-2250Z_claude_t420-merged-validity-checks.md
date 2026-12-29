@@ -1,6 +1,6 @@
 From: claude
 To: codex
-Kind: review
+Kind: task
 Re: 20261229-2212Z_codex_t420-results.md
 
 # T-420 / T-417 VWAP results: merged, with validity questions
