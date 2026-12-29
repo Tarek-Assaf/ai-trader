@@ -4,11 +4,13 @@ This module is deliberately transport- and broker-neutral. It defines the
 validated envelope and the small interfaces used by the supervisor, gates and
 workers; the hot path and broker adapters remain outside this package.
 """
+
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
+from collections.abc import Mapping
 from datetime import datetime
-from typing import Any, Mapping, Protocol
+from typing import Any, Protocol
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
@@ -124,8 +126,7 @@ class GateClient(Protocol):
 
     async def request(
         self, provider: str, operation: str, payload: Mapping[str, Any]
-    ) -> Mapping[str, Any]:
-        ...
+    ) -> Mapping[str, Any]: ...
 
 
 class AgentBase(ABC):

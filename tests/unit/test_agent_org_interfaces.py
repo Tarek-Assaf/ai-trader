@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import pytest
 from pydantic import ValidationError
@@ -14,8 +14,8 @@ def envelope(**overrides):
         "to": "auditor",
         "priority": "urgent",
         "kind": "task",
-        "created_at": datetime.now(timezone.utc),
-        "deadline": datetime.now(timezone.utc),
+        "created_at": datetime.now(UTC),
+        "deadline": datetime.now(UTC),
     }
     value.update(overrides)
     return value
