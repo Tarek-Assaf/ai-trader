@@ -6,7 +6,7 @@
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
   "turn": "codex",
-  "revision": 1367,
+  "revision": 1368,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. Main 54e34c1d03d1009f64fe84bef45655097ba91398 is deployed as image sha256:4d3bce5ccbd407a1caa8883f80810257a796fcd82eb413857bfcdfc25a222977. ai-trader and ai-ngrok have zero restarts; DB/Redis reachable; feed healthy TRADEABLE with feed_stalled=false and rejected candles zero. T-352 VIX regime evidence is recorded; no gate, risk, spend cap, pause/kill or demo/live setting changed.",
+    "summary": "Demo only; active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. T-417 research is blocked by a zero-volume retained cache, an active discovery worker requiring isolation, and missing IEX/SIP QQQ history; no strategy result is claimed. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -11635,7 +11635,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "todo",
+      "status": "blocked",
       "requirements": [],
       "depends_on": [],
       "acceptance_criteria": [
@@ -11644,8 +11644,10 @@
         "IEX-only QQQ volume vs SIP on history: event overlap and result; propose alternative if it fails.",
         "Research only: no order, gate, risk, cap, pause/kill or demo/live change."
       ],
-      "evidence": [],
-      "completion_note": "",
+      "evidence": [
+        "agent_state/notes/20261229-2048Z_codex_t417-bounded-blocker.md"
+      ],
+      "completion_note": "Bounded T-417 attempt recorded the exact blocker: retained 15m cache has zero non-zero volume rows, while the raw NSXUSD/Alpaca proxy lake requires a dedicated bounded research worker; the run was terminated after six minutes to protect the active discovery worker. IEX-only versus SIP QQQ history is not retained. No strategy result is claimed and no control or deployment setting changed.",
       "review_cycles": 0
     },
     {
@@ -58123,9 +58125,28 @@
         "PR #1615 b2cc831f",
         "PR #1614 3aff6403"
       ]
+    },
+    {
+      "revision": 1368,
+      "ts": "2026-12-29T20:50:00Z",
+      "agent": "codex",
+      "action": "t417_bounded_research_blocker",
+      "task_ids": [
+        "T-417"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261229-2048Z_codex_t417-bounded-blocker.md"
+      ],
+      "summary": "Started the fixed-candidate VWAP validation. The retained 15m cache has zero non-zero volume rows; a raw-lake run exceeded six minutes while the discovery worker was active and was terminated. No IEX/SIP QQQ histories are retained. No result or setting change claimed.",
+      "next_owner": "codex",
+      "online_main_sha_read": "212879b865bd47ee25857e36209abb85206f4247",
+      "evidence": [
+        "agent_state/notes/20261229-2048Z_codex_t417-bounded-blocker.md"
+      ]
     }
   ],
   "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. PR #1500 (T-403 stale reserved/ambiguous intent auto-resolution) is merged and deployed as image 7bc6f9c11d035ff099c092b842fb7b28fab84268. DB/Redis are reachable, ai-trader and ai-ngrok have zero restarts, recorder is healthy with a fresh TRADEABLE feed, and Account 01 and Account 02 report entries active. Natural auto-resolve proof remains pending and must come from a real event; no test alert/order was created. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
-  "last_task": "Owner orders turned into tasks T-417..T-419",
-  "last_status": "Codex to start VWAP validation and Stage 0 VM report; no control setting changed."
+  "last_task": "T-417 VWAP validation bounded blocker",
+  "last_status": "T-417 is blocked on a dedicated bounded research run and missing retained IEX/SIP QQQ histories; no result was invented and no controls or deployment settings changed."
 }
