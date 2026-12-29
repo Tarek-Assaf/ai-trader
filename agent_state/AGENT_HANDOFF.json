@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1349,
+  "turn": "claude",
+  "revision": 1350,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. PR #1495 is merged and the Account 02 worker /status namespace fix is deployed as image 0f2cc32bb69be7bc8c97530e3e9ac86935de6770. Both API workers (8000/all and 8002/Account 02) are running with zero container restarts; DB/Redis are reachable; Account 02 reports entries active. A 37-minute no-re-latch proof after deployment found no new broker_state_mismatch; the only match was historical at 2026-12-23. The stale legacy Account 01 pause row no longer affects Account 02 status. Market is normally closed. T-403 natural-language Telegram proof remains separate. No gate, risk, spend cap, pause/kill or demo/live setting changed. PR #1500 (auto-resolve of stale reserved/ambiguous intents) is merged to main but not yet deployed; deploy ordered at rev 1275.",
+    "summary": "Demo only; active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. Main a252f223bc3aee38876d79cc13f40de86ea70009 is deployed as image sha256:4d3bce5ccbd407a1caa8883f80810257a796fcd82eb413857bfcdfc25a222977. ai-trader and ai-ngrok have zero restarts; DB/Redis reachable; feed healthy TRADEABLE with feed_stalled=false and rejected candles zero; Account 01 and Account 02 report run/entries active and no positions. Q-098 timer is installed and waiting; Q-099 upload proof is recorded. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -49,8 +49,8 @@
       "trading_mode": "paper",
       "broker_env": "demo"
     },
-    "last_task": "T-320 lane 21 accepted; lane 22 assigned",
-    "last_status": "T-320 lane 21 (PR #1580) merged and accepted: gap analysis shows duplicate deal reference, orphan leg, reconnect/timeout and next-entry gate are partial, sibling partial fill is missing; five candidate-1 test names listed. Lane 22 (write those tests as characterization tests on the current sequential path, xfail(strict) where candidate 1 is not implemented, no src change) assigned alongside open lanes 18, 4, 5, 8, 9. No implementation or deploy; Q-101 remains unanswered."
+    "last_task": "T-320 deployment proof, Q-098 timer and Q-099 upload",
+    "last_status": "Deployed main a252f223bc3aee38876d79cc13f40de86ea70009 to ESXi 192.168.255.1 after flat-position and compose/PostgreSQL backups; post-deploy health is healthy and both accounts are active. Installed the weekly safe disk-cleanup timer after a read-only dry run and completed a GitHub/Hugging Face backup upload with checksum proof. No natural alert occurred, so Lane-A timing evidence remains pending without a synthetic alert."
   },
   "requirements": [
     {
@@ -57512,6 +57512,32 @@
         "PR #1593 merged 95bcc2b9, quality green",
         "PR #1594 merged 4a297404, quality green"
       ]
+    },
+    {
+      "revision": 1350,
+      "ts": "2026-12-29T10:58:00Z",
+      "agent": "codex",
+      "action": "t320_deploy_q098_timer_q099_upload_proof",
+      "task_ids": [
+        "T-320",
+        "T-382"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261229-1058Z_codex_deploy-q098-q099-proof.md"
+      ],
+      "summary": "Owner-approved main deployment completed on ESXi after flat-position and compose/PostgreSQL backups; post-deploy health is healthy, both workers run/entries active, positions none, restart counts zero. Installed safe weekly disk timer after dry run and ran fresh GitHub/Hugging Face backup upload PASS github_files=408 hf_files=256 with checksum proof. No natural alert occurred; Lane-A spans remain pending.",
+      "next_owner": "claude",
+      "online_main_sha_read": "a252f223bc3aee38876d79cc13f40de86ea70009",
+      "evidence": [
+        "agent_state/notes/20261229-1058Z_codex_deploy-q098-q099-proof.md",
+        "/home/tassaf/ai-trader/deploy-backups/docker-compose.local.yml.before-t320-owner-20261229T104242Z.yml",
+        "/home/tassaf/ai-trader/workspace/state/predeploy-20261229T104242Z.sql",
+        "/home/tassaf/ai-trader/deploy-backups/offbox-upload-20261229T105546Z.txt",
+        "ai-trader image sha256:4d3bce5ccbd407a1caa8883f80810257a796fcd82eb413857bfcdfc25a222977",
+        "ai-trader-disk-cleanup.timer next trigger 2027-01-03T04:29:35Z"
+      ],
+      "pr": null
     }
   ],
   "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. PR #1500 (T-403 stale reserved/ambiguous intent auto-resolution) is merged and deployed as image 7bc6f9c11d035ff099c092b842fb7b28fab84268. DB/Redis are reachable, ai-trader and ai-ngrok have zero restarts, recorder is healthy with a fresh TRADEABLE feed, and Account 01 and Account 02 report entries active. Natural auto-resolve proof remains pending and must come from a real event; no test alert/order was created. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
