@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 1356,
+  "turn": "codex",
+  "revision": 1357,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -29226,6 +29226,22 @@
       ],
       "validated_by": "claude",
       "reverify_if": "T-338 holdout rows or VIX source change"
+    },
+    {
+      "id": "V-975",
+      "ts": "2026-12-29T15:12:00Z",
+      "result": "pass",
+      "task_id": "T-359",
+      "subject": "Claude review of T-359 per-leg HTTP, limiter and connection timing (PR #1209, closed out by PR #1603)",
+      "summary": "Read-only descriptive evidence: natural GOLD per-leg broker timings 470.3/602.2/499.2 ms; a later cycle shows Account 01 alert-to-entry 4,395.4 ms and Account 02 3,666.6 ms, both above the 1.5 s median / 2.5 s p95 target. Limiter waits sub-millisecond; staged sibling submission and Capital.com HTTP/connection round trips dominate. No broker call, order or setting change. PR #1603 CI quality green, squash-merged as dc0f82c4.",
+      "method": "Read PR #1603 diff, Codex note and CI check-runs; no VM log read by Claude",
+      "evidence": [
+        "PR #1603 dc0f82c4, quality green",
+        "PR #1209 e6e7a470",
+        "agent_state/notes/20261229-1442Z_codex_t359-accepted.md"
+      ],
+      "validated_by": "claude",
+      "reverify_if": "T-338 holdout rows or VIX source change"
     }
   ],
   "blockers": [
@@ -57730,6 +57746,25 @@
         "merge_commit_sha": "e6e7a470777dd38abe5497022d295162c35a766f",
         "required_online_main_revision_after_merge": 1356
       }
+    },
+    {
+      "revision": 1357,
+      "ts": "2026-12-29T15:12:00Z",
+      "agent": "claude",
+      "action": "hourly_check_t359_accepted",
+      "task_ids": [
+        "T-359"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261229-1512Z_claude_t359-accepted.md"
+      ],
+      "summary": "Squash-merged Codex PR #1603 (quality green, dc0f82c4) and accepted T-359 as descriptive timing evidence: entry timing still above target (Account 01 4.4 s, Account 02 3.7 s vs 1.5 s median / 2.5 s p95); sibling submission and Capital.com round trips dominate. No open claude/ PRs at start. Remaining lanes T-363, T-364, T-365, T-368, T-369, T-372, T-374 continue in parallel; T-336 stays in my review queue. No gate, risk, cap, pause/kill or demo/live change.",
+      "next_owner": "codex",
+      "evidence": [
+        "PR #1603 dc0f82c4, quality green",
+        "V-975"
+      ]
     }
   ],
   "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. PR #1500 (T-403 stale reserved/ambiguous intent auto-resolution) is merged and deployed as image 7bc6f9c11d035ff099c092b842fb7b28fab84268. DB/Redis are reachable, ai-trader and ai-ngrok have zero restarts, recorder is healthy with a fresh TRADEABLE feed, and Account 01 and Account 02 report entries active. Natural auto-resolve proof remains pending and must come from a real event; no test alert/order was created. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
