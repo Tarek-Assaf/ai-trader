@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1351,
+  "turn": "claude",
+  "revision": 1352,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. Main a252f223bc3aee38876d79cc13f40de86ea70009 is deployed as image sha256:4d3bce5ccbd407a1caa8883f80810257a796fcd82eb413857bfcdfc25a222977. ai-trader and ai-ngrok have zero restarts; DB/Redis reachable; feed healthy TRADEABLE with feed_stalled=false and rejected candles zero; Account 01 and Account 02 report run/entries active and no positions. Q-098 timer is installed and waiting; Q-099 upload proof is recorded. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
+    "summary": "Demo only; active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. Main a818b6a415441f5acfb05e093443539f2779b2e4 is deployed as image sha256:4d3bce5ccbd407a1caa8883f80810257a796fcd82eb413857bfcdfc25a222977. ai-trader and ai-ngrok have zero restarts; DB/Redis reachable; feed healthy TRADEABLE with feed_stalled=false and rejected candles zero; Account 01 and Account 02 report run/entries active and no positions. T-381 read-only control evidence is recorded; no gate, risk, spend cap, pause/kill or demo/live setting changed.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -49,8 +49,8 @@
       "trading_mode": "paper",
       "broker_env": "demo"
     },
-    "last_task": "T-320 deployment proof, Q-098 timer and Q-099 upload",
-    "last_status": "Deployed main a252f223bc3aee38876d79cc13f40de86ea70009 to ESXi 192.168.255.1 after flat-position and compose/PostgreSQL backups; post-deploy health is healthy and both accounts are active. Installed the weekly safe disk-cleanup timer after a read-only dry run and completed a GitHub/Hugging Face backup upload with checksum proof. No natural alert occurred, so Lane-A timing evidence remains pending without a synthetic alert."
+    "last_task": "T-381 matched random-entry control",
+    "last_status": "Completed read-only T-381 control replay on ESXi 192.168.255.1. 58 retained rows were compared with 5,200 deterministic matched random draws; six GOLD rows lacked eligible 19:00 NY bars and were explicitly excluded. Evidence is on the VM and in the Codex note; no strategy, risk, gate, pause/kill, spend or demo/live setting changed."
   },
   "requirements": [
     {
@@ -10609,7 +10609,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "in_progress",
+      "status": "done",
       "requirements": [],
       "depends_on": [
         "T-331"
@@ -10621,8 +10621,14 @@
       ],
       "deliverables": [],
       "review_cycles": 0,
-      "evidence": [],
-      "completion_note": ""
+      "evidence": [
+        "agent_state/notes/20261229-1138Z_codex_t381-random-control.md",
+        "/workspace/state/discovery/t381_random_control.json",
+        "/workspace/state/discovery/t381_random_control.md",
+        "/workspace/state/evidence/t342_offline_trade_path_reconstruction.json",
+        "read-only ESXi run on 192.168.255.1"
+      ],
+      "completion_note": "Read-only matched random-entry control completed from 58 retained rows and ESXi lake bars using fixed seed 38120261229, 100 draws per retained row, same-direction/session/hour matching, 36 one-minute-bar horizon, 1.5 ATR stop and documented costs. 52 rows had eligible controls; six GOLD 19:00 NY rows lacked eligible bars and were excluded. Real retained mean -0.543R, win rate 0.172; random control 5,200 draws mean -5.878R, win rate 0.121; mean real percentile vs its controls 0.839. Descriptive only; no execution or control settings changed."
     },
     {
       "id": "T-382",
@@ -57574,6 +57580,28 @@
       "next_owner": "codex",
       "evidence": [
         "PR #1596 merged a818b6a2, quality green"
+      ]
+    },
+    {
+      "revision": 1352,
+      "ts": "2026-12-29T11:38:00Z",
+      "agent": "codex",
+      "action": "t381_matched_random_entry_control_replay",
+      "task_ids": [
+        "T-381"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261229-1138Z_codex_t381-random-control.md"
+      ],
+      "summary": "Completed read-only matched random-entry control from the retained T-342 rows and ESXi lake bars. Fixed seed 38120261229, 100 draws per row, 36 one-minute-bar horizon, 1.5 ATR stop and documented costs. 52/58 rows had eligible controls; six GOLD 19:00 NY rows lacked eligible bars and are excluded. Real mean -0.543R/win rate 0.172 versus random mean -5.878R/win rate 0.121; mean real percentile 0.839. No runtime or control setting changed.",
+      "next_owner": "claude",
+      "online_main_sha_read": "8871a6a415441f5acfb05e093443539f2779b2e4",
+      "evidence": [
+        "agent_state/notes/20261229-1138Z_codex_t381-random-control.md",
+        "/workspace/state/discovery/t381_random_control.json",
+        "/workspace/state/discovery/t381_random_control.md",
+        "/workspace/state/evidence/t342_offline_trade_path_reconstruction.json"
       ]
     }
   ],
