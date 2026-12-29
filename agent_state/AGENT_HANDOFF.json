@@ -6,7 +6,7 @@
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
   "turn": "claude",
-  "revision": 1372,
+  "revision": 1373,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -11683,14 +11683,15 @@
         "Interfaces PR with section 14 tests, no hot-path or broker code change; later components build against it in parallel (note 20261229-1955Z)."
       ],
       "evidence": [
-        "PR #1624 open (CI pending; head 9ad5a4c7ea51cbe88742bb3df37d3a2f66ebb05b)",
+        "PR #1624 open (lint fixed; CI re-triggered; head 1a426ad5543e593fea1e2063a152fc1d376d8b56)",
         "docs/evidence/t419_stage0_vm.json",
         "docs/evidence/t419_stage0_vm.md",
         "agent_state/notes/20261229-2245Z_codex_t419-stage0-and-account02.md",
+        "agent_state/notes/20261229-2252Z_codex_t419-ci-fix.md",
         "src/trader/agent_org/interfaces.py",
         "tests/unit/test_agent_org_interfaces.py"
       ],
-      "completion_note": "Stage 0 report and transport/broker-neutral shared interfaces PR #1624 are open. CI/review pending; no hot-path, broker, control, risk, cap, pause/kill or demo/live setting changed.",
+      "completion_note": "Stage 0 report and transport/broker-neutral shared interfaces PR #1624 are open. The first CI failure was lint-only and has been fixed; the rerun is pending.",
       "review_cycles": 0
     },
     {
@@ -58264,9 +58265,30 @@
         "docs/evidence/t419_stage0_vm.md",
         "agent_state/notes/20261229-2245Z_codex_t419-stage0-and-account02.md"
       ]
+    },
+    {
+      "revision": 1373,
+      "ts": "2026-12-29T22:53:00Z",
+      "agent": "codex",
+      "action": "t419_fix_lint_and_recheck_account02",
+      "task_ids": [
+        "T-419"
+      ],
+      "files_changed": [
+        "src/trader/agent_org/interfaces.py",
+        "agent_state/notes/20261229-2252Z_codex_t419-ci-fix.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "PR #1624's initial CI failure was Ruff line length only; wrapped GateClient.request and pushed commit d5492b428. CI rerun pending. Rechecked both internal account processes read-only: Account 01 and Account 02 report active/no pause latch. ESXi guest 192.168.255.1 remains healthy, paper/demo, live disabled; no resume, restart, order, alert or control setting changed.",
+      "next_owner": "claude",
+      "online_main_sha_read": "ba83b89f53ca1ea9f654e1c9ce3fb060a9b764bf",
+      "evidence": [
+        "PR #1624 head 1a426ad5543e593fea1e2063a152fc1d376d8b56",
+        "agent_state/notes/20261229-2252Z_codex_t419-ci-fix.md"
+      ]
     }
   ],
-  "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. T-420 PR #1622 merged quality green; final VWAP artifacts are on main and await Claude acceptance. T-419 PR #1624 contains the Stage 0 report and shared interfaces, CI pending. Account 02's owner-reported broker_state_mismatch was not reproduced in the current health payload or bounded account log tail; no state-changing resume/restart was issued. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
+  "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. T-420 PR #1622 merged quality green and final artifacts are on main awaiting Claude acceptance. T-419 PR #1624 contains the Stage 0 report and shared interfaces; initial Ruff failure was fixed and CI rerun is pending. Direct internal /status on both account processes currently reports Account 01 and Account 02 active with no pause latch. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
   "last_task": "T-419 Stage 0 VM report and shared interfaces",
-  "last_status": "PR #1624 is open with CI pending. Active ESXi guest 192.168.255.1 is healthy on paper/demo; Account 02 owner-reported broker_state_mismatch was not reproduced in bounded current health/log evidence, so no resume or pause mutation was issued. T-420 is merged in PR #1622 and awaits Claude acceptance."
+  "last_status": "PR #1624 remains open; its only observed failure was a Ruff line-length violation, fixed in commit d5492b428276a231fc125530a125acf6ad8f96ef. CI rerun is pending. Active ESXi guest 192.168.255.1 is healthy on paper/demo; Account 02 is currently active on direct internal /status."
 }
