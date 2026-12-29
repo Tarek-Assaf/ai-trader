@@ -1402,6 +1402,46 @@ def test_candidate1_next_entry_rejected_before_reconcile(tmp_path):
     assert journal.get("candidate1-next") is None
 
 
+@pytest.mark.xfail(
+    strict=True,
+    reason="candidate 1 not implemented: staged sibling row can precede pause latch",
+)
+def test_candidate1_staged_sibling_ambiguity_does_not_outlive_pause_latch(tmp_path):
+    manager, broker, journal, _lease, _alerts, order = setup(tmp_path)
+    manager._staged_leg_submission = True
+    calls: dict[str, int] = {}
+
+    def place(candidate):
+        calls[candidate.client_order_id] = calls.get(candidate.client_order_id, 0) + 1
+        if candidate.client_order_id.endswith("-tp2"):
+            broker.timeout = True
+        try:
+            return broker.place_order(candidate)
+        finally:
+            broker.timeout = False
+
+    broker.place_order_batch = place
+    manager._pause = lambda _reason: (_ for _ in ()).throw(
+        RuntimeError("simulated crash before pause latch")
+    )
+    cycle_id = "tai-tv-candidate1-window-US100"
+    orders = tuple(
+        replace(
+            order,
+            client_order_id=bounded_leg_cycle_id(cycle_id, index),
+            profit_level=Decimal(str(103 + index)),
+        )
+        for index in range(1, 4)
+    )
+
+    with pytest.raises(RuntimeError, match="simulated crash"):
+        manager.submit_batch(cycle_id, orders)
+
+    assert calls[orders[0].client_order_id] == 1
+    assert journal.get(orders[1].client_order_id)["execution_state"] == "ambiguous"
+    assert journal.pause_reason() == "order_outcome_ambiguous"
+
+
 def test_off_batch_path_uses_one_reconcile_and_one_guardian_approval_per_leg(tmp_path):
     approval_calls: list[tuple[str, str]] = []
 
