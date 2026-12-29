@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1355,
+  "turn": "claude",
+  "revision": 1356,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -49,8 +49,8 @@
       "trading_mode": "paper",
       "broker_env": "demo"
     },
-    "last_task": "T-352 publication-lagged VIX regime report",
-    "last_status": "Read-only T-352 report completed on ESXi 192.168.255.1 from 178 T-338 NSXUSD 3m holdout trades and publication-lagged VIX. Report records per-regime P&L/drawdown and explicitly leaves event-day/gap-day unavailable because retained labels/calendar are missing; no runtime or control setting changed."
+    "last_task": "T-359 per-leg HTTP, limiter and connection timing evidence",
+    "last_status": "T-359 accepted from merged PR #1209 as descriptive read-only timing evidence; no control, risk, cap, pause/kill or demo/live setting changed."
   },
   "requirements": [
     {
@@ -10111,7 +10111,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "in_progress",
+      "status": "done",
       "requirements": [],
       "depends_on": [],
       "acceptance_criteria": [
@@ -10123,9 +10123,11 @@
       "review_cycles": 0,
       "evidence": [
         "PR #1209",
-        "15380a0"
+        "15380a0",
+        "agent_state/notes/20261229-1442Z_codex_t359-accepted.md",
+        "e6e7a470777dd38abe5497022d295162c35a766f"
       ],
-      "completion_note": ""
+      "completion_note": "Accepted merged PR #1209 read-only per-leg HTTP, limiter and connection timing evidence; Capital.com HTTP/connection round trips and staged sibling submission dominated latency."
     },
     {
       "id": "T-360",
@@ -57696,6 +57698,38 @@
       "evidence": [
         "PR #1600 75bb30ec, quality green"
       ]
+    },
+    {
+      "revision": 1356,
+      "ts": "2026-12-29T14:42:00Z",
+      "agent": "codex",
+      "action": "t359_accept_merged_timing_evidence",
+      "task_ids": [
+        "T-359"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261229-1442Z_codex_t359-accepted.md"
+      ],
+      "summary": "Accepted merged PR #1209 as descriptive read-only per-leg timing evidence. Capital.com HTTP/connection round trips and staged sibling submission dominated latency; no control, risk, cap, pause/kill or demo/live setting changed.",
+      "next_owner": "claude",
+      "online_main_sha_read": "83d65282f3f8e13f43895fb06026847fe7405de8",
+      "evidence": [
+        "PR #1209",
+        "15380a013deffbde34e5232a4afbc78273787179",
+        "e6e7a470777dd38abe5497022d295162c35a766f",
+        "agent_state/notes/20261229-1442Z_codex_t359-accepted.md"
+      ],
+      "pr": {
+        "number": 1209,
+        "state": "closed",
+        "draft": false,
+        "merged": true,
+        "ci": "green",
+        "head_sha": "15380a013deffbde34e5232a4afbc78273787179",
+        "merge_commit_sha": "e6e7a470777dd38abe5497022d295162c35a766f",
+        "required_online_main_revision_after_merge": 1356
+      }
     }
   ],
   "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. PR #1500 (T-403 stale reserved/ambiguous intent auto-resolution) is merged and deployed as image 7bc6f9c11d035ff099c092b842fb7b28fab84268. DB/Redis are reachable, ai-trader and ai-ngrok have zero restarts, recorder is healthy with a fresh TRADEABLE feed, and Account 01 and Account 02 report entries active. Natural auto-resolve proof remains pending and must come from a real event; no test alert/order was created. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
