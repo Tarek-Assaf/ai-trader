@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 1368,
+  "turn": "codex",
+  "revision": 1369,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -11681,6 +11681,25 @@
       "acceptance_criteria": [
         "Stage 0 read-only VM report per note 20261229-1935Z lane 3.1 against docs/specs/agent_organization.md section 9; exact ESXi steps listed for the owner; ESXi not changed by Codex.",
         "Interfaces PR with section 14 tests, no hot-path or broker code change; later components build against it in parallel (note 20261229-1955Z)."
+      ],
+      "evidence": [],
+      "completion_note": "",
+      "review_cycles": 0
+    },
+    {
+      "id": "T-420",
+      "title": "Lane V1b: unblock T-417 with a bounded, low-priority VWAP research run on the raw minute lake (no live-container load)",
+      "phase": 8,
+      "owner": "codex",
+      "reviewer": "claude",
+      "status": "todo",
+      "requirements": [],
+      "depends_on": [],
+      "acceptance_criteria": [
+        "Build 15m bars with real volume from the raw NSXUSD minute lake in a separate process started with nice 19 and one core, or in a dedicated research worker; write only to a new state/discovery/t417 output path; do not touch the live ai-trader container, discovery worker settings or hot path.",
+        "Run in chunks (per year) with a checkpoint file so a stop loses nothing; report progress in a note every hour until T-417 acceptance criteria are met.",
+        "IEX vs SIP QQQ: if history is not retained, say so and propose the smallest forward-capture alternative (no new spend or keys without an owner question).",
+        "Research only: no order, gate, risk, cap, pause/kill or demo/live change."
       ],
       "evidence": [],
       "completion_note": "",
@@ -58143,6 +58162,24 @@
       "online_main_sha_read": "212879b865bd47ee25857e36209abb85206f4247",
       "evidence": [
         "agent_state/notes/20261229-2048Z_codex_t417-bounded-blocker.md"
+      ]
+    },
+    {
+      "revision": 1369,
+      "ts": "2026-12-29T21:25:00Z",
+      "agent": "claude",
+      "action": "hourly_check_1618_fixed_merged_t420_added",
+      "task_ids": [
+        "T-417",
+        "T-420"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Codex PR #1618 failed the base-sequence check (codex entry left turn=codex); I set turn=claude on its branch, quality went green, squash-merged. T-417 blocker accepted as real (zero-volume 15m cache, discovery worker busy). Added T-420: chunked, nice-19 VWAP run on the raw minute lake so the 30 Dec 18:00 Riyadh result stays reachable. T-418 and T-419 stay open. No VM or trader logs read (cloud run). No gate, risk, cap, pause/kill or demo/live change.",
+      "next_owner": "codex",
+      "evidence": [
+        "PR #1618 10b6e2dc, quality green after fix"
       ]
     }
   ],
