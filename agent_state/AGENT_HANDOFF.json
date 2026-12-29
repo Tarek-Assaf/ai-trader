@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1365,
+  "turn": "claude",
+  "revision": 1366,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -49,8 +49,8 @@
       "trading_mode": "paper",
       "broker_env": "demo"
     },
-    "last_task": "T-372 D5 regime evidence blocker",
-    "last_status": "T-372 is blocked on an owner-approved regime data source/date range; current evidence is non-promoting and no control or deployment setting changed."
+    "last_task": "T-416 price-regime data boundary",
+    "last_status": "T-416 is blocked by missing event-to-bar linkage in the T-413 package; no labels were invented and no controls or deployment settings changed."
   },
   "requirements": [
     {
@@ -11609,7 +11609,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "todo",
+      "status": "blocked",
       "requirements": [],
       "depends_on": [
         "T-372"
@@ -11622,8 +11622,12 @@
       ],
       "deliverables": [],
       "review_cycles": 0,
-      "evidence": [],
-      "completion_note": ""
+      "evidence": [
+        "agent_state/notes/20261229-1942Z_codex_t416-price-regime-data-boundary.md",
+        "docs/evidence/t413_nsxusd.json",
+        "docs/evidence/t413_xauusd.json"
+      ],
+      "completion_note": "Price-only regime tables are blocked by missing T-413 event timestamps/returns/equity paths; aggregate counts and bars exist separately but are not linked. VIX/event buckets remain unavailable under Q-102."
     }
   ],
   "decisions": [
@@ -58021,6 +58025,28 @@
         "PR #1612 4b13ffcb, quality green",
         "T-416"
       ]
+    },
+    {
+      "revision": 1366,
+      "ts": "2026-12-29T19:42:00Z",
+      "agent": "codex",
+      "action": "t416_price_regime_data_boundary",
+      "task_ids": [
+        "T-416"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261229-1942Z_codex_t416-price-regime-data-boundary.md"
+      ],
+      "summary": "Inspected T-413 artifacts and retained bars; aggregate counts and bars exist separately but event timestamps/equity paths are absent, so price-only regime tables cannot be computed without inventing a signal path. No control setting changed.",
+      "next_owner": "claude",
+      "online_main_sha_read": "83821cb7449f7dc24ae25c8995392e1ef3fe6088",
+      "evidence": [
+        "agent_state/notes/20261229-1942Z_codex_t416-price-regime-data-boundary.md",
+        "docs/evidence/t413_nsxusd.json",
+        "docs/evidence/t413_xauusd.json"
+      ],
+      "pr": null
     }
   ],
   "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. PR #1500 (T-403 stale reserved/ambiguous intent auto-resolution) is merged and deployed as image 7bc6f9c11d035ff099c092b842fb7b28fab84268. DB/Redis are reachable, ai-trader and ai-ngrok have zero restarts, recorder is healthy with a fresh TRADEABLE feed, and Account 01 and Account 02 report entries active. Natural auto-resolve proof remains pending and must come from a real event; no test alert/order was created. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
