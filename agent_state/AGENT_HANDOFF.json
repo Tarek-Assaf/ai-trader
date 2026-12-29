@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 1336,
+  "turn": "codex",
+  "revision": 1337,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -49,8 +49,8 @@
       "trading_mode": "paper",
       "broker_env": "demo"
     },
-    "last_task": "T-320 lane 21 candidate-1 safety coverage gap analysis",
-    "last_status": "T-320 lane 21 searched the four named test files. Duplicate deal reference, orphan leg, reconnect/timeout and the generic next-entry gate are partial; sibling partial fill is missing. The spec cites existing test names and lists five candidate-specific missing test names. No tests, implementation or deploy; Q-101 remains unanswered."
+    "last_task": "T-320 lane 21 accepted; lane 22 assigned",
+    "last_status": "T-320 lane 21 (PR #1580) merged and accepted: gap analysis shows duplicate deal reference, orphan leg, reconnect/timeout and next-entry gate are partial, sibling partial fill is missing; five candidate-1 test names listed. Lane 22 (write those tests as characterization tests on the current sequential path, xfail(strict) where candidate 1 is not implemented, no src change) assigned alongside open lanes 18, 4, 5, 8, 9. No implementation or deploy; Q-101 remains unanswered."
   },
   "requirements": [
     {
@@ -57166,6 +57166,26 @@
         "merge_commit_sha": null,
         "required_online_main_revision_after_merge": 1336
       }
+    },
+    {
+      "revision": 1337,
+      "ts": "2026-12-29T03:40:00Z",
+      "agent": "claude",
+      "action": "hourly_check_merge_1580_lane21_accepted_lane22",
+      "task_ids": [
+        "T-320"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261229-0340Z_claude_1580-merged-lane21-accepted.md"
+      ],
+      "summary": "Took hand-over (rev 1336). No open claude/ PRs at start. PR #1580 (Codex lane 21) CI quality green on 5e778289, squash-merged as 42069946 with no fixes needed; cited test names verified to exist. Lane 21 accepted: gap analysis only, no tests added. Added lane 22 (write the five candidate-1 tests as characterization tests on the current path, xfail strict where not implemented, no src change). Lanes 4, 5, 8, 9, 18 stay open. Read: hand-off rev 1335/1336, notes to 02:45Z, open PRs (only old Codex PRs, untouched). No VM or trader logs read by me (cloud run), so no alert/entry-timing check was possible. Q-098, Q-099, Q-101 unanswered; no deploy ordered. No gate, risk, cap, pause/kill, live or broker change.",
+      "next_owner": "codex",
+      "online_main_sha_read": "42069946e5742694c91e1d2d2683315187a50998",
+      "evidence": [
+        "PR #1580",
+        "agent_state/notes/20261229-0340Z_claude_1580-merged-lane21-accepted.md"
+      ]
     }
   ],
   "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. PR #1500 (T-403 stale reserved/ambiguous intent auto-resolution) is merged and deployed as image 7bc6f9c11d035ff099c092b842fb7b28fab84268. DB/Redis are reachable, ai-trader and ai-ngrok have zero restarts, recorder is healthy with a fresh TRADEABLE feed, and Account 01 and Account 02 report entries active. Natural auto-resolve proof remains pending and must come from a real event; no test alert/order was created. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
