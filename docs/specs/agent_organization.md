@@ -35,6 +35,27 @@ Status: DRAFT, owner reviewing the high-level design before coding (29 Dec 20:03
 - Trade management (stop moves, partial closes) runs on bar ticks from precomputed plans; the AI updates the plan in the background.
 - Latency is measured per stage and reported daily; a stage over budget alerts Ops and the Chief.
 
+## 2c. No queues: concurrency and communication
+- Every agent runs as its own process (own container or supervised worker) with its own CPU/memory limit, its own LLM budget and its own inbox. One agent's backlog never blocks another.
+- Hot path runs inside the trader process on reserved CPU cores (docker `cpuset`), with direct in-process calls only: no message bus, no network hop except the broker. Standing instructions are cached in memory and refreshed from Redis in the background.
+- Agent messaging: Redis Streams, one inbox stream per agent (`agent:<name>:inbox`) and one outbox to the Chief. Consumer groups let several copies of the same agent work in parallel. Two priority lanes per inbox (urgent, normal); urgent is read first.
+- Non-blocking writes: audit log and journal-adjacent records are written asynchronously (batched), never on the order path; the order journal write stays synchronous (safety).
+- API Gate: async HTTP with persistent connection pools (keep-alive, HTTP/2 where the provider supports it), per-provider concurrency limits, immediate failover to the next free provider on 429 or timeout. Broker writes stay in the Executor, not the API Gate.
+- Heavy jobs (backtests, tuning, lake downloads) run in a separate worker pool with its own CPU cap, so they can never take CPU from the hot path or the agents. When their backlog grows past a threshold, the autoscaler adds workers (on the VM up to the core budget, then RunPod).
+- Timeouts on every call; a stalled agent is restarted by its supervisor; backlog depth per inbox is a metric and alerts Ops and the Chief above a threshold.
+- Honest limit: external services (free LLM tiers, data providers, the broker's rate limits) can still make a call wait. The design keeps that wait off the hot path and spreads load across providers; it cannot remove the providers' own limits.
+
+## 2d. Ubuntu VM specification (ESXi guest)
+| Item | Minimum | Recommended |
+|---|---|---|
+| OS | Ubuntu 24.04 LTS, Docker + compose | same |
+| vCPU | 8 (2 reserved for the hot path) | 16 (2 hot path, 6 agents and gates, 8 backtest pool) |
+| RAM | 16 GB | 32 GB (PostgreSQL 4 GB, Redis 1 GB, trader 2 GB, agents ~0.5 GB each, backtest pool 8-12 GB) |
+| Disk | 150 GB SSD | 250 GB SSD/NVMe (lake ~1 GB/year/instrument at 1m plus news, logs rotated, images, backups) |
+| Network | stable wired link, low latency to Capital.com (London) | same; NTP time sync on |
+| GPU | none (models are hosted) | none |
+Codex reports the current guest's vCPU, RAM and disk before stage 1 and says what must change.
+
 ## 3. Testing and tuning limits
 - Training range 2020-2023, holdout 2024-2025 sealed; only `lab/validator.py` reads the holdout, once per frozen candidate.
 - Every variant the Tuner tries is counted; gates apply Holm and Bonferroni over the count (as T-413).
@@ -66,6 +87,7 @@ Auditor `fix_requested` -> Chief -> the owning agent -> new evidence -> Auditor 
 - Fix loop stops at 2 cycles and raises an owner question.
 - Kill/pause path works with all agents down.
 - Only the Executor holds broker credentials and calls broker write endpoints (import and egress test).
+- Load test: all agents busy plus a backtest batch running; hot-path latency targets still met, no inbox blocks another.
 - Hot-path latency test: Trade Manager standing-instruction path adds <= 50 ms; LLM path respects the 400 ms budget and falls back.
 - Free-first model chain with Claude last; caps unchanged.
 - No agent opens a network connection except through the API Gate or Web Gate (import/egress test).
