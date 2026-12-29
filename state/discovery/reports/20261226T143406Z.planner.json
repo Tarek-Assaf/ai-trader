@@ -1,0 +1,118 @@
+{
+ "schema_version": 1,
+ "cycle_id": "20261226T121112Z",
+ "planned_at": "2026-12-26T12:11:12.622584+00:00",
+ "provider": "planner",
+ "provider_result": "typed QueryPlan response",
+ "fallback_reason": "",
+ "input_snapshot": {
+  "markets": [
+   "NSXUSD",
+   "XAUUSD"
+  ],
+  "timeframes_minutes": [
+   1,
+   3,
+   5
+  ],
+  "max_queries": 6,
+  "already_searched": [
+   "NSXUSD moving average crossover long strategy 5m",
+   "NSXUSD session vwap pullback long strategy",
+   "NSXUSD 1 minute mean reversion opening range strategy research",
+   "Gold 5 minute momentum trend continuation strategy academic",
+   "Nasdaq 100 3 minute volume weighted average price breakout study",
+   "Gold 1 minute London session price action strategies research",
+   "US100 5 minute moving average pullback high frequency strategy",
+   "Gold 3 minute support resistance breakout strategy research",
+   "Nasdaq 100 1 minute momentum breakout intraday patterns research",
+   "Gold 3 minute opening range mean reversion trading strategies",
+   "US100 5 minute VWAP crossover trading strategies research",
+   "Gold 1 minute volatility breakout London New York overlap study",
+   "Nasdaq 100 3 minute moving average ribbon trend following strategy",
+   "Gold 5 minute high frequency price action retracement patterns",
+   "xauusd 5m intraday session vwap breakout momentum atr stop",
+   "nsxusd 5m opening range breakout rsi filter trailing exit",
+   "gold 15m trend pullback ema crossover session filter",
+   "5m entry rules combining RSI and EMA crossovers with session filters for XAUUSD",
+   "high-frequency stop-loss and trailing-stop designs for 5m XAUUSD strategies",
+   "simple multi-indicator entry patterns that improve trade count in NSXUSD 5m timeframe"
+  ],
+  "lessons": [
+   "Most rejections this cycle: out_of_sample_profit_factor_below_gate,walk_forw (13 of 18).",
+   "Most rejections this cycle: too_few_trades,too_few_out_of_sample_trades,walk (12 of 21).",
+   "The NSXUSD NY‑session pullback longs lose money mainly because NY trades hit large stop losses (≈‑7 pts avg) while London trades are profitable. The stop distance (1.5‑2 ATR) is too tight relative to volatility, and the NY session adds noise. The XAUUSD short never trades – the London session and ranging filter produce no entries, and the stop/target distances are too wide. Aligning sessions/regimes with the strategy’s edge and adjusting exits reduces loss exposure.",
+   "Both strategies failed due to extreme trade sparsity and poor cost resilience. Across sessions and years, net PnL deteriorated rapidly under transaction cost stress (+100% or more), and stop exits dominated with high negative PnL. To improve, we must use higher-frequency timeframes, simpler single-condition entries to capture adequate sample size, and robust trailing or stop exits.",
+   "Most rejections this cycle: out_of_sample_profit_factor_below_gate,walk_forw (7 of 18).",
+   "Both strategies failed due to poor out-of-sample performance, insufficient trade counts, and excessive stop-outs under adverse market conditions. The high-ADX long strategy lacked trade frequency and concentration stability, while the low-ADX short strategy suffered severe drawdown and negative profit factors across sessions.",
+   "The backtests failed due to an extremely low trade count and lack of out-of-sample robustness caused by a restrictive single-indicator entry condition (ADX > 25). To fix this, we need to increase trade frequency by broadening entry conditions using multi-indicator confirmation (such as RSI and moving average crossovers) while maintaining proper stop exits and session filters.",
+   "Most rejections this cycle: too_few_trades,too_few_out_of_sample_trades,walk (13 of 25).",
+   "Most rejections this cycle: out_of_sample_profit_factor_below_gate,walk_forw (28 of 29).",
+   "The analyzed strategies suffered from poor win rates and negative net profit, particularly during New York sessions, due to loose stop losses relative to targets and unfavorable market regimes. To improve performance, we must refine session filters, tighten stop-loss distances, and align entry rules with robust trend regimes.",
+   "Both rejected strategies suffer from very low trade count and negative net P&L, especially in the London session where loss dominates. Cost‑stress and profit‑factor are poor, and the only regime filter is \"ranging\", giving few profitable windows. Tightening stops, adding profit targets, focusing on Asia sessions and adding trend‑based regime filters should increase win‑rate and reduce drawdown.",
+   "Most rejections this cycle: too_few_trades,too_few_out_of_sample_trades,out_ (11 of 15)."
+  ],
+  "closest_so_far": [
+   {
+    "name": "modified modified NSXUSD NY-session pullback long in uptrend",
+    "oos_pf": 1000000.0,
+    "trades": 0,
+    "reason": "too_few_trades,too_few_out_of_sample_trades,walk_forward_share_below_gate,too_few_profitable_regimes,neighbor_parameters_not_profitable,adjusted_significance_fa"
+   },
+   {
+    "name": "modified modified modified NSXUSD NY-session pullback long in uptrend",
+    "oos_pf": 1000000.0,
+    "trades": 9,
+    "reason": "too_few_trades,too_few_out_of_sample_trades,walk_forward_share_below_gate,too_few_profitable_regimes,profit_concentration_above_gate,neighbor_parameters_not_pro"
+   },
+   {
+    "name": "modified refined modified XAU 5m prior-day-low reclaim long with trailing exit",
+    "oos_pf": 1000000.0,
+    "trades": 12,
+    "reason": "too_few_trades,too_few_out_of_sample_trades,walk_forward_share_below_gate,too_few_profitable_regimes,neighbor_parameters_not_profitable,adjusted_significance_fa"
+   }
+  ]
+ },
+ "selected_queries": [
+  "Nasdaq 100 1 minute momentum threshold breakout strategies research",
+  "Gold 3 minute moving average crossover high frequency trading papers",
+  "US100 5 minute session time based volatility breakout research",
+  "Gold 1 minute opening range breakout frequency optimization studies",
+  "Nasdaq 100 3 minute intraday trend persistence patterns research",
+  "Gold 5 minute price action mean reversion high frequency models"
+ ],
+ "selected_urls": [],
+ "reasoning": "Previous iterations failed primarily due to extreme trade sparsity and strict filter combinations causing low sample sizes and poor out-of-sample robustness. To overcome this, we need to research simple, higher-frequency intraday momentum and breakout patterns on 1m, 3m, and 5m bars for US100 and Gold that yield adequate trade counts while maintaining robust stop-loss designs.",
+ "study": {
+  "date": "2026-12-26",
+  "market_study_computed_at": "2026-12-22T21:14:56.011863+00:00",
+  "window": null,
+  "window_note": "The planner input did not retain a candle date range."
+ },
+ "next_planned_studies": [
+  {
+   "query": "Nasdaq 100 1 minute momentum threshold breakout strategies research",
+   "url": null
+  },
+  {
+   "query": "Gold 3 minute moving average crossover high frequency trading papers",
+   "url": null
+  },
+  {
+   "query": "US100 5 minute session time based volatility breakout research",
+   "url": null
+  },
+  {
+   "query": "Gold 1 minute opening range breakout frequency optimization studies",
+   "url": null
+  },
+  {
+   "query": "Nasdaq 100 3 minute intraday trend persistence patterns research",
+   "url": null
+  },
+  {
+   "query": "Gold 5 minute price action mean reversion high frequency models",
+   "url": null
+  }
+ ]
+}

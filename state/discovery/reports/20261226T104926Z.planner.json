@@ -1,0 +1,118 @@
+{
+ "schema_version": 1,
+ "cycle_id": "20261226T081559Z",
+ "planned_at": "2026-12-26T08:15:59.197081+00:00",
+ "provider": "planner",
+ "provider_result": "typed QueryPlan response",
+ "fallback_reason": "",
+ "input_snapshot": {
+  "markets": [
+   "NSXUSD",
+   "XAUUSD"
+  ],
+  "timeframes_minutes": [
+   1,
+   3,
+   5
+  ],
+  "max_queries": 6,
+  "already_searched": [
+   "Nasdaq 100 5 minute liquidity grab mean reversion strategy research",
+   "Gold 3 minute moving average ribbon trend strategy frequency optimization",
+   "Nasdaq 100 1 minute opening range breakout volume filter academic",
+   "Gold 3 minute London session mean reversion strategy performance",
+   "US100 5 minute moving average trend continuation high frequency",
+   "Gold 1 minute New York session liquidity sweep strategy research",
+   "Nasdaq 100 3 minute VWAP bounce intraday strategy study",
+   "Gold 5 minute opening range breakout moving average filter research",
+   "US100 1 minute momentum ignition high frequency trading patterns research",
+   "Gold 3 minute moving average crossover London session volatility research",
+   "Nasdaq 100 5 minute intraday reversal patterns volume profile analysis",
+   "Gold 1 minute high frequency price action breakout strategies research",
+   "US100 3 minute opening range breakout volatility distribution study",
+   "Gold 5 minute session liquidity sweep mean reversion strategies",
+   "NSXUSD long entry multi‑indicator strategies with higher trade frequency",
+   "session filter impact on 5‑minute NSXUSD strategies",
+   "effective stop/target sizing for volatile 5‑minute futures",
+   "NSXUSD 5m RSI oversold bounce strategy with stop loss",
+   "NSXUSD moving average crossover long strategy 5m",
+   "NSXUSD session vwap pullback long strategy"
+  ],
+  "lessons": [
+   "Most rejections this cycle: out_of_sample_profit_factor_below_gate,walk_forw (3 of 8).",
+   "Both strategies failed due to poor win rates and negative profit factors across all sessions and years, driven by shorting purely based on high RSI without trend or regime confirmation. Adding trend and session filters will help align entries with prevailing market direction.",
+   "Most rejections this cycle: out_of_sample_profit_factor_below_gate,walk_forw (13 of 28).",
+   "Most rejections this cycle: too_few_trades,too_few_out_of_sample_trades,out_ (7 of 10).",
+   "Most rejections this cycle: out_of_sample_profit_factor_below_gate,walk_forw (13 of 18).",
+   "Most rejections this cycle: too_few_trades,too_few_out_of_sample_trades,walk (12 of 21).",
+   "The NSXUSD NY‑session pullback longs lose money mainly because NY trades hit large stop losses (≈‑7 pts avg) while London trades are profitable. The stop distance (1.5‑2 ATR) is too tight relative to volatility, and the NY session adds noise. The XAUUSD short never trades – the London session and ranging filter produce no entries, and the stop/target distances are too wide. Aligning sessions/regimes with the strategy’s edge and adjusting exits reduces loss exposure.",
+   "Both strategies failed due to extreme trade sparsity and poor cost resilience. Across sessions and years, net PnL deteriorated rapidly under transaction cost stress (+100% or more), and stop exits dominated with high negative PnL. To improve, we must use higher-frequency timeframes, simpler single-condition entries to capture adequate sample size, and robust trailing or stop exits.",
+   "Most rejections this cycle: out_of_sample_profit_factor_below_gate,walk_forw (7 of 18).",
+   "Both strategies failed due to poor out-of-sample performance, insufficient trade counts, and excessive stop-outs under adverse market conditions. The high-ADX long strategy lacked trade frequency and concentration stability, while the low-ADX short strategy suffered severe drawdown and negative profit factors across sessions.",
+   "The backtests failed due to an extremely low trade count and lack of out-of-sample robustness caused by a restrictive single-indicator entry condition (ADX > 25). To fix this, we need to increase trade frequency by broadening entry conditions using multi-indicator confirmation (such as RSI and moving average crossovers) while maintaining proper stop exits and session filters.",
+   "Most rejections this cycle: too_few_trades,too_few_out_of_sample_trades,walk (13 of 25)."
+  ],
+  "closest_so_far": [
+   {
+    "name": "modified modified modified NSXUSD NY-session pullback long in uptrend",
+    "oos_pf": 1000000.0,
+    "trades": 9,
+    "reason": "too_few_trades,too_few_out_of_sample_trades,walk_forward_share_below_gate,too_few_profitable_regimes,profit_concentration_above_gate,neighbor_parameters_not_pro"
+   },
+   {
+    "name": "modified NSXUSD NY-session pullback long in uptrend",
+    "oos_pf": 1000000.0,
+    "trades": 0,
+    "reason": "too_few_trades,too_few_out_of_sample_trades,walk_forward_share_below_gate,too_few_profitable_regimes,neighbor_parameters_not_profitable,adjusted_significance_fa"
+   },
+   {
+    "name": "modified refined modified XAU 5m prior-day-low reclaim long with trailing exit",
+    "oos_pf": 1000000.0,
+    "trades": 12,
+    "reason": "too_few_trades,too_few_out_of_sample_trades,walk_forward_share_below_gate,too_few_profitable_regimes,neighbor_parameters_not_profitable,adjusted_significance_fa"
+   }
+  ]
+ },
+ "selected_queries": [
+  "NSXUSD 1 minute mean reversion opening range strategy research",
+  "Gold 5 minute momentum trend continuation strategy academic",
+  "Nasdaq 100 3 minute volume weighted average price breakout study",
+  "Gold 1 minute London session price action strategies research",
+  "US100 5 minute moving average pullback high frequency strategy",
+  "Gold 3 minute support resistance breakout strategy research"
+ ],
+ "selected_urls": [],
+ "reasoning": "Previous iterations suffered from low trade counts and strict filters leading to sparse results. We need to explore higher-frequency 1-minute and 3-minute momentum and mean-reversion setups for NSXUSD and Gold (XAUUSD) using robust price action, VWAP, and simple moving average pullbacks to ensure adequate trade frequency and out-of-sample robustness.",
+ "study": {
+  "date": "2026-12-26",
+  "market_study_computed_at": "2026-12-22T21:14:56.011863+00:00",
+  "window": null,
+  "window_note": "The planner input did not retain a candle date range."
+ },
+ "next_planned_studies": [
+  {
+   "query": "NSXUSD 1 minute mean reversion opening range strategy research",
+   "url": null
+  },
+  {
+   "query": "Gold 5 minute momentum trend continuation strategy academic",
+   "url": null
+  },
+  {
+   "query": "Nasdaq 100 3 minute volume weighted average price breakout study",
+   "url": null
+  },
+  {
+   "query": "Gold 1 minute London session price action strategies research",
+   "url": null
+  },
+  {
+   "query": "US100 5 minute moving average pullback high frequency strategy",
+   "url": null
+  },
+  {
+   "query": "Gold 3 minute support resistance breakout strategy research",
+   "url": null
+  }
+ ]
+}

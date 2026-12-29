@@ -1,0 +1,118 @@
+{
+ "schema_version": 1,
+ "cycle_id": "20261229T051922Z",
+ "planned_at": "2026-12-29T05:19:22.008944+00:00",
+ "provider": "planner",
+ "provider_result": "typed QueryPlan response",
+ "fallback_reason": "",
+ "input_snapshot": {
+  "markets": [
+   "NSXUSD",
+   "XAUUSD"
+  ],
+  "timeframes_minutes": [
+   1,
+   3,
+   5
+  ],
+  "max_queries": 6,
+  "already_searched": [
+   "Gold 3 minute moving average pull back quantitative research",
+   "Nasdaq 100 5 minute opening range breakout paper",
+   "Nasdaq 100 1 minute order flow imbalance quantitative paper",
+   "Gold 3 minute liquidity sweep trading strategy research",
+   "NSXUSD 5 minute VWAP standard deviation channel model",
+   "XAUUSD 1 minute high frequency breakout momentum study",
+   "Nasdaq 100 3 minute opening range mean reversion research",
+   "Gold 5 minute volume node rejection trading model",
+   "US100 1 minute momentum threshold breakout quantitative research",
+   "Gold 3 minute session VWAP rejection trading paper",
+   "Nasdaq 100 5 minute order flow imbalance momentum model",
+   "XAUUSD 1 minute mean reversion liquidity sweep strategy",
+   "US100 3 minute moving average ribbon trend continuation paper",
+   "Gold 5 minute range breakout quantitative study",
+   "Nasdaq 100 1 minute opening range breakout mean reversion paper",
+   "Gold 5 minute session VWAP trend continuation study",
+   "US100 3 minute volume profile value area breakout research",
+   "XAUUSD 1 minute London open breakout quantitative model",
+   "Nasdaq 100 5 minute liquidity grab reversal paper",
+   "Gold 3 minute moving average crossover volatility filter study"
+  ],
+  "lessons": [
+   "The previous strategy suffered from severe drawdowns, high transaction costs relative to small average trade performance, and low profit factors across all sessions and years. It relied solely on a single moving average indicator without adequate volatility filters, session restrictions, or directional constraints to handle unfavorable market regimes.",
+   "Most rejections this cycle: out_of_sample_profit_factor_below_gate,walk_forw (12 of 14).",
+   "Most rejections this cycle: out_of_sample_profit_factor_below_gate,walk_forw (13 of 17).",
+   "Most rejections this cycle: too_few_trades,too_few_out_of_sample_trades,out_ (9 of 11).",
+   "Both long and short RSI‑mean‑reversion specs lose money in every session and regime, yielding low profit factors, high draw‑down and negative out‑of‑sample PF. The unrestricted entry fires in trending markets where RSI reverts poorly. Adding filters to trade only in ranging or low‑volatility regimes (or a specific session with the smallest loss) and adding a trailing stop to lock gains should improve profitability and reduce draw‑down.",
+   "The backtests show consistently negative avg PnL, low profit‑factor and high draw‑down across all sessions. Stops account for the bulk of losses while targets rarely hit, indicating the strategy trades in unfavourable regimes (ranging or down‑trends) and during sessions with poor performance. Cost‑stress magnifies the loss, so tightening exits and filtering to higher‑probability regimes or sessions should improve results.",
+   "Most rejections this cycle: out_of_sample_profit_factor_below_gate,walk_forw (21 of 25).",
+   "The NSXUSD strategies only trade the New York session and lose heavily there, while the same logic would be profitable in London. The XAU strategy shows no trades, indicating the filter set is too restrictive. The main issues are overly broad session filters, insufficient trend confirmation and exit distances that let losses run. Adding session diversification, tighter stops, extra trend‑confirmation entry conditions, and more appropriate exit rules should improve performance.",
+   "All evaluated strategies failed Gate 1 due to negative net performance, insufficient trades, poor out-of-sample profit factors, and vulnerability to transaction costs. Strategies relied heavily on wide stops and fixed targets that suffered severely under cost stress. To address this, we must shift away from broad multi-session trends and focus on tighter session filters, robust volatility regimes, and strictly controlled risk-reward ratios with reliable stop-loss exits.",
+   "mined #2 (screen PF 1.49): Trade mined strategy #2 on NSXUSD during the New York session when volatility is high, utilizing the established risk parameters and robust walk-forward segments.",
+   "mined #2 (screen PF 1.49): Paper trade mined strategy #2 on NSXUSD during the New York session, focusing strictly on high volatility periods and maintaining defined stop and target parameters.",
+   "Most rejections this cycle: out_of_sample_profit_factor_below_gate,walk_forw (24 of 27)."
+  ],
+  "closest_so_far": [
+   {
+    "name": "modified NSXUSD NY-session pullback long in uptrend",
+    "oos_pf": 1000000.0,
+    "trades": 0,
+    "reason": "too_few_trades,too_few_out_of_sample_trades,walk_forward_share_below_gate,too_few_profitable_regimes,neighbor_parameters_not_profitable,adjusted_significance_fa"
+   },
+   {
+    "name": "modified modified modified NSXUSD NY-session pullback long in uptrend",
+    "oos_pf": 1000000.0,
+    "trades": 9,
+    "reason": "too_few_trades,too_few_out_of_sample_trades,walk_forward_share_below_gate,too_few_profitable_regimes,profit_concentration_above_gate,neighbor_parameters_not_pro"
+   },
+   {
+    "name": "modified refined modified XAU 5m prior-day-low reclaim long with trailing exit",
+    "oos_pf": 1000000.0,
+    "trades": 12,
+    "reason": "too_few_trades,too_few_out_of_sample_trades,walk_forward_share_below_gate,too_few_profitable_regimes,neighbor_parameters_not_profitable,adjusted_significance_fa"
+   }
+  ]
+ },
+ "selected_queries": [
+  "Nasdaq 100 3 minute Opening Range Breakout quantitative research",
+  "Gold 5 minute VWAP standard deviation channel trading model",
+  "US100 1 minute volume weighted average price trend continuation study",
+  "XAUUSD 3 minute moving average ribbon pullback quantitative paper",
+  "Nasdaq 100 5 minute session VWAP rejection trading strategy",
+  "Gold 1 minute order flow imbalance liquidity sweep research"
+ ],
+ "selected_urls": [],
+ "reasoning": "Previous strategies suffered from low trade counts, poor walk-forward validation, and high sensitivity to transaction costs due to wide stops. To overcome this, we need to research robust short-term intraday strategies focusing on specific session liquidity events, VWAP standard deviation bands, and tighter order-flow or moving-average pullback models on 1, 3, and 5-minute charts for US100 and XAUUSD without repeating previously searched terms.",
+ "study": {
+  "date": "2026-12-29",
+  "market_study_computed_at": "2026-12-22T21:14:56.011863+00:00",
+  "window": null,
+  "window_note": "The planner input did not retain a candle date range."
+ },
+ "next_planned_studies": [
+  {
+   "query": "Nasdaq 100 3 minute Opening Range Breakout quantitative research",
+   "url": null
+  },
+  {
+   "query": "Gold 5 minute VWAP standard deviation channel trading model",
+   "url": null
+  },
+  {
+   "query": "US100 1 minute volume weighted average price trend continuation study",
+   "url": null
+  },
+  {
+   "query": "XAUUSD 3 minute moving average ribbon pullback quantitative paper",
+   "url": null
+  },
+  {
+   "query": "Nasdaq 100 5 minute session VWAP rejection trading strategy",
+   "url": null
+  },
+  {
+   "query": "Gold 1 minute order flow imbalance liquidity sweep research",
+   "url": null
+  }
+ ]
+}

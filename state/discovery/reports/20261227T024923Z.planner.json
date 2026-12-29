@@ -1,0 +1,118 @@
+{
+ "schema_version": 1,
+ "cycle_id": "20261227T012403Z",
+ "planned_at": "2026-12-27T01:24:03.585396+00:00",
+ "provider": "planner",
+ "provider_result": "typed QueryPlan response",
+ "fallback_reason": "",
+ "input_snapshot": {
+  "markets": [
+   "NSXUSD",
+   "XAUUSD"
+  ],
+  "timeframes_minutes": [
+   1,
+   3,
+   5
+  ],
+  "max_queries": 6,
+  "already_searched": [
+   "gold intraday VWAP mean reversion Asia session",
+   "XAUUSD trend following EMA ADX 5 minute strategy",
+   "Nasdaq 100 3 minute intraday mean reversion statistical arbitrage models",
+   "Gold 5 minute opening range breakout London New York session overlap studies",
+   "US100 1 minute momentum threshold breakout empirical research",
+   "Gold 3 minute moving average crossover trend persistence strategies",
+   "Nasdaq 100 5 minute VWAP pullback trading frequency optimization",
+   "Gold 1 minute Bollinger band mean reversion quantitative models",
+   "Nasdaq 100 1 minute opening range breakout volume confirmation empirical study",
+   "Gold 5 minute session VWAP trend following quantitative research",
+   "US100 3 minute moving average crossover momentum filters academic papers",
+   "Gold 1 minute mean reversion Bollinger band volume weighted average price research",
+   "Nasdaq 100 5 minute intraday trend continuation filter optimization",
+   "Gold 3 minute price action breakout London session quantitative analysis",
+   "Nasdaq 100 1 minute overnight gap mean reversion quantitative research",
+   "Gold 5 minute momentum ignition breakout London session empirical study",
+   "Nasdaq 100 3 minute opening range breakout volatility persistence",
+   "Gold 1 minute order flow imbalance scalping strategies research",
+   "US100 5 minute moving average ribbon trend persistence quantitative analysis",
+   "Gold 3 minute session VWAP mean reversion quantitative models"
+  ],
+  "lessons": [
+   "Both rejected strategies suffer from very low trade count and negative net P&L, especially in the London session where loss dominates. Cost‑stress and profit‑factor are poor, and the only regime filter is \"ranging\", giving few profitable windows. Tightening stops, adding profit targets, focusing on Asia sessions and adding trend‑based regime filters should increase win‑rate and reduce drawdown.",
+   "Most rejections this cycle: too_few_trades,too_few_out_of_sample_trades,out_ (11 of 15).",
+   "Most rejections this cycle: out_of_sample_profit_factor_below_gate,walk_forw (19 of 22).",
+   "Most rejections this cycle: out_of_sample_profit_factor_below_gate,walk_forw (14 of 14).",
+   "The prior strategies failed because ATR(14) > 0.5 is perpetually true on XAUUSD, triggering 12+ trades daily without any directional edge and generating over $33k in fee drag at a 33% win rate. Genuine volatility expansion requires directional breakout triggers (e.g. rolling high/low or opening range breakouts), active session timing (London/NY), trend alignment (EMA/VWAP, ADX), and disciplined time or trailing stops to eliminate constant overtrading.",
+   "The rejected ATR breakout strategies show negative avg PnL, low profit factor and no profitable regimes in any session. High drawdown and cost‑stress indicate the raw signal works only in strong trends. Adding regime filters (trending_up/trending_down), focusing on profitable sessions, and using tighter exits (time stop or trailing) should improve expectancy.",
+   "Most rejections this cycle: out_of_sample_profit_factor_below_gate,walk_forw (26 of 36).",
+   "Most rejections this cycle: out_of_sample_profit_factor_below_gate,walk_forw (17 of 27).",
+   "The backtest shows consistent losses across all sessions, with the London session the worst. Stops generate large losses while targets are profitable, indicating the stop distance is too tight. No profitable regimes were found, so the single “trending_up” filter is too restrictive. High drawdown and cost‑stress also flag risk. To improve we should widen the stop (or add a trailing stop), avoid the poorest session, and broaden regime filters.",
+   "Most rejections this cycle: out_of_sample_profit_factor_below_gate,walk_forw (14 of 18).",
+   "Both tested strategies failed across all sessions, years, and cost stress tiers due to an adverse profit factor (around 0.25 to 0.28) and excessive losses on stop exits. The fixed target-to-stop ratio and simple RSI threshold entries failed to capture sustainable momentum or trend continuation in XAUUSD. To address this, we introduce structural improvements such as session filters, tighter volatility regimes, and trailing or wider protective stops.",
+   "Most rejections this cycle: out_of_sample_profit_factor_below_gate,walk_forw (23 of 31)."
+  ],
+  "closest_so_far": [
+   {
+    "name": "modified modified modified NSXUSD NY-session pullback long in uptrend",
+    "oos_pf": 1000000.0,
+    "trades": 9,
+    "reason": "too_few_trades,too_few_out_of_sample_trades,walk_forward_share_below_gate,too_few_profitable_regimes,profit_concentration_above_gate,neighbor_parameters_not_pro"
+   },
+   {
+    "name": "modified NSXUSD NY-session pullback long in uptrend",
+    "oos_pf": 1000000.0,
+    "trades": 0,
+    "reason": "too_few_trades,too_few_out_of_sample_trades,walk_forward_share_below_gate,too_few_profitable_regimes,neighbor_parameters_not_profitable,adjusted_significance_fa"
+   },
+   {
+    "name": "modified refined modified XAU 5m prior-day-low reclaim long with trailing exit",
+    "oos_pf": 1000000.0,
+    "trades": 12,
+    "reason": "too_few_trades,too_few_out_of_sample_trades,walk_forward_share_below_gate,too_few_profitable_regimes,neighbor_parameters_not_profitable,adjusted_significance_fa"
+   }
+  ]
+ },
+ "selected_queries": [
+  "Nasdaq 100 1 minute trend continuation breakout empirical analysis",
+  "Gold 5 minute opening range breakout London session volume filter",
+  "US100 3 minute intraday momentum pullback statistical research",
+  "Gold 1 minute mean reversion Bollinger band trend filter research",
+  "Nasdaq 100 5 minute VWAP trend persistence quantitative study",
+  "Gold 3 minute session breakout volume confirmation research"
+ ],
+ "selected_urls": [],
+ "reasoning": "Past strategy failures emphasize the need for higher trade frequency combined with directional breakout triggers, trend alignment (EMA/VWAP/ADX), active session timing (London/NY), and appropriate stop/trailing configurations to overcome low trade counts and fee drag on XAUUSD and NSXUSD 1m, 3m, and 5m bars.",
+ "study": {
+  "date": "2026-12-27",
+  "market_study_computed_at": "2026-12-22T21:14:56.011863+00:00",
+  "window": null,
+  "window_note": "The planner input did not retain a candle date range."
+ },
+ "next_planned_studies": [
+  {
+   "query": "Nasdaq 100 1 minute trend continuation breakout empirical analysis",
+   "url": null
+  },
+  {
+   "query": "Gold 5 minute opening range breakout London session volume filter",
+   "url": null
+  },
+  {
+   "query": "US100 3 minute intraday momentum pullback statistical research",
+   "url": null
+  },
+  {
+   "query": "Gold 1 minute mean reversion Bollinger band trend filter research",
+   "url": null
+  },
+  {
+   "query": "Nasdaq 100 5 minute VWAP trend persistence quantitative study",
+   "url": null
+  },
+  {
+   "query": "Gold 3 minute session breakout volume confirmation research",
+   "url": null
+  }
+ ]
+}

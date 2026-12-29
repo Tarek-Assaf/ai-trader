@@ -1,0 +1,118 @@
+{
+ "schema_version": 1,
+ "cycle_id": "20261229T001510Z",
+ "planned_at": "2026-12-29T00:15:10.553461+00:00",
+ "provider": "planner",
+ "provider_result": "typed QueryPlan response",
+ "fallback_reason": "",
+ "input_snapshot": {
+  "markets": [
+   "NSXUSD",
+   "XAUUSD"
+  ],
+  "timeframes_minutes": [
+   1,
+   3,
+   5
+  ],
+  "max_queries": 6,
+  "already_searched": [
+   "US100 3 minute stochastic oscillator buy sell signals",
+   "gold 5 minute Renko pattern strategy",
+   "US100 1 minute momentum burst continuation strategy quantitative research",
+   "Gold 3 minute London session breakout strategy backtest",
+   "Nasdaq 100 5 minute moving average ribbon trend following quantitative paper",
+   "XAUUSD 1 minute VWAP expansion strategy research",
+   "US100 3 minute intraday range expansion method",
+   "Gold 5 minute session open momentum model",
+   "US100 1 minute momentum ignition strategy backtest",
+   "Gold 5 minute opening range breakout quantitative research",
+   "NSXUSD 3 minute exponential moving average trend persistence paper",
+   "XAUUSD 1 minute mean reversion Bollinger band width strategy",
+   "US100 5 minute volume weighted average price trend strategy",
+   "Gold 3 minute intraday momentum continuation model",
+   "US100 1 minute opening range breakout quantitative strategy research",
+   "Gold 5 minute momentum ignition intraday trading paper",
+   "NSXUSD 3 minute London session trend continuation model",
+   "XAUUSD 1 minute volume profile breakout strategy",
+   "Nasdaq 100 5 minute VWAP crossover quantitative study",
+   "Gold 3 minute session open mean reversion research"
+  ],
+  "lessons": [
+   "Both rejected strategies were over‑filtered (only 'ranging' regime and a single session) resulting in very few trades, low out‑of‑sample profit factor and cost‑stress failures. Tight stops and distant targets caused many stop exits. Broadening regimes and sessions, adding a trailing exit, and using clearer trend‑based entry conditions should increase trade count and improve profitability.",
+   "Most rejections this cycle: too_few_trades,too_few_out_of_sample_trades,out_ (16 of 19).",
+   "Most rejections this cycle: too_few_trades,too_few_out_of_sample_trades,out_ (2 of 4).",
+   "Most rejections this cycle: too_few_trades,too_few_out_of_sample_trades,out_ (9 of 12).",
+   "Most rejections this cycle: too_few_trades,too_few_out_of_sample_trades,out_ (8 of 10).",
+   "Most rejections this cycle: out_of_sample_profit_factor_below_gate,too_few_p (3 of 8).",
+   "Most rejections this cycle: too_few_trades,too_few_out_of_sample_trades,out_ (6 of 11).",
+   "The backtests show negative average PnL in every session and year, profit‑factor below 1, and cost‑stress worsening as costs rise. Losses are dominated by stop exits, indicating positions run too far against the market. No regime or session filters let the mean‑reversion logic trade in trending or volatile periods where it fails, and the wide ATR stops allow large drawdowns. Focusing on ranging regimes, the New York session, and tighter or more adaptive exits should improve results.",
+   "Most rejections this cycle: out_of_sample_profit_factor_below_gate,walk_forw (19 of 29).",
+   "The previous strategy suffered from severe drawdowns, high transaction costs relative to small average trade performance, and low profit factors across all sessions and years. It relied solely on a single moving average indicator without adequate volatility filters, session restrictions, or directional constraints to handle unfavorable market regimes.",
+   "Most rejections this cycle: out_of_sample_profit_factor_below_gate,walk_forw (12 of 14).",
+   "Most rejections this cycle: out_of_sample_profit_factor_below_gate,walk_forw (13 of 17)."
+  ],
+  "closest_so_far": [
+   {
+    "name": "modified NSXUSD NY-session pullback long in uptrend",
+    "oos_pf": 1000000.0,
+    "trades": 0,
+    "reason": "too_few_trades,too_few_out_of_sample_trades,walk_forward_share_below_gate,too_few_profitable_regimes,neighbor_parameters_not_profitable,adjusted_significance_fa"
+   },
+   {
+    "name": "modified modified modified NSXUSD NY-session pullback long in uptrend",
+    "oos_pf": 1000000.0,
+    "trades": 9,
+    "reason": "too_few_trades,too_few_out_of_sample_trades,walk_forward_share_below_gate,too_few_profitable_regimes,profit_concentration_above_gate,neighbor_parameters_not_pro"
+   },
+   {
+    "name": "modified refined modified XAU 5m prior-day-low reclaim long with trailing exit",
+    "oos_pf": 1000000.0,
+    "trades": 12,
+    "reason": "too_few_trades,too_few_out_of_sample_trades,walk_forward_share_below_gate,too_few_profitable_regimes,neighbor_parameters_not_profitable,adjusted_significance_fa"
+   }
+  ]
+ },
+ "selected_queries": [
+  "Nasdaq 100 1 minute trend continuation breakout quantitative paper",
+  "Gold 5 minute session momentum moving average crossover research",
+  "XAUUSD 1 minute intraday volatility breakout quantitative study",
+  "US100 3 minute price action continuation trading model",
+  "Gold 3 minute moving average pull back quantitative research",
+  "Nasdaq 100 5 minute opening range breakout paper"
+ ],
+ "selected_urls": [],
+ "reasoning": "Previous strategies suffered from being over-filtered and generating too few trades, or lacking proper trend/volatility alignment leading to excessive stopouts. We need to explore broader trend continuation and momentum breakout models on 1, 3, and 5-minute timeframes for US100 and XAUUSD with robust stop-loss designs and higher trade frequencies.",
+ "study": {
+  "date": "2026-12-29",
+  "market_study_computed_at": "2026-12-22T21:14:56.011863+00:00",
+  "window": null,
+  "window_note": "The planner input did not retain a candle date range."
+ },
+ "next_planned_studies": [
+  {
+   "query": "Nasdaq 100 1 minute trend continuation breakout quantitative paper",
+   "url": null
+  },
+  {
+   "query": "Gold 5 minute session momentum moving average crossover research",
+   "url": null
+  },
+  {
+   "query": "XAUUSD 1 minute intraday volatility breakout quantitative study",
+   "url": null
+  },
+  {
+   "query": "US100 3 minute price action continuation trading model",
+   "url": null
+  },
+  {
+   "query": "Gold 3 minute moving average pull back quantitative research",
+   "url": null
+  },
+  {
+   "query": "Nasdaq 100 5 minute opening range breakout paper",
+   "url": null
+  }
+ ]
+}

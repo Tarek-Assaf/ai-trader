@@ -1,0 +1,118 @@
+{
+ "schema_version": 1,
+ "cycle_id": "20261228T030521Z",
+ "planned_at": "2026-12-28T03:05:21.728002+00:00",
+ "provider": "planner",
+ "provider_result": "typed QueryPlan response",
+ "fallback_reason": "",
+ "input_snapshot": {
+  "markets": [
+   "NSXUSD",
+   "XAUUSD"
+  ],
+  "timeframes_minutes": [
+   1,
+   3,
+   5
+  ],
+  "max_queries": 6,
+  "already_searched": [
+   "Gold 1 minute momentum ignition New York session empirical research",
+   "Nasdaq 100 5 minute gap fill strategy Asian session quantitative research",
+   "Gold 3 minute high low breakout Asian session volatility study",
+   "Nasdaq 100 1 minute opening range breakout London session quantitative research empirical study",
+   "Gold 3 minute moving average crossover New York session volatility filter quantitative research",
+   "US100 5 minute volume weighted average price pullback London session trading strategy",
+   "Gold 1 minute mean reversion Asian session quantitative analysis empirical research",
+   "Nasdaq 100 3 minute momentum ignition New York session volatility breakout study",
+   "Gold 5 minute opening range breakout London session price action quantitative analysis",
+   "US100 1 minute momentum threshold session filter quantitative research",
+   "Gold 3 minute opening range breakout London session empirical study",
+   "Nasdaq 100 5 minute moving average crossover New York session volatility study",
+   "Gold 1 minute VWAP pullback Asian session trading strategy",
+   "US100 3 minute gap continuation London session empirical analysis",
+   "Gold 5 minute momentum breakout New York session volume confirmation",
+   "XAUUSD breakout trend following strategy rules",
+   "NSXUSD moving average crossover ATR stop loss",
+   "gold intraday momentum strategy parameters",
+   "XAUUSD momentum breakout london session",
+   "NSXUSD opening range breakout volatility filter"
+  ],
+  "lessons": [
+   "The backtest shows only five trades, with 80% of profit coming from a single New York trade while other sessions lose money. The low trade count, lack of out‑of‑sample trades, and profit concentration cause the gate failures. Adding filters for the profitable New York session and a trending‑up regime, plus a secondary entry condition (e.g., RSI) and a profit‑target exit, should increase trade frequency and diversify returns.",
+   "The backtests show profit almost exclusively from London/New York sessions while Asia trades lose, and only a few trades were generated, resulting in too few out‑of‑sample trades and a walk‑forward share of 0. The EMA > 0 entry is not selective and the single ATR stop exits early, causing trades in low‑volatility regimes. Adding regime or session filters and a profit‑target exit reduces loss‑making trades and should increase trade count and robustness.",
+   "Most rejections this cycle: too_few_trades,too_few_out_of_sample_trades,walk (12 of 18).",
+   "The strategy failed completely with a 0.0 win rate across all sessions and years because entering purely on low ATR without trend or momentum filters leads to constant whipsaws and negative expectancy, compounded by transaction costs.",
+   "Most rejections this cycle: too_few_trades,too_few_out_of_sample_trades,out_ (10 of 22).",
+   "The tested strategies underperformed due to loose stop-loss constraints and poor matching of entry conditions with market sessions. In particular, short entries on XAUUSD during the London session and long pullbacks on NSXUSD in New York suffered high drawdowns when volatility shifted or targets were too wide relative to ATR. Improvements require tighter risk controls, specific regime alignment, and refined stop-loss positioning.",
+   "Most rejections this cycle: out_of_sample_profit_factor_below_gate,walk_forw (7 of 14).",
+   "Most rejections this cycle: out_of_sample_profit_factor_below_gate,walk_forw (9 of 15).",
+   "Most rejections this cycle: out_of_sample_profit_factor_below_gate,walk_forw (12 of 19).",
+   "The tested strategies for NSXUSD and XAUUSD failed across multiple sessions and market regimes due to over-tight trailing stops and lack of broader structural confirmation. Particularly in New York sessions on 1-minute and 5-minute timeframes, low profit factor and high stop-out rates highlight the need for wider structural stops, inclusion of robust volatility or trend filters, and appropriate timeframes to filter out market noise.",
+   "The analyzed strategies suffered from low trade counts, negative profit factors, poor out-of-sample performance, and high sensitivity to transaction costs, leading to rejections across multiple walk-forward windows. To resolve these issues, we remove overly restrictive indicators and regime filters, broaden session windows, and ensure every strategy uses a valid stop exit.",
+   "Most rejections this cycle: out_of_sample_profit_factor_below_gate,walk_forw (12 of 23)."
+  ],
+  "closest_so_far": [
+   {
+    "name": "modified modified NSXUSD NY-session pullback long in uptrend",
+    "oos_pf": 1000000.0,
+    "trades": 0,
+    "reason": "too_few_trades,too_few_out_of_sample_trades,walk_forward_share_below_gate,too_few_profitable_regimes,neighbor_parameters_not_profitable,adjusted_significance_fa"
+   },
+   {
+    "name": "modified modified modified NSXUSD NY-session pullback long in uptrend",
+    "oos_pf": 1000000.0,
+    "trades": 9,
+    "reason": "too_few_trades,too_few_out_of_sample_trades,walk_forward_share_below_gate,too_few_profitable_regimes,profit_concentration_above_gate,neighbor_parameters_not_pro"
+   },
+   {
+    "name": "modified refined modified XAU 5m prior-day-low reclaim long with trailing exit",
+    "oos_pf": 1000000.0,
+    "trades": 12,
+    "reason": "too_few_trades,too_few_out_of_sample_trades,walk_forward_share_below_gate,too_few_profitable_regimes,neighbor_parameters_not_profitable,adjusted_significance_fa"
+   }
+  ]
+ },
+ "selected_queries": [
+  "US100 3 minute momentum breakout New York session empirical study",
+  "Gold 5 minute range expansion London session quantitative research",
+  "Nasdaq 100 1 minute trend continuation New York session trading strategy",
+  "Gold 3 minute moving average pullback London session quantitative analysis",
+  "US100 5 minute opening range breakout London session research",
+  "Gold 1 minute volatility breakout Asian session quantitative study"
+ ],
+ "selected_urls": [],
+ "reasoning": "Previous iterations suffered from low trade counts, over-restrictive filters, and high stop-out rates on 1-minute and 5-minute charts. We need empirical research and robust strategies focusing on breakout, pullback, and range expansion behaviors during specific high-liquidity windows (London and New York sessions) for Nasdaq 100 (NSXUSD) and Gold (XAUUSD) to increase trade frequency and improve walk-forward robustness.",
+ "study": {
+  "date": "2026-12-28",
+  "market_study_computed_at": "2026-12-22T21:14:56.011863+00:00",
+  "window": null,
+  "window_note": "The planner input did not retain a candle date range."
+ },
+ "next_planned_studies": [
+  {
+   "query": "US100 3 minute momentum breakout New York session empirical study",
+   "url": null
+  },
+  {
+   "query": "Gold 5 minute range expansion London session quantitative research",
+   "url": null
+  },
+  {
+   "query": "Nasdaq 100 1 minute trend continuation New York session trading strategy",
+   "url": null
+  },
+  {
+   "query": "Gold 3 minute moving average pullback London session quantitative analysis",
+   "url": null
+  },
+  {
+   "query": "US100 5 minute opening range breakout London session research",
+   "url": null
+  },
+  {
+   "query": "Gold 1 minute volatility breakout Asian session quantitative study",
+   "url": null
+  }
+ ]
+}

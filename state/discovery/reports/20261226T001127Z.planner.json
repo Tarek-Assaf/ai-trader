@@ -1,0 +1,118 @@
+{
+ "schema_version": 1,
+ "cycle_id": "20261225T223241Z",
+ "planned_at": "2026-12-25T22:32:41.764555+00:00",
+ "provider": "planner",
+ "provider_result": "typed QueryPlan response",
+ "fallback_reason": "",
+ "input_snapshot": {
+  "markets": [
+   "NSXUSD",
+   "XAUUSD"
+  ],
+  "timeframes_minutes": [
+   1,
+   3,
+   5
+  ],
+  "max_queries": 6,
+  "already_searched": [
+   "Nasdaq 100 3 minute momentum threshold entry frequency study",
+   "Gold 1 minute high frequency price action bounce strategy research",
+   "US100 1 minute intraday mean reversion strategy trade count profit factor",
+   "Gold 3 minute Bollinger band breakout strategy win rate optimization",
+   "Nasdaq 100 5 minute VWAP crossover strategy trade frequency research",
+   "Gold 5 minute momentum ignition strategy trade density volume filter",
+   "US100 3 minute opening range breakout stop loss optimization academic",
+   "Gold 1 minute session liquidity sweep breakout strategy performance",
+   "Nasdaq 100 1 minute momentum breakout frequency optimization",
+   "Gold 3 minute session breakout volume filter trade count",
+   "US100 5 minute trend continuation moving average trade density",
+   "Gold 1 minute scalping order flow imbalance frequency study",
+   "Nasdaq 100 3 minute opening range breakout strategy trade frequency",
+   "Gold 5 minute mean reversion Bollinger band trade count optimization",
+   "Nasdaq 100 1 minute gap continuation strategy frequency optimization academic research",
+   "Gold 5 minute opening range breakout frequency and trade count analysis",
+   "US100 3 minute volume weighted average price trend filter strategy study",
+   "Gold 3 minute moving average crossover optimization trade frequency",
+   "Nasdaq 100 5 minute volatility breakout strategy trade density research",
+   "Gold 1 minute order flow imbalance mean reversion strategy trade count"
+  ],
+  "lessons": [
+   "Most rejections this cycle: out_of_sample_profit_factor_below_gate,walk_forw (32 of 33).",
+   "Both strategies lose money in all sessions and under cost‑stress, with stop‑loss exits generating most losses while targets are rare. Profit factor and out‑of‑sample metrics fail because the setups trade in unfavorable regimes (e.g., ranging or low‑volatility) and lack protective filters. Adding regime / session filters and tighter or trailing exits can focus trades on stronger trends and reduce loss‑heavy stops.",
+   "Both XAUUSD short 5‑minute MA breakdown strategies lose money because stops dominate (high‑frequency losses, profit factor ≈ 0.3) and performance is especially poor in the Asian session. Cost‑stress amplifies losses and out‑of‑sample profit factor stays below the gate. Adding filters to avoid weak sessions, requiring stronger down‑trend conditions, and widening the stop distance while keeping a target improves win‑rate and reduces stop‑hit frequency.",
+   "Most rejections this cycle: out_of_sample_profit_factor_below_gate,walk_forw (29 of 40).",
+   "Most rejections this cycle: too_few_trades,too_few_out_of_sample_trades,out_ (5 of 12).",
+   "NY‑session pull‑back longs on NSXUSD lose most trades (‑64 net, PF 0.15) while London shows modest gains. Wide stops and a single trending‑up filter let losers survive. XAUUSD London short has no performance data, suggesting over‑fit. Improve by targeting profitable sessions, tightening stops, adding volatility regime filters, and using clearer exits.",
+   "Most rejections this cycle: too_few_trades,too_few_out_of_sample_trades,out_ (9 of 21).",
+   "Most rejections this cycle: out_of_sample_profit_factor_below_gate,walk_forw (18 of 22).",
+   "Most rejections this cycle: too_few_trades,too_few_out_of_sample_trades,walk (9 of 15).",
+   "The strategy fails because it trades a short bias on a fixed NY‑minute window without any market‑regime or session filter. This exposes it to low‑volatility periods where the 1.2 ATR stop is too tight versus the 2.0 ATR target, producing a very low profit‑factor and win‑rate. Adding regime or session constraints and adjusting the stop/target ratio (or adding a trailing stop) can improve the risk‑reward and filter out unprofitable conditions.",
+   "Most rejections this cycle: too_few_trades,too_few_out_of_sample_trades,out_ (13 of 14).",
+   "Most rejections this cycle: out_of_sample_profit_factor_below_gate,walk_forw (3 of 8)."
+  ],
+  "closest_so_far": [
+   {
+    "name": "modified modified NSXUSD NY-session pullback long in uptrend",
+    "oos_pf": 1000000.0,
+    "trades": 0,
+    "reason": "too_few_trades,too_few_out_of_sample_trades,walk_forward_share_below_gate,too_few_profitable_regimes,neighbor_parameters_not_profitable,adjusted_significance_fa"
+   },
+   {
+    "name": "modified modified modified NSXUSD NY-session pullback long in uptrend",
+    "oos_pf": 1000000.0,
+    "trades": 9,
+    "reason": "too_few_trades,too_few_out_of_sample_trades,walk_forward_share_below_gate,too_few_profitable_regimes,profit_concentration_above_gate,neighbor_parameters_not_pro"
+   },
+   {
+    "name": "modified refined modified XAU 5m prior-day-low reclaim long with trailing exit",
+    "oos_pf": 1000000.0,
+    "trades": 12,
+    "reason": "too_few_trades,too_few_out_of_sample_trades,walk_forward_share_below_gate,too_few_profitable_regimes,neighbor_parameters_not_profitable,adjusted_significance_fa"
+   }
+  ]
+ },
+ "selected_queries": [
+  "Nasdaq 100 5 minute moving average crossover filter strategy trade count study",
+  "Gold 3 minute session momentum breakout frequency optimization research",
+  "US100 1 minute opening range breakout volatility filter performance analysis",
+  "Gold 5 minute ATR trailing stop mean reversion strategy frequency",
+  "Nasdaq 100 3 minute trend continuation volume filter academic research",
+  "Gold 1 minute session liquidity sweep mean reversion performance"
+ ],
+ "selected_urls": [],
+ "reasoning": "Previous strategies failed due to low trade counts, poor out-of-sample performance, and excessive stop hits during low-volatility regimes. The new queries focus on volume filters, volatility thresholds, ATR-based trailing stops, and session-specific momentum/breakout configurations on 1, 3, and 5-minute timeframes for US100 and Gold to ensure sufficient trade frequency and robust regime filtering.",
+ "study": {
+  "date": "2026-12-25",
+  "market_study_computed_at": "2026-12-22T21:14:56.011863+00:00",
+  "window": null,
+  "window_note": "The planner input did not retain a candle date range."
+ },
+ "next_planned_studies": [
+  {
+   "query": "Nasdaq 100 5 minute moving average crossover filter strategy trade count study",
+   "url": null
+  },
+  {
+   "query": "Gold 3 minute session momentum breakout frequency optimization research",
+   "url": null
+  },
+  {
+   "query": "US100 1 minute opening range breakout volatility filter performance analysis",
+   "url": null
+  },
+  {
+   "query": "Gold 5 minute ATR trailing stop mean reversion strategy frequency",
+   "url": null
+  },
+  {
+   "query": "Nasdaq 100 3 minute trend continuation volume filter academic research",
+   "url": null
+  },
+  {
+   "query": "Gold 1 minute session liquidity sweep mean reversion performance",
+   "url": null
+  }
+ ]
+}

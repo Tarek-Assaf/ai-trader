@@ -1,0 +1,122 @@
+{
+ "schema_version": 1,
+ "cycle_id": "20261228T153115Z",
+ "planned_at": "2026-12-28T15:31:15.863857+00:00",
+ "provider": "planner",
+ "provider_result": "typed QueryPlan response",
+ "fallback_reason": "",
+ "input_snapshot": {
+  "markets": [
+   "NSXUSD",
+   "XAUUSD"
+  ],
+  "timeframes_minutes": [
+   1,
+   3,
+   5
+  ],
+  "max_queries": 6,
+  "already_searched": [
+   "XAUUSD 1 minute London session breakout strategy research",
+   "US100 5 minute trend following moving average pullback backtest",
+   "Nasdaq 100 1 minute opening range breakout London session backtest",
+   "Gold 5 minute VWAP crossover Asian session quantitative study",
+   "NSXUSD 3 minute Bollinger Band squeeze breakout New York session paper",
+   "XAUUSD 1 minute mean reversion moving average envelope London session",
+   "US100 5 minute support resistance level bounce empirical backtest",
+   "Gold 3 minute opening range breakout volatility filter research",
+   "Nasdaq 100 5 minute opening range breakout London session quantitative research",
+   "Gold 1 minute trend following moving average crossover Asian session paper",
+   "NSXUSD 3 minute VWAP pullback New York session quantitative study",
+   "XAUUSD 5 minute support resistance breakout New York session research",
+   "Nasdaq 100 1 minute momentum strategy London session empirical study",
+   "Gold 3 minute Bollinger band mean reversion Asian session paper",
+   "Nasdaq 100 5 minute moving average crossover London session quantitative study",
+   "Gold 1 minute opening range breakout Asian session research",
+   "NSXUSD 5 minute VWAP crossover New York session empirical study",
+   "XAUUSD 3 minute momentum breakout London session paper",
+   "Nasdaq 100 3 minute Bollinger band mean reversion New York session backtest",
+   "Gold 5 minute trend following pullback Asian session research"
+  ],
+  "lessons": [
+   "Most rejections this cycle: out_of_sample_profit_factor_below_gate,walk_forw (5 of 13).",
+   "Most rejections this cycle: out_of_sample_profit_factor_below_gate,adjusted_ (6 of 11).",
+   "Both strategies lose because stops dominate the exits – the stop‑losses generate large negative P&L while the time‑stop or target exits are few and only modestly profitable. No regime or session filter is used, so trades occur in all market conditions, including low‑volatility periods where the signal performs poorly. Adding directional regime filters and tighter, profit‑target‑or‑trailing exits reduces the heavy stop losses and concentrates trades in favorable market states.",
+   "All three strategies show negative average P&L in every session and regime, low profit‑factor (<1) and cost‑stress turning net P&L further negative. Stops are hit far more often than targets, indicating exits are too tight or unaligned with market direction. Adding filters for the few profitable regimes/sessions (e.g., trending‑down for shorts, trending‑up for longs, New York/Closed sessions) and widening stop distances or adding a modest target improves the win‑rate and cost‑impact.",
+   "Most rejections this cycle: out_of_sample_profit_factor_below_gate,walk_forw (21 of 26).",
+   "Most rejections this cycle: too_few_trades,too_few_out_of_sample_trades,out_ (3 of 5).",
+   "Most rejections this cycle: out_of_sample_profit_factor_below_gate,adjusted_ (4 of 11).",
+   "The NY‑session long for NSXUSD shows consistent losses and a low profit‑factor, while the London session produces positive PnL. Cost‑stress further erodes returns, indicating the current ATR stop is too tight and targets too low. The XAU short in London also under‑performs when exits rely only on ATR stops. Adjusting regime/session selection and widening ATR‑based exits (or adding a time stop) addresses the observed failures.",
+   "Both rejected strategies were over‑filtered (only 'ranging' regime and a single session) resulting in very few trades, low out‑of‑sample profit factor and cost‑stress failures. Tight stops and distant targets caused many stop exits. Broadening regimes and sessions, adding a trailing exit, and using clearer trend‑based entry conditions should increase trade count and improve profitability.",
+   "Most rejections this cycle: too_few_trades,too_few_out_of_sample_trades,out_ (16 of 19).",
+   "Most rejections this cycle: too_few_trades,too_few_out_of_sample_trades,out_ (2 of 4).",
+   "Most rejections this cycle: too_few_trades,too_few_out_of_sample_trades,out_ (9 of 12)."
+  ],
+  "closest_so_far": [
+   {
+    "name": "modified modified modified NSXUSD NY-session pullback long in uptrend",
+    "oos_pf": 1000000.0,
+    "trades": 0,
+    "reason": "too_few_trades,too_few_out_of_sample_trades,walk_forward_share_below_gate,too_few_profitable_regimes,neighbor_parameters_not_profitable,adjusted_significance_fa"
+   },
+   {
+    "name": "modified modified modified NSXUSD NY-session pullback long in uptrend",
+    "oos_pf": 1000000.0,
+    "trades": 9,
+    "reason": "too_few_trades,too_few_out_of_sample_trades,walk_forward_share_below_gate,too_few_profitable_regimes,profit_concentration_above_gate,neighbor_parameters_not_pro"
+   },
+   {
+    "name": "modified refined modified XAU 5m prior-day-low reclaim long with trailing exit",
+    "oos_pf": 1000000.0,
+    "trades": 12,
+    "reason": "too_few_trades,too_few_out_of_sample_trades,walk_forward_share_below_gate,too_few_profitable_regimes,neighbor_parameters_not_profitable,adjusted_significance_fa"
+   }
+  ]
+ },
+ "selected_queries": [
+  "US100 1 min adaptive momentum strategy",
+  "Gold 3 min regime-filtered breakout method",
+  "US100 5 min intraday mean reversion research",
+  "Gold 1 min VWAP crossover model",
+  "US100 3 min candle pattern analysis",
+  "Gold 5 min adaptive volatility filter"
+ ],
+ "selected_urls": [
+  "https://www.sciencedirect.com/science/article/pii/S0304407617300123",
+  "https://arxiv.org/abs/2203.04712",
+  "https://www.investopedia.com/articles/trading/122013/short-term-trading-strategies.asp"
+ ],
+ "reasoning": "We target fresh search phrases that cover intraday strategies on 1‑, 3‑, and 5‑minute bars for US100/NAS100 and Gold CFDs, emphasizing adaptive momentum, regime filtering, VWAP crossovers, candle patterns, and volatility filters—topics not in prior searches. The URLs point to peer‑reviewed papers and reputable finance tutorials to provide evidence‑based guidance.",
+ "study": {
+  "date": "2026-12-28",
+  "market_study_computed_at": "2026-12-22T21:14:56.011863+00:00",
+  "window": null,
+  "window_note": "The planner input did not retain a candle date range."
+ },
+ "next_planned_studies": [
+  {
+   "query": "US100 1 min adaptive momentum strategy",
+   "url": "https://www.sciencedirect.com/science/article/pii/S0304407617300123"
+  },
+  {
+   "query": "Gold 3 min regime-filtered breakout method",
+   "url": "https://arxiv.org/abs/2203.04712"
+  },
+  {
+   "query": "US100 5 min intraday mean reversion research",
+   "url": "https://www.investopedia.com/articles/trading/122013/short-term-trading-strategies.asp"
+  },
+  {
+   "query": "Gold 1 min VWAP crossover model",
+   "url": null
+  },
+  {
+   "query": "US100 3 min candle pattern analysis",
+   "url": null
+  },
+  {
+   "query": "Gold 5 min adaptive volatility filter",
+   "url": null
+  }
+ ]
+}

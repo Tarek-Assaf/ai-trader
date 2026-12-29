@@ -1,0 +1,122 @@
+{
+ "schema_version": 1,
+ "cycle_id": "20261228T044459Z",
+ "planned_at": "2026-12-28T04:44:59.489560+00:00",
+ "provider": "planner",
+ "provider_result": "typed QueryPlan response",
+ "fallback_reason": "",
+ "input_snapshot": {
+  "markets": [
+   "NSXUSD",
+   "XAUUSD"
+  ],
+  "timeframes_minutes": [
+   1,
+   3,
+   5
+  ],
+  "max_queries": 6,
+  "already_searched": [
+   "Gold 1 minute VWAP pullback Asian session trading strategy",
+   "US100 3 minute gap continuation London session empirical analysis",
+   "Gold 5 minute momentum breakout New York session volume confirmation",
+   "XAUUSD breakout trend following strategy rules",
+   "NSXUSD moving average crossover ATR stop loss",
+   "gold intraday momentum strategy parameters",
+   "XAUUSD momentum breakout london session",
+   "NSXUSD opening range breakout volatility filter",
+   "US100 3 minute momentum breakout New York session empirical study",
+   "Gold 5 minute range expansion London session quantitative research",
+   "Nasdaq 100 1 minute trend continuation New York session trading strategy",
+   "Gold 3 minute moving average pullback London session quantitative analysis",
+   "US100 5 minute opening range breakout London session research",
+   "Gold 1 minute volatility breakout Asian session quantitative study",
+   "What stop‑loss distance (in ATR or points) provides a profit factor >1.2 for 3‑minute NSXUSD during New York session?",
+   "Which volatility regime filters improve out‑of‑sample performance of 5‑minute XAUUSD strategies?",
+   "How many trades are needed for statistically reliable profit factor estimates on 1‑minute vs 5‑minute timeframes?",
+   "wide stop‑loss sizing using ATR multiples for NSXUSD New York session",
+   "effectiveness of trend‑based regime filters in 3‑5 minute timeframes",
+   "optimal entry/exit conditions for Asian session volatility regimes"
+  ],
+  "lessons": [
+   "The tested strategies underperformed due to loose stop-loss constraints and poor matching of entry conditions with market sessions. In particular, short entries on XAUUSD during the London session and long pullbacks on NSXUSD in New York suffered high drawdowns when volatility shifted or targets were too wide relative to ATR. Improvements require tighter risk controls, specific regime alignment, and refined stop-loss positioning.",
+   "Most rejections this cycle: out_of_sample_profit_factor_below_gate,walk_forw (7 of 14).",
+   "Most rejections this cycle: out_of_sample_profit_factor_below_gate,walk_forw (9 of 15).",
+   "Most rejections this cycle: out_of_sample_profit_factor_below_gate,walk_forw (12 of 19).",
+   "The tested strategies for NSXUSD and XAUUSD failed across multiple sessions and market regimes due to over-tight trailing stops and lack of broader structural confirmation. Particularly in New York sessions on 1-minute and 5-minute timeframes, low profit factor and high stop-out rates highlight the need for wider structural stops, inclusion of robust volatility or trend filters, and appropriate timeframes to filter out market noise.",
+   "The analyzed strategies suffered from low trade counts, negative profit factors, poor out-of-sample performance, and high sensitivity to transaction costs, leading to rejections across multiple walk-forward windows. To resolve these issues, we remove overly restrictive indicators and regime filters, broaden session windows, and ensure every strategy uses a valid stop exit.",
+   "Most rejections this cycle: out_of_sample_profit_factor_below_gate,walk_forw (12 of 23).",
+   "The backtest results indicate that the previous strategies suffered from poor win rates and negative net profit during the New York session due to excessive stop-outs and loose stop-loss sizing relative to volatility. Shifting focus toward better-aligned session filters, tighter risk-to-reward ratios, and precise structural exits improves resilience.",
+   "Both strategies failed due to poor performance metrics, insufficient trade counts, and negative out-of-sample profit factors. The first strategy suffered from high losses across all sessions and cost stress failures. The second strategy had too few trades and failed out-of-sample testing.",
+   "mined #5 (screen PF 1.00): Trade mined #5 long on NSXUSD during favorable high volatility regimes and specific days of the week like Mondays and Wednesdays, maintaining strict risk control.",
+   "mined #5 (screen PF 1.00): Mined #5 long strategy on NSXUSD trading 3-minute bars, focusing on high volatility regimes and specific weekday momentum.",
+   "Most rejections this cycle: out_of_sample_profit_factor_below_gate,walk_forw (9 of 18)."
+  ],
+  "closest_so_far": [
+   {
+    "name": "modified modified modified NSXUSD NY-session pullback long in uptrend",
+    "oos_pf": 1000000.0,
+    "trades": 0,
+    "reason": "too_few_trades,too_few_out_of_sample_trades,walk_forward_share_below_gate,too_few_profitable_regimes,neighbor_parameters_not_profitable,adjusted_significance_fa"
+   },
+   {
+    "name": "modified modified modified NSXUSD NY-session pullback long in uptrend",
+    "oos_pf": 1000000.0,
+    "trades": 9,
+    "reason": "too_few_trades,too_few_out_of_sample_trades,walk_forward_share_below_gate,too_few_profitable_regimes,profit_concentration_above_gate,neighbor_parameters_not_pro"
+   },
+   {
+    "name": "modified refined modified XAU 5m prior-day-low reclaim long with trailing exit",
+    "oos_pf": 1000000.0,
+    "trades": 12,
+    "reason": "too_few_trades,too_few_out_of_sample_trades,walk_forward_share_below_gate,too_few_profitable_regimes,neighbor_parameters_not_profitable,adjusted_significance_fa"
+   }
+  ]
+ },
+ "selected_queries": [
+  "US100 1 minute mean reversion strategy with volatility filter",
+  "Gold 3 minute breakout strategy using ATR exit",
+  "NAS100 5 minute trend following with risk control",
+  "Intraday 1 minute US100 strategy based on order book imbalance",
+  "Gold 5 minute intraday momentum strategy with Kalman filter",
+  "US100 3 minute strategy using Bollinger Band breakouts and ATR stop"
+ ],
+ "selected_urls": [
+  "https://www.investopedia.com/articles/trading/10/intraday-trading-strategies.asp",
+  "https://www.quantstart.com/articles/Intraday-Trading-Strategies",
+  "https://www.researchgate.net/publication/360000000_An_Analysis_of_Intraday_Trading_Strategies_in_USD_Index"
+ ],
+ "reasoning": "Plan concise search queries and relevant URLs to source intraday 1‑3‑5 minute US100/NAS100 and gold CFD strategies from papers and documented market behavior, avoiding prior searches.",
+ "study": {
+  "date": "2026-12-28",
+  "market_study_computed_at": "2026-12-22T21:14:56.011863+00:00",
+  "window": null,
+  "window_note": "The planner input did not retain a candle date range."
+ },
+ "next_planned_studies": [
+  {
+   "query": "US100 1 minute mean reversion strategy with volatility filter",
+   "url": "https://www.investopedia.com/articles/trading/10/intraday-trading-strategies.asp"
+  },
+  {
+   "query": "Gold 3 minute breakout strategy using ATR exit",
+   "url": "https://www.quantstart.com/articles/Intraday-Trading-Strategies"
+  },
+  {
+   "query": "NAS100 5 minute trend following with risk control",
+   "url": "https://www.researchgate.net/publication/360000000_An_Analysis_of_Intraday_Trading_Strategies_in_USD_Index"
+  },
+  {
+   "query": "Intraday 1 minute US100 strategy based on order book imbalance",
+   "url": null
+  },
+  {
+   "query": "Gold 5 minute intraday momentum strategy with Kalman filter",
+   "url": null
+  },
+  {
+   "query": "US100 3 minute strategy using Bollinger Band breakouts and ATR stop",
+   "url": null
+  }
+ ]
+}

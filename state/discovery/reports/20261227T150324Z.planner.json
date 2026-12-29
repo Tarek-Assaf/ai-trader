@@ -1,0 +1,118 @@
+{
+ "schema_version": 1,
+ "cycle_id": "20261227T133718Z",
+ "planned_at": "2026-12-27T13:37:18.370679+00:00",
+ "provider": "planner",
+ "provider_result": "typed QueryPlan response",
+ "fallback_reason": "",
+ "input_snapshot": {
+  "markets": [
+   "NSXUSD",
+   "XAUUSD"
+  ],
+  "timeframes_minutes": [
+   1,
+   3,
+   5
+  ],
+  "max_queries": 6,
+  "already_searched": [
+   "Gold 5 minute session liquidity sweep trend continuation empirical analysis",
+   "US100 1 minute intraday momentum mean reversion session volume filter",
+   "Gold 3 minute moving average ribbon volatility breakout statistical study",
+   "Nasdaq 100 5 minute VWAP pullback session volatility filter research",
+   "Gold 1 minute high low breakout New York session empirical study",
+   "US100 1 minute VWAP pullback intraday strategy",
+   "Gold 3 minute moving average crossover trend filter",
+   "US100 5 minute high low breakout strategy paper",
+   "Gold 1 minute session filter trend following strategy",
+   "US100 1 minute momentum breakout strategy research",
+   "Gold 3 minute ATR breakout intraday study",
+   "Nasdaq 100 5 minute opening range breakout London session quantitative analysis",
+   "Gold 5 minute VWAP crossover trend continuation empirical research",
+   "US100 5 minute liquidity sweep mean reversion statistical study",
+   "Gold 3 minute opening range breakout London close quantitative research",
+   "Nasdaq 100 5 minute intraday pullback moving average ribbon research",
+   "Gold 5 minute ATR trailing stop trend following strategy",
+   "opening range breakout intraday equity index",
+   "gold intraday session effects returns",
+   "volatility regime filter intraday trading"
+  ],
+  "lessons": [
+   "Most rejections this cycle: too_few_trades,too_few_out_of_sample_trades,out_ (9 of 14).",
+   "Most rejections this cycle: too_few_trades,too_few_out_of_sample_trades,out_ (6 of 12).",
+   "The 3m RSI short failed due to excessive trading frequency (7,214 trades) causing crippling transaction costs ($11,542 vs -$400 gross PnL) and naked counter-trend shorting into strong trends without regime context. To fix this, we increase timeframe to 5m to curb churn, restrict entries to liquid London and New York sessions, confine mean reversion strictly to confirmed ranging regimes with Bollinger confluence, and align trend setups with session VWAP and ADX filters.",
+   "Both rejected strategies rely only on RSI>70 for short entries, have no trend, regime or session filters, and use fixed ATR stop/target. The breakdown shows negative avg‑PnL across all sessions/years, low profit‑factor (<0.5) and deteriorating cost‑stress results, indicating trades are entered in ranging markets and are stopped out frequently. Adding down‑trend confirmation, focusing on higher‑PF sessions, and using time‑based or trailing exits can reduce losing trades and improve edge.",
+   "mined #4 (screen PF 1.28): A robust 5-minute long strategy on NSXUSD that demonstrates strong performance across multiple market conditions with a profitable segment ratio of 5/6 and sound cost stress resilience.",
+   "mined #4 (screen PF 1.28): Paper trade the 5-minute long strategy mined #4 on NSXUSD, leveraging its robust performance across multiple market regimes and sound cost stress resilience.",
+   "mined #4 (screen PF 1.28): Paper trade mined #4 on NSXUSD on a 5-minute timeframe, exploiting robust multi-regime performance and solid cost stress resilience.",
+   "mined #4 (screen PF 1.28): Trade mined #4 on NSXUSD on a 5-minute timeframe, leveraging its robust performance across multiple market regimes and sound cost stress resilience.",
+   "mined #4 (screen PF 1.28): Paper trade mined #4 on NSXUSD on a 5-minute timeframe, leveraging its robust multi-regime performance, solid cost-stress resilience, and strong out-of-sample profit factor.",
+   "Most rejections this cycle: out_of_sample_profit_factor_below_gate,walk_forw (5 of 12).",
+   "Most rejections this cycle: too_few_trades,too_few_out_of_sample_trades,walk (9 of 17).",
+   "Most rejections this cycle: too_few_trades,too_few_out_of_sample_trades,out_ (6 of 9)."
+  ],
+  "closest_so_far": [
+   {
+    "name": "modified modified NSXUSD NY-session pullback long in uptrend",
+    "oos_pf": 1000000.0,
+    "trades": 0,
+    "reason": "too_few_trades,too_few_out_of_sample_trades,walk_forward_share_below_gate,too_few_profitable_regimes,neighbor_parameters_not_profitable,adjusted_significance_fa"
+   },
+   {
+    "name": "modified modified modified NSXUSD NY-session pullback long in uptrend",
+    "oos_pf": 1000000.0,
+    "trades": 9,
+    "reason": "too_few_trades,too_few_out_of_sample_trades,walk_forward_share_below_gate,too_few_profitable_regimes,profit_concentration_above_gate,neighbor_parameters_not_pro"
+   },
+   {
+    "name": "modified refined modified XAU 5m prior-day-low reclaim long with trailing exit",
+    "oos_pf": 1000000.0,
+    "trades": 12,
+    "reason": "too_few_trades,too_few_out_of_sample_trades,walk_forward_share_below_gate,too_few_profitable_regimes,neighbor_parameters_not_profitable,adjusted_significance_fa"
+   }
+  ]
+ },
+ "selected_queries": [
+  "Gold 3 minute London session breakout volatility quantitative research",
+  "US100 5 minute moving average crossover London session quantitative study",
+  "Gold 1 minute opening range breakout London open empirical research",
+  "Nasdaq 100 3 minute VWAP breakout New York session empirical study",
+  "Gold 5 minute range breakout Asian session quantitative analysis",
+  "US100 3 minute momentum pullback London session research"
+ ],
+ "selected_urls": [],
+ "reasoning": "Previous searches focused heavily on 5-minute liquidity sweeps and various RSI/VWAP ideas which resulted in low trade counts and rejections due to strict out-of-sample and trade frequency constraints. We now explore session breakout, opening range, and momentum pullback variants across 1, 3, and 5-minute timeframes for XAUUSD and NSXUSD to generate higher trade frequency while maintaining robustness.",
+ "study": {
+  "date": "2026-12-27",
+  "market_study_computed_at": "2026-12-22T21:14:56.011863+00:00",
+  "window": null,
+  "window_note": "The planner input did not retain a candle date range."
+ },
+ "next_planned_studies": [
+  {
+   "query": "Gold 3 minute London session breakout volatility quantitative research",
+   "url": null
+  },
+  {
+   "query": "US100 5 minute moving average crossover London session quantitative study",
+   "url": null
+  },
+  {
+   "query": "Gold 1 minute opening range breakout London open empirical research",
+   "url": null
+  },
+  {
+   "query": "Nasdaq 100 3 minute VWAP breakout New York session empirical study",
+   "url": null
+  },
+  {
+   "query": "Gold 5 minute range breakout Asian session quantitative analysis",
+   "url": null
+  },
+  {
+   "query": "US100 3 minute momentum pullback London session research",
+   "url": null
+  }
+ ]
+}
