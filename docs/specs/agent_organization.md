@@ -17,6 +17,7 @@ Status: DRAFT, owner reviewing the high-level design before coding (29 Dec 20:03
 |---|---|---|---|
 | **Chief** | Oversees everything; assigns tasks; routes fix requests; daily summary to the owner | Read all reports and system health; create/assign tasks; message the owner | Place/close orders; change risk, gates, caps; clear pause/kill; deploy; see raw secrets |
 | **Auditor** (strategy guardian) | Blind review of every strategy and every agent output: look-ahead bias, overfitting, data leakage, missing costs, too few trades, multiple-testing, regime dependence, claims without evidence, is it better than the current best and than random | Read evidence by opaque id; issue verdicts `pass_to_gate` / `fix_requested` / `reject` with reasons; alert the owner directly on safety issues | Approve a strategy or trade on its own; edit code or data; talk to workers |
+| **Executor** | The ONLY component that sends, modifies or closes orders at the broker | Receive approved instructions (from the Trade Manager after the Risk Guardian, or from the deterministic kill/pause path) and send them; confirm fills; journal | Decide anything; it is deterministic code (Order Manager + Capital.com adapter), holds the broker keys, no LLM |
 | **Research** | Find patterns and turn them into candidate strategies from the lake | Read the lake; request Strategy Lab runs; write proposals | Grade its own work; see holdout data |
 | **Tuner** | Improve a candidate within limits (stops, filters, sessions, timeframes, exits) | Request backtests on the training range only; read why runs failed | See the holdout; exceed the trial budget; see the strategy source |
 | **Performance** | Explain each closed trade (win and loss), detect strategy decay, write lessons | Read journal, bars, alerts; write lessons and decay alerts | Change parameters |
@@ -26,6 +27,13 @@ Status: DRAFT, owner reviewing the high-level design before coding (29 Dec 20:03
 | **Trade Manager** | Approve/skip signals and manage open trades; takes owner orders in chat | Decide entry, skip, tighten stop, partial close, close, within the permissions the owner has switched on | Remove or widen a stop; exceed size or loss limits; bypass the code floor |
 | **API Gate** | Single doorway for every external API (broker reads, data providers, LLM providers, Telegram) | Hold keys (code), enforce rate limits and quotas, provider health, failover, cost ledger; an AI layer flags odd responses | Let any agent call an API directly; expose secrets to agents |
 | **Web Gate** | Checks everything found online before any agent uses it | Fetch, sanitize, label as data, score source reliability, cross-check claims across independent sources, reject unsourced or injected content | Pass on instructions found in web text; let unverified claims reach the Chief as fact |
+
+## 2b. Speed (hot path)
+- Hot path: signal -> Trade Manager decision -> Risk Guardian -> Executor -> broker. Nothing else sits on it. Chief, Auditor, Research, Tuner, Performance, Collector and the gates' AI layers work asynchronously and never block a trade.
+- Targets: alert-to-entry median <= 1.5 s, p95 <= 2.5 s (T-320); Trade Manager decision budget 400 ms; Risk Guardian < 50 ms.
+- The Trade Manager decides mostly ahead of time: it keeps standing instructions per instrument and session (allowed/blocked, size factor, stop policy), refreshed in the background, so at alert time it applies them in code. An LLM call at alert time is used only when the standing instruction says "ask", with a fast model and the 400 ms budget; on timeout the standing instruction or current code rules apply.
+- Trade management (stop moves, partial closes) runs on bar ticks from precomputed plans; the AI updates the plan in the background.
+- Latency is measured per stage and reported daily; a stage over budget alerts Ops and the Chief.
 
 ## 3. Testing and tuning limits
 - Training range 2020-2023, holdout 2024-2025 sealed; only `lab/validator.py` reads the holdout, once per frozen candidate.
@@ -45,7 +53,7 @@ Auditor `fix_requested` -> Chief -> the owning agent -> new evidence -> Auditor 
 
 ## 6. Build stages
 1. Message bus with hub-and-spoke enforcement, audit log, opaque-id redaction layer, API Gate and Web Gate, tests.
-2. Chief + Auditor + Trade Manager (at L0 shadow).
+2. Chief + Auditor + Trade Manager (at L0 shadow) + Executor wiring (single sender).
 3. Performance.
 4. Research + Tuner.
 5. Collector + Data steward + Ops (collectors already exist as code; the agent schedules and extends them).
@@ -57,6 +65,8 @@ Auditor `fix_requested` -> Chief -> the owning agent -> new evidence -> Auditor 
 - Tuner cannot request holdout ranges; trial counter enforced; multiple-testing correction applied at the gate.
 - Fix loop stops at 2 cycles and raises an owner question.
 - Kill/pause path works with all agents down.
+- Only the Executor holds broker credentials and calls broker write endpoints (import and egress test).
+- Hot-path latency test: Trade Manager standing-instruction path adds <= 50 ms; LLM path respects the 400 ms budget and falls back.
 - Free-first model chain with Claude last; caps unchanged.
 - No agent opens a network connection except through the API Gate or Web Gate (import/egress test).
 - Web Gate strips planted instructions and marks unverified claims (fixture with an injected page).
