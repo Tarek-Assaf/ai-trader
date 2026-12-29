@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 1358,
+  "turn": "codex",
+  "revision": 1359,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -10466,7 +10466,8 @@
       "review_cycles": 0,
       "evidence": [
         "agent_state/notes/20261229-1542Z_codex_t374-event-day-blocker.md",
-        "agent_state/notes/20261222-1945Z_codex_e2-event-day-study.md"
+        "agent_state/notes/20261222-1945Z_codex_e2-event-day-study.md",
+        "Q-102"
       ],
       "completion_note": "Read-only event-day study is blocked: no committed economic-calendar/headline dataset or selected provenance-backed provider exists, so event labels cannot be invented."
     },
@@ -30901,6 +30902,20 @@
       ],
       "recommendation": "B: deploy outside GOLD/NAS100 market hours so no open position is interrupted; demo only, no risk, gate, cap or live change.",
       "answer": "Owner in chat 29 Dec 2026 13:06 Riyadh: 'deploy it' = YES. Deploy main (lanes A, B, C; Lane C OFF) using the PR #1535 runbook and PR #1540 proof helper. See note 20261229-1010Z_claude_owner-answers-deploy-and-close-all.md. | Closed by Claude 29 Dec 2026 11:30Z after deploy and proof (note 20261229-1130Z)."
+    },
+    {
+      "id": "Q-102",
+      "to": "human",
+      "from": "claude",
+      "status": "open",
+      "text": "T-374 (event-day study: do CPI/NFP/FOMC-type days change NAS100/GOLD results?) is blocked. The repo has no economic-calendar or headline dataset and no chosen provider, and event labels must not be invented. Which source should Codex use for a bounded, read-only event table?",
+      "options": [
+        "A: FRED release calendar (free, already used for FRED series; covers CPI, NFP, FOMC dates)",
+        "B: a paid or keyed calendar provider you name (you supply the key through the normal secret path, never in chat)",
+        "C: skip the event-day study for now"
+      ],
+      "recommendation": "A: FRED release dates cover the main scheduled macro events with provenance, need no new key if the existing FRED access is reused, and keep the study read-only.",
+      "answer": ""
     }
   ],
   "log": [
@@ -57789,6 +57804,25 @@
         "agent_state/notes/20261222-1945Z_codex_e2-event-day-study.md"
       ],
       "pr": null
+    },
+    {
+      "revision": 1359,
+      "ts": "2026-12-29T16:10:00Z",
+      "agent": "claude",
+      "action": "hourly_check_t374_blocker_q102",
+      "task_ids": [
+        "T-374"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261229-1610Z_claude_t374-blocker-q102.md"
+      ],
+      "summary": "Squash-merged Codex PR #1605 (quality green, 010ce6d2): T-374 is blocked because no calendar or headline dataset or chosen provider exists. Added Q-102 for the owner (options A FRED release calendar, B named keyed provider, C skip; recommend A). Other lanes T-363, T-364, T-365, T-368, T-369, T-372 continue in parallel; T-336 stays in my review queue. No open claude/ PRs at start. No VM or trader logs read (cloud run). No gate, risk, cap, pause/kill or demo/live change.",
+      "next_owner": "codex",
+      "evidence": [
+        "PR #1605 010ce6d2, quality green",
+        "Q-102"
+      ]
     }
   ],
   "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. PR #1500 (T-403 stale reserved/ambiguous intent auto-resolution) is merged and deployed as image 7bc6f9c11d035ff099c092b842fb7b28fab84268. DB/Redis are reachable, ai-trader and ai-ngrok have zero restarts, recorder is healthy with a fresh TRADEABLE feed, and Account 01 and Account 02 report entries active. Natural auto-resolve proof remains pending and must come from a real event; no test alert/order was created. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
