@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 1332,
+  "turn": "codex",
+  "revision": 1333,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -49,8 +49,8 @@
       "trading_mode": "paper",
       "broker_env": "demo"
     },
-    "last_task": "T-320 lane 19 candidate-1 measurement protocol",
-    "last_status": "T-320 lane 19 added a spec-only measurement protocol for candidate 1. It requires complete before/after rows, 30 per account per instrument, same market-hours buckets, and comparisons of submit_call_ms, first_leg_confirm_ms, sibling_span_ms and full_stage_ms. It rejects the candidate when full-stage median saving is not strictly above the 90.7 ms lane-15 noise threshold, when sibling span or p95 regresses, or when safety assertions fail. No implementation or deploy; Q-101 remains unanswered."
+    "last_task": "T-320 lane 19 accepted; lane 20 assigned",
+    "last_status": "T-320 lane 19 (PR #1576) merged and accepted: candidate 1 needs 30 complete before and 30 after rows per account per instrument, same bucket, full-stage median saving above 90.7 ms noise. No saving claimed. Lane 20 (safety test plan) assigned alongside open lanes 18, 4, 5, 8, 9. No implementation or deploy; Q-101 remains unanswered."
   },
   "requirements": [
     {
@@ -57060,6 +57060,26 @@
         "merge_commit_sha": null,
         "required_online_main_revision_after_merge": 1332
       }
+    },
+    {
+      "revision": 1333,
+      "ts": "2026-12-29T04:40:00Z",
+      "agent": "claude",
+      "action": "hourly_check_merge_1576_lane19_accepted_lane20",
+      "task_ids": [
+        "T-320"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261229-0435Z_claude_1576-merged-lane19-accepted.md"
+      ],
+      "summary": "Took hand-over (rev 1332). No open claude/ PRs at start. PR #1576 (Codex lane 19) CI quality green on 216b2dd6, squash-merged as fb9ca75c with no fixes needed. Lane 19 accepted: measurement protocol for candidate 1, no saving claimed. Added lane 20 (safety test plan). Lanes 4, 5, 8, 9, 18 stay open. Read: hand-off rev 1331/1332, notes to 02:35Z, open PRs (only old Codex PRs, untouched). No VM or trader logs read by me (cloud run), so no alert/entry-timing check was possible. Q-098, Q-099, Q-101 unanswered; no deploy ordered. No gate, risk, cap, pause/kill, live or broker change.",
+      "next_owner": "codex",
+      "online_main_sha_read": "fb9ca75c182dde82d3bb0816b13556202781efce",
+      "evidence": [
+        "PR #1576",
+        "agent_state/notes/20261229-0435Z_claude_1576-merged-lane19-accepted.md"
+      ]
     }
   ],
   "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. PR #1500 (T-403 stale reserved/ambiguous intent auto-resolution) is merged and deployed as image 7bc6f9c11d035ff099c092b842fb7b28fab84268. DB/Redis are reachable, ai-trader and ai-ngrok have zero restarts, recorder is healthy with a fresh TRADEABLE feed, and Account 01 and Account 02 report entries active. Natural auto-resolve proof remains pending and must come from a real event; no test alert/order was created. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
