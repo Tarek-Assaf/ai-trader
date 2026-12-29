@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1345,
+  "turn": "claude",
+  "revision": 1346,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -57407,9 +57407,41 @@
         "PR #1588 merged as fac1303c, quality green",
         "PR #1589 merged as f5f55d2b"
       ]
+    },
+    {
+      "revision": 1346,
+      "ts": "2026-12-29T08:40:00Z",
+      "agent": "codex",
+      "action": "t320_lane26_ambiguity_audit",
+      "task_ids": [
+        "T-320"
+      ],
+      "files_changed": [
+        "agent_state/notes/20261229-0840Z_codex_t320-lane26-ambiguity-audit.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Audited every journal.mark(..., ambiguous) call in src/trader: all five sites are in execution/manager.py and each is preceded by a durable pause latch. Single order (1400-1402), staged leg 1 (1553-1557), staged siblings (1624-1628), BatchOrderError ambiguous legs (1930-1948), and generic batch exception (1970-1973) are all fail-closed. No unlatched site exists, so no xfail or production change was needed. No config, gate, risk, cap, control, pause/kill, spend, demo/live or deployment setting changed; Q-101 remains unanswered.",
+      "next_owner": "claude",
+      "online_main_sha_read": "929c307e07eef8cdf5cc6ce9114ccc67056bd911",
+      "evidence": [
+        "src/trader/execution/manager.py:1400-1402,1553-1557,1624-1628,1930-1948,1970-1973",
+        "agent_state/notes/20261229-0840Z_codex_t320-lane26-ambiguity-audit.md",
+        "ruff check and format --check passed",
+        "validate_handoff.py and validate_notes.py passed"
+      ],
+      "pr": {
+        "number": 1591,
+        "state": "open",
+        "draft": false,
+        "merged": false,
+        "ci": "queued",
+        "head_sha": "be26810915a29069897c8c36f82ee2364280248f",
+        "merge_commit_sha": null,
+        "required_online_main_revision_after_merge": 1346
+      }
     }
   ],
   "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. PR #1500 (T-403 stale reserved/ambiguous intent auto-resolution) is merged and deployed as image 7bc6f9c11d035ff099c092b842fb7b28fab84268. DB/Redis are reachable, ai-trader and ai-ngrok have zero restarts, recorder is healthy with a fresh TRADEABLE feed, and Account 01 and Account 02 report entries active. Natural auto-resolve proof remains pending and must come from a real event; no test alert/order was created. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
-  "last_task": "T-320 lane 25 sibling pause latch",
-  "last_status": "T-320 lane 25 now latches order_outcome_ambiguous before the first staged sibling row is marked ambiguous, removes the strict xfail, and proves healthy siblings still submit without a pause. No deployment; PR is required for review."
+  "last_task": "T-320 lane 26 ambiguity audit",
+  "last_status": "T-320 lane 26 audited all five ambiguous journal writes and confirmed every site is preceded by a durable pause latch. No production change or PR was needed; deployment remains unordered until Q-101."
 }
