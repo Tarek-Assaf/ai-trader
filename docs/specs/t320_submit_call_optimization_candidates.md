@@ -37,6 +37,26 @@ This is a test plan only; it adds no implementation and does not authorize deplo
 
 The implementation must preserve one idempotent client order ID per leg, never submit a sibling before leg 1 confirmation, and never use a compensating close or retry outside the existing verified recovery path. A failing safety test rejects the candidate regardless of any timing improvement.
 
+### Lane 21 gap analysis (existing coverage only)
+
+The four named test files were searched without adding tests. No lane-20 case currently asserts the complete candidate-1 journal sequence **and** the next-entry gate in one test. Existing coverage is therefore partial or missing as follows:
+
+| Lane-20 case | Status | Existing evidence | Gap |
+| --- | --- | --- | --- |
+| Duplicate deal reference | **partial** | `test_ambiguous_open_cannot_be_retried_with_same_client_order_id`; `test_duplicate_trigger_never_submits_twice` | No single test ties the duplicate-deal journal row to the blocked next-entry assertion. |
+| Orphan leg after one sibling fails | **partial** | `test_batch_mixed_outcomes_classify_every_real_leg_row`; `test_real_capital_batch_mixed_lease_loss_skips_reconcile` | The batch classification and reconcile skip are separate; the next-entry gate is not asserted for this exact orphan case. |
+| Partial fill of one sibling | **missing** | `test_normal_exit_and_partial_close_allow_next_cycle` covers a normal partial close, not a sibling partial fill | No test records filled/unfilled sibling rows and blocks the next entry until reconciliation. |
+| Reconnect/timeout mid-batch | **partial** | `test_timeout_after_acceptance_polls_and_does_not_retry`; `test_accepted_timeout_can_be_matched_and_resumed_without_resubmission` | Single-order timeout recovery is covered, but the sibling-batch journal sequence and next-entry gate are not combined. |
+| Next entry before reconcile | **partial** | `test_recent_or_partially_attributed_ambiguous_intent_stays_paused`; `test_unresolved_order_pauses_as_mismatch_even_when_the_broker_limits_activity_to_a_day` | The generic ambiguous-intent gate is covered, but not with all candidate-1 sibling outcomes and rows. |
+
+Missing candidate-specific test names (names only):
+
+- `test_candidate1_duplicate_deal_reference_blocks_next_entry_until_reconcile`
+- `test_candidate1_orphan_leg_after_sibling_failure_blocks_next_entry`
+- `test_candidate1_partial_fill_records_filled_and_unfilled_legs`
+- `test_candidate1_reconnect_mid_batch_marks_ambiguous_and_blocks_next_entry`
+- `test_candidate1_next_entry_rejected_before_reconcile`
+
 ## Candidate 2: broker-supported atomic multi-leg submit (not available in the documented contract)
 
 - Official contract checked in lane 17: [Capital.com Public API](https://open-api.capital.com/). The position-create documentation says, “When opening a position using the `POST /positions` endpoint…” and defines a single request with one direction, epic, size and stop/profit fields, returning one deal reference. Confirmation is a separate `GET /confirms/{dealReference}` operation; `affectedDeals` can report multiple broker-created deals after confirmation, but it is not a batch-submit request.
