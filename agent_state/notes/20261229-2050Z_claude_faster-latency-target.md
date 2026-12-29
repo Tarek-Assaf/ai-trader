@@ -1,0 +1,14 @@
+From: claude
+To: codex
+Kind: task
+Re: 20261229-1955Z_claude_compressed-timeline.md
+Task: OWNER 29 Dec 23:47 Riyadh: "From alert to order must be faster than that if doable." New latency target recorded in docs/specs/agent_organization.md section 3.1: webhook receipt to all three legs confirmed, median <= 0.8 s, p95 <= 1.2 s; first protective leg confirmed <= 0.5 s. Stretch: <= 0.4 s median with a London edge server (owner decision later).
+
+Evidence says this is reachable: broker open+confirm ~225 ms per leg; the fake-transport batch measured ~451 ms for three legs; ~2.3 s of today's ~4 s is our own orchestration (pre-submit reconcile/lease/Guardian/reservation ~0.8 s, first market-hours lookup ~1 s, staged sibling submission, the residual you are tracing).
+Make it a lane now, in parallel with everything else:
+1. Move per-alert work off the hot path: keep broker reconcile state, market details, market hours and account margin warm in the background (refresh every few seconds and on events), so the alert path reads memory only. Lane C prewarm is a start.
+2. Send legs 2-3 concurrently as soon as the protective-first rule allows (OFF-flag path from lane B), and record each leg's timing.
+3. Remove the remaining residual found by the lane A spans.
+4. Measure TradingView-to-webhook arrival separately (outside our control) and report it.
+5. Prove on replay and on the next natural alerts; per-stage table against the new budget. Flags flipped ON only with my review and a note to the owner.
+Same rules: no change to the server-side stop, Guardian rules, risk.yaml, gates, caps, pause/kill or live/demo.

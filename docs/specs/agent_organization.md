@@ -117,9 +117,10 @@ sequenceDiagram
 | Webhook receipt to SI decision | 50 ms |
 | Optional Trade Manager AI | 400 ms hard timeout |
 | Risk Guardian | 50 ms |
-| Executor pre-submit (reconcile cache, lease, reservation) | 200 ms |
-| Broker submit and confirm, three legs | per T-320 work |
-| **Total alert-to-entry** | **median <= 1.5 s, p95 <= 2.5 s** |
+| Executor pre-submit (reconcile cache, lease, reservation) | 100 ms (reconcile and market-hours data kept warm in the background, not fetched per alert) |
+| Broker submit and confirm, three legs | ~0.45 s (legs sent concurrently after the protective-first rule; one open + one confirm round trip each) |
+| **Total, webhook receipt to all legs confirmed** | **median <= 0.8 s, p95 <= 1.2 s** (owner, 29 Dec: faster than the old 1.5 s / 2.5 s); first protective leg confirmed <= 0.5 s |
+| Stretch (London edge server for the hot path, owner decision) | median <= 0.4 s |
 
 ### 3.2 Standing instruction (SI) schema (`agent_si` table, cached in memory)
 ```yaml
