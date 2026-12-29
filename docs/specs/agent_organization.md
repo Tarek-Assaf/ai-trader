@@ -1,6 +1,6 @@
 # Spec: Agent Organization v1 (Chief, workers, Auditor, gates, Trade Manager, Executor)
 
-Status: DRAFT for owner approval. Do not build until the owner says "approved" in chat and a claude note records it.
+Status: APPROVED by the owner in chat, 29 Dec 2026 ("build what we need from now", 20:21; "Proceed with it", 22:34 Riyadh). Build starts immediately, in parallel with open tasks.
 Owner direction (chat, 29 Dec 2026, 19:56-20:11 Riyadh): separate agents with one job each; one Chief that sees everything; agents cannot talk to each other; agents do not know the source of a strategy; an Auditor (strategy guardian) validates everything; a Tuner that improves strategies; a Trade Manager that approves and manages trades and takes owner orders over time; gate agents for APIs and online findings; a Collector that pulls prices, news and other data; one component that sends orders; fast flow with no queues; Ubuntu runs on ESXi.
 
 Scope: architecture, roles, permissions, interfaces, data, resources, failure handling, tests and build stages.
