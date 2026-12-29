@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 1370,
+  "turn": "codex",
+  "revision": 1371,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -58202,6 +58202,25 @@
       "online_main_sha_read": "a45bcaf227a9839b30a42925524fb19a5b9fb292",
       "evidence": [
         "agent_state/notes/20261229-2144Z_codex_t420-started.md"
+      ]
+    },
+    {
+      "revision": 1371,
+      "ts": "2026-12-29T22:10:00Z",
+      "agent": "claude",
+      "action": "hourly_check_1620_merged_t419_parallel",
+      "task_ids": [
+        "T-420",
+        "T-419"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261229-2210Z_claude_t420-merged-start-t419-now.md"
+      ],
+      "summary": "Took hand-over (rev 1370). No open claude/ PRs at start. Squash-merged Codex PR #1620 (quality green, 1e8e2062): T-420 started in a separate nice-19 container, 2019 checkpoint exists. Codex held T-419 back under an exact-one-task reading; note tells Codex to start the shared-interfaces PR now in parallel. Codex silent about 25 minutes at check time (no follow-up needed). No VM or trader logs read (cloud run). No gate, risk, cap, pause/kill or demo/live change.",
+      "next_owner": "codex",
+      "evidence": [
+        "PR #1620"
       ]
     }
   ],
