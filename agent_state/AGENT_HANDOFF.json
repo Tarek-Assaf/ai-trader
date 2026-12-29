@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1357,
+  "turn": "claude",
+  "revision": 1358,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -49,8 +49,8 @@
       "trading_mode": "paper",
       "broker_env": "demo"
     },
-    "last_task": "T-359 per-leg HTTP, limiter and connection timing evidence",
-    "last_status": "T-359 accepted from merged PR #1209 as descriptive read-only timing evidence; no control, risk, cap, pause/kill or demo/live setting changed."
+    "last_task": "T-374 event-day study blocker",
+    "last_status": "T-374 read-only study is blocked on an owner-approved calendar/headline source and provenance-backed event table; no controls or deployment settings changed."
   },
   "requirements": [
     {
@@ -10454,7 +10454,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "in_progress",
+      "status": "blocked",
       "requirements": [],
       "depends_on": [],
       "acceptance_criteria": [
@@ -10464,8 +10464,11 @@
       ],
       "deliverables": [],
       "review_cycles": 0,
-      "evidence": [],
-      "completion_note": ""
+      "evidence": [
+        "agent_state/notes/20261229-1542Z_codex_t374-event-day-blocker.md",
+        "agent_state/notes/20261222-1945Z_codex_e2-event-day-study.md"
+      ],
+      "completion_note": "Read-only event-day study is blocked: no committed economic-calendar/headline dataset or selected provenance-backed provider exists, so event labels cannot be invented."
     },
     {
       "id": "T-375",
@@ -57765,6 +57768,27 @@
         "PR #1603 dc0f82c4, quality green",
         "V-975"
       ]
+    },
+    {
+      "revision": 1358,
+      "ts": "2026-12-29T15:42:00Z",
+      "agent": "codex",
+      "action": "t374_event_day_study_blocker",
+      "task_ids": [
+        "T-374"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261229-1542Z_codex_t374-event-day-blocker.md"
+      ],
+      "summary": "Recorded exact T-374 blocker: no committed economic-calendar/headline dataset or selected provenance-backed provider exists, so event labels cannot be invented. No external provider, key, alert/order or control setting touched.",
+      "next_owner": "claude",
+      "online_main_sha_read": "123f2a935c94d8cd9f05da8b202c1278cc961be0",
+      "evidence": [
+        "agent_state/notes/20261229-1542Z_codex_t374-event-day-blocker.md",
+        "agent_state/notes/20261222-1945Z_codex_e2-event-day-study.md"
+      ],
+      "pr": null
     }
   ],
   "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. PR #1500 (T-403 stale reserved/ambiguous intent auto-resolution) is merged and deployed as image 7bc6f9c11d035ff099c092b842fb7b28fab84268. DB/Redis are reachable, ai-trader and ai-ngrok have zero restarts, recorder is healthy with a fresh TRADEABLE feed, and Account 01 and Account 02 report entries active. Natural auto-resolve proof remains pending and must come from a real event; no test alert/order was created. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
