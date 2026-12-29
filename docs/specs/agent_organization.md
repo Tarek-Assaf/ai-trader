@@ -2,7 +2,7 @@
 
 Owner direction, 29 Dec 2026 (chat): "Agents do jobs. Chief takes a look at everything. Agents don't know the source of the strategy. Agents can't communicate so they can't work together and give us false ideas. Someone like a strategy guardian or auditor that can validate if it's working fine, if it's the best, any mistakes and more stuff."
 
-Status: approved direction for design and build in stages. Starts after the open tasks in note 20261229-1010Z close. Nothing here changes `config/risk.yaml`, gates, AI caps, pause/kill or demo/live.
+Status: DRAFT, owner reviewing the high-level design before coding (29 Dec 20:03). Build in stages. Starts after the open tasks in note 20261229-1010Z close. Nothing here changes `config/risk.yaml`, gates, AI caps, pause/kill or demo/live.
 
 ## 1. Principles
 1. **One job per agent.** Each agent has one role, its own prompt in `src/trader/agents/prompts/`, its own tool allow-list and its own budget.
@@ -22,7 +22,9 @@ Status: approved direction for design and build in stages. Starts after the open
 | **Performance** | Explain each closed trade (win and loss), detect strategy decay, write lessons | Read journal, bars, alerts; write lessons and decay alerts | Change parameters |
 | **Data steward** | Watch feeds and the lake: gaps, stale or wrong data | Read feeds, lake health; raise data alerts | Edit data in place |
 | **Ops** | Watch containers, disk, backups, latency | Read health, logs, metrics; open tickets | Restart, deploy, change config |
-| **Trade Manager** (later stage) | Approve/skip signals and manage open trades | Propose entry, skip, tighten stop, partial close, close | Remove or widen a stop; exceed size or loss limits; bypass the code floor |
+| **Trade Manager** | Approve/skip signals and manage open trades; takes owner orders in chat | Decide entry, skip, tighten stop, partial close, close, within the permissions the owner has switched on | Remove or widen a stop; exceed size or loss limits; bypass the code floor |
+| **API Gate** | Single doorway for every external API (broker reads, data providers, LLM providers, Telegram) | Hold keys (code), enforce rate limits and quotas, provider health, failover, cost ledger; an AI layer flags odd responses | Let any agent call an API directly; expose secrets to agents |
+| **Web Gate** | Checks everything found online before any agent uses it | Fetch, sanitize, label as data, score source reliability, cross-check claims across independent sources, reject unsourced or injected content | Pass on instructions found in web text; let unverified claims reach the Chief as fact |
 
 ## 3. Testing and tuning limits
 - Training range 2020-2023, holdout 2024-2025 sealed; only `lab/validator.py` reads the holdout, once per frozen candidate.
@@ -35,17 +37,17 @@ Status: approved direction for design and build in stages. Starts after the open
 ## 4. Fix loop
 Auditor `fix_requested` -> Chief -> the owning agent -> new evidence -> Auditor again (blind, new opaque id). Maximum 2 fix cycles; on the third problem the Chief brings options and a recommendation to the owner.
 
-## 5. Trade Manager (stage 5, owner decision required to switch on)
+## 5. Trade Manager (built with the first stages; permissions switched on by the owner step by step)
 - The AI may be more careful than the code, never less. Code floor kept: stop on every trade (tighten only), size and loss limits, kill/pause without the LLM, time budget with fallback to current code rules.
-- Rollout: shadow decisions beside live alerts -> compare over enough trades -> demo Account 02 -> both demo accounts. Switching on at any step needs the owner's explicit yes, recorded as a decision.
+- Permission levels, each switched on only by the owner's explicit order in chat, recorded as a decision: L0 shadow (decides on paper beside live alerts); L1 may skip signals and tighten stops; L2 may take partial profits and close early; L3 may approve entries from findings or owner requests. Demo first, Account 02 before Account 01; live only by separate owner decision.
+- Owner orders in chat ("close gold now", "no trades before CPI") go through the Trade Manager, still under the code floor; stop/kill/pause stay deterministic.
 
 ## 6. Build stages
-1. Message bus with hub-and-spoke enforcement, audit log, opaque-id redaction layer, tests.
-2. Chief + Auditor.
+1. Message bus with hub-and-spoke enforcement, audit log, opaque-id redaction layer, API Gate and Web Gate, tests.
+2. Chief + Auditor + Trade Manager (at L0 shadow).
 3. Performance.
 4. Research + Tuner.
 5. Data steward + Ops.
-6. Trade Manager in shadow mode only.
 
 ## 7. Acceptance tests (each stage)
 - Worker-to-worker message rejected; only Chief routes.
@@ -55,3 +57,6 @@ Auditor `fix_requested` -> Chief -> the owning agent -> new evidence -> Auditor 
 - Fix loop stops at 2 cycles and raises an owner question.
 - Kill/pause path works with all agents down.
 - Free-first model chain with Claude last; caps unchanged.
+- No agent opens a network connection except through the API Gate or Web Gate (import/egress test).
+- Web Gate strips planted instructions and marks unverified claims (fixture with an injected page).
+- Trade Manager: cannot widen or remove a stop, exceed size or loss limits, or act above its switched-on level (tests per level); timeout falls back to code rules.
