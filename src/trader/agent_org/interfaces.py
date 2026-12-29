@@ -122,7 +122,9 @@ class EvidencePackage(BaseModel):
 class GateClient(Protocol):
     """Only gates may perform external reads; agents receive structured data."""
 
-    async def request(self, provider: str, operation: str, payload: Mapping[str, Any]) -> Mapping[str, Any]:
+    async def request(
+        self, provider: str, operation: str, payload: Mapping[str, Any]
+    ) -> Mapping[str, Any]:
         ...
 
 
