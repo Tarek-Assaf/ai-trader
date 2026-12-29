@@ -119,6 +119,7 @@ sequenceDiagram
 | Risk Guardian | 50 ms |
 | Executor pre-submit (reconcile cache, lease, reservation) | 100 ms (reconcile and market-hours data kept warm in the background, not fetched per alert) |
 | Broker submit and confirm, three legs | ~0.45 s (legs sent concurrently after the protective-first rule; one open + one confirm round trip each) |
+| **Our own processing, webhook receipt to first order request on the wire (excludes TradingView and broker time)** | **median <= 50 ms, p95 <= 100 ms**; no added wait between legs (owner, 29 Dec 23:51) |
 | **Total, webhook receipt to all legs confirmed** | **median <= 0.8 s, p95 <= 1.2 s** (owner, 29 Dec: faster than the old 1.5 s / 2.5 s); first protective leg confirmed <= 0.5 s |
 | Stretch (London edge server for the hot path, owner decision) | median <= 0.4 s |
 
@@ -141,6 +142,13 @@ Rules: a missing or expired SI means current code behaviour (today's rules). An 
 
 ### 3.3 Trade management in flight
 Stop moves, break-even, partial closes and trailing run on bar/tick events from a precomputed plan in code. The Trade Manager AI updates plans in the background (minimum interval 1 minute per position). All actions go Trade Manager -> Risk Guardian -> Executor.
+
+### 3.4 Second broker for speed and execution testing: Alpaca paper (owner, 29 Dec 23:51)
+- The Executor gets a second adapter, `AlpacaPaperBroker`, using the Alpaca paper trading endpoint only (`paper-api.alpaca.markets`) with the keys already in `runtime.env`. The live Alpaca endpoint is not configured and is refused in code (test).
+- Purpose: measure our own pipeline speed end to end against a second broker, test the Executor's multi-adapter design, and paper-trade US ETFs/stocks (for example QQQ and GLD, the proxies we already use for volume) when a strategy is tested on them.
+- Instruments differ: Alpaca trades US stocks, ETFs and crypto, not Capital.com CFDs. A US100 signal maps to QQQ only in the shadow/paper comparison, labelled as a proxy.
+- Same rules: only the Executor sends; the Risk Guardian approves every order; server-side stop (bracket order with stop-loss) on every order; paper only; owner decision for anything beyond paper.
+- Reports: per-stage timing for both brokers side by side (our processing vs network vs broker), daily.
 
 ---
 

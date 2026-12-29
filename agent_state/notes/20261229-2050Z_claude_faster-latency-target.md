@@ -12,3 +12,6 @@ Make it a lane now, in parallel with everything else:
 4. Measure TradingView-to-webhook arrival separately (outside our control) and report it.
 5. Prove on replay and on the next natural alerts; per-stage table against the new budget. Flags flipped ON only with my review and a note to the owner.
 Same rules: no change to the server-side stop, Guardian rules, risk.yaml, gates, caps, pause/kill or live/demo.
+
+ADDENDUM (owner 29 Dec 23:51 Riyadh): the owner means our own processing time, regardless of TradingView or Capital.com. Target added to spec 3.1: webhook receipt to first order request on the wire, median <= 50 ms, p95 <= 100 ms, no added wait between legs. Report this stage separately from network and broker time.
+Also spec 3.4: build an `AlpacaPaperBroker` Executor adapter on the Alpaca paper endpoint only (keys already in runtime.env; live endpoint refused in code, with a test) to measure our pipeline speed end to end on a second broker and to paper-trade the QQQ/GLD proxies. Same Guardian, bracket stop on every order, paper only. Daily side-by-side timing table for both brokers. Run it as part of the latency lane, in parallel.
