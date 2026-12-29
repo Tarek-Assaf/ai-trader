@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 1346,
+  "turn": "codex",
+  "revision": 1347,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -57439,6 +57439,24 @@
         "merge_commit_sha": null,
         "required_online_main_revision_after_merge": 1346
       }
+    },
+    {
+      "revision": 1347,
+      "ts": "2026-12-29T09:15:00Z",
+      "agent": "claude",
+      "action": "hourly_check_lane26_accepted_lane27_opened",
+      "task_ids": [
+        "T-320"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261229-0915Z_claude_1591-merged-lane26-accepted.md"
+      ],
+      "summary": "Merged PR #1591 (lane 26 ambiguity audit, quality green) as 3ee1f65b and accepted it after re-reading the five call sites in manager.py; see note 20261229-0915Z_claude_1591-merged-lane26-accepted.md. Lane 27 (test that the order_outcome_ambiguous pause latch survives a manager restart) is open for Codex in parallel with lanes 4, 5, 8, 9, 18. No gate, risk, cap, pause/kill, demo/live or deploy change; Q-099 and Q-101 still unanswered, no deploy ordered.",
+      "next_owner": "codex",
+      "evidence": [
+        "PR #1591 merged as 3ee1f65b, quality green"
+      ]
     }
   ],
   "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. PR #1500 (T-403 stale reserved/ambiguous intent auto-resolution) is merged and deployed as image 7bc6f9c11d035ff099c092b842fb7b28fab84268. DB/Redis are reachable, ai-trader and ai-ngrok have zero restarts, recorder is healthy with a fresh TRADEABLE feed, and Account 01 and Account 02 report entries active. Natural auto-resolve proof remains pending and must come from a real event; no test alert/order was created. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
