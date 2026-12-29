@@ -29202,7 +29202,13 @@
         "/workspace/state/discovery/t352_regime_report.md",
         "agent_state/notes/20261229-1246Z_codex_t352-regime-report.md",
         "ESXi 192.168.255.1: ai-trader/ai-ngrok restart=0; /health healthy; feed TRADEABLE; DB/Redis reachable; paper/demo live_enabled=false"
-      ]
+      ],
+      "id": "V-973",
+      "task_id": "T-352",
+      "subject": "T-352 publication-lagged VIX regime report plus ESXi post-check",
+      "method": "Read-only ESXi study on retained T-338 holdout trades; ESXi health read by Codex",
+      "validated_by": "codex",
+      "reverify_if": "T-338 holdout rows or VIX source change"
     }
   ],
   "blockers": [
