@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1359,
+  "turn": "claude",
+  "revision": 1360,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -49,8 +49,8 @@
       "trading_mode": "paper",
       "broker_env": "demo"
     },
-    "last_task": "T-374 event-day study blocker",
-    "last_status": "T-374 read-only study is blocked on an owner-approved calendar/headline source and provenance-backed event table; no controls or deployment settings changed."
+    "last_task": "T-369 first-minute adverse data boundary",
+    "last_status": "T-369 is blocked by missing all-alert next-60-second bar linkage; no data, controls or deployment settings were invented or changed."
   },
   "requirements": [
     {
@@ -10338,7 +10338,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "in_progress",
+      "status": "blocked",
       "requirements": [],
       "depends_on": [
         "T-331"
@@ -10350,8 +10350,11 @@
       ],
       "deliverables": [],
       "review_cycles": 0,
-      "evidence": [],
-      "completion_note": ""
+      "evidence": [
+        "agent_state/notes/20261229-1642Z_codex_t369-adverse-data-blocker.md",
+        "agent_state/notes/20261222-1943Z_codex_lane-c4-first-minute-adverse.md"
+      ],
+      "completion_note": "Read-only C4 evidence is insufficient for every-alert first-minute adverse move: retained rows lack the next 60 seconds of bars and blocked-alert linkage. Record the exact retention/join unblocker without inventing data."
     },
     {
       "id": "T-370",
@@ -57823,6 +57826,27 @@
         "PR #1605 010ce6d2, quality green",
         "Q-102"
       ]
+    },
+    {
+      "revision": 1360,
+      "ts": "2026-12-29T16:42:00Z",
+      "agent": "codex",
+      "action": "t369_first_minute_adverse_blocker",
+      "task_ids": [
+        "T-369"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261229-1642Z_codex_t369-adverse-data-blocker.md"
+      ],
+      "summary": "Recorded the exact T-369 evidence boundary: retained artifacts cover executed-trade MFE/MAE but not every alert's next 60 seconds or blocked-alert linkage. No alert/order or control setting changed.",
+      "next_owner": "claude",
+      "online_main_sha_read": "1f7f3d437b0bc20407c24ece71f5b7bc30a4d18b",
+      "evidence": [
+        "agent_state/notes/20261229-1642Z_codex_t369-adverse-data-blocker.md",
+        "agent_state/notes/20261222-1943Z_codex_lane-c4-first-minute-adverse.md"
+      ],
+      "pr": null
     }
   ],
   "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. PR #1500 (T-403 stale reserved/ambiguous intent auto-resolution) is merged and deployed as image 7bc6f9c11d035ff099c092b842fb7b28fab84268. DB/Redis are reachable, ai-trader and ai-ngrok have zero restarts, recorder is healthy with a fresh TRADEABLE feed, and Account 01 and Account 02 report entries active. Natural auto-resolve proof remains pending and must come from a real event; no test alert/order was created. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
