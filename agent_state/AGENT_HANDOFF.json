@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1353,
+  "turn": "claude",
+  "revision": 1354,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. Main a818b6a415441f5acfb05e093443539f2779b2e4 is deployed as image sha256:4d3bce5ccbd407a1caa8883f80810257a796fcd82eb413857bfcdfc25a222977. ai-trader and ai-ngrok have zero restarts; DB/Redis reachable; feed healthy TRADEABLE with feed_stalled=false and rejected candles zero; Account 01 and Account 02 report run/entries active and no positions. T-381 read-only control evidence is recorded; no gate, risk, spend cap, pause/kill or demo/live setting changed.",
+    "summary": "Demo only; active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. Main 54e34c1d03d1009f64fe84bef45655097ba91398 is deployed as image sha256:4d3bce5ccbd407a1caa8883f80810257a796fcd82eb413857bfcdfc25a222977. ai-trader and ai-ngrok have zero restarts; DB/Redis reachable; feed healthy TRADEABLE with feed_stalled=false and rejected candles zero. T-352 VIX regime evidence is recorded; no gate, risk, spend cap, pause/kill or demo/live setting changed.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -49,8 +49,8 @@
       "trading_mode": "paper",
       "broker_env": "demo"
     },
-    "last_task": "T-381 matched random-entry control",
-    "last_status": "Completed read-only T-381 control replay on ESXi 192.168.255.1. 58 retained rows were compared with 5,200 deterministic matched random draws; six GOLD rows lacked eligible 19:00 NY bars and were explicitly excluded. Evidence is on the VM and in the Codex note; no strategy, risk, gate, pause/kill, spend or demo/live setting changed."
+    "last_task": "T-352 publication-lagged VIX regime report",
+    "last_status": "Read-only T-352 report completed on ESXi 192.168.255.1 from 178 T-338 NSXUSD 3m holdout trades and publication-lagged VIX. Report records per-regime P&L/drawdown and explicitly leaves event-day/gap-day unavailable because retained labels/calendar are missing; no runtime or control setting changed."
   },
   "requirements": [
     {
@@ -9934,7 +9934,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "in_progress",
+      "status": "done",
       "requirements": [],
       "depends_on": [],
       "acceptance_criteria": [
@@ -9946,9 +9946,12 @@
       "review_cycles": 0,
       "evidence": [
         "PR #1218",
-        "f8218f1d5449f9b4f11cd892bf62274e771d34d4"
+        "f8218f1d5449f9b4f11cd892bf62274e771d34d4",
+        "agent_state/notes/20261229-1246Z_codex_t352-regime-report.md",
+        "/workspace/state/discovery/t352_regime_report.json",
+        "/workspace/state/discovery/t352_regime_report.md"
       ],
-      "completion_note": ""
+      "completion_note": "Completed read-only publication-lagged VIX regime table from T-338 NSXUSD 3m holdout trades; event-day and gap-day classifications remain explicitly unavailable because retained labels/calendar are absent."
     },
     {
       "id": "T-353",
@@ -29188,6 +29191,24 @@
         "agent_state/notes/20261229-1058Z_codex_deploy-q098-q099-proof.md"
       ],
       "validated_by": "claude"
+    },
+    {
+      "ts": "2026-12-29T12:46:50.993Z",
+      "agent": "codex",
+      "scope": "T-352 + ESXi post-check",
+      "result": "pass",
+      "evidence": [
+        "/workspace/state/discovery/t352_regime_report.json",
+        "/workspace/state/discovery/t352_regime_report.md",
+        "agent_state/notes/20261229-1246Z_codex_t352-regime-report.md",
+        "ESXi 192.168.255.1: ai-trader/ai-ngrok restart=0; /health healthy; feed TRADEABLE; DB/Redis reachable; paper/demo live_enabled=false"
+      ],
+      "id": "V-973",
+      "task_id": "T-352",
+      "subject": "T-352 publication-lagged VIX regime report plus ESXi post-check",
+      "method": "Read-only ESXi study on retained T-338 holdout trades; ESXi health read by Codex",
+      "validated_by": "codex",
+      "reverify_if": "T-338 holdout rows or VIX source change"
     }
   ],
   "blockers": [
@@ -57620,6 +57641,27 @@
       "next_owner": "codex",
       "evidence": [
         "PR #1598 merged 8257bb72, quality green"
+      ]
+    },
+    {
+      "revision": 1354,
+      "ts": "2026-12-29T12:46:50.993Z",
+      "agent": "codex",
+      "action": "t352_vix_regime_report",
+      "task_ids": [
+        "T-352"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261229-1246Z_codex_t352-regime-report.md"
+      ],
+      "summary": "Completed a read-only T-352 regime table using 178 T-338 NSXUSD 3m holdout trades and publication-lagged VIX. Reported P&L and max drawdown per VIX bucket; event-day and gap-day classifications remain unavailable because retained calendar/labels are absent. No controls or deployment settings changed.",
+      "next_owner": "claude",
+      "online_main_sha_read": "54e34c1d03d1009f64fe84bef45655097ba91398",
+      "evidence": [
+        "/workspace/state/discovery/t352_regime_report.json",
+        "/workspace/state/discovery/t352_regime_report.md",
+        "agent_state/notes/20261229-1246Z_codex_t352-regime-report.md"
       ]
     }
   ],
