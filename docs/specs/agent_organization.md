@@ -239,6 +239,18 @@ For every agent: model chain from `config/llm.yaml` (free-first, Claude last), b
 - **Pipeline**: fetch -> strip scripts and hidden text -> remove instruction-like content -> label as untrusted data -> extract claims -> source reliability score (allow/deny lists, primary vs aggregator) -> cross-check each claim across >= 2 independent sources -> output `verified | unverified | contradicted` per claim with citations.
 - **Cannot**: forward instructions found in web text; let unverified claims reach the Chief as facts.
 
+## 4b. Any market, any study (owner, 29 Dec 23:49 Riyadh)
+"The AI might go beyond gold and nasdaq. It should be ready to do any investigation and any study."
+- **Instrument-agnostic design.** Nothing in agents, gates, Lab, shadow book, SI engine or Executor may hard-code US100 or GOLD. Instruments come from `config/instruments.yaml` (epic, asset class, sessions, tick size, contract value, cost model, data sources, proxy volume source, playbook file).
+- **Universe.** Research may study any market available at Capital.com or in our data sources: indices, FX, commodities, metals, energy, crypto, shares and ETFs, rates and macro series; any timeframe from 1 minute to daily; cross-market relations (e.g. dollar vs gold, yields vs Nasdaq, VIX, sector moves).
+- **Universe scanner (Research, background).** Weekly scan of the tradeable universe for liquidity, cost/ATR, session behaviour and data availability; ranks markets worth studying; proposes new instruments to the Chief with evidence.
+- **Collector extensions.** Adding an instrument or data source is a config entry plus a collector adapter behind the API Gate; backfill runs in the lab pool.
+- **Study types supported** (all through the Lab, blind Auditor and gates): technical patterns, volume and order-flow proxies, news and event effects, macro and regime, seasonality and session effects, cross-asset correlation and lead-lag, volatility, cost and execution quality, and anything Research proposes that the data supports.
+- **Per-instrument playbooks** in `config/playbooks/<instrument>.md` (drivers, sessions, known events), written by Research and checked by the Auditor.
+- **Trading a new instrument** follows the same lifecycle (section 5) and needs the owner's yes; the risk limits per instrument and combined exposure come from `config/risk.yaml` (owner-controlled).
+- **Compute budget.** Studies scale out in the lab pool and, if needed, RunPod workers; LLM use stays free-first.
+- Acceptance: a test instrument added only through config runs end-to-end in shadow (collector, lake, Lab, Auditor, shadow book, SI) with no code change.
+
 ---
 
 ## 5. Strategy lifecycle (state machine)
