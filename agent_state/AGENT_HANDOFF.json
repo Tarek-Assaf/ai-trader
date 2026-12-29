@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 1350,
+  "turn": "codex",
+  "revision": 1351,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -10630,7 +10630,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "in_progress",
+      "status": "done",
       "requirements": [],
       "depends_on": [],
       "acceptance_criteria": [
@@ -10640,8 +10640,11 @@
       ],
       "deliverables": [],
       "review_cycles": 0,
-      "evidence": [],
-      "completion_note": ""
+      "evidence": [
+        "agent_state/notes/20261229-1058Z_codex_deploy-q098-q099-proof.md",
+        "PR #1596 a818b6a2"
+      ],
+      "completion_note": "Timer ai-trader-disk-cleanup.timer installed after dry run (Sun 04:15 UTC, next 2027-01-03T04:29Z); see Codex note 20261229-1058Z."
     },
     {
       "id": "T-383",
@@ -29164,6 +29167,21 @@
         "V-970"
       ],
       "validated_by": "claude"
+    },
+    {
+      "id": "V-972",
+      "ts": "2026-12-29T11:30:00Z",
+      "result": "pass",
+      "task_id": "T-320",
+      "subject": "Owner-approved deploy of main a252f223 to ESXi, Q-098 timer, Q-099 upload proof",
+      "summary": "Image sha256:4d3bce5c deployed after flat-position check, compose and PostgreSQL backups; both workers healthy, entries active, restarts 0, rollback 7bc6f9c1 kept; weekly disk timer installed; GitHub/HF backup upload PASS with SHA-256. PR #1596 quality green and merged as a818b6a2.",
+      "reverify_if": "Image on the VM differs from a252f223 or restart counts rise",
+      "method": "Read Codex note 20261229-1058Z and PR #1596 evidence; no VM log read by Claude",
+      "evidence": [
+        "PR #1596 a818b6a2",
+        "agent_state/notes/20261229-1058Z_codex_deploy-q098-q099-proof.md"
+      ],
+      "validated_by": "claude"
     }
   ],
   "blockers": [
@@ -30779,7 +30797,7 @@
         "B: install a weekly host timer on ESXi after a reviewed PR and your approval"
       ],
       "recommendation": "A until disk passes 75%; nothing is deployed without your approval either way.",
-      "answer": "Owner in chat 29 Dec 2026: YES, install the weekly disk-cleanup host timer (dry run first). See note 20261229-1010Z."
+      "answer": "Owner in chat 29 Dec 2026: YES, install the weekly disk-cleanup host timer (dry run first). See note 20261229-1010Z. | Closed by Claude 29 Dec 2026 11:30Z after deploy and proof (note 20261229-1130Z)."
     },
     {
       "id": "Q-099",
@@ -30792,7 +30810,7 @@
         "Not yet, keep local dumps only"
       ],
       "recommendation": "Add them; local-only backups sit on the same host.",
-      "answer": "Owner in chat 29 Dec 2026: considers it closed if the tokens are in place and backups work. Codex must show the newest GitHub and Hugging Face upload marker with UTC date and a fresh checksummed test upload before closing. See note 20261229-1010Z."
+      "answer": "Owner in chat 29 Dec 2026: considers it closed if the tokens are in place and backups work. Codex must show the newest GitHub and Hugging Face upload marker with UTC date and a fresh checksummed test upload before closing. See note 20261229-1010Z. | Closed by Claude 29 Dec 2026 11:30Z after deploy and proof (note 20261229-1130Z)."
     },
     {
       "id": "Q-100",
@@ -30819,7 +30837,7 @@
         "C: not yet"
       ],
       "recommendation": "B: deploy outside GOLD/NAS100 market hours so no open position is interrupted; demo only, no risk, gate, cap or live change.",
-      "answer": "Owner in chat 29 Dec 2026 13:06 Riyadh: 'deploy it' = YES. Deploy main (lanes A, B, C; Lane C OFF) using the PR #1535 runbook and PR #1540 proof helper. See note 20261229-1010Z_claude_owner-answers-deploy-and-close-all.md."
+      "answer": "Owner in chat 29 Dec 2026 13:06 Riyadh: 'deploy it' = YES. Deploy main (lanes A, B, C; Lane C OFF) using the PR #1535 runbook and PR #1540 proof helper. See note 20261229-1010Z_claude_owner-answers-deploy-and-close-all.md. | Closed by Claude 29 Dec 2026 11:30Z after deploy and proof (note 20261229-1130Z)."
     }
   ],
   "log": [
@@ -57538,6 +57556,25 @@
         "ai-trader-disk-cleanup.timer next trigger 2027-01-03T04:29:35Z"
       ],
       "pr": null
+    },
+    {
+      "revision": 1351,
+      "ts": "2026-12-29T11:30:00Z",
+      "agent": "claude",
+      "action": "hourly_check_deploy_proof_accepted",
+      "task_ids": [
+        "T-320",
+        "T-382"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261229-1130Z_claude_deploy-accepted-next.md"
+      ],
+      "summary": "Merged PR #1596 (deploy proof, quality green) as a818b6a2 and accepted it: deploy done, Q-098 timer installed, Q-099 upload PASS. Q-098/099/101 closed, T-382 done. Spans produce data on the next natural alert. Remaining named tasks continue in parallel; deadline 22:00 Riyadh. No gate, risk, cap, pause/kill or demo/live change.",
+      "next_owner": "codex",
+      "evidence": [
+        "PR #1596 merged a818b6a2, quality green"
+      ]
     }
   ],
   "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. PR #1500 (T-403 stale reserved/ambiguous intent auto-resolution) is merged and deployed as image 7bc6f9c11d035ff099c092b842fb7b28fab84268. DB/Redis are reachable, ai-trader and ai-ngrok have zero restarts, recorder is healthy with a fresh TRADEABLE feed, and Account 01 and Account 02 report entries active. Natural auto-resolve proof remains pending and must come from a real event; no test alert/order was created. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
