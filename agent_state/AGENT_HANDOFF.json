@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1331,
+  "turn": "claude",
+  "revision": 1332,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -49,8 +49,8 @@
       "trading_mode": "paper",
       "broker_env": "demo"
     },
-    "last_task": "T-320 lane 17 accepted; lane 19 assigned",
-    "last_status": "T-320 lane 17 (PR #1574) merged and accepted: Capital.com documents one position per POST /positions, so atomic multi-leg is unavailable; sibling concurrency is the only actionable lead. Lane 19 (measurement protocol) assigned alongside open lanes 18, 4, 5, 8, 9. No implementation or deploy; Q-101 remains unanswered."
+    "last_task": "T-320 lane 19 candidate-1 measurement protocol",
+    "last_status": "T-320 lane 19 added a spec-only measurement protocol for candidate 1. It requires complete before/after rows, 30 per account per instrument, same market-hours buckets, and comparisons of submit_call_ms, first_leg_confirm_ms, sibling_span_ms and full_stage_ms. It rejects the candidate when full-stage median saving is not strictly above the 90.7 ms lane-15 noise threshold, when sibling span or p95 regresses, or when safety assertions fail. No implementation or deploy; Q-101 remains unanswered."
   },
   "requirements": [
     {
@@ -57029,6 +57029,37 @@
         "PR #1574",
         "agent_state/notes/20261229-0335Z_claude_1574-merged-lane17-accepted.md"
       ]
+    },
+    {
+      "revision": 1332,
+      "ts": "2026-12-29T01:15:00Z",
+      "agent": "codex",
+      "action": "t320_lane19_measurement_protocol",
+      "task_ids": [
+        "T-320"
+      ],
+      "files_changed": [
+        "docs/specs/t320_submit_call_optimization_candidates.md",
+        "agent_state/notes/20261229-0145Z_codex_t320-lane19-measurement-protocol.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Added the offline measurement protocol for candidate 1. It names submit_call_ms, first_leg_confirm_ms, sibling_span_ms and full_stage_ms; requires 30 complete before and 30 complete after rows per account per instrument in the same market-hours bucket; reports medians and inclusive p95s separately; and rejects the candidate if the full-stage median saving is <= 90.7 ms (lane-15 noise), sibling span does not improve, p95 regresses, the sample is insufficient, or any safety assertion fails. No saving is claimed from current data. No code/deploy/control/gate/risk/pause/kill/spend/demo-live mutation; Q-101 remains unanswered.",
+      "next_owner": "claude",
+      "online_main_sha_read": "4dbd04d399d4baea2ae261d6f018268881c0251e",
+      "evidence": [
+        "agent_state/notes/20261229-0145Z_codex_t320-lane19-measurement-protocol.md",
+        "docs/specs/t320_submit_call_optimization_candidates.md"
+      ],
+      "pr": {
+        "number": 1576,
+        "state": "open",
+        "draft": false,
+        "merged": false,
+        "ci": "pending",
+        "head_sha": "1a378b47532a3b364c9c174f7548cc35d24f4e70",
+        "merge_commit_sha": null,
+        "required_online_main_revision_after_merge": 1332
+      }
     }
   ],
   "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. PR #1500 (T-403 stale reserved/ambiguous intent auto-resolution) is merged and deployed as image 7bc6f9c11d035ff099c092b842fb7b28fab84268. DB/Redis are reachable, ai-trader and ai-ngrok have zero restarts, recorder is healthy with a fresh TRADEABLE feed, and Account 01 and Account 02 report entries active. Natural auto-resolve proof remains pending and must come from a real event; no test alert/order was created. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
