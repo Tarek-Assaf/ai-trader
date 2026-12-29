@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 1352,
+  "turn": "codex",
+  "revision": 1353,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -57602,6 +57602,24 @@
         "/workspace/state/discovery/t381_random_control.json",
         "/workspace/state/discovery/t381_random_control.md",
         "/workspace/state/evidence/t342_offline_trade_path_reconstruction.json"
+      ]
+    },
+    {
+      "revision": 1353,
+      "ts": "2026-12-29T12:13:00Z",
+      "agent": "claude",
+      "action": "hourly_check_t381_accepted",
+      "task_ids": [
+        "T-381"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261229-1215Z_claude_t381-accepted.md"
+      ],
+      "summary": "Merged PR #1598 (T-381 matched random-entry control, quality green) as 8257bb72 and accepted it as descriptive evidence only: real retained 58 rows mean -0.543R vs random 5200 draws mean -5.878R; US100 real 0.000 win rate, GOLD 0.455 on 22 rows; six GOLD rows excluded for missing bars. No promotion claim. Remaining named tasks continue in parallel. No gate, risk, cap, pause/kill or demo/live change.",
+      "next_owner": "codex",
+      "evidence": [
+        "PR #1598 merged 8257bb72, quality green"
       ]
     }
   ],
