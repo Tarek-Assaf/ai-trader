@@ -1620,6 +1620,8 @@ class OrderManager:
                         )
                         definite_failures.append((index, order, exc))
                     except Exception as exc:  # noqa: BLE001 - broker outcome is ambiguous
+                        if not ambiguous:
+                            self._pause("order_outcome_ambiguous")
                         self._journal.mark(
                             order.client_order_id,
                             "ambiguous",
@@ -1634,7 +1636,6 @@ class OrderManager:
                 )
                 raise ExecutionPaused("control activated during staged batch submission")
             if ambiguous:
-                self._pause("order_outcome_ambiguous")
                 try:
                     self.reconcile()
                 except Exception:

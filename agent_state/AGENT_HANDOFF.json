@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1343,
+  "turn": "claude",
+  "revision": 1344,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -57351,9 +57351,47 @@
         "PR #1586",
         "agent_state/notes/20261229-0935Z_claude_1586-merged-lane24-accepted.md"
       ]
+    },
+    {
+      "revision": 1344,
+      "ts": "2026-12-29T07:16:00Z",
+      "agent": "codex",
+      "action": "t320_lane25_sibling_pause_latch",
+      "task_ids": [
+        "T-320"
+      ],
+      "files_changed": [
+        "src/trader/execution/manager.py",
+        "tests/unit/test_order_manager.py",
+        "agent_state/notes/20261229-0716Z_codex_t320-lane25-sibling-pause.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Closed the opt-in staged sibling ambiguity window by latching _pause(\"order_outcome_ambiguous\") before the first sibling journal.mark(..., \"ambiguous\"); later ambiguous handling retains reconciliation and control checks without duplicating the latch. Removed the lane-24 xfail and added a passing healthy-sibling test. No default-path, broker timing, control, gate, risk, cap, pause/kill, spend, demo/live or deployment setting changed; Q-101 remains unanswered.",
+      "next_owner": "claude",
+      "online_main_sha_read": "c9cdc1a8c3eb88792e43f8d95554620f6fdfc95f",
+      "evidence": [
+        "src/trader/execution/manager.py:1615-1640",
+        "tests/unit/test_order_manager.py:test_candidate1_staged_sibling_ambiguity_latches_pause_before_row",
+        "tests/unit/test_order_manager.py:test_candidate1_staged_siblings_successfully_submit_without_pause",
+        "pytest: 80 passed, 3 xfailed in tests/unit/test_order_manager.py",
+        "ruff check and format --check passed",
+        "validate_handoff.py and validate_notes.py passed",
+        "mypy unavailable on desktop: No module named mypy",
+        "agent_state/notes/20261229-0716Z_codex_t320-lane25-sibling-pause.md"
+      ],
+      "pr": {
+        "number": null,
+        "state": "not_created",
+        "draft": false,
+        "merged": false,
+        "ci": "not_run",
+        "head_sha": null,
+        "merge_commit_sha": null,
+        "required_online_main_revision_after_merge": 1344
+      }
     }
   ],
   "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. PR #1500 (T-403 stale reserved/ambiguous intent auto-resolution) is merged and deployed as image 7bc6f9c11d035ff099c092b842fb7b28fab84268. DB/Redis are reachable, ai-trader and ai-ngrok have zero restarts, recorder is healthy with a fresh TRADEABLE feed, and Account 01 and Account 02 report entries active. Natural auto-resolve proof remains pending and must come from a real event; no test alert/order was created. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
-  "last_task": "T-320 lane 24 pause-window trace",
-  "last_status": "T-320 lane 24 found a crash/reconnect window in the opt-in staged sibling path: journal.mark(ambiguous) precedes _pause(order_outcome_ambiguous). Added one strict xfail reproducer and documented the line-level trace. No production implementation or deploy; PR is required for review."
+  "last_task": "T-320 lane 25 sibling pause latch",
+  "last_status": "T-320 lane 25 now latches order_outcome_ambiguous before the first staged sibling row is marked ambiguous, removes the strict xfail, and proves healthy siblings still submit without a pause. No deployment; PR is required for review."
 }

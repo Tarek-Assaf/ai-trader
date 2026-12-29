@@ -1402,14 +1402,12 @@ def test_candidate1_next_entry_rejected_before_reconcile(tmp_path):
     assert journal.get("candidate1-next") is None
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="candidate 1 not implemented: staged sibling row can precede pause latch",
-)
-def test_candidate1_staged_sibling_ambiguity_does_not_outlive_pause_latch(tmp_path):
+def test_candidate1_staged_sibling_ambiguity_latches_pause_before_row(tmp_path):
     manager, broker, journal, _lease, _alerts, order = setup(tmp_path)
     manager._staged_leg_submission = True
     calls: dict[str, int] = {}
+    pause_calls: list[str] = []
+    original_pause = manager._pause
 
     def place(candidate):
         calls[candidate.client_order_id] = calls.get(candidate.client_order_id, 0) + 1
@@ -1421,9 +1419,16 @@ def test_candidate1_staged_sibling_ambiguity_does_not_outlive_pause_latch(tmp_pa
             broker.timeout = False
 
     broker.place_order_batch = place
-    manager._pause = lambda _reason: (_ for _ in ()).throw(
-        RuntimeError("simulated crash before pause latch")
-    )
+
+    def pause(reason):
+        first = not pause_calls
+        pause_calls.append(reason)
+        if first:
+            assert reason == "order_outcome_ambiguous"
+            assert journal.get(orders[1].client_order_id)["execution_state"] == "reserved"
+        original_pause(reason)
+
+    manager._pause = pause
     cycle_id = "tai-tv-candidate1-window-US100"
     orders = tuple(
         replace(
@@ -1434,12 +1439,33 @@ def test_candidate1_staged_sibling_ambiguity_does_not_outlive_pause_latch(tmp_pa
         for index in range(1, 4)
     )
 
-    with pytest.raises(RuntimeError, match="simulated crash"):
+    with pytest.raises(ExecutionPaused, match="requires reconciliation"):
         manager.submit_batch(cycle_id, orders)
 
     assert calls[orders[0].client_order_id] == 1
     assert journal.get(orders[1].client_order_id)["execution_state"] == "ambiguous"
-    assert journal.pause_reason() == "order_outcome_ambiguous"
+    assert pause_calls[0] == "order_outcome_ambiguous"
+    assert manager.paused
+
+
+def test_candidate1_staged_siblings_successfully_submit_without_pause(tmp_path):
+    manager, broker, journal, _lease, _alerts, order = setup(tmp_path)
+    manager._staged_leg_submission = True
+    cycle_id = "tai-tv-candidate1-success-US100"
+    orders = tuple(
+        replace(
+            order,
+            client_order_id=bounded_leg_cycle_id(cycle_id, index),
+            profit_level=Decimal(str(103 + index)),
+        )
+        for index in range(1, 4)
+    )
+    broker.place_order_batch = broker.place_order
+
+    receipts = manager.submit_batch(cycle_id, orders)
+
+    assert all(receipts)
+    assert journal.pause_reason() is None
 
 
 def test_off_batch_path_uses_one_reconcile_and_one_guardian_approval_per_leg(tmp_path):
