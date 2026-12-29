@@ -1468,6 +1468,35 @@ def test_candidate1_staged_siblings_successfully_submit_without_pause(tmp_path):
     assert journal.pause_reason() is None
 
 
+def test_ambiguous_pause_survives_manager_restart_until_owner_resume(tmp_path):
+    manager, broker, journal, _lease, _alerts, _order = setup(tmp_path)
+    manager._pause("order_outcome_ambiguous")
+    manager.shutdown()
+
+    restarted = OrderManager(
+        broker,
+        journal,
+        manager._execution_lease,
+        manager._guardian_lease,
+        manager._approve,
+        manager._check_pnl,
+        manager._alert,
+        manager._control_source,
+        manager._control_writer,
+        manager._manage_positions,
+    )
+    restarted.startup()
+
+    assert restarted.paused
+    assert journal.pause_reason() == "order_outcome_ambiguous"
+    with pytest.raises(ExecutionPaused, match="entries are paused"):
+        restarted.submit("candidate1-restart", _order)
+
+    restarted.resume()
+    assert not restarted.paused
+    assert journal.pause_reason() is None
+
+
 def test_off_batch_path_uses_one_reconcile_and_one_guardian_approval_per_leg(tmp_path):
     approval_calls: list[tuple[str, str]] = []
 
