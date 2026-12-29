@@ -117,9 +117,11 @@ sequenceDiagram
 | Webhook receipt to SI decision | 50 ms |
 | Optional Trade Manager AI | 400 ms hard timeout |
 | Risk Guardian | 50 ms |
-| Executor pre-submit (reconcile cache, lease, reservation) | 200 ms |
-| Broker submit and confirm, three legs | per T-320 work |
-| **Total alert-to-entry** | **median <= 1.5 s, p95 <= 2.5 s** |
+| Executor pre-submit (reconcile cache, lease, reservation) | 100 ms (reconcile and market-hours data kept warm in the background, not fetched per alert) |
+| Broker submit and confirm, three legs | ~0.45 s (legs sent concurrently after the protective-first rule; one open + one confirm round trip each) |
+| **Our own processing, webhook receipt to first order request on the wire (excludes TradingView and broker time)** | **median <= 50 ms, p95 <= 100 ms**; no added wait between legs (owner, 29 Dec 23:51) |
+| **Total, webhook receipt to all legs confirmed** | **median <= 0.8 s, p95 <= 1.2 s** (owner, 29 Dec: faster than the old 1.5 s / 2.5 s); first protective leg confirmed <= 0.5 s |
+| Stretch (London edge server for the hot path, owner decision) | median <= 0.4 s |
 
 ### 3.2 Standing instruction (SI) schema (`agent_si` table, cached in memory)
 ```yaml
@@ -140,6 +142,20 @@ Rules: a missing or expired SI means current code behaviour (today's rules). An 
 
 ### 3.3 Trade management in flight
 Stop moves, break-even, partial closes and trailing run on bar/tick events from a precomputed plan in code. The Trade Manager AI updates plans in the background (minimum interval 1 minute per position). All actions go Trade Manager -> Risk Guardian -> Executor.
+
+### 3.4 Multiple platforms and multiple accounts at once (owner, 29 Dec 23:51-23:53)
+"We use alpaca as a separate platform with its own configuration. This AI should be able to handle multiple accounts and multiple platforms at once."
+- **Platform adapters.** The Executor has one adapter per platform behind the `BrokerAdapter` interface: `CapitalComBroker` (existing, demo now) and `AlpacaBroker` (new, paper endpoint only for now; the live endpoint is refused in code with a test). More platforms are added as adapters, never as special cases.
+- **Account registry `config/accounts.yaml`.** One entry per account: id, platform, environment (paper | demo | live), credentials reference (env names only), base currency, allowed instruments, sessions, cost model, risk profile reference (limits stay in `config/risk.yaml`, owner-controlled), strategies enabled, Trade Manager level, Telegram label. Adding an account is a config entry plus its secrets in `runtime.env`.
+- **Alpaca is its own platform with its own configuration**: its own instruments (US stocks, ETFs, crypto), market hours, costs, strategies and accounts. It is not a mirror of Capital.com. It can also be used to measure our pipeline speed on a second broker.
+- **Isolation per account.** Each account has its own worker, Executor instance (single sender for that account), journal namespace, pause/kill, reconcile loop, SI set and Trade Manager level. A problem on one account never blocks another. A global kill stops all accounts at once.
+- **Concurrency.** A signal routed to several accounts is processed for all of them in parallel (no account waits for another). Each platform has its own connection pool and rate limits.
+- **Routing.** Each strategy or signal source lists the accounts it may trade; the Trade Manager and Risk Guardian decide per account. Combined exposure limits across accounts are owner settings.
+- **Reports.** Telegram status, P&L and daily reports per account, per platform and in total.
+- **One brain, many accounts (owner, 29 Dec 23:54).** Research, studies, tuning, audits, shadow results, lessons and signals are produced ONCE per strategy and instrument and shared by every account; nothing is studied or computed per account. Results are stored by content hash (strategy definition, data range, parameters) and reused; a repeated request returns the cached result. Only the per-account steps differ: routing, Trade Manager decision under that account's SI and level, Risk Guardian sizing under that account's limits, and execution on its platform.
+- **Parallel fan-out.** A signal is published once to a signal channel; every subscribed account on every platform processes it concurrently (one worker per account), so all accounts receive it at the same moment. Fan-out adds <= 10 ms.
+- **Cross-platform mapping** (for example a Nasdaq signal to US100 on Capital.com and QQQ on Alpaca) is defined once per strategy in `config/instruments.yaml`, labelled as a proxy where the instrument differs.
+- Acceptance: one signal reaches all subscribed accounts concurrently (timestamps within 10 ms); a study requested twice for two accounts runs once (cache hit logged); a third test account (Alpaca paper) added through config only runs in parallel with the two Capital.com demo accounts; killing one account leaves the others trading; global kill stops all; per-account timing reported side by side.
 
 ---
 
@@ -237,6 +253,18 @@ For every agent: model chain from `config/llm.yaml` (free-first, Claude last), b
 - **Purpose**: vet everything found online before an agent uses it.
 - **Pipeline**: fetch -> strip scripts and hidden text -> remove instruction-like content -> label as untrusted data -> extract claims -> source reliability score (allow/deny lists, primary vs aggregator) -> cross-check each claim across >= 2 independent sources -> output `verified | unverified | contradicted` per claim with citations.
 - **Cannot**: forward instructions found in web text; let unverified claims reach the Chief as facts.
+
+## 4b. Any market, any study (owner, 29 Dec 23:49 Riyadh)
+"The AI might go beyond gold and nasdaq. It should be ready to do any investigation and any study."
+- **Instrument-agnostic design.** Nothing in agents, gates, Lab, shadow book, SI engine or Executor may hard-code US100 or GOLD. Instruments come from `config/instruments.yaml` (epic, asset class, sessions, tick size, contract value, cost model, data sources, proxy volume source, playbook file).
+- **Universe.** Research may study any market available at Capital.com or in our data sources: indices, FX, commodities, metals, energy, crypto, shares and ETFs, rates and macro series; any timeframe from 1 minute to daily; cross-market relations (e.g. dollar vs gold, yields vs Nasdaq, VIX, sector moves).
+- **Universe scanner (Research, background).** Weekly scan of the tradeable universe for liquidity, cost/ATR, session behaviour and data availability; ranks markets worth studying; proposes new instruments to the Chief with evidence.
+- **Collector extensions.** Adding an instrument or data source is a config entry plus a collector adapter behind the API Gate; backfill runs in the lab pool.
+- **Study types supported** (all through the Lab, blind Auditor and gates): technical patterns, volume and order-flow proxies, news and event effects, macro and regime, seasonality and session effects, cross-asset correlation and lead-lag, volatility, cost and execution quality, and anything Research proposes that the data supports.
+- **Per-instrument playbooks** in `config/playbooks/<instrument>.md` (drivers, sessions, known events), written by Research and checked by the Auditor.
+- **Trading a new instrument** follows the same lifecycle (section 5) and needs the owner's yes; the risk limits per instrument and combined exposure come from `config/risk.yaml` (owner-controlled).
+- **Compute budget.** Studies scale out in the lab pool and, if needed, RunPod workers; LLM use stays free-first.
+- Acceptance: a test instrument added only through config runs end-to-end in shadow (collector, lake, Lab, Auditor, shadow book, SI) with no code change.
 
 ---
 
