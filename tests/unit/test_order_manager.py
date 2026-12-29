@@ -1322,11 +1322,15 @@ def _seed_candidate1_rows(journal, orders, states, *, deal_id="deal-duplicate"):
         )
 
 
+@pytest.mark.xfail(
+    strict=True,
+    reason="candidate 1 not implemented: no pause from sibling journal state",
+)
 def test_candidate1_duplicate_deal_reference_blocks_next_entry_until_reconcile(tmp_path):
     manager, _broker, journal, _lease, _alerts, order = setup(tmp_path)
     orders = _candidate1_orders(order, "tai-tv-candidate1-duplicate-US100")
     _seed_candidate1_rows(journal, orders, ("submitted", "submitted", "submitted"))
-    manager._pause("order_outcome_ambiguous")
+    manager.reconcile()
 
     with pytest.raises(ExecutionPaused, match="order_outcome_ambiguous"):
         manager.submit("candidate1-next", replace(order, client_order_id="candidate1-next"))
@@ -1338,13 +1342,17 @@ def test_candidate1_duplicate_deal_reference_blocks_next_entry_until_reconcile(t
     assert journal.get("candidate1-next") is None
 
 
+@pytest.mark.xfail(
+    strict=True,
+    reason="candidate 1 not implemented: no pause from sibling journal state",
+)
 def test_candidate1_orphan_leg_after_sibling_failure_blocks_next_entry(tmp_path):
     manager, _broker, journal, _lease, _alerts, order = setup(tmp_path)
     orders = _candidate1_orders(order, "tai-tv-candidate1-orphan-US100")
     _seed_candidate1_rows(
         journal, orders, ("submitted", "rejected", "ambiguous"), deal_id="deal-leg-1"
     )
-    manager._pause("order_outcome_ambiguous")
+    manager.reconcile()
 
     with pytest.raises(ExecutionPaused, match="order_outcome_ambiguous"):
         manager.submit("candidate1-next", replace(order, client_order_id="candidate1-next"))

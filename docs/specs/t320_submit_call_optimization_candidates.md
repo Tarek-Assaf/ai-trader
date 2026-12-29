@@ -57,6 +57,25 @@ Missing candidate-specific test names (names only):
 - `test_candidate1_reconnect_mid_batch_marks_ambiguous_and_blocks_next_entry`
 - `test_candidate1_next_entry_rejected_before_reconcile`
 
+### Lane 23 characterization result and future partial-fill contract
+
+Lane 23 removes the hand-set pause from the duplicate-deal and orphan-leg tests and lets
+`OrderManager.reconcile()` derive the state from the journal rows. The current sequential
+path does not pause from the duplicate-deal rows, and the candidate-specific assertions are
+therefore strict `xfail`s with reason `candidate 1 not implemented: no pause from sibling
+journal state`; no production behavior is added to make them pass. The orphan-leg test keeps
+the `submitted`/`rejected`/`ambiguous` rows and checks that a next entry is blocked only if
+reconciliation itself latches the pause.
+
+When a real partial-fill contract is implemented, the characterization test must assert these
+fields for every sibling leg and for the cycle summary before allowing another entry:
+
+- `filled_size`: the broker-confirmed quantity actually filled for that leg;
+- `unfilled_size`: the requested quantity minus the filled quantity, explicit even when zero;
+- `deal_id`: the broker deal reference for the filled leg, with no sibling ID reused;
+- the cycle remains reconciliation-blocked until all filled and unfilled sibling outcomes are
+  broker-reconciled, with no implicit retry or size expansion.
+
 ## Candidate 2: broker-supported atomic multi-leg submit (not available in the documented contract)
 
 - Official contract checked in lane 17: [Capital.com Public API](https://open-api.capital.com/). The position-create documentation says, “When opening a position using the `POST /positions` endpoint…” and defines a single request with one direction, epic, size and stop/profit fields, returning one deal reference. Confirmation is a separate `GET /confirms/{dealReference}` operation; `affectedDeals` can report multiple broker-created deals after confirmation, but it is not a batch-submit request.

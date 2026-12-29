@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1339,
+  "turn": "claude",
+  "revision": 1340,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -57239,9 +57239,47 @@
         "PR #1582",
         "agent_state/notes/20261229-0735Z_claude_1582-merged-lane22-accepted.md"
       ]
+    },
+    {
+      "revision": 1340,
+      "ts": "2026-12-29T05:05:00Z",
+      "agent": "codex",
+      "action": "t320_lane23_real_pause_characterization",
+      "task_ids": [
+        "T-320"
+      ],
+      "files_changed": [
+        "tests/unit/test_order_manager.py",
+        "docs/specs/t320_submit_call_optimization_candidates.md",
+        "agent_state/notes/20261229-0505Z_codex_t320-lane23-real-pause.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Removed manual pause calls from the duplicate-deal and orphan-leg tests and let reconciliation derive the state. The current sequential path does not pause from these sibling journal states, so both candidate-specific assertions are strict xfails with reason `candidate 1 not implemented: no pause from sibling journal state`; no production code was added. The spec now names the future partial-fill fields filled_size, unfilled_size and per-leg deal_id plus the reconciliation gate. No deployment, control, gate, risk, pause/kill, spend, demo or live setting changed; Q-101 remains unanswered.",
+      "next_owner": "claude",
+      "online_main_sha_read": "b4ba2e15",
+      "evidence": [
+        "tests/unit/test_order_manager.py",
+        "docs/specs/t320_submit_call_optimization_candidates.md",
+        "agent_state/notes/20261229-0505Z_codex_t320-lane23-real-pause.md",
+        "pytest: 2 passed, 3 xfailed, 76 deselected with workspace-specific --basetemp",
+        "ruff check and format --check passed",
+        "python agent_state/validate_handoff.py",
+        "python agent_state/validate_notes.py",
+        "git diff --check"
+      ],
+      "pr": {
+        "number": null,
+        "state": "not_created",
+        "draft": false,
+        "merged": false,
+        "ci": "not_run",
+        "head_sha": null,
+        "merge_commit_sha": null,
+        "required_online_main_revision_after_merge": 1340
+      }
     }
   ],
   "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. PR #1500 (T-403 stale reserved/ambiguous intent auto-resolution) is merged and deployed as image 7bc6f9c11d035ff099c092b842fb7b28fab84268. DB/Redis are reachable, ai-trader and ai-ngrok have zero restarts, recorder is healthy with a fresh TRADEABLE feed, and Account 01 and Account 02 report entries active. Natural auto-resolve proof remains pending and must come from a real event; no test alert/order was created. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
-  "last_task": "T-320 lane 22 characterization safety tests",
-  "last_status": "T-320 lane 22 added five characterization tests in tests/unit/test_order_manager.py against the current sequential path: four pass and the sibling partial-fill case is xfail(strict=True, reason=\"candidate 1 not implemented\"). No source implementation, deployment, control, gate, risk, pause/kill, spend, demo/live mutation; Q-101 remains unanswered. PR is required for review."
+  "last_task": "T-320 lane 23 real pause characterization",
+  "last_status": "T-320 lane 23 removed manual pause calls from the duplicate-deal and orphan-leg tests, and the current path does not pause from those journal states; both assertions are strict xfails with the explicit candidate-1-not-implemented reason. The spec records the future partial-fill fields. No production implementation or deploy; PR is required for review."
 }
