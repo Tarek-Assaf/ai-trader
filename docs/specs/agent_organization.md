@@ -20,6 +20,7 @@ Status: DRAFT, owner reviewing the high-level design before coding (29 Dec 20:03
 | **Research** | Find patterns and turn them into candidate strategies from the lake | Read the lake; request Strategy Lab runs; write proposals | Grade its own work; see holdout data |
 | **Tuner** | Improve a candidate within limits (stops, filters, sessions, timeframes, exits) | Request backtests on the training range only; read why runs failed | See the holdout; exceed the trial budget; see the strategy source |
 | **Performance** | Explain each closed trade (win and loss), detect strategy decay, write lessons | Read journal, bars, alerts; write lessons and decay alerts | Change parameters |
+| **Collector** | Pulls everything we use: live and historical prices, volume, news and headlines, economic calendar, macro series, TradingView alerts; keeps the lake current | Run the code collectors on schedule through the API Gate and Web Gate; propose new sources to the Chief | Bypass the gates; edit stored data in place |
 | **Data steward** | Watch feeds and the lake: gaps, stale or wrong data | Read feeds, lake health; raise data alerts | Edit data in place |
 | **Ops** | Watch containers, disk, backups, latency | Read health, logs, metrics; open tickets | Restart, deploy, change config |
 | **Trade Manager** | Approve/skip signals and manage open trades; takes owner orders in chat | Decide entry, skip, tighten stop, partial close, close, within the permissions the owner has switched on | Remove or widen a stop; exceed size or loss limits; bypass the code floor |
@@ -47,7 +48,7 @@ Auditor `fix_requested` -> Chief -> the owning agent -> new evidence -> Auditor 
 2. Chief + Auditor + Trade Manager (at L0 shadow).
 3. Performance.
 4. Research + Tuner.
-5. Data steward + Ops.
+5. Collector + Data steward + Ops (collectors already exist as code; the agent schedules and extends them).
 
 ## 7. Acceptance tests (each stage)
 - Worker-to-worker message rejected; only Chief routes.
