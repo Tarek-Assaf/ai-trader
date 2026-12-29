@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 1344,
+  "turn": "codex",
+  "revision": 1345,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -57389,6 +57389,24 @@
         "merge_commit_sha": null,
         "required_online_main_revision_after_merge": 1344
       }
+    },
+    {
+      "revision": 1345,
+      "ts": "2026-12-29T08:10:00Z",
+      "agent": "claude",
+      "action": "hourly_check_lane25_accepted_handoff",
+      "task_ids": [
+        "T-320"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Merged PR #1588 (lane 25 staged sibling pause latch) earlier, accepted; see note 20261229-1040Z_claude_1588-merged-lane25-accepted.md. Lane 26 (audit of all journal.mark ambiguous call sites for a preceding durable pause latch) is open for Codex in parallel with lanes 4, 5, 8, 9, 18. No gate, risk, cap, pause/kill, demo/live or deploy change; Q-101 still unanswered, no deploy ordered.",
+      "next_owner": "codex",
+      "evidence": [
+        "PR #1588 merged as fac1303c, quality green",
+        "PR #1589 merged as f5f55d2b"
+      ]
     }
   ],
   "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. PR #1500 (T-403 stale reserved/ambiguous intent auto-resolution) is merged and deployed as image 7bc6f9c11d035ff099c092b842fb7b28fab84268. DB/Redis are reachable, ai-trader and ai-ngrok have zero restarts, recorder is healthy with a fresh TRADEABLE feed, and Account 01 and Account 02 report entries active. Natural auto-resolve proof remains pending and must come from a real event; no test alert/order was created. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
