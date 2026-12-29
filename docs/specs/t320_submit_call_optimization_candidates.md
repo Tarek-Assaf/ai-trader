@@ -23,6 +23,20 @@ This protocol is evidence-only. It does not authorize implementation or deployme
 4. **Acceptance rule.** Candidate 1 may be considered supported only if, for **both accounts and every evaluated instrument**, the after median for `sibling_span_ms` and `full_stage_ms` is lower than before, `full_stage_ms` does not regress at inclusive p95, and the full-stage median saving is strictly greater than the lane-15 noise threshold of **90.7 ms**. `submit_call_ms` and `first_leg_confirm_ms` must also be reported; they are diagnostic and cannot be silently omitted.
 5. **Stop/reject rule.** Stop the candidate and mark it `rejected_by_measurement` if any account/instrument has fewer than 30 complete rows, if the median `full_stage_ms` saving is **≤ 90.7 ms**, if `sibling_span_ms` does not improve, if full-stage p95 regresses, or if any safety assertion fails (duplicate ID, orphan leg, missing reconciliation, or next-entry-unblocked-before-reconcile). No implementation or deploy follows a rejected or insufficient result.
 
+### Lane 20 safety test plan (required before a candidate-1 implementation is proposed)
+
+This is a test plan only; it adds no implementation and does not authorize deployment. Each test must assert the journal sequence and the next-entry gate, not merely an exception type.
+
+| Unsafe case | Expected journal rows/state | Existing test file |
+| --- | --- | --- |
+| Duplicate deal reference returned for a sibling | The original cycle keeps its `reserved` row and one `submitted` row per unique client order ID; the duplicate is recorded as a rejected/deduplicated outcome, no second `submitted` row is created, and the cycle remains reconciliation-blocked until the broker snapshot is verified. | `tests/unit/test_capital_com_broker.py` plus journal assertions in `tests/unit/test_execution_journal.py` |
+| Orphan leg after one sibling fails | The confirmed leg retains `submitted`/`confirmed`; the failed sibling records a refusal/failure outcome; the cycle records `reconcile_required` (or the existing equivalent), and no next-cycle reservation is accepted before reconciliation. | `tests/unit/test_execution_reconciliation.py` and `tests/unit/test_order_manager.py` |
+| Partial fill of one sibling | The filled quantity/deal remains in its `submitted`/`confirmed` record, the unfilled sibling is explicitly failed or pending, and the cycle is held in reconciliation with no implicit retry or size expansion. | `tests/unit/test_capital_com_broker.py` and `tests/unit/test_execution_reconciliation.py` |
+| Reconnect or timeout during the sibling batch | Existing submitted/confirmed rows remain; the ambiguous sibling gets an `ambiguous`/`reconcile_required` outcome, no retry is emitted automatically, and the pause/reject latch blocks a subsequent entry until a fresh broker reconciliation completes. | `tests/unit/test_order_manager.py` and `tests/unit/test_execution_journal.py` |
+| Next entry attempted before reconcile completes | The next cycle has no `reserved` or `submitted` row and returns the existing pause/reject reason; only after reconciliation clears the gate may a new reservation row be written. | `tests/unit/test_order_manager.py` and `tests/unit/test_execution_journal.py` |
+
+The implementation must preserve one idempotent client order ID per leg, never submit a sibling before leg 1 confirmation, and never use a compensating close or retry outside the existing verified recovery path. A failing safety test rejects the candidate regardless of any timing improvement.
+
 ## Candidate 2: broker-supported atomic multi-leg submit (not available in the documented contract)
 
 - Official contract checked in lane 17: [Capital.com Public API](https://open-api.capital.com/). The position-create documentation says, “When opening a position using the `POST /positions` endpoint…” and defines a single request with one direction, epic, size and stop/profit fields, returning one deal reference. Confirmation is a separate `GET /confirms/{dealReference}` operation; `affectedDeals` can report multiple broker-created deals after confirmation, but it is not a batch-submit request.
