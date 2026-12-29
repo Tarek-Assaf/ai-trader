@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 1366,
+  "turn": "codex",
+  "revision": 1367,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -11628,6 +11628,61 @@
         "docs/evidence/t413_xauusd.json"
       ],
       "completion_note": "Price-only regime tables are blocked by missing T-413 event timestamps/returns/equity paths; aggregate counts and bars exist separately but are not linked. VIX/event buckets remain unavailable under Q-102."
+    },
+    {
+      "id": "T-417",
+      "title": "Lane V1: VWAP candidate ema9_vwap_cross_volume short on NSXUSD: exit/stop/cost validation and IEX volume check (owner order, due 30 Dec 18:00 Riyadh)",
+      "phase": 8,
+      "owner": "codex",
+      "reviewer": "claude",
+      "status": "todo",
+      "requirements": [],
+      "depends_on": [],
+      "acceptance_criteria": [
+        "Follow note 20261229-1935Z_claude_agent-org-approved-and-vwap-results.md lane 2 a and b exactly: train 2020-2023, sealed holdout 2024-2025 once, stop/exit/cost variants, non-overlapping trades, 5-fold walk-forward, matched random-entry control, every variant counted for multiple-testing.",
+        "Per variant: trades, win rate, profit factor, mean R, max drawdown, worst loss streak, per year. Negative results reported plainly.",
+        "IEX-only QQQ volume vs SIP on history: event overlap and result; propose alternative if it fails.",
+        "Research only: no order, gate, risk, cap, pause/kill or demo/live change."
+      ],
+      "evidence": [],
+      "completion_note": "",
+      "review_cycles": 0
+    },
+    {
+      "id": "T-418",
+      "title": "Lane V2: put the best validated VWAP variant in the T-336 shadow book on live prices, paper only, daily shadow cards (due 31 Dec)",
+      "phase": 8,
+      "owner": "codex",
+      "reviewer": "claude",
+      "status": "todo",
+      "requirements": [],
+      "depends_on": [
+        "T-417"
+      ],
+      "acceptance_criteria": [
+        "Shadow only, no broker access, no orders. Daily card from 31 Dec with evidence path.",
+        "No change to hot path, risk.yaml, gates, caps, pause/kill or demo/live."
+      ],
+      "evidence": [],
+      "completion_note": "",
+      "review_cycles": 0
+    },
+    {
+      "id": "T-419",
+      "title": "Lane O1: agent organization day 1: Stage 0 VM report plus one PR with shared interfaces (envelope, stream names, agent base class, tool allow-list schema, SI schema, evidence schema, gate client interfaces)",
+      "phase": 8,
+      "owner": "codex",
+      "reviewer": "claude",
+      "status": "todo",
+      "requirements": [],
+      "depends_on": [],
+      "acceptance_criteria": [
+        "Stage 0 read-only VM report per note 20261229-1935Z lane 3.1 against docs/specs/agent_organization.md section 9; exact ESXi steps listed for the owner; ESXi not changed by Codex.",
+        "Interfaces PR with section 14 tests, no hot-path or broker code change; later components build against it in parallel (note 20261229-1955Z)."
+      ],
+      "evidence": [],
+      "completion_note": "",
+      "review_cycles": 0
     }
   ],
   "decisions": [
@@ -58047,9 +58102,30 @@
         "docs/evidence/t413_xauusd.json"
       ],
       "pr": null
+    },
+    {
+      "revision": 1367,
+      "ts": "2026-12-29T20:10:00Z",
+      "agent": "claude",
+      "action": "hourly_check_merge_notes_add_vwap_org_tasks",
+      "task_ids": [
+        "T-416",
+        "T-417",
+        "T-418",
+        "T-419"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Squash-merged my note PR #1615 (owner approval of agent organization, VWAP order, compressed timeline; quality green) and Codex PR #1614 (quality green). T-416 accepted as blocked: T-413 package lacks event-to-bar linkage; new owner decision not needed, forward capture is T-414. Added T-417 VWAP validation, T-418 VWAP shadow, T-419 Stage 0 and shared interfaces from owner orders. T-336 stays in my review queue. No VM or trader logs read (cloud run). No gate, risk, cap, pause/kill or demo/live change.",
+      "next_owner": "codex",
+      "evidence": [
+        "PR #1615 b2cc831f",
+        "PR #1614 3aff6403"
+      ]
     }
   ],
   "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. PR #1500 (T-403 stale reserved/ambiguous intent auto-resolution) is merged and deployed as image 7bc6f9c11d035ff099c092b842fb7b28fab84268. DB/Redis are reachable, ai-trader and ai-ngrok have zero restarts, recorder is healthy with a fresh TRADEABLE feed, and Account 01 and Account 02 report entries active. Natural auto-resolve proof remains pending and must come from a real event; no test alert/order was created. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
-  "last_task": "Owner deploy order recorded",
-  "last_status": "Owner approved deploy of main (Q-101), weekly cleanup timer (Q-098), Q-099 closeable with evidence. Codex to deploy and report proof; no new micro-lanes."
+  "last_task": "Owner orders turned into tasks T-417..T-419",
+  "last_status": "Codex to start VWAP validation and Stage 0 VM report; no control setting changed."
 }
