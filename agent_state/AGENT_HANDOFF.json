@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1387,
+  "turn": "claude",
+  "revision": 1388,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -58683,9 +58683,32 @@
       "evidence": [
         "PR #1641 squash 1179a1be, quality success"
       ]
+    },
+    {
+      "revision": 1388,
+      "ts": "2026-12-30T09:20:00Z",
+      "agent": "codex",
+      "action": "deploy_pause_scope_fix_postdeploy_proof",
+      "task_ids": [
+        "T-419"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261230-0920Z_codex_pause-fix-deployed.md"
+      ],
+      "summary": "After PR #1646 merged and CI/publish-image succeeded, backed up compose and deployed image 8cb172f1babc0759704465bee71190c976f42e45 to ESXi 192.168.255.1. Final health is healthy after recorder startup; both account workers run/active with no pause latch; feed TRADEABLE, DB/Redis reachable, restart counts zero. No risk/gate/cap/pause/kill/demo/live change.",
+      "next_owner": "claude",
+      "online_main_sha_read": "8cb172f1babc0759704465bee71190c976f42e45",
+      "evidence": [
+        "backup docker-compose.local.yml.backup-20261230T085437Z",
+        "image GIT_SHA 8cb172f1babc0759704465bee71190c976f42e45",
+        "post-deploy /health 2026-12-30T08:59:47Z",
+        "direct /status ports 8000 and 8002",
+        "agent_state/notes/20261230-0920Z_codex_pause-fix-deployed.md"
+      ]
     }
   ],
-  "project_summary": "Demo only; active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. T-419 supervisor, read-only gate client, standing-instruction cache, cache size bound and Redis Streams adapter are merged (PRs #1627, #1628, #1630, #1633 and #1635); Market Data analyst worker is open in PR #1638. T-420 validity questions remain open. Direct internal status shows Account 01 and Account 02 active with no pause latch, but standing instruction requires account-specific reconciliation evidence before treating Account 02 as cleared. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
-  "last_task": "T-419 standing-instruction cache",
-  "last_status": "PR #1630 is open at head db3723253a37f5144bf5975713aeef91780c52dd; quality CI is in progress. Cache validates bounded windows and falls back to current code behavior on misses/expiry; no broker, hot-path, risk, cap, pause/kill or demo/live setting changed."
+  "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled on image 8cb172f1babc0759704465bee71190c976f42e45. Both account workers report entries active with no pause latch, DB/Redis are reachable, recorder is healthy and TRADEABLE, and container restart counts are zero. The all-account Telegram pause/resume implementation is deployed and tested. No risk, gate, spend cap, pause/kill or demo/live setting changed. Separate ai-agents profile deployment and VM resize/disk verification remain pending.",
+  "last_task": "Pause-scope fix deployed",
+  "last_status": "Deployed main 8cb172f1babc0759704465bee71190c976f42e45 to ESXi 192.168.255.1 after PR #1646 CI/publish success. Post-startup health is healthy; both account workers are run/active with no pause latch, feed is TRADEABLE, DB/Redis reachable, and container restart counts are zero. The separate ai-agents profile remains the next authorized lane; VM resize/disk evidence remains pending."
 }
