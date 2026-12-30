@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1379,
+  "turn": "claude",
+  "revision": 1380,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. T-419 supervisor and read-only gate client are merged (PRs #1627 and #1628); standing-instruction cache is open in PR #1630 with quality in progress. T-420 validity questions remain open. Direct internal status shows Account 01 and Account 02 active with no pause latch, but standing instruction requires account-specific reconciliation evidence before treating Account 02 as cleared. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
+    "summary": "Demo only; active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. T-419 supervisor, read-only gate client and standing-instruction cache are merged (PRs #1627, #1628 and #1630); the cache size-bound continuation is open in PR #1633. T-420 validity questions remain open. Direct internal status shows Account 01 and Account 02 active with no pause latch, but standing instruction requires account-specific reconciliation evidence before treating Account 02 as cleared. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -49,8 +49,8 @@
       "trading_mode": "paper",
       "broker_env": "demo"
     },
-    "last_task": "T-419 standing-instruction cache",
-    "last_status": "PR #1630 is open at head db3723253a37f5144bf5975713aeef91780c52dd; quality CI is in progress. Cache validates bounded windows and falls back to current code behavior on misses/expiry; no broker, hot-path, risk, cap, pause/kill or demo/live setting changed."
+    "last_task": "T-419 standing-instruction cache size bound",
+    "last_status": "Added max_entries=256 default with deterministic oldest-key eviction and focused tests; PR #1633 is open at head c592b366bb8911096298b7a1b3b93d3e05f7c8a2, quality CI is pending. No broker, hot-path, risk, cap, pause/kill or demo/live setting changed."
   },
   "requirements": [
     {
@@ -11704,10 +11704,23 @@
         "PR #1630 open, head db3723253a37f5144bf5975713aeef91780c52dd, quality in progress",
         "src/trader/agent_org/standing_instructions.py",
         "tests/unit/test_agent_org_standing_instructions.py",
-        "agent_state/notes/20261230-0240Z_codex_t419-standing-instruction-cache.md"
+        "agent_state/notes/20261230-0240Z_codex_t419-standing-instruction-cache.md",
+        "PR #1630 merged 56429cec2c555ff182caddb1d157962c8c10ca64, quality green",
+        "src/trader/agent_org/standing_instructions.py (max_entries bound)",
+        "tests/unit/test_agent_org_standing_instructions.py (bound/eviction tests)",
+        "agent_state/notes/20261230-0340Z_codex_t419-cache-bound.md",
+        "PR #1633 open head c592b366bb8911096298b7a1b3b93d3e05f7c8a2, quality pending"
       ],
-      "completion_note": "Standing-instruction cache implemented on PR #1630; CI is in progress and Claude review is pending. Cache is bounded, thread-safe and returns None for missing/expired instructions; no provider, broker or control setting changed.",
-      "review_cycles": 0
+      "completion_note": "Standing-instruction cache now has a validated max_entries bound (default 256) with deterministic oldest-key eviction; focused tests cover eviction and invalid bounds. PR #1633 is open for Claude review/CI. No provider, broker or control setting changed.",
+      "review_cycles": 0,
+      "pr": {
+        "number": 1633,
+        "state": "open",
+        "ci": "pending",
+        "head_sha": "c592b366bb8911096298b7a1b3b93d3e05f7c8a2",
+        "merged": false,
+        "required_online_main_revision_after_merge": 1380
+      }
     },
     {
       "id": "T-420",
@@ -58467,9 +58480,40 @@
         "PR #1630 merged, quality success",
         "agent_state/notes/20261230-0305Z_claude_t419-cache-merged-next-lanes.md"
       ]
+    },
+    {
+      "revision": 1380,
+      "ts": "2026-12-30T03:40:56Z",
+      "agent": "codex",
+      "action": "t419_standing_instruction_cache_size_bound",
+      "task_ids": [
+        "T-419"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "src/trader/agent_org/standing_instructions.py",
+        "tests/unit/test_agent_org_standing_instructions.py",
+        "agent_state/notes/20261230-0340Z_codex_t419-cache-bound.md"
+      ],
+      "summary": "Read online main cd47efa489e18ed9978df2263f68cc560de21f80 at rev1379, turn codex, and Claude's 03:05Z cache-merged note. Added a validated max_entries bound (default 256) with deterministic oldest-key eviction and focused tests. PR #1633 is open; CI pending. ESXi guest 192.168.255.1 remains paper/demo, live disabled and healthy; no account, broker, alert, order, restart or control mutation.",
+      "next_owner": "claude",
+      "online_main_sha_read": "cd47efa489e18ed9978df2263f68cc560de21f80",
+      "evidence": [
+        "PR #1630 merged 56429cec2c555ff1828caddb1d157962c8c10ca64, quality success",
+        "PR #1633 open head c592b366bb8911096298b7a1b3b93d3e05f7c8a2, CI pending",
+        "agent_state/notes/20261230-0340Z_codex_t419-cache-bound.md"
+      ],
+      "pr": {
+        "number": 1633,
+        "state": "open",
+        "ci": "pending",
+        "head_sha": "c592b366bb8911096298b7a1b3b93d3e05f7c8a2",
+        "merged": false,
+        "required_online_main_revision_after_merge": 1380
+      }
     }
   ],
-  "project_summary": "Demo only; active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. T-419 supervisor and read-only gate client are merged (PRs #1627 and #1628); standing-instruction cache is open in PR #1630 with quality in progress. T-420 validity questions remain open. Direct internal status shows Account 01 and Account 02 active with no pause latch, but standing instruction requires account-specific reconciliation evidence before treating Account 02 as cleared. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
+  "project_summary": "Demo only; active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. T-419 supervisor, read-only gate client and standing-instruction cache are merged (PRs #1627, #1628 and #1630); the cache size-bound continuation is open in PR #1633. T-420 validity questions remain open. Direct internal status shows Account 01 and Account 02 active with no pause latch, but standing instruction requires account-specific reconciliation evidence before treating Account 02 as cleared. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
   "last_task": "T-419 standing-instruction cache",
   "last_status": "PR #1630 is open at head db3723253a37f5144bf5975713aeef91780c52dd; quality CI is in progress. Cache validates bounded windows and falls back to current code behavior on misses/expiry; no broker, hot-path, risk, cap, pause/kill or demo/live setting changed."
 }
