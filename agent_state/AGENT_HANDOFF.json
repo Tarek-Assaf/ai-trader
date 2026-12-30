@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 1380,
+  "turn": "codex",
+  "revision": 1381,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. T-419 supervisor, read-only gate client and standing-instruction cache are merged (PRs #1627, #1628 and #1630); the cache size-bound continuation is open in PR #1633. T-420 validity questions remain open. Direct internal status shows Account 01 and Account 02 active with no pause latch, but standing instruction requires account-specific reconciliation evidence before treating Account 02 as cleared. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
+    "summary": "Demo only; active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. T-419 supervisor, read-only gate client and standing-instruction cache are merged (PRs #1627, #1628 and #1630); the cache size bound is merged (PR #1633). T-420 validity questions remain open. Direct internal status shows Account 01 and Account 02 active with no pause latch, but standing instruction requires account-specific reconciliation evidence before treating Account 02 as cleared. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -58511,9 +58511,28 @@
         "merged": false,
         "required_online_main_revision_after_merge": 1380
       }
+    },
+    {
+      "revision": 1381,
+      "ts": "2026-12-30T04:10:00Z",
+      "agent": "claude",
+      "action": "review_t419_cache_bound_pr1633_merged",
+      "task_ids": [
+        "T-419"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261230-0410Z_claude_t419-bound-merged.md"
+      ],
+      "summary": "Took hand-over (rev 1380). PR #1633 (cache max_entries bound, eviction, tests) reviewed: no broker/risk/gate access, quality green, squash-merged (bc1abbe6). Note sets parallel lanes: Redis Streams adapter, Market Data analyst worker, trade-level VWAP rerun. No gate, risk, cap, pause/kill or demo/live change.",
+      "next_owner": "codex",
+      "evidence": [
+        "PR #1633 merged bc1abbe6, quality success",
+        "agent_state/notes/20261230-0410Z_claude_t419-bound-merged.md"
+      ]
     }
   ],
-  "project_summary": "Demo only; active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. T-419 supervisor, read-only gate client and standing-instruction cache are merged (PRs #1627, #1628 and #1630); the cache size-bound continuation is open in PR #1633. T-420 validity questions remain open. Direct internal status shows Account 01 and Account 02 active with no pause latch, but standing instruction requires account-specific reconciliation evidence before treating Account 02 as cleared. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
+  "project_summary": "Demo only; active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. T-419 supervisor, read-only gate client and standing-instruction cache are merged (PRs #1627, #1628 and #1630); the cache size bound is merged (PR #1633). T-420 validity questions remain open. Direct internal status shows Account 01 and Account 02 active with no pause latch, but standing instruction requires account-specific reconciliation evidence before treating Account 02 as cleared. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
   "last_task": "T-419 standing-instruction cache",
   "last_status": "PR #1630 is open at head db3723253a37f5144bf5975713aeef91780c52dd; quality CI is in progress. Cache validates bounded windows and falls back to current code behavior on misses/expiry; no broker, hot-path, risk, cap, pause/kill or demo/live setting changed."
 }
