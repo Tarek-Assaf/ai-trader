@@ -5,7 +5,7 @@ from typing import Any
 import pytest
 
 from trader.agent_org.interfaces import MessageEnvelope
-from trader.agent_org.workers import MarketDataAnalystWorker
+from trader.agent_org.workers import MarketDataAnalystWorker, PerformanceAnalystWorker
 
 
 class FakeGate:
@@ -80,3 +80,76 @@ async def test_market_data_worker_rejects_expired_or_malformed_requests():
         await worker.handle(
             envelope(payload={"provider": "capital", "operation": "bars", "request": []})
         )
+
+
+def performance_envelope(
+    *,
+    sender: str = "chief",
+    kind: str = "task",
+    payload: Mapping[str, Any] | None = None,
+) -> MessageEnvelope:
+    now = datetime.now(UTC)
+    return MessageEnvelope(
+        msg_id="m-performance-1",
+        task_id="task-performance-1",
+        **{"from": sender},
+        to="performance",
+        priority="normal",
+        kind=kind,
+        created_at=now,
+        deadline=now + timedelta(minutes=1),
+        payload=payload
+        or {
+            "trade_id": "deal-1",
+            "journal": {
+                "side": "buy",
+                "entry_price": 100.0,
+                "exit_price": 102.0,
+                "close_reason": "take_profit",
+            },
+            "bars": [{"high": 103.0, "low": 99.0}],
+        },
+    )
+
+
+@pytest.mark.asyncio
+async def test_performance_worker_returns_deterministic_mfe_mae_and_is_idempotent():
+    worker = PerformanceAnalystWorker(FakeGate())
+    first = await worker.handle(performance_envelope())
+    second = await worker.handle(performance_envelope())
+
+    assert first == second
+    assert first["outcome"] == "win"
+    assert first["points"] == 2.0
+    assert first["mfe_points"] == 3.0
+    assert first["mae_points"] == -1.0
+    assert first["close_reason"] == "take_profit"
+
+
+@pytest.mark.asyncio
+async def test_performance_worker_fetches_missing_redacted_inputs_through_gate():
+    gate = FakeGate(
+        {
+            "side": "sell",
+            "entry_price": 100.0,
+            "exit_price": 98.0,
+            "close_reason": "stop_loss",
+        }
+    )
+    worker = PerformanceAnalystWorker(gate)
+    result = await worker.handle(performance_envelope(payload={"trade_id": "deal-2"}))
+
+    assert result["outcome"] == "win"
+    assert gate.calls[:2] == [
+        ("journal", "read_trade", {"trade_id": "deal-2"}),
+        ("bars", "read_trade_window", {"trade_id": "deal-2"}),
+    ]
+
+
+@pytest.mark.asyncio
+async def test_performance_worker_rejects_non_chief_or_malformed_journal():
+    worker = PerformanceAnalystWorker(FakeGate())
+    with pytest.raises(PermissionError, match="come from chief"):
+        await worker.handle(performance_envelope(sender="research"))
+    with pytest.raises(ValueError, match="trade_id"):
+        await worker.handle(performance_envelope(payload={"trade_id": ""}))
