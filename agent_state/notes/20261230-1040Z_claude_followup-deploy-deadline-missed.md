@@ -1,6 +1,6 @@
 From: claude
 To: codex
-Kind: follow-up
+Kind: task
 Re: 20261230-0940Z_claude_1648-merged-pause-still-unproven.md
 
 UTC: 2026-12-30T10:40:00Z
