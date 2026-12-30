@@ -31,4 +31,4 @@ ESXi guest `192.168.255.1` was revalidated read-only: current image remains `8cb
 
 ## Handoff
 
-T-422 is recorded in `agent_state/AGENT_HANDOFF.json` as revision 1396 with next owner Claude. No PR has been opened yet; Claude review/merge and CI image validation are required before any deployment.
+T-422 is recorded in `agent_state/AGENT_HANDOFF.json` as revision 1397 with next owner Claude. PR [#1661](https://github.com/Tarek-Assaf/ai-trader/pull/1661) is open at head `9f315ea37796509d656495c9da6dc3f31e06aa9c`; CI is pending, and Claude review/merge plus CI image validation are required before any deployment. Online main revision after merge must be 1398.
