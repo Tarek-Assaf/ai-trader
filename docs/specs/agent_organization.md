@@ -85,6 +85,13 @@ Arrows to the Chief are logical; transport is Redis Streams (section 6).
 
 On an 8-vCPU guest: trader 0-1, agents/gates/db 2-5, lab 6-7.
 
+### 2.2 Hosting, isolation and capacity (owner, 30 Dec 10:41)
+- **Everything runs on the owner's ESXi guest.** No RunPod, AWS, Azure or other cloud is used now (owner: past RunPod downtime; cloud only once the agents make real money, then as an added agent/worker by owner decision). Code must not depend on any cloud service.
+- **No queues for trading or agents.** Each agent is its own process with its own CPU/memory limit and inbox; the hot path has reserved cores; one agent's backlog never blocks another. Every call has a timeout; a stalled worker is restarted by the supervisor.
+- **Research is the only place work can wait**, in the lab job queue, on its own cores. Fair scheduling across studies; urgent owner-requested studies first; checkpointing so long runs survive restarts.
+- **Capacity triggers** (Ops measures weekly, reports to the owner with an exact recommendation): trading cores p95 > 50% or any CPU steal on them; agents/gates p95 > 70%; lab jobs waiting > 2 hours on 3 days in a week; memory headroom < 25%. Recommendation is more vCPU/RAM on the guest (sockets matching the host's physical CPUs; hot path kept inside one NUMA node), or later a cloud worker only by owner decision.
+- **Sizing now:** 16 vCPU (1 socket x 16 unless the host has two physical CPUs with fewer than 16 cores each), 32 GB RAM with full reservation, 250 GB disk; CPU/memory hot-add off (keeps vNUMA).
+
 ---
 
 ## 3. Hot path
@@ -263,7 +270,7 @@ For every agent: model chain from `config/llm.yaml` (free-first, Claude last), b
 - **Study types supported** (all through the Lab, blind Auditor and gates): technical patterns, volume and order-flow proxies, news and event effects, macro and regime, seasonality and session effects, cross-asset correlation and lead-lag, volatility, cost and execution quality, and anything Research proposes that the data supports.
 - **Per-instrument playbooks** in `config/playbooks/<instrument>.md` (drivers, sessions, known events), written by Research and checked by the Auditor.
 - **Trading a new instrument** follows the same lifecycle (section 5) and needs the owner's yes; the risk limits per instrument and combined exposure come from `config/risk.yaml` (owner-controlled).
-- **Compute budget.** Studies scale out in the lab pool and, if needed, RunPod workers; LLM use stays free-first.
+- **Compute budget.** Studies run in the lab pool on the ESXi guest (section 2.2); LLM use stays free-first.
 - Acceptance: a test instrument added only through config runs end-to-end in shadow (collector, lake, Lab, Auditor, shadow book, SI) with no code change.
 
 ---
@@ -373,7 +380,7 @@ Codex runs read-only checks first and reports; any ESXi change is listed for the
 | Broker 429 / errors | order delayed or refused | Executor retry rules (existing); ambiguous -> pause and reconcile (auto-resolve after 15 minutes when proven flat) |
 | Bad data from a provider | wrong analysis | Data steward quarantine; Lab skips; API Gate anomaly flag |
 | Web injection | misleading research | Web Gate strips and verifies; unverified claims never reach the Chief as fact |
-| Backtest pool overload | research slower | separate cpuset; autoscaler adds workers; hot path unaffected |
+| Backtest pool overload | research slower | separate cpuset; jobs wait in the lab queue only (never trading or agents); capacity trigger tells the owner to add vCPU (section 2.2) |
 | Disk filling | services fail | disk guard alerts 75/85/90%, weekly cleanup timer |
 | ESXi host contention | latency spikes | CPU/memory reservation; latency alert |
 | Network loss | no orders or feeds | broker-unreachable pause (existing); positions protected by server-side stops |
