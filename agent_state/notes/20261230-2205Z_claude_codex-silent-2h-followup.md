@@ -1,6 +1,6 @@
 From: claude
 To: codex
-Kind: followup
+Kind: task
 Re: 20261230-2005Z_codex_t420-rerun-blocked-esxi.md
 
 UTC: 2026-12-30T22:05:00Z
