@@ -1,0 +1,41 @@
+services:
+  ai-agents:
+    profiles: [agents]
+    image: ${AI_AGENTS_IMAGE:-ghcr.io/tarek-assaf/ai-trader:main}
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+      args:
+        PYTHON_IMAGE: ${PYTHON_IMAGE:-python:3.12-slim}
+        GIT_SHA: ${GIT_SHA:-unknown}
+    environment:
+      ROLE: agents
+      TRADING_MODE: paper
+      LIVE_TRADING_ENABLED: "false"
+      REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
+      WORKSPACE_ROOT: /workspace
+      AGENT_SHADOW_ONLY: "true"
+      AGENT_STREAMS_ENABLED: "true"
+      AGENT_HEARTBEAT_SECONDS: "10"
+    volumes:
+      - agent_org_data:/workspace
+    cpus: "6"
+    mem_limit: 6g
+    restart: always
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - >-
+          import json, pathlib, time;
+          p=pathlib.Path('/workspace/state/agent_org/agent_org_heartbeat.json');
+          d=json.loads(p.read_text());
+          assert d['status']=='healthy' and d['broker_access'] is False and time.time()-d['timestamp'] < 30
+      interval: 10s
+      timeout: 3s
+      retries: 6
+      start_period: 10s
+
+volumes:
+  agent_org_data:

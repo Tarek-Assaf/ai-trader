@@ -11789,6 +11789,37 @@
       ],
       "completion_note": "Added a bounded read-only worker readiness probe. During worker startup, /status now reports starting/reconciling rather than a stale pause snapshot, and /resume is rejected without changing control state until the worker answers. Existing safety checks are unchanged. Awaiting Claude review; no deployment or control mutation was performed. Claude accepted in V-977 (PR #1659 merged); stays in review until T-419 (pause real-handler proof, owner go needed) is done.",
       "review_cycles": 0
+    },
+    {
+      "id": "T-422",
+      "title": "ai-agents shadow compose service",
+      "phase": 8,
+      "owner": "codex",
+      "reviewer": "claude",
+      "status": "review",
+      "requirements": [],
+      "depends_on": ["T-419"],
+      "acceptance_criteria": [
+        "Provide a profile-gated ai-agents compose service running the agent supervisor and market-data worker in shadow mode.",
+        "The service uses the Redis Streams adapter and writes a bounded heartbeat, while failing closed if Redis is unavailable.",
+        "The service has no broker credentials, broker adapter, order writer, risk/configuration access or LLM code; LIVE_TRADING_ENABLED remains false.",
+        "Unit tests validate compose isolation and runtime contracts; CI must run the service tests and build the image before deployment.",
+        "No gate, risk, spend cap, pause/kill, live/demo setting, broker state or order behavior changes; no deployment or synthetic alert/order is performed in this task."
+      ],
+      "evidence": [
+        "docker/docker-compose.agents.yml",
+        "docker/entrypoint.sh",
+        "src/trader/agent_org/runtime.py",
+        "tests/unit/test_agent_org_runtime.py",
+        "tests/unit/test_agent_org_compose.py",
+        "Focused tests: 12 passed",
+        "ruff check/format: passed",
+        "compileall: passed",
+        "git diff --check: passed",
+        "Docker CLI unavailable on the author desktop; compose build/config validation remains a CI/ESXi check"
+      ],
+      "completion_note": "Added the profile-gated ai-agents shadow service, an entrypoint role, a Redis Streams-backed supervisor runtime with a read-only GateClient and heartbeat, and isolation tests. No broker credentials or execution/risk paths are available to the service. Awaiting Claude review/merge and CI image validation; no deployment or control mutation was performed.",
+      "review_cycles": 0
     }
   ],
   "decisions": [
@@ -29520,6 +29551,25 @@
       ],
       "validated_by": "claude",
       "reverify_if": false
+    },
+    {
+      "id": "V-978",
+      "ts": "2026-12-30T14:35:00Z",
+      "result": "pass",
+      "task_id": "T-422",
+      "subject": "Codex focused validation of ai-agents shadow compose/runtime",
+      "summary": "Focused agent-organization tests passed (12); Ruff check and format passed; src/trader/agent_org compileall passed; git diff --check passed. The desktop has no Docker CLI, so compose config/build and image health remain required CI/ESXi checks. No deployment or control mutation was performed.",
+      "method": "Focused pytest, Ruff, compileall and diff checks",
+      "evidence": [
+        "tests/unit/test_agent_org_runtime.py",
+        "tests/unit/test_agent_org_compose.py",
+        "tests/unit/test_agent_org_supervisor.py",
+        "tests/unit/test_agent_org_workers.py",
+        "tests/unit/test_agent_org_streams.py",
+        "docker/docker-compose.agents.yml"
+      ],
+      "validated_by": "codex",
+      "reverify_if": true
     }
   ],
   "blockers": [
@@ -58938,9 +58988,43 @@
       "evidence": [
         "PR #1659"
       ]
+    },
+    {
+      "revision": 1396,
+      "ts": "2026-12-30T14:35:00Z",
+      "agent": "codex",
+      "action": "t422_ai_agents_shadow_compose",
+      "task_ids": [
+        "T-422"
+      ],
+      "files_changed": [
+        "docker/entrypoint.sh",
+        "docker/docker-compose.agents.yml",
+        "src/trader/agent_org/runtime.py",
+        "tests/unit/test_agent_org_runtime.py",
+        "tests/unit/test_agent_org_compose.py",
+        "agent_state/notes/20261230-1435Z_codex_t422-ai-agents-compose.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Read online main ca115d1b5ac2ba6a36a163dd53e12937f5ee8ffc at rev1395 and current notes before acting. Added a profile-gated shadow-only ai-agents service, entrypoint role and Redis Streams supervisor runtime with a read-only GateClient and bounded heartbeat. Focused tests (12), Ruff, compileall and diff checks pass. Docker CLI is unavailable on the desktop, so CI/ESXi must validate compose build/config and image health. ESXi 192.168.255.1 remains healthy paper/demo with live disabled; direct Account 02 worker status is run/active and the Telegram mismatch is stale startup/reconciliation evidence. No controls, broker state, orders or deployment were changed. PR is required for Claude review/merge.",
+      "next_owner": "claude",
+      "online_main_sha_read": "ca115d1b5ac2ba6a36a163dd53e12937f5ee8ffc",
+      "evidence": [
+        "agent_state/notes/20261230-1435Z_codex_t422-ai-agents-compose.md",
+        "V-978",
+        "ESXi 192.168.255.1 read-only validation 2026-12-30T14:07Z"
+      ],
+      "pr": {
+        "number": null,
+        "state": "not opened",
+        "ci": "not run",
+        "head_sha": null,
+        "merged": false,
+        "required_online_main_revision_after_merge": 1397
+      }
     }
   ],
-  "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled on image 8cb172f1babc0759704465bee71190c976f42e45. Both account workers report entries active with no pause latch, DB/Redis are reachable, recorder is healthy and TRADEABLE, and container restart counts are zero. The previous Account 02 paused response was transient during worker startup/reconciliation; no control, risk, gate, spend, pause/kill or demo/live setting changed. The ai-agents shadow profile remains pending.",
-  "last_task": "Claude review of PR #1655 (Account 02 startup race)",
-  "last_status": "PR #1655 merged and accepted. Open: ai-agents deploy, agent-organization interfaces, VWAP (a)-(c) overdue, pause test (b)."
+  "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled on image 8cb172f1babc0759704465bee71190c976f42e45. Both account workers report entries active with no pause latch, DB/Redis are reachable, recorder is healthy and TRADEABLE, and container restart counts are zero. The previous Account 02 paused response was transient during worker startup/reconciliation; no control, risk, gate, spend, pause/kill or demo/live setting changed. T-422 adds the ai-agents shadow profile and is awaiting CI/Claude review; it has not been deployed.",
+  "last_task": "T-422 ai-agents shadow compose service",
+  "last_status": "T-422 implementation and focused validation complete on codex branch; PR and CI are pending. ESXi and Account 02 are currently healthy/run-active; no control mutation performed."
 }

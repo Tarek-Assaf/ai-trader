@@ -6,6 +6,7 @@ case "$ROLE" in
     all) CONFIG=/app/docker/supervisord.all.conf ;;
     core) CONFIG=/app/docker/supervisord.core.conf ;;
     worker) CONFIG=/app/docker/supervisord.worker.conf ;;
+    agents) ;;
     backtest) exec gosu trader python -m trader.backtest.runner ;;
     *) echo "Unsupported ROLE=$ROLE" >&2; exit 2 ;;
 esac
@@ -58,6 +59,9 @@ for path in /workspace /workspace/redisdata /workspace/logs /workspace/backups /
         exit 1
     fi
 done
+if [ "$ROLE" = "agents" ]; then
+    exec gosu trader python -m trader.agent_org.runtime
+fi
 if [ "$ROLE" = "all" ]; then
     # Extra trading accounts (CAPITAL_IDENTIFIER_02 ...) each get a worker process.  This only
     # writes the worker list and the alert-forward list; if it fails, account 01 still runs alone.
