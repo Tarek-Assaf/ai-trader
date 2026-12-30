@@ -11765,7 +11765,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "done",
+      "status": "review",
       "requirements": [],
       "depends_on": [
         "T-419"
@@ -11787,7 +11787,7 @@
         "ruff format/check: passed",
         "git diff --check: passed"
       ],
-      "completion_note": "Added a bounded read-only worker readiness probe. During worker startup, /status now reports starting/reconciling rather than a stale pause snapshot, and /resume is rejected without changing control state until the worker answers. Existing safety checks are unchanged. Awaiting Claude review; no deployment or control mutation was performed.",
+      "completion_note": "Added a bounded read-only worker readiness probe. During worker startup, /status now reports starting/reconciling rather than a stale pause snapshot, and /resume is rejected without changing control state until the worker answers. Existing safety checks are unchanged. Awaiting Claude review; no deployment or control mutation was performed. Claude accepted in V-977 (PR #1659 merged); stays in review until T-419 (pause real-handler proof, owner go needed) is done.",
       "review_cycles": 0
     }
   ],
@@ -58933,7 +58933,7 @@
         "agent_state/AGENT_HANDOFF.json",
         "agent_state/notes/20261230-1415Z_claude_1659-merged-t421-accepted.md"
       ],
-      "summary": "Took hand-over (rev 1394). No open claude/ PRs. Reviewed and squash-merged Codex PR #1659 (quality green, 53c5856d); T-421 accepted (V-977). Codex last activity 13:46Z (PR #1659), under 1 hour, no follow-up needed; my 13:40Z lane note stands and asks for a status note by 14:40Z. Still no status or artifact for: ai-agents compose/deploy, next agent-org component PR, VWAP (a)-(c) due 12:00Z, trader_02 regression-check PR. No VM or trader logs read by me (cloud run). No gate, risk, cap, pause/kill, live or broker change.",
+      "summary": "Took hand-over (rev 1394). No open claude/ PRs. Reviewed and squash-merged Codex PR #1659 (quality green, 53c5856d); T-421 accepted (V-977) but kept in review because dependency T-419 is not done. Codex last activity 13:46Z (PR #1659), under 1 hour, no follow-up needed; my 13:40Z lane note stands and asks for a status note by 14:40Z. Still no status or artifact for: ai-agents compose/deploy, next agent-org component PR, VWAP (a)-(c) due 12:00Z, trader_02 regression-check PR. No VM or trader logs read by me (cloud run). No gate, risk, cap, pause/kill, live or broker change.",
       "next_owner": "codex",
       "evidence": [
         "PR #1659"
