@@ -213,26 +213,66 @@ def walk_forward(rows: list[dict]) -> list[dict]:
     ]
 
 
-def random_control(bars: list[Bar], count: int, flips: set[int], variant: str, cost: float) -> dict:
+def atr_values(bars: list[Bar]) -> dict[int, float]:
+    """Return the causal ATR used as the R denominator at each bar."""
+    features = Features()
+    values: dict[int, float] = {}
+    for index, bar in enumerate(bars):
+        features.update(bar)
+        if features.atr is not None:
+            values[index] = features.atr
+    return values
+
+
+def random_control(
+    bars: list[Bar],
+    count: int,
+    flips: set[int],
+    variant: str,
+    cost: float,
+    *,
+    years: set[int] = TRAIN_YEARS,
+    seed: int = SEED,
+) -> dict:
+    """Evaluate matched random entries with the signal path's ATR/R denominator."""
+    atr_by_index = atr_values(bars)
     eligible = [
         i
         for i, bar in enumerate(bars[: -HORIZON - 1])
-        if bar.start.year in TRAIN_YEARS and session_label(bar.start)
+        if bar.start.year in years and session_label(bar.start) and i in atr_by_index
     ]
-    rng = random.Random(SEED)
+    rng = random.Random(seed)
     means = []
+    per_year: dict[str, list[float]] = {str(year): [] for year in sorted(years)}
     for _ in range(100):
         picked = sorted(rng.sample(eligible, min(count, len(eligible))))
-        signals = [Signal(i, 1.0, bars[i].start.year, bars[i].start.isoformat()) for i in picked]
+        signals = [
+            Signal(i, atr_by_index[i], bars[i].start.year, bars[i].start.isoformat())
+            for i in picked
+        ]
         rows = trade_rows(bars, signals, flips, variant, cost)
-        means.append(stats(rows)["mean_r"])
-    values = [v for v in means if v is not None]
+        row_mean = stats(rows)["mean_r"]
+        if row_mean is not None:
+            means.append(row_mean)
+        for year in per_year:
+            year_mean = stats([r for r in rows if r["year"] == int(year)])["mean_r"]
+            if year_mean is not None:
+                per_year[year].append(year_mean)
+
+    def distribution(items: list[float]) -> dict:
+        return {
+            "repetitions": len(items),
+            "mean_of_rep_means_r": round(mean(items), 6) if items else None,
+            "min_rep_mean_r": round(min(items), 6) if items else None,
+            "max_rep_mean_r": round(max(items), 6) if items else None,
+        }
+
     return {
         "repetitions": 100,
         "matched_signal_count": count,
-        "mean_of_rep_means_r": round(mean(values), 6) if values else None,
-        "min_rep_mean_r": round(min(values), 6) if values else None,
-        "max_rep_mean_r": round(max(values), 6) if values else None,
+        "eligible_count": len(eligible),
+        **distribution(means),
+        "per_year": {year: distribution(items) for year, items in per_year.items()},
     }
 
 

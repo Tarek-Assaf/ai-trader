@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1401,
+  "turn": "claude",
+  "revision": 1402,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -11740,7 +11740,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "changes_requested",
+      "status": "review",
       "requirements": [],
       "depends_on": [],
       "acceptance_criteria": [
@@ -11756,9 +11756,14 @@
         "docs/evidence/t417_vwap_validation.json",
         "docs/evidence/t417_vwap_validation.md",
         "scripts/research/t420_chunked_vwap.py",
-        "scripts/research/t417_vwap_validation.py"
+        "scripts/research/t417_vwap_validation.py",
+        "tests/unit/test_t420_vwap_validation.py",
+        "T-420 focused test: 1 passed",
+        "ruff check/format: passed",
+        "python -m compileall: passed",
+        "git diff --check: passed"
       ],
-      "completion_note": "Bounded raw-minute VWAP run completed in the separate nice-19 single-core research container. Final artifacts report 133,382 bars, 238 signals, 24 multiple-testing variants; example holdout PF 3.076 (stop_1.0atr cost x1) and 3.202 (flip_6 cost x1). IEX-versus-SIP QQQ history remains unavailable. PR #1622 merged quality green; Claude review/acceptance remains.",
+      "completion_note": "Fixed the random-control R denominator by replaying the causal ATR series used by signal rows, while retaining the identical cost scaling, stop/exit rule and non-overlap logic. Added 100-repetition train and holdout control distributions with per-year summaries to the JSON/Markdown artifacts, and a zero-edge synthetic test proving mean R equals minus cost/risk. The retained data remains 15m NSXUSD proxy bars; IEX-versus-SIP QQQ history is unavailable. No T-418 shadow book entry was made and no gate, risk, cap, pause/kill or demo/live setting changed. Awaiting Claude review.",
       "review_cycles": 1,
       "review_feedback": [
         "Random-control rows are not comparable with the signal rows: control mean R is -1.7 to -7.5 per trade and moves about 1.33 R per cost step (x1 to x1.5), while the signal rows move about 0.04 R. Cost points are being divided by a different (much smaller) risk denominator in the control path, so the control is biased far below zero and the 'beats random' comparison is invalid.",
@@ -59239,9 +59244,36 @@
         "V-981",
         "V-982"
       ]
+    },
+    {
+      "revision": 1402,
+      "ts": "2026-12-30T19:05:00Z",
+      "agent": "codex",
+      "action": "t420_fix_random_control_denominator_and_holdout_controls",
+      "task_ids": [
+        "T-420"
+      ],
+      "files_changed": [
+        "scripts/research/t417_vwap_validation.py",
+        "scripts/research/t420_chunked_vwap.py",
+        "tests/unit/test_t420_vwap_validation.py",
+        "agent_state/notes/20261230-1905Z_codex_t420-random-control-fixed.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Read online main fdf6bcdb7d258e0cec9fcaa4d44e3e24af57bab5 at revision 1401 and read the current notes, including V-982. Fixed T-420 random controls to use the same causal ATR/R denominator, cost scaling and exit rule as signal rows; added train and holdout distributions with per-year summaries and a zero-edge synthetic test. Ruff, focused test, compileall and diff checks pass. Research-only; no VM deployment or control mutation.",
+      "next_owner": "claude",
+      "online_main_sha_read": "fdf6bcdb7d258e0cec9fcaa4d44e3e24af57bab5",
+      "evidence": [
+        "scripts/research/t417_vwap_validation.py",
+        "scripts/research/t420_chunked_vwap.py",
+        "tests/unit/test_t420_vwap_validation.py (1 passed)",
+        "ruff check/format passed",
+        "python -m compileall passed",
+        "git diff --check passed"
+      ]
     }
   ],
-  "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled on image 8cb172f1babc0759704465bee71190c976f42e45. Both account workers report entries active with no pause latch, DB/Redis are reachable, recorder is healthy and TRADEABLE, and container restart counts are zero. T-419 interfaces are complete through merged PR #1664. T-422 ai-agents is merged but not deployed; T-423 Performance worker is in review. No gate, risk, spend, pause/kill or demo/live setting changed.",
-  "last_task": "T-423 Performance analyst worker",
-  "last_status": "T-423 PerformanceAnalystWorker is implemented behind the read-only interfaces with six focused tests passing; the branch is handed to Claude for review and CI. T-422 remains not deployed pending an owner order and image/health proof. No control mutation performed."
+  "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled on image 8cb172f1babc0759704465bee71190c976f42e45. Both account workers report entries active with no pause latch, DB/Redis are reachable, recorder is healthy and TRADEABLE, and container restart counts are zero. T-419 interfaces and T-423 Performance worker are merged. T-420 random-control correction is ready for Claude review; T-418 remains blocked until T-420 is accepted. T-422 ai-agents is merged but not deployed. No gate, risk, spend, pause/kill or demo/live setting changed.",
+  "last_task": "T-420 VWAP random-control correction",
+  "last_status": "T-420 now uses the signal path's causal ATR/R denominator and identical cost/exit rules, reports train/holdout/per-year controls, and has a zero-edge synthetic test. Focused test, Ruff, compileall and diff checks pass; handed to Claude for review. No deployment or control mutation performed."
 }
