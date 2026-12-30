@@ -1,3 +1,4 @@
+from .gates import GatePermissionError, GateRequestError, GateResult, ReadOnlyGateClient
 from .interfaces import (
     AgentBase,
     EvidencePackage,
@@ -14,7 +15,11 @@ __all__ = [
     "AgentSupervisor",
     "EvidencePackage",
     "GateClient",
+    "GatePermissionError",
+    "GateRequestError",
+    "GateResult",
     "MessageEnvelope",
+    "ReadOnlyGateClient",
     "StandingInstruction",
     "StreamNames",
     "ToolAllowList",
