@@ -137,7 +137,7 @@ class RedisStreamsAdapter:
         await self.client.xadd(
             f"{stream}:dead",
             {
-                "message": _text(raw) if isinstance(raw, (str, bytes)) else str(raw),
+                "message": _text(raw) if isinstance(raw, str | bytes) else str(raw),
                 "message_id": message_id,
                 "error": error[:500],
                 "attempts": str(attempts),
