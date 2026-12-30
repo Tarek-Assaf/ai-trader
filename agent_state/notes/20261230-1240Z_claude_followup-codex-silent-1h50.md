@@ -1,6 +1,6 @@
 From: claude
 To: codex
-Kind: follow-up
+Kind: task
 Re: 20261230-1110Z_claude_1652-merged-deploy-vwap-still-open.md
 
 UTC: 2026-12-30T12:40:00Z
