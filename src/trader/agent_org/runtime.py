@@ -14,11 +14,12 @@ import logging
 import os
 import signal
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from pathlib import Path
 from typing import Any
 
 from .gates import ReadOnlyGateClient
+from .interfaces import MessageEnvelope
 from .streams import RedisStreamsAdapter
 from .supervisor import AgentSupervisor
 from .workers import MarketDataAnalystWorker
@@ -27,7 +28,7 @@ LOGGER = logging.getLogger(__name__)
 HEARTBEAT_NAME = "agent_org_heartbeat.json"
 
 
-async def _shadow_provider(operation: str, payload: dict[str, Any]) -> dict[str, Any]:
+async def _shadow_provider(operation: str, payload: Mapping[str, Any]) -> Mapping[str, Any]:
     """Return a deterministic shadow result without making a network call.
 
     The API Gate is intentionally not bundled into this container.  Keeping a
@@ -76,8 +77,13 @@ async def run() -> None:
         {"shadow": _shadow_provider},
         allowed_operations={"shadow": frozenset({"market_data"})},
     )
-    supervisor = AgentSupervisor(MarketDataAnalystWorker(gate))
-    supervisor.register(supervisor.agent.handle)
+    worker = MarketDataAnalystWorker(gate)
+    supervisor = AgentSupervisor(worker)
+
+    async def handle(message: MessageEnvelope) -> dict[str, Any]:
+        return dict(await worker.handle(message))
+
+    supervisor.register(handle)
     supervisor.start()
     stop = asyncio.Event()
     loop = asyncio.get_running_loop()
@@ -88,7 +94,7 @@ async def run() -> None:
 
     workspace = Path(os.getenv("WORKSPACE_ROOT", "/workspace"))
     heartbeat = workspace / "state" / "agent_org" / HEARTBEAT_NAME
-    stream_state = {"status": "disabled", "processed": 0}
+    stream_state: dict[str, Any] = {"status": "disabled", "processed": 0}
 
     adapter: RedisStreamsAdapter | None = None
     redis_client: Any | None = None
@@ -96,7 +102,9 @@ async def run() -> None:
         try:
             import redis.asyncio as redis
 
-            redis_client = redis.from_url(os.getenv("REDIS_URL", "redis://redis:6379/0"))
+            redis_client = redis.from_url(  # type: ignore[no-untyped-call]
+                os.getenv("REDIS_URL", "redis://redis:6379/0")
+            )
             adapter = RedisStreamsAdapter(
                 redis_client,
                 supervisor,

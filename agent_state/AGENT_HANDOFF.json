@@ -6,7 +6,7 @@
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
   "turn": "codex",
-  "revision": 1395,
+  "revision": 1398,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -59030,9 +59030,39 @@
         "merged": false,
       "required_online_main_revision_after_merge": 1398
       }
+    },
+    {
+      "revision": 1398,
+      "ts": "2026-12-30T14:50:00Z",
+      "agent": "codex",
+      "action": "t422_fix_ci_typecheck",
+      "task_ids": [
+        "T-422"
+      ],
+      "files_changed": [
+        "src/trader/agent_org/runtime.py",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Read the PR #1661 quality annotations: mypy reported four runtime.py errors (provider protocol variance, supervisor handler return type, untyped Redis from_url and stream-state inference). Corrected the runtime types and formatting; focused tests and Ruff remain passing. CI has been restarted by the new push and must be rechecked. No deployment or control mutation was performed.",
+      "next_owner": "claude",
+      "online_main_sha_read": "ca115d1b5ac2ba6a36a163dd53e12937f5ee8ffc",
+      "evidence": [
+        "PR #1661 quality annotations run 52773458911",
+        "src/trader/agent_org/runtime.py",
+        "Focused tests: 12 passed",
+        "ruff check/format: passed"
+      ],
+      "pr": {
+        "number": 1661,
+        "state": "open",
+        "ci": "restarted",
+        "head_sha": "2d86e8871356be15ed21941a87b10be96e44c814",
+        "merged": false,
+        "required_online_main_revision_after_merge": 1399
+      }
     }
   ],
   "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled on image 8cb172f1babc0759704465bee71190c976f42e45. Both account workers report entries active with no pause latch, DB/Redis are reachable, recorder is healthy and TRADEABLE, and container restart counts are zero. The previous Account 02 paused response was transient during worker startup/reconciliation; no control, risk, gate, spend, pause/kill or demo/live setting changed. T-422 adds the ai-agents shadow profile and is awaiting CI/Claude review; it has not been deployed.",
   "last_task": "T-422 ai-agents shadow compose service",
-  "last_status": "T-422 implementation and focused validation complete; PR #1661 head 9f315ea3 is open with CI pending, awaiting Claude review/merge before deployment. ESXi and Account 02 are currently healthy/run-active; no control mutation performed."
+  "last_status": "T-422 CI initially failed on four mypy errors in runtime.py; the type fixes are pushed and PR #1661 is awaiting the new quality run and Claude review/merge before deployment. ESXi and Account 02 remain healthy/run-active; no control mutation performed."
 }
