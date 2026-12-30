@@ -15,7 +15,8 @@ async def test_gate_returns_structured_provider_data_without_exposing_credential
         return {"value": 42}
 
     gate = ReadOnlyGateClient(
-        {"prices": provider}, allowed_operations={"prices": frozenset({"quote"})}
+        {"prices": provider},
+        allowed_operations={"prices": frozenset({"quote"})},
     )
     result = await gate.request_with_provenance("prices", "quote", {"epic": "US100"})
 
@@ -42,7 +43,8 @@ async def test_gate_rejects_unknown_or_unallowlisted_provider():
         return {}
 
     gate = ReadOnlyGateClient(
-        {"prices": provider}, allowed_operations={"prices": frozenset({"quote"})}
+        {"prices": provider},
+        allowed_operations={"prices": frozenset({"quote"})},
     )
     with pytest.raises(GateRequestError):
         await gate.request("unknown", "quote", {})
