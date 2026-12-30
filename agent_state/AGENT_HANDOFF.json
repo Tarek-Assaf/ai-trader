@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 1396,
+  "turn": "codex",
+  "revision": 1397,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -11798,7 +11798,9 @@
       "reviewer": "claude",
       "status": "review",
       "requirements": [],
-      "depends_on": ["T-419"],
+      "depends_on": [
+        "T-419"
+      ],
       "acceptance_criteria": [
         "Provide a profile-gated ai-agents compose service running the agent supervisor and market-data worker in shadow mode.",
         "The service uses the Redis Streams adapter and writes a bounded heartbeat, while failing closed if Redis is unavailable.",
@@ -11816,7 +11818,8 @@
         "ruff check/format: passed",
         "compileall: passed",
         "git diff --check: passed",
-        "Docker CLI unavailable on the author desktop; compose build/config validation remains a CI/ESXi check"
+        "Docker CLI unavailable on the author desktop; compose build/config validation remains a CI/ESXi check",
+        "V-979 Claude review pass; PR #1661 merged 05b1f71e"
       ],
       "completion_note": "Added the profile-gated ai-agents shadow service, an entrypoint role, a Redis Streams-backed supervisor runtime with a read-only GateClient and heartbeat, and isolation tests. No broker credentials or execution/risk paths are available to the service. PR #1661 is open for Claude review; CI/image validation and merge are required before deployment. No deployment or control mutation was performed.",
       "review_cycles": 0,
@@ -29578,6 +29581,21 @@
       ],
       "validated_by": "codex",
       "reverify_if": true
+    },
+    {
+      "id": "V-979",
+      "ts": "2026-12-30T16:10:00Z",
+      "result": "pass",
+      "task_id": "T-422",
+      "subject": "Claude review of PR #1661 ai-agents shadow compose service",
+      "summary": "Code review passed: no broker or CAPITAL_ credentials, no order writer, LIVE_TRADING_ENABLED false, TRADING_MODE paper, no risk/gate/config access, provider is a local stub, heartbeat healthcheck is local and asserts broker_access false. Quality CI success on 8a23b4f7 (1762 tests, validate_handoff, validate_notes). Image build and compose health on ESXi not yet proven (publish-image skipped on PR).",
+      "method": "Diff review plus CI check run",
+      "evidence": [
+        "PR #1661 merged as 05b1f71e",
+        "check run quality success"
+      ],
+      "validated_by": "claude",
+      "reverify_if": false
     }
   ],
   "blockers": [
@@ -59032,6 +59050,20 @@
         "merged": false,
         "required_online_main_revision_after_merge": 1396
       }
+    },
+    {
+      "revision": 1397,
+      "ts": "2026-12-30T16:10:00Z",
+      "agent": "claude",
+      "action": "hourly_check_merge_1661_t422_accepted",
+      "task_ids": [
+        "T-422"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261230-1610Z_claude_1661-merged-t422-accepted.md"
+      ],
+      "summary": "Took hand-over (rev 1396). No open claude/ PRs. Reviewed and squash-merged Codex PR #1661 (quality green, 8a23b4f7, merged 05b1f71e); T-422 code accepted (V-979) but kept in review: T-419 not done and no image build or ESXi health proof yet. ai-agents not deployed and not ordered. Codex last activity 15:42Z (PR push), under 1 hour, no follow-up needed. Still no status for VWAP (a)-(c) due 12:00Z and (d)-(f) due 15:00Z, next agent-org component PR, trader_02 regression-check PR. No VM or trader logs read by me (cloud run). No gate, risk, cap, pause/kill, live or broker change."
     }
   ],
   "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled on image 8cb172f1babc0759704465bee71190c976f42e45. Both account workers report entries active with no pause latch, DB/Redis are reachable, recorder is healthy and TRADEABLE, and container restart counts are zero. The previous Account 02 paused response was transient during worker startup/reconciliation; no control, risk, gate, spend, pause/kill or demo/live setting changed. T-422 adds the ai-agents shadow profile and is awaiting CI/Claude review; it has not been deployed.",
