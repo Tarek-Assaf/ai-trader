@@ -14,13 +14,22 @@ from threading import RLock
 from .interfaces import StandingInstruction
 
 _Key = tuple[str, str, str]
+_DEFAULT_MAX_ENTRIES = 256
 
 
 class StandingInstructionCache:
-    """Thread-safe cache keyed by account, instrument and session."""
+    """Thread-safe, bounded cache keyed by account, instrument and session."""
 
-    def __init__(self, instructions: Iterable[StandingInstruction] = ()) -> None:
+    def __init__(
+        self,
+        instructions: Iterable[StandingInstruction] = (),
+        *,
+        max_entries: int = _DEFAULT_MAX_ENTRIES,
+    ) -> None:
+        if max_entries < 1:
+            raise ValueError("max_entries must be at least 1")
         self._items: dict[_Key, StandingInstruction] = {}
+        self._max_entries = max_entries
         self._lock = RLock()
         for instruction in instructions:
             self.put(instruction)
@@ -42,10 +51,14 @@ class StandingInstructionCache:
             raise ValueError("valid_until must be after valid_from")
 
     def put(self, instruction: StandingInstruction) -> None:
-        """Atomically replace the instruction for its account/instrument/session."""
+        """Atomically replace the instruction, evicting the oldest key if full."""
         self._validate(instruction)
+        key = self._key(instruction)
         with self._lock:
-            self._items[self._key(instruction)] = instruction
+            if key not in self._items and len(self._items) >= self._max_entries:
+                oldest_key = next(iter(self._items))
+                del self._items[oldest_key]
+            self._items[key] = instruction
 
     def get(
         self,
