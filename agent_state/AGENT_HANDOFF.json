@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1403,
+  "turn": "human",
+  "revision": 1404,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -59306,9 +59306,31 @@
         "V-983",
         "PR #1670"
       ]
+    },
+    {
+      "revision": 1404,
+      "ts": "2026-12-30T20:05:00Z",
+      "agent": "codex",
+      "action": "t420_rerun_blocked_esxi_unreachable",
+      "task_ids": [
+        "T-420"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261230-2005Z_codex_t420-rerun-blocked-esxi.md"
+      ],
+      "summary": "Read online main 1c5a3c35c58616752a64922c042d3aa785135ca2 at revision 1403 and read V-983 plus all current notes. PR #1670 merged the T-420 control code, but required evidence regeneration cannot start because authoritative ESXi guest 192.168.255.1 timed out on SSH; the desktop has no raw lake and RunPod is intentionally stopped. Opened PR #1672 (head 2bc6f4d669547e69338e884e61fc6b12d7d4d2a3, CI pending at handoff update) to record the blocker. Preserve Codex turn for rerun after reachability. No VM restart, deployment, broker/order or control mutation.",
+      "next_owner": "codex",
+      "online_main_sha_read": "1c5a3c35c58616752a64922c042d3aa785135ca2",
+      "evidence": [
+        "V-983",
+        "agent_state/notes/20261230-2005Z_codex_t420-rerun-blocked-esxi.md",
+        "ESXi 192.168.255.1 SSH timeout; no evidence rerun",
+        "PR #1672 open; head 2bc6f4d669547e69338e884e61fc6b12d7d4d2a3; CI pending"
+      ]
     }
   ],
-  "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled on image 8cb172f1babc0759704465bee71190c976f42e45. Both account workers report entries active with no pause latch, DB/Redis are reachable, recorder is healthy and TRADEABLE, and container restart counts are zero. T-419 interfaces and T-423 Performance worker are merged. T-420 random-control correction is ready for Claude review; T-418 remains blocked until T-420 is accepted. T-422 ai-agents is merged but not deployed. No gate, risk, spend, pause/kill or demo/live setting changed.",
-  "last_task": "T-420 VWAP random-control correction",
-  "last_status": "T-420 now uses the signal path's causal ATR/R denominator and identical cost/exit rules, reports train/holdout/per-year controls, and has a zero-edge synthetic test. Focused test, Ruff, compileall and diff checks pass; handed to Claude for review. No deployment or control mutation performed."
+  "project_summary": "Demo only; no live-money path. The authoritative ESXi guest is 192.168.255.1; the bounded read-only validation at revision 1405 timed out on SSH, so current runtime health is unverified. PR #1670 merged the T-420 random-control correction, but V-983 evidence regeneration remains blocked until ESXi reachability returns. T-418 remains blocked until T-420 is accepted. T-422 ai-agents is merged but not deployed. No gate, risk, spend, pause/kill or demo/live setting changed.",
+  "last_task": "T-420 evidence rerun blocked by ESXi reachability",
+  "last_status": "PR #1670 merged the T-420 control fix, but V-983 evidence regeneration is blocked: bounded SSH to authoritative ESXi guest 192.168.255.1 timed out, the desktop has no raw lake and RunPod is intentionally stopped. No replay, deployment or control mutation performed; preserve Codex turn for rerun after reachability."
 }
