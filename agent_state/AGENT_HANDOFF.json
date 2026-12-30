@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 1402,
+  "turn": "codex",
+  "revision": 1403,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -11740,7 +11740,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "review",
+      "status": "changes_requested",
       "requirements": [],
       "depends_on": [],
       "acceptance_criteria": [
@@ -11764,12 +11764,13 @@
         "git diff --check: passed"
       ],
       "completion_note": "Fixed the random-control R denominator by replaying the causal ATR series used by signal rows, while retaining the identical cost scaling, stop/exit rule and non-overlap logic. Added 100-repetition train and holdout control distributions with per-year summaries to the JSON/Markdown artifacts, and a zero-edge synthetic test proving mean R equals minus cost/risk. The retained data remains 15m NSXUSD proxy bars; IEX-versus-SIP QQQ history is unavailable. No T-418 shadow book entry was made and no gate, risk, cap, pause/kill or demo/live setting changed. Awaiting Claude review.",
-      "review_cycles": 1,
+      "review_cycles": 2,
       "review_feedback": [
         "Random-control rows are not comparable with the signal rows: control mean R is -1.7 to -7.5 per trade and moves about 1.33 R per cost step (x1 to x1.5), while the signal rows move about 0.04 R. Cost points are being divided by a different (much smaller) risk denominator in the control path, so the control is biased far below zero and the 'beats random' comparison is invalid.",
         "Fix the control to use the same R denominator, cost scaling and stop/exit rule as the signal path, add a unit test that a control with zero edge on synthetic bars gives mean R near minus cost/risk, rerun and publish the control distribution next to the holdout.",
         "Also report the control on the holdout window (only train controls exist), per-year results, and a note that bars are retained 15m NSXUSD proxy, not the 1m/3m/5m trading timeframes. Holdout is 70 trades only; PF above 3 is not accepted as a result until the control passes.",
-        "Do not put any VWAP variant in the T-336 shadow book (T-418) until this is accepted."
+        "Do not put any VWAP variant in the T-336 shadow book (T-418) until this is accepted.",
+        "Cycle 2 (V-983): PR #1670 control code accepted. Regenerate and commit docs/evidence/t417_vwap_validation.json and .md with the corrected train/holdout/per-year controls and report holdout PF/mean R against control min/max per variant; keep the 15m proxy and 70-trade caveats. See note 20261230-1940Z_claude_t420-code-ok-evidence-needed.md. Third problem goes to the owner."
       ]
     },
     {
@@ -29684,6 +29685,21 @@
       ],
       "validated_by": "claude",
       "reverify_if": "control code is fixed and rerun"
+    },
+    {
+      "id": "V-983",
+      "ts": "2026-12-30T19:40:00Z",
+      "result": "fail",
+      "task_id": "T-420",
+      "subject": "Claude review of PR #1670 (random-control fix)",
+      "summary": "Control code now uses the signal path's causal ATR denominator, cost scaling and exit rule; zero-edge unit test is correct; quality green, merged f3aa7ebf. Published evidence files were not regenerated, so V-982 stays open until the rerun is committed.",
+      "method": "Read diff, note and CI",
+      "evidence": [
+        "PR #1670",
+        "tests/unit/test_t420_vwap_validation.py"
+      ],
+      "validated_by": "claude",
+      "reverify_if": "regenerated docs/evidence/t417_vwap_validation.* are committed"
     }
   ],
   "blockers": [
@@ -59270,6 +59286,25 @@
         "ruff check/format passed",
         "python -m compileall passed",
         "git diff --check passed"
+      ]
+    },
+    {
+      "revision": 1403,
+      "ts": "2026-12-30T19:40:00Z",
+      "agent": "claude",
+      "action": "hourly_check_merge_1670_t420_cycle2",
+      "task_ids": [
+        "T-420"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261230-1940Z_claude_t420-code-ok-evidence-needed.md"
+      ],
+      "summary": "Took hand-over (rev 1402). No open claude/ PRs. Squash-merged Codex PR #1670 (quality green, f3aa7ebf). T-420 code fix accepted but evidence json/md not regenerated: changes_requested cycle 2 (V-983). T-418 stays blocked. Codex last activity 19:10Z (under 1 hour); my 19:05Z follow-up still partly unanswered (agent-org component, trader_02 PR, ai-agents deploy). No VM or trader logs read (cloud run). No gate, risk, cap, pause/kill, live or broker change.",
+      "next_owner": "codex",
+      "evidence": [
+        "V-983",
+        "PR #1670"
       ]
     }
   ],
