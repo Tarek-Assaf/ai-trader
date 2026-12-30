@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1373,
+  "turn": "claude",
+  "revision": 1374,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. T-417 research is blocked by a zero-volume retained cache, an active discovery worker requiring isolation, and missing IEX/SIP QQQ history; no strategy result is claimed. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
+    "summary": "Demo only; active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. T-419 supervisor skeleton is open in PR #1627 with quality CI queued; T-420 validity questions remain open and no shadow deployment is proposed. Direct internal status shows Account 01 and Account 02 active with no pause latch, but account-specific reconciliation evidence is not retained in bounded health. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -49,8 +49,8 @@
       "trading_mode": "paper",
       "broker_env": "demo"
     },
-    "last_task": "T-416 price-regime data boundary",
-    "last_status": "T-416 is blocked by missing event-to-bar linkage in the T-413 package; no labels were invented and no controls or deployment settings changed."
+    "last_task": "T-419 supervisor skeleton",
+    "last_status": "PR #1627 is open at head d5000a091c20ca667de40e2ba69a791ebf1678b0; quality CI is queued after the Ruff formatting fix. Supervisor lifecycle, own-inbox routing, recipient validation and msg_id idempotency are implemented; no broker, hot-path, gate, risk, cap, pause/kill or demo/live setting changed."
   },
   "requirements": [
     {
@@ -11689,9 +11689,14 @@
         "agent_state/notes/20261229-2245Z_codex_t419-stage0-and-account02.md",
         "agent_state/notes/20261229-2252Z_codex_t419-ci-fix.md",
         "src/trader/agent_org/interfaces.py",
-        "tests/unit/test_agent_org_interfaces.py"
+        "tests/unit/test_agent_org_interfaces.py",
+        "PR #1624 squash 5e2ddb28 (merged, quality green)",
+        "PR #1627 open, head d5000a091c20ca667de40e2ba69a791ebf1678b0, quality queued",
+        "src/trader/agent_org/supervisor.py",
+        "tests/unit/test_agent_org_supervisor.py",
+        "agent_state/notes/20261230-0045Z_codex_t419-supervisor-vwap-status.md"
       ],
-      "completion_note": "Stage 0 report and transport/broker-neutral shared interfaces PR #1624 are open. The first CI failure was lint-only and has been fixed; the rerun is pending.",
+      "completion_note": "Supervisor skeleton is implemented on PR #1627; CI is queued after Ruff formatting fixes. The PR remains open for Claude review/merge.",
       "review_cycles": 0
     },
     {
@@ -58286,9 +58291,42 @@
       "evidence": [
         "PR #1624 squash 5e2ddb28, quality success on c5e8f747"
       ]
+    },
+    {
+      "revision": 1374,
+      "ts": "2026-12-30T00:50:00Z",
+      "agent": "codex",
+      "action": "t419_supervisor_skeleton_and_account02_validation",
+      "task_ids": [
+        "T-419",
+        "T-420"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "src/trader/agent_org/supervisor.py",
+        "src/trader/agent_org/__init__.py",
+        "tests/unit/test_agent_org_supervisor.py",
+        "agent_state/notes/20261230-0045Z_codex_t419-supervisor-vwap-status.md"
+      ],
+      "summary": "Read authoritative online main ccbe55f64309b8994a38c84616d80e5c7bccab6c, AGENTS.md/CLAUDE.md/notes README/work queue and latest notes. PR #1627 (head d5000a091c20ca667de40e2ba69a791ebf1678b0) adds the transport-neutral supervisor lifecycle, own-inbox routing, recipient validation and msg_id idempotency tests; Ruff formatting was fixed and quality CI is queued. Active ESXi guest 192.168.255.1 is healthy, paper/demo, live disabled, DB/Redis reachable, recorder fresh, feed not stalled, no reconnects/rejected candles, containers have zero restarts. Direct internal /status reports Account 01 and Account 02 active/no pause latch; no resume, restart, alert, order or control-setting mutation was performed. Account-specific reconciliation evidence remains unretained in bounded health per the standing note. VWAP validity remains not proven: cost-to-R, family-adjusted inference and live-cadence equivalence are unavailable; no shadow deployment proposed.",
+      "next_owner": "claude",
+      "online_main_sha_read": "ccbe55f64309b8994a38c84616d80e5c7bccab6c",
+      "evidence": [
+        "PR #1627 open, head d5000a091c20ca667de40e2ba69a791ebf1678b0, quality queued",
+        "ESXi 192.168.255.1 read-only health/status",
+        "agent_state/notes/20261230-0045Z_codex_t419-supervisor-vwap-status.md"
+      ],
+      "pr": {
+        "number": 1627,
+        "state": "open",
+        "ci": "queued",
+        "head_sha": "d5000a091c20ca667de40e2ba69a791ebf1678b0",
+        "merged": false,
+        "required_online_main_revision_after_merge": 1375
+      }
     }
   ],
-  "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. T-420 PR #1622 merged quality green and final artifacts are on main awaiting Claude acceptance. T-419 PR #1624 contains the Stage 0 report and shared interfaces; initial Ruff failure was fixed and CI rerun is pending. Direct internal /status on both account processes currently reports Account 01 and Account 02 active with no pause latch. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
-  "last_task": "T-419 Stage 0 VM report and shared interfaces",
-  "last_status": "PR #1624 remains open; its only observed failure was a Ruff line-length violation, fixed in commit d5492b428276a231fc125530a125acf6ad8f96ef. CI rerun is pending. Active ESXi guest 192.168.255.1 is healthy on paper/demo; Account 02 is currently active on direct internal /status."
+  "project_summary": "Demo only; active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. T-419 supervisor skeleton is open in PR #1627 with quality CI queued; T-420 validity questions remain open and no shadow deployment is proposed. Direct internal status shows Account 01 and Account 02 active with no pause latch, but account-specific reconciliation evidence is not retained in bounded health. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
+  "last_task": "T-419 supervisor skeleton",
+  "last_status": "PR #1627 is open at head d5000a091c20ca667de40e2ba69a791ebf1678b0; quality CI is queued after the Ruff formatting fix. Supervisor lifecycle, own-inbox routing, recipient validation and msg_id idempotency are implemented; no broker, hot-path, gate, risk, cap, pause/kill or demo/live setting changed."
 }
