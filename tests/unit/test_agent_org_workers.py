@@ -137,9 +137,7 @@ async def test_performance_worker_fetches_missing_redacted_inputs_through_gate()
         }
     )
     worker = PerformanceAnalystWorker(gate)
-    result = await worker.handle(
-        performance_envelope(payload={"trade_id": "deal-2"})
-    )
+    result = await worker.handle(performance_envelope(payload={"trade_id": "deal-2"}))
 
     assert result["outcome"] == "win"
     assert gate.calls[:2] == [

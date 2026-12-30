@@ -120,22 +120,18 @@ class PerformanceAnalystWorker(AgentBase):
         exit_price = journal.get("exit_price")
         if side not in {"buy", "sell"}:
             raise ValueError("journal side must be buy or sell")
-        if not isinstance(entry, (int, float)) or not isinstance(
-            exit_price, (int, float)
-        ):
+        if not isinstance(entry, int | float) or not isinstance(exit_price, int | float):
             raise ValueError("journal entry_price and exit_price are required")
 
         highs = [
             bar["high"]
             for bar in bars
-            if isinstance(bar, Mapping)
-            and isinstance(bar.get("high"), (int, float))
+            if isinstance(bar, Mapping) and isinstance(bar.get("high"), int | float)
         ]
         lows = [
             bar["low"]
             for bar in bars
-            if isinstance(bar, Mapping)
-            and isinstance(bar.get("low"), (int, float))
+            if isinstance(bar, Mapping) and isinstance(bar.get("low"), int | float)
         ]
         if side == "buy":
             mfe = max(highs, default=entry) - entry
@@ -190,6 +186,6 @@ class PerformanceAnalystWorker(AgentBase):
             value = await self._gate.request(provider, operation, request)
         if isinstance(value, Mapping):
             value = value.get("bars" if provider == "bars" else "items", ())
-        if not isinstance(value, Sequence) or isinstance(value, (str, bytes)):
+        if not isinstance(value, Sequence) or isinstance(value, str | bytes):
             raise ValueError(f"{provider} data must be a sequence")
         return tuple(item for item in value if isinstance(item, Mapping))
