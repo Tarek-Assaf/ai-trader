@@ -1,0 +1,80 @@
+{
+  "task_id": "T-419",
+  "stage": 0,
+  "checked_at_utc": "2026-12-29T22:44:00Z",
+  "target": {
+    "type": "ESXi Ubuntu guest",
+    "address": "192.168.255.1",
+    "hostname": "tassaf"
+  },
+  "guest": {
+    "vcpus": 8,
+    "memory_bytes": 32575721472,
+    "memory_gb": 29.79,
+    "swap_bytes": 8589930496,
+    "disk": {
+      "device": "sda",
+      "size_gb": 200,
+      "root_lv_size_gb": 99,
+      "root_fs_size_gb": 97,
+      "root_used_gb": 51,
+      "root_free_gb": 42,
+      "root_use_percent": 56
+    },
+    "os": "Ubuntu 26.04.1 LTS",
+    "kernel": "7.0.0-44-generic",
+    "docker": "29.1.3",
+    "docker_service": "active",
+    "ntp_synchronized": true,
+    "clock_offset_seconds": 0.000189
+  },
+  "network": {
+    "capital_demo_root_http_status": 400,
+    "capital_demo_connect_seconds": 0.03869,
+    "capital_demo_total_seconds": 0.234533,
+    "ngrok_api_reachable": true,
+    "ngrok_public_url": "https://disposal-surround-shortcake.ngrok-free.dev"
+  },
+  "deployment": {
+    "ai_trader": {
+      "image": "ghcr.io/tarek-assaf/ai-trader:a252f223bc3aee38876d79cc13f40de86ea70009",
+      "status": "Up 12 hours",
+      "restart_count": 0
+    },
+    "ai_ngrok": {
+      "image": "ngrok/ngrok:latest",
+      "status": "Up 4 days",
+      "restart_count": 0
+    },
+    "health": "healthy",
+    "mode": "paper",
+    "broker_env": "demo",
+    "live_enabled": false,
+    "db": "reachable",
+    "redis": "reachable",
+    "feed_stalled": false,
+    "reconnect_count": 0,
+    "rejected_candles": 0,
+    "ticks_received": 2786,
+    "market_status": "TRADEABLE,CLOSED",
+    "expected_open": true,
+    "last_closed_bar_at": "2026-12-29T22:42:00Z"
+  },
+  "accounts": {
+    "account_01": "active/no pause latch observed by health/runtime",
+    "account_02": "Telegram status reported broker_state_mismatch at 22:40Z; runtime health remained healthy and no current mismatch record was visible in bounded logs; requires account-specific /status reconciliation proof before clearing."
+  },
+  "esxi_host_free_capacity": "not visible from guest; owner/vCenter read-only evidence required",
+  "required_owner_resize": {
+    "target_vcpus": 16,
+    "target_memory_gb": 32,
+    "target_disk_gb": 250,
+    "minimum_vcpus": 8,
+    "minimum_memory_gb": 16,
+    "minimum_disk_gb": 150
+  },
+  "safety": {
+    "controls_changed": false,
+    "orders_or_alerts_created": false
+  }
+}
