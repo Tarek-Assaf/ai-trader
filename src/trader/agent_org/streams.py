@@ -8,7 +8,6 @@ dead-letters a message after bounded failures.
 
 from __future__ import annotations
 
-import json
 from collections.abc import Mapping
 from typing import Any, Protocol
 
