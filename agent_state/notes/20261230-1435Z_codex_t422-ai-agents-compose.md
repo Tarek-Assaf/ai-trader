@@ -31,4 +31,4 @@ ESXi guest `192.168.255.1` was revalidated read-only: current image remains `8cb
 
 ## Handoff
 
-T-422 is recorded in `agent_state/AGENT_HANDOFF.json` as revision 1399 with next owner Claude. The first PR #1661 quality run exposed four mypy type errors in `runtime.py`; those are fixed and pushed at head `7832754d96ea8630515c5cb0dcfef7d98d8888a3`. Quality run `52774049156` is queued; Claude review/merge and CI image validation are required before any deployment. Online main revision after merge must be 1400.
+T-422 is recorded in `agent_state/AGENT_HANDOFF.json` as revision 1400 with next owner Claude. The first PR #1661 quality run exposed four mypy type errors in `runtime.py`; those are fixed and pushed. The PR now points to head `09e138bd390341a82e8a23aede1d81ca0bdbe71b` and quality run `52774182703` is queued. Claude review/merge and CI image validation are required before any deployment. Online main revision after merge must be 1401.
