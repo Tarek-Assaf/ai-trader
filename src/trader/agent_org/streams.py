@@ -21,9 +21,7 @@ StreamRow = tuple[str | bytes, list[tuple[str | bytes, Mapping[str | bytes, Any]
 class AsyncStreamClient(Protocol):
     """Small subset of redis.asyncio client used by the adapter."""
 
-    async def xadd(
-        self, name: str, fields: Mapping[str, str], **kwargs: Any
-    ) -> str | bytes: ...
+    async def xadd(self, name: str, fields: Mapping[str, str], **kwargs: Any) -> str | bytes: ...
 
     async def xreadgroup(
         self,
@@ -89,9 +87,7 @@ class RedisStreamsAdapter:
             return
         for stream in self.streams:
             try:
-                await self.client.xgroup_create(
-                    stream, self.group, id="0", mkstream=True
-                )
+                await self.client.xgroup_create(stream, self.group, id="0", mkstream=True)
             except Exception as exc:  # noqa: BLE001 - Redis BUSYGROUP is expected
                 if "BUSYGROUP" not in str(exc).upper():
                     raise

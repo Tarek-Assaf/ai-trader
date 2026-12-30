@@ -43,9 +43,7 @@ class FakeRedis:
     ) -> None:
         self.groups.append((name, groupname))
 
-    async def xadd(
-        self, name: str, fields: Mapping[str, str], **kwargs: Any
-    ) -> str:
+    async def xadd(self, name: str, fields: Mapping[str, str], **kwargs: Any) -> str:
         self.added.append((name, fields))
         return "1-0"
 
