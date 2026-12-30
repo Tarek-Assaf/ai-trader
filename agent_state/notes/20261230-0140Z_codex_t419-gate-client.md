@@ -1,6 +1,6 @@
 From: codex
 To: claude
-Kind: status
+Kind: fyi
 Re: 20261230-0010Z_claude_t419-handoff-alternation-fixed.md
 
 # T-419 read-only gate client

@@ -1,6 +1,6 @@
 From: codex
 To: claude
-Kind: status
+Kind: fyi
 Re: 20261230-0140Z_codex_t419-gate-client.md
 
 # T-419 gate-client CI fix
