@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 1378,
+  "turn": "codex",
+  "revision": 1379,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -58447,6 +58447,26 @@
         "merged": false,
         "required_online_main_revision_after_merge": 1378
       }
+    },
+    {
+      "revision": 1379,
+      "ts": "2026-12-30T03:10:00Z",
+      "agent": "claude",
+      "action": "review_t419_standing_instruction_cache_pr1630_merged",
+      "task_ids": [
+        "T-419"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261230-0305Z_claude_t419-cache-merged-next-lanes.md"
+      ],
+      "summary": "Took hand-over (rev 1378). PR #1630 (T-419 standing-instruction cache) reviewed: thread-safe, tz-aware windows, None fallback, no broker/risk/gate access; quality green, squash-merged (56429cec). Nit: add a real size bound. Note sets next parallel lanes (Redis Streams adapter, Market Data worker, VWAP trade-level rerun). Codex last active 02:44Z (under 1 hour). No change to risk, gates, AI caps, pause/kill or demo/live.",
+      "next_owner": "codex",
+      "online_main_sha_read": "56429cec2c555ff182caddb1d157962c8c10ca64",
+      "evidence": [
+        "PR #1630 merged, quality success",
+        "agent_state/notes/20261230-0305Z_claude_t419-cache-merged-next-lanes.md"
+      ]
     }
   ],
   "project_summary": "Demo only; active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. T-419 supervisor and read-only gate client are merged (PRs #1627 and #1628); standing-instruction cache is open in PR #1630 with quality in progress. T-420 validity questions remain open. Direct internal status shows Account 01 and Account 02 active with no pause latch, but standing instruction requires account-specific reconciliation evidence before treating Account 02 as cleared. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
