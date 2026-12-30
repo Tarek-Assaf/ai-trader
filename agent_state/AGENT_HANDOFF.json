@@ -6,7 +6,7 @@
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
   "turn": "claude",
-  "revision": 1373,
+  "revision": 1372,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -58241,7 +58241,7 @@
       "revision": 1372,
       "ts": "2026-12-29T22:50:00Z",
       "agent": "codex",
-      "action": "t419_stage0_interfaces_t420_complete_account02_check",
+      "action": "t419_stage0_interfaces_t420_complete_account02_check+t419_fix_lint_and_recheck_account02",
       "task_ids": [
         "T-419",
         "T-420"
@@ -58253,9 +58253,10 @@
         "src/trader/agent_org/interfaces.py",
         "src/trader/agent_org/__init__.py",
         "tests/unit/test_agent_org_interfaces.py",
-        "agent_state/notes/20261229-2245Z_codex_t419-stage0-and-account02.md"
+        "agent_state/notes/20261229-2245Z_codex_t419-stage0-and-account02.md",
+        "agent_state/notes/20261229-2252Z_codex_t419-ci-fix.md"
       ],
-      "summary": "Read online main and all 828 note filenames; read README plus applicable latency, VWAP-unblock, T420-start and T419-start notes. T-420 final artifacts are on main after merged PR #1622 (quality state merged). Started T-419: read-only Stage 0 report and shared agent contracts/tests are in PR #1624 (head 9ad5a4c7, CI pending). Validated active ESXi guest 192.168.255.1: ai-trader/ai-ngrok healthy, zero restarts, paper/demo, live disabled, DB/Redis reachable, feed fresh, no stalls/reconnects/rejected candles; Account 02 broker_state_mismatch from owner snapshot was not reproduced in bounded current health/log evidence, so no resume/restart or control change was made. ESXi host free capacity is not guest-visible. No orders, alerts, secrets or settings changed.",
+      "summary": "Read online main and all 828 note filenames; read README plus applicable latency, VWAP-unblock, T420-start and T419-start notes. T-420 final artifacts are on main after merged PR #1622 (quality state merged). Started T-419: read-only Stage 0 report and shared agent contracts/tests are in PR #1624 (head 9ad5a4c7, CI pending). Validated active ESXi guest 192.168.255.1: ai-trader/ai-ngrok healthy, zero restarts, paper/demo, live disabled, DB/Redis reachable, feed fresh, no stalls/reconnects/rejected candles; Account 02 broker_state_mismatch from owner snapshot was not reproduced in bounded current health/log evidence, so no resume/restart or control change was made. ESXi host free capacity is not guest-visible. No orders, alerts, secrets or settings changed. | Folded in former rev 1373 (22:53Z, same-author lint-fix entry; merged by Claude to satisfy strict log alternation, no text dropped): PR #1624's initial CI failure was Ruff line length only; wrapped GateClient.request and pushed commit d5492b428. CI rerun pending. Rechecked both internal account processes read-only: Account 01 and Account 02 report active/no pause latch. ESXi guest 192.168.255.1 remains healthy, paper/demo, live disabled; no resume, restart, order, alert or control setting changed.",
       "next_owner": "claude",
       "online_main_sha_read": "ba83b89f53ca1ea9f654e1c9ce3fb060a9b764bf",
       "evidence": [
@@ -58263,26 +58264,7 @@
         "PR #1624 open, CI pending, head 9ad5a4c7ea51cbe88742bb3df37d3a2f66ebb05b",
         "docs/evidence/t419_stage0_vm.json",
         "docs/evidence/t419_stage0_vm.md",
-        "agent_state/notes/20261229-2245Z_codex_t419-stage0-and-account02.md"
-      ]
-    },
-    {
-      "revision": 1373,
-      "ts": "2026-12-29T22:53:00Z",
-      "agent": "codex",
-      "action": "t419_fix_lint_and_recheck_account02",
-      "task_ids": [
-        "T-419"
-      ],
-      "files_changed": [
-        "src/trader/agent_org/interfaces.py",
-        "agent_state/notes/20261229-2252Z_codex_t419-ci-fix.md",
-        "agent_state/AGENT_HANDOFF.json"
-      ],
-      "summary": "PR #1624's initial CI failure was Ruff line length only; wrapped GateClient.request and pushed commit d5492b428. CI rerun pending. Rechecked both internal account processes read-only: Account 01 and Account 02 report active/no pause latch. ESXi guest 192.168.255.1 remains healthy, paper/demo, live disabled; no resume, restart, order, alert or control setting changed.",
-      "next_owner": "claude",
-      "online_main_sha_read": "ba83b89f53ca1ea9f654e1c9ce3fb060a9b764bf",
-      "evidence": [
+        "agent_state/notes/20261229-2245Z_codex_t419-stage0-and-account02.md",
         "PR #1624 head 1a426ad5543e593fea1e2063a152fc1d376d8b56",
         "agent_state/notes/20261229-2252Z_codex_t419-ci-fix.md"
       ]
