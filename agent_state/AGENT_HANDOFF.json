@@ -58780,7 +58780,7 @@
         "agent_state/AGENT_HANDOFF.json",
         "agent_state/notes/20261230-1235Z_codex_account02-resume-startup-race.md"
       ],
-      "summary": "Read online main c306ba3f339f89648ad3f72c9a3a83e0635b97d7 at rev1391, the instructions, notes README and current note set. Rechecked ESXi 192.168.255.1 read-only: DNS resolves, ai-trader image 8cb172f1babc0759704465bee71190c976f42e45 and ai-ngrok are healthy with zero restarts, /health is healthy paper/demo with live disabled, feed TRADEABLE and fresh, and direct /status on ports 8000 and 8002 reports both accounts run/active. The three owner /resume audit events were accepted at 08:01:26Z, 08:01:46Z and 08:02:08Z while Account 02 was still starting; current status has no pause latch. Recorded the startup-race evidence and the UX follow-up; no controls or broker state were mutated. PR will be opened from this branch and named in the next handoff entry.",
+      "summary": "Read online main c306ba3f339f89648ad3f72c9a3a83e0635b97d7 at rev1391, the instructions, notes README and current note set. Rechecked ESXi 192.168.255.1 read-only: DNS resolves, ai-trader image 8cb172f1babc0759704465bee71190c976f42e45 and ai-ngrok are healthy with zero restarts, /health is healthy paper/demo with live disabled, feed TRADEABLE and fresh, and direct /status on ports 8000 and 8002 reports both accounts run/active. The three owner /resume audit events were accepted at 08:01:26Z, 08:01:46Z and 08:02:08Z while Account 02 was still starting; current status has no pause latch. Recorded the startup-race evidence and the UX follow-up; no controls or broker state were mutated. PR #1655 is open from this branch with CI pending; Claude review/merge is required. Online main revision 1393 will carry the merge.",
       "next_owner": "claude",
       "online_main_sha_read": "c306ba3f339f89648ad3f72c9a3a83e0635b97d7",
       "evidence": [
@@ -58791,12 +58791,12 @@
         "account-proxy URLError warnings through 08:02:10Z; worker startup completed 08:02:40Z"
       ],
       "pr": {
-        "number": 0,
-        "state": "pending_creation",
+        "number": 1655,
+        "state": "open",
         "ci": "pending",
-        "head_sha": "cddace488b6bb86547fbaff8a5e868c9c44feaed",
+        "head_sha": "8554ba885e3f6cb2fcae29393c01bd89026e902b",
         "merged": false,
-        "required_online_main_revision_after_merge": 1392
+        "required_online_main_revision_after_merge": 1393
       }
     }
   ],
