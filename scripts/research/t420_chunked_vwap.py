@@ -15,6 +15,7 @@ import pyarrow.parquet as pq
 from t417_vwap_validation import (
     BASE_COST,
     HOLDOUT_YEARS,
+    SEED,
     TRAIN_YEARS,
     Signal,
     random_control,
@@ -119,7 +120,22 @@ def main() -> None:
                 **split_stats(rows),
                 "walk_forward_5fold": walk_forward(rows),
                 "random_control_train": random_control(
-                    bars, len([r for r in rows if r["year"] in TRAIN_YEARS]), flips, variant, cost
+                    bars,
+                    len([r for r in rows if r["year"] in TRAIN_YEARS]),
+                    flips,
+                    variant,
+                    cost,
+                    years=TRAIN_YEARS,
+                    seed=SEED,
+                ),
+                "random_control_holdout": random_control(
+                    bars,
+                    len([r for r in rows if r["year"] in HOLDOUT_YEARS]),
+                    flips,
+                    variant,
+                    cost,
+                    years=HOLDOUT_YEARS,
+                    seed=SEED + 1,
                 ),
             }
     report = {
@@ -172,6 +188,19 @@ def main() -> None:
         tr, ho = value["train_2020_2023"], value["holdout_2024_2025"]
         lines.append(
             f"| {key} | {tr['trades']} | {tr['mean_r']} | {ho['trades']} | {ho['mean_r']} | {ho['profit_factor']} | {ho['max_drawdown_r']} |"
+        )
+    lines += [
+        "",
+        "Random controls use the same causal ATR risk denominator, cost scaling and exit rule as the signal rows. The JSON includes 100-repetition train and holdout distributions plus per-year control summaries for every variant.",
+        "",
+    ]
+    for key, value in results.items():
+        train_control = value["random_control_train"]
+        holdout_control = value["random_control_holdout"]
+        lines.append(
+            f"- `{key}` controls: train mean R {train_control['mean_of_rep_means_r']}; "
+            f"holdout mean R {holdout_control['mean_of_rep_means_r']}; "
+            f"holdout per-year {holdout_control['per_year']}."
         )
     lines += [
         "",
