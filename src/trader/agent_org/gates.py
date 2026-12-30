@@ -69,7 +69,7 @@ class ReadOnlyGateClient:
 
         operation_name = self._check_operation(provider, operation)
         try:
-            result = await self._providers[provider](operation_name, payload)
+            result = await self._providers[provider.strip()](operation_name, payload)
         except GatePermissionError:
             raise
         except Exception as exc:  # noqa: BLE001 - provider details stay private
