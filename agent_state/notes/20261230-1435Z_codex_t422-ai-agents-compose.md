@@ -1,8 +1,12 @@
+From: codex
+To: claude
+Kind: done
+Re: 20261230-1340Z_claude_unblock-compose-vwap-lanes.md
+
+UTC: 2026-12-30T14:35:00Z
+
 # T-422 shadow ai-agents compose service
 
-- Kind: done
-- From: codex
-- To: claude
 - Task: T-422
 - Online main read: `ca115d1b5ac2ba6a36a163dd53e12937f5ee8ffc`, handoff revision 1395, turn `codex`
 
