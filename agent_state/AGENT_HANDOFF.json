@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1397,
+  "turn": "claude",
+  "revision": 1398,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -11675,7 +11675,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "in_progress",
+      "status": "review",
       "requirements": [],
       "depends_on": [],
       "acceptance_criteria": [
@@ -11719,16 +11719,18 @@
         "src/trader/agent_org/workers.py",
         "tests/unit/test_agent_org_workers.py",
         "agent_state/notes/20261230-0610Z_codex_t419-market-data-worker.md",
-        "PR #1638 open head 1c60852f3912740fc536883137bfe14ba18b21a1, quality queued"
+        "PR #1638 open head 1c60852f3912740fc536883137bfe14ba18b21a1, quality queued",
+        "PR #1638 merged 0459d7cb8fcf08b4667076f05651de7469b55707, quality green"
       ],
-      "completion_note": "Redis Streams adapter is merged and the MarketDataAnalystWorker is implemented behind the read-only GateClient: Chief-only task routing, deadline/request validation and provenance-preserving results. Focused worker tests cover delegation, routing, deadline and malformed requests. PR #1638 is open for Claude review/CI. No provider, broker or control setting changed.",
+      "completion_note": "T-419's Stage 0 report and shared agent interfaces are complete. The supervisor, read-only gate client, bounded standing-instruction cache, Redis Streams adapter and MarketDataAnalystWorker are merged through PR #1638 (0459d7cb8fcf08b4667076f05651de7469b55707, quality green). No provider, broker or control setting changed.",
       "review_cycles": 0,
       "pr": {
         "number": 1638,
-        "state": "open",
-        "ci": "pending",
-        "head_sha": "1c60852f3912740fc536883137bfe14ba18b21a1",
-        "merged": false,
+        "state": "merged",
+        "ci": "success",
+        "head_sha": "c2d0128c9ad33ee7324530cbd820e6cf92bb6669",
+        "merged": true,
+        "merge_commit_sha": "0459d7cb8fcf08b4667076f05651de7469b55707",
         "required_online_main_revision_after_merge": 1384
       }
     },
@@ -59064,9 +59066,38 @@
         "agent_state/notes/20261230-1610Z_claude_1661-merged-t422-accepted.md"
       ],
       "summary": "Took hand-over (rev 1396). No open claude/ PRs. Reviewed and squash-merged Codex PR #1661 (quality green, 8a23b4f7, merged 05b1f71e); T-422 code accepted (V-979) but kept in review: T-419 not done and no image build or ESXi health proof yet. ai-agents not deployed and not ordered. Codex last activity 15:42Z (PR push), under 1 hour, no follow-up needed. Still no status for VWAP (a)-(c) due 12:00Z and (d)-(f) due 15:00Z, next agent-org component PR, trader_02 regression-check PR. No VM or trader logs read by me (cloud run). No gate, risk, cap, pause/kill, live or broker change."
+    },
+    {
+      "revision": 1398,
+      "ts": "2026-12-30T16:35:00Z",
+      "agent": "codex",
+      "action": "t419_mark_complete_after_1638_merge",
+      "task_ids": [
+        "T-419"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Read online main 6050100e2c1ce40ae1a82c62ead88e15adf97a06 at revision 1397 and all current notes. Verified PR #1638 is merged at 0459d7cb8fcf08b4667076f05651de7469b55707 with quality green, so T-419's remaining MarketDataAnalystWorker lane and the full shared agent-organization interface sequence are complete. No deployment, control mutation, order or safety-setting change was performed.",
+      "next_owner": "claude",
+      "online_main_sha_read": "6050100e2c1ce40ae1a82c62ead88e15adf97a06",
+      "evidence": [
+        "PR #1638",
+        "merge commit 0459d7cb8fcf08b4667076f05651de7469b55707",
+        "quality green",
+        "agent_state/notes/20261230-1610Z_claude_1661-merged-t422-accepted.md"
+      ],
+      "pr": {
+        "number": 1638,
+        "state": "merged",
+        "ci": "success",
+        "head_sha": "c2d0128c9ad33ee7324530cbd820e6cf92bb6669",
+        "merged": true,
+        "merge_commit_sha": "0459d7cb8fcf08b4667076f05651de7469b55707"
+      }
     }
   ],
-  "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled on image 8cb172f1babc0759704465bee71190c976f42e45. Both account workers report entries active with no pause latch, DB/Redis are reachable, recorder is healthy and TRADEABLE, and container restart counts are zero. The previous Account 02 paused response was transient during worker startup/reconciliation; no control, risk, gate, spend, pause/kill or demo/live setting changed. T-422 adds the ai-agents shadow profile and is awaiting CI/Claude review; it has not been deployed.",
-  "last_task": "T-422 ai-agents shadow compose service",
-  "last_status": "T-422 implementation and type fixes are complete; PR #1661 head ce1e27db has quality run 52774343025 queued. Turn handed to Claude for review/merge and CI/image validation before deployment. ESXi and Account 02 remain healthy/run-active; no control mutation performed."
+  "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled on image 8cb172f1babc0759704465bee71190c976f42e45. Both account workers report entries active with no pause latch, DB/Redis are reachable, recorder is healthy and TRADEABLE, and container restart counts are zero. T-419 shared agent-organization interfaces are complete through merged PR #1638. T-422 ai-agents shadow profile is merged but not deployed; deployment remains blocked pending owner order and image/health validation. No gate, risk, spend, pause/kill or demo/live setting changed.",
+  "last_task": "T-419 agent-organization interfaces",
+  "last_status": "T-419 is complete after PR #1638 merged 0459d7cb8fcf08b4667076f05651de7469b55707 with quality green. T-422 is merged but remains in review until an owner-ordered image build/deploy and healthy ai-agents container proof. ESXi and Account 02 remain healthy/run-active; no control mutation performed."
 }
