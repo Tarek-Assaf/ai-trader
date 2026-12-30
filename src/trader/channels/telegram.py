@@ -310,6 +310,7 @@ class TelegramChannel:
         alert_limiter: AlertLimiter | None = None,
         max_queue: int = 128,
         accounts: AccountPanel | None = None,
+        account_ready: Callable[[str | None], bool] | None = None,
         enabled: bool = True,
     ) -> None:
         ids = frozenset(value.strip() for value in owner_chat_ids if value.strip())
@@ -323,6 +324,10 @@ class TelegramChannel:
         self._owner_ids = ids
         self._control_writer = control_writer
         self._accounts = accounts
+        # The main process uses this bounded probe before changing a numbered
+        # account's control key.  A worker that is still booting must not turn
+        # a queued /resume into a misleading successful request.
+        self._account_ready = account_ready
         self._current_mode = current_mode
         self._flatten = flatten
         self._render = render or (lambda command, argument: f"{command}: {argument}".strip())
@@ -1081,6 +1086,17 @@ class TelegramChannel:
     ) -> bool:
         """Reject resume when mode cannot be read or kill is latched."""
         message = ""
+        if self._account_ready is not None:
+            try:
+                ready = self._account_ready(account)
+            except Exception:  # noqa: BLE001 - status/control must fail closed
+                ready = False
+            if not ready:
+                target = f" for account {account}" if account else ""
+                message = (
+                    f"Account{target} is starting/reconciling; /resume was not applied. "
+                    "Retry when the worker reports ready."
+                )
         if self._accounts is not None:
             try:
                 mode: ControlMode | None = self._accounts.mode(account)

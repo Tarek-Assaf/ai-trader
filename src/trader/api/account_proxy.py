@@ -57,6 +57,11 @@ def ask_worker(
     return text[:MAX_TEXT] if isinstance(text, str) and text else None
 
 
+def worker_is_ready(number: str, *, timeout: float = 0.5) -> bool:
+    """Return whether a numbered worker can answer its bounded read-only status probe."""
+    return ask_worker(number, "/status", timeout=timeout) is not None
+
+
 def unanswered(number: str) -> str:
     return f"Account {number} is not answering right now."
 

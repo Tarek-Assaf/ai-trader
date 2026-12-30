@@ -192,6 +192,20 @@ def test_resume_requires_readable_mode_and_explicit_authorization() -> None:
     assert "cannot be read" in transport.messages[-1][1]
     assert writer.set_modes == []
 
+
+def test_resume_is_rejected_clearly_while_a_worker_is_starting() -> None:
+    transport = FakeTransport()
+    channel, writer = make_channel(
+        transport,
+        current_mode=lambda: ControlMode.PAUSE,
+        authorize_resume=lambda: True,
+        account_ready=lambda _account: False,
+    )
+    channel.handle_message("owner", "/resume")
+    assert "starting/reconciling" in transport.messages[-1][1]
+    assert "not applied" in transport.messages[-1][1]
+    assert writer.set_modes == []
+
     transport = FakeTransport()
     channel, writer = make_channel(transport, current_mode=lambda: ControlMode.PAUSE)
     channel.handle_message("owner", "/resume")
