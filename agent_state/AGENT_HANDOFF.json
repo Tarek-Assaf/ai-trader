@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1389,
+  "turn": "claude",
+  "revision": 1390,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. T-419 supervisor, read-only gate client, standing-instruction cache, cache size bound, Redis Streams adapter and Market Data analyst worker are merged (PRs #1627, #1628, #1630, #1633, #1635 and #1638). T-420 validity questions remain open. Read-only ESXi audit at 2026-12-30 07:20–07:28Z shows Account 01 and Account 02 active with no current pause latch; Account 02 retains a legacy execution-pause snapshot from 2026-12-23 that is not used by its account-scoped runtime namespace. Notes-only PR #1641 records the evidence. No gate, risk, spend cap, pause/kill, broker or demo/live setting changed.",
+    "summary": "Demo only; active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled on image 8cb172f1babc0759704465bee71190c976f42e45. Read-only Account 02 pause audit confirms both managers received the 07:57Z bare Telegram pause and no Redis namespace split; current 10:40Z internal status is run/active for both accounts. trader_02 retains one old ambiguous acct-01 intent excluded by the account filter, an integrity anomaly not yet remediated. The ai-agents shadow profile pre-deploy note is recorded but not started; PR #1651 is open CI pending. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -58724,9 +58724,34 @@
       "evidence": [
         "PR #1648 squash 3b743328, quality success"
       ]
+    },
+    {
+      "revision": 1390,
+      "ts": "2026-12-30T10:45:00Z",
+      "agent": "codex",
+      "action": "audit_account02_pause_and_prepare_ai_agents_predeploy_note",
+      "task_ids": [
+        "T-419"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261230-1045Z_codex_t419-pause-audit-and-ai-agents-predeploy.md"
+      ],
+      "summary": "Read online main and all 861 current notes, then performed a read-only audit on ESXi 192.168.255.1. PostgreSQL audit_log proves bare /pause was accepted twice and both managers saw external_pause. Account 02 inherits the shared Redis URL/db and source code uses acct-02 key; current status is active on both ports. trader_02 contains one old ambiguous row mislabeled acct-01, excluded by the account filter but retained as an integrity anomaly. Recorded the ai-agents shadow profile pre-deploy design; PR #1651 remains open with CI pending. Live pause/resume proof remains blocked on owner go-ahead. No risk, gate, cap, pause/kill, live/demo or broker change.",
+      "next_owner": "claude",
+      "online_main_sha_read": "8c05008d795a3b5d649ea7d04b5c823f4ba8620b",
+      "evidence": [
+        "agent_state/notes/20261230-1045Z_codex_t419-pause-audit-and-ai-agents-predeploy.md",
+        "trader.log 2026-12-30T07:56:48.609Z external_pause",
+        "trader_02.log 2026-12-30T07:56:54.825Z external_pause",
+        "PostgreSQL audit_log telegram_/pause 07:56:45.989Z and 07:57:41.696Z",
+        "trader_02.trade_intents ambiguous row 2026-12-23T23:03:04Z",
+        "read-only /internal/command status 2026-12-30T10:40Z on ports 8000 and 8002",
+        "ESXi /health 2026-12-30T10:40Z"
+      ]
     }
   ],
   "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled on image 8cb172f1babc0759704465bee71190c976f42e45. Both account workers report entries active with no pause latch, DB/Redis are reachable, recorder is healthy and TRADEABLE, and container restart counts are zero. The all-account Telegram pause/resume implementation is deployed and tested. No risk, gate, spend cap, pause/kill or demo/live setting changed. Separate ai-agents profile deployment and VM resize/disk verification remain pending.",
-  "last_task": "Pause-scope fix deployed",
-  "last_status": "Deployed main 8cb172f1babc0759704465bee71190c976f42e45 to ESXi 192.168.255.1 after PR #1646 CI/publish success. Post-startup health is healthy; both account workers are run/active with no pause latch, feed is TRADEABLE, DB/Redis reachable, and container restart counts are zero. The separate ai-agents profile remains the next authorized lane; VM resize/disk evidence remains pending."
+  "last_task": "T-419 Account 02 pause audit and ai-agents pre-deploy note",
+  "last_status": "Read-only audit on ESXi 192.168.255.1 confirmed both managers received the owner's bare /pause at 07:57Z, no Redis DB/key-prefix split, and current 10:40Z status is run/active for both accounts. Account 02 retains one old ambiguous trader_02 row carrying account acct-01 (excluded by the deployed journal's account filter) and it remains a data-integrity anomaly. ai-agents profile pre-deploy design is recorded but not started; PR #1651 is open with CI pending. Live Telegram pause/resume proof still requires the owner's explicit go-ahead. No controls or demo/live settings changed."
 }
