@@ -149,9 +149,6 @@ def _send_tai_telegram_alert(
             ).start()
 
 
-_WORKER_ENGINES: dict[str, Any] = {}
-
-
 def _extra_accounts(app_instance: FastAPI) -> dict[str, str]:
     """Extra accounts this process can steer: number -> name (empty inside a worker)."""
     controls = getattr(app_instance.state, "account_controls", None)
@@ -168,19 +165,7 @@ def _worker_status_lines(app_instance: FastAPI) -> list[str]:
     names = _extra_accounts(app_instance)
     if not names:
         return []
-    controls = app_instance.state.account_controls
     from trader.api.account_proxy import ask_worker
-    from trader.reports.account_status import other_account_lines
-    from trader.runtime.account_workers import _database_url
-
-    def engine_for(number: str) -> Any:
-        if number not in _WORKER_ENGINES:
-            from sqlalchemy import create_engine
-
-            _WORKER_ENGINES[number] = create_engine(
-                _database_url(os.environ, number), pool_pre_ping=True, pool_size=1, max_overflow=0
-            )
-        return _WORKER_ENGINES[number]
 
     lines: list[str] = []
     for number, name in names.items():
@@ -188,9 +173,15 @@ def _worker_status_lines(app_instance: FastAPI) -> list[str]:
         if answer is not None:
             lines += ["", f"Account {number} ({name}):", answer]
         else:
-            lines += other_account_lines(
-                {number: name}, engine_for, lambda n: lambda: controls.mode(n)
-            )
+            # Do not read a restored pause snapshot while the worker API is
+            # still booting.  That legacy row is not a live worker status and
+            # made a normal startup look like broker_state_mismatch.
+            lines += [
+                "",
+                f"Account {number} ({name}):",
+                "Worker is starting/reconciling; entries status will appear when ready. "
+                "Resume was not applied during startup.",
+            ]
     return lines
 
 
@@ -1538,6 +1529,19 @@ async def lifespan(_app: FastAPI) -> Any:
                 lines.extend(_worker_status_lines(_app))
                 return "\n".join(lines)
 
+            def account_ready(account: str | None) -> bool:
+                """Bounded readiness probe used before changing a worker control key."""
+                from trader.api.account_proxy import worker_is_ready
+
+                numbers = tuple(_extra_accounts(_app))
+                if account is None:
+                    return all(worker_is_ready(number) for number in numbers)
+                if account == "01":
+                    return True
+                if account not in numbers:
+                    return False
+                return worker_is_ready(account)
+
             command_handlers["/status"] = status_handler
             # A worker answers the main process's read-only questions from these same handlers.
             _app.state.local_command_handlers = command_handlers
@@ -1613,6 +1617,7 @@ async def lifespan(_app: FastAPI) -> Any:
                         )
                     ),
                 ),
+                account_ready=account_ready,
             )
             # Only the main bot listens for commands.  An extra account's process sends its
             # alerts and reports through the same bot but never competes for the updates.

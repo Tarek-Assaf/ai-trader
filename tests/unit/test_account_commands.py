@@ -124,3 +124,18 @@ def test_status_blocks_use_the_workers_own_answer_and_fall_back_to_control(monke
     )
     lines = app_module._worker_status_lines(fake_app)
     assert lines == ["", "Account 02 (Second):", "Status: account USD"]
+
+
+def test_status_reports_starting_worker_without_reusing_a_stale_pause(monkeypatch) -> None:
+    import trader.api.app as app_module
+
+    monkeypatch.setattr(app_module, "_extra_accounts", lambda _app: WORKERS)
+    fake_app = SimpleNamespace(state=SimpleNamespace(account_controls=object()))
+    monkeypatch.setattr(ap, "ask_worker", lambda number, command, argument="": None)
+    lines = app_module._worker_status_lines(fake_app)
+    assert lines == [
+        "",
+        "Account 02 (Second):",
+        "Worker is starting/reconciling; entries status will appear when ready. "
+        "Resume was not applied during startup.",
+    ]

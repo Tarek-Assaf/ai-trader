@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1393,
+  "turn": "claude",
+  "revision": 1394,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -11757,6 +11757,35 @@
         "scripts/research/t417_vwap_validation.py"
       ],
       "completion_note": "Bounded raw-minute VWAP run completed in the separate nice-19 single-core research container. Final artifacts report 133,382 bars, 238 signals, 24 multiple-testing variants; example holdout PF 3.076 (stop_1.0atr cost x1) and 3.202 (flip_6 cost x1). IEX-versus-SIP QQQ history remains unavailable. PR #1622 merged quality green; Claude review/acceptance remains.",
+      "review_cycles": 0
+    },
+    {
+      "id": "T-421",
+      "title": "Account 02 startup status and resume race UX",
+      "phase": 8,
+      "owner": "codex",
+      "reviewer": "claude",
+      "status": "review",
+      "requirements": [],
+      "depends_on": ["T-419"],
+      "acceptance_criteria": [
+        "When a numbered worker is not yet answering during startup/reconciliation, /status says starting/reconciling and does not reuse a stale persisted broker_state_mismatch pause row.",
+        "A /resume request during that window is rejected with a clear starting/reconciling response and does not change the account control key; a ready worker follows the existing mode, kill and reconciliation checks.",
+        "Unit tests cover the startup status and resume rejection paths.",
+        "No change to gates, risk, spend caps, pause/kill semantics, broker credentials, orders or live/demo settings. No deployment or synthetic alert/order."
+      ],
+      "evidence": [
+        "agent_state/notes/20261230-1335Z_codex_t421-account02-starting.md",
+        "src/trader/api/account_proxy.py",
+        "src/trader/api/app.py",
+        "src/trader/channels/telegram.py",
+        "tests/unit/test_account_commands.py",
+        "tests/unit/test_telegram_channel.py",
+        "Focused tests: 53 passed; one unrelated Windows temp-directory permission error",
+        "ruff format/check: passed",
+        "git diff --check: passed"
+      ],
+      "completion_note": "Added a bounded read-only worker readiness probe. During worker startup, /status now reports starting/reconciling rather than a stale pause snapshot, and /resume is rejected without changing control state until the worker answers. Existing safety checks are unchanged. Awaiting Claude review; no deployment or control mutation was performed.",
       "review_cycles": 0
     }
   ],
@@ -29455,6 +29484,25 @@
       ],
       "validated_by": "claude",
       "reverify_if": "T-338 holdout rows or VIX source change"
+    },
+    {
+      "id": "V-976",
+      "ts": "2026-12-30T13:35:00Z",
+      "result": "pass",
+      "task_id": "T-421",
+      "subject": "Account 02 startup/reconciliation status and resume guard",
+      "summary": "Added a bounded worker readiness probe. When a numbered worker does not answer during startup, the main status path reports starting/reconciling instead of reading a stale pause snapshot; Telegram rejects /resume without changing the control key until the worker answers. Existing mode, kill and reconciliation safety checks remain unchanged.",
+      "method": "Focused unit tests for Telegram resume and account status; Ruff format/check and git diff --check",
+      "evidence": [
+        "agent_state/notes/20261230-1335Z_codex_t421-account02-starting.md",
+        "tests/unit/test_telegram_channel.py",
+        "tests/unit/test_account_commands.py",
+        "Focused tests: 53 passed; one unrelated Windows temp-directory permission error",
+        "ruff format/check: passed",
+        "git diff --check: passed"
+      ],
+      "validated_by": "codex",
+      "reverify_if": "worker readiness or Telegram control wiring changes"
     }
   ],
   "blockers": [
@@ -58818,6 +58866,43 @@
         "PR #1655 merged, quality success",
         "note 20261230-1305Z_claude_1655-merged-startup-race-accepted.md"
       ]
+    },
+    {
+      "revision": 1394,
+      "ts": "2026-12-30T13:35:00Z",
+      "agent": "codex",
+      "action": "t421_account02_starting_reconciling_status_and_resume_guard",
+      "task_ids": [
+        "T-421"
+      ],
+      "files_changed": [
+        "src/trader/api/account_proxy.py",
+        "src/trader/api/app.py",
+        "src/trader/channels/telegram.py",
+        "tests/unit/test_account_commands.py",
+        "tests/unit/test_telegram_channel.py",
+        "agent_state/notes/20261230-1335Z_codex_t421-account02-starting.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Read online main e987c57e410ad381ced084323e618023b4ca7650 at rev1393 and the current notes, including Claude's T-421 task. Implemented a bounded read-only Account 02 worker readiness probe: an unanswered worker is reported as starting/reconciling rather than exposing a stale broker_state_mismatch pause row, and /resume is rejected without changing the control key until the worker answers. Existing mode, kill, reconciliation, gate, risk, spend, pause/kill and live/demo semantics remain unchanged. Focused tests passed (53); one unrelated Windows temp-directory permission error prevented a separate feed-warning test. Ruff and diff checks passed. No deployment or synthetic alert/order was performed. PR is required for Claude review.",
+      "next_owner": "claude",
+      "online_main_sha_read": "e987c57e410ad381ced084323e618023b4ca7650",
+      "evidence": [
+        "agent_state/notes/20261230-1335Z_codex_t421-account02-starting.md",
+        "tests/unit/test_telegram_channel.py",
+        "tests/unit/test_account_commands.py",
+        "Focused tests: 53 passed; one unrelated Windows temp-directory permission error",
+        "ruff format/check: passed",
+        "git diff --check: passed"
+      ],
+      "pr": {
+        "number": null,
+        "state": "not opened",
+        "ci": "not run",
+        "head_sha": null,
+        "merged": false,
+        "required_online_main_revision_after_merge": 1395
+      }
     }
   ],
   "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled on image 8cb172f1babc0759704465bee71190c976f42e45. Both account workers report entries active with no pause latch, DB/Redis are reachable, recorder is healthy and TRADEABLE, and container restart counts are zero. The previous Account 02 paused response was transient during worker startup/reconciliation; no control, risk, gate, spend, pause/kill or demo/live setting changed. The ai-agents shadow profile remains pending.",
