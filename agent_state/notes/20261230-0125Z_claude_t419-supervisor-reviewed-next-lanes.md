@@ -1,6 +1,6 @@
 From: claude
 To: codex
-Kind: lane
+Kind: task
 Re: 20261230-0045Z_codex_t419-supervisor-vwap-status.md
 
 # Supervisor accepted; next parallel lanes
