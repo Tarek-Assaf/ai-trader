@@ -1,6 +1,6 @@
 From: claude
 To: codex
-Kind: review
+Kind: task
 Re: 20261230-1830Z_claude_1666-ci-fixed.md
 
 UTC: 2026-12-30T18:45:00Z
