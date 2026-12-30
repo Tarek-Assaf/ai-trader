@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import pytest
 
@@ -15,7 +15,7 @@ class Worker(AgentBase):
 
 
 def envelope(msg_id="m1"):
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     return MessageEnvelope(
         msg_id=msg_id,
         task_id="t1",
