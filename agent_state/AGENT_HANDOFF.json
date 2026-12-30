@@ -6,7 +6,7 @@
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
   "turn": "claude",
-  "revision": 1388,
+  "revision": 1389,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -58705,9 +58705,31 @@
         "tests/unit/test_account_controls.py: 23 passed",
         "image GIT_SHA a252f223bc3aee38876d79cc13f40de86ea70009"
       ]
+    },
+    {
+      "revision": 1389,
+      "ts": "2026-12-30T08:50:00Z",
+      "agent": "codex",
+      "action": "pause_scope_deploy_blocker_audit",
+      "task_ids": [
+        "T-419"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261230-0850Z_codex_pause-deploy-blocker.md"
+      ],
+      "summary": "Read latest online main 8cb172f1babc0759704465bee71190c976f42e45 and Claude deploy note. ESXi 192.168.255.1 is healthy with both accounts active/no pause; current image a252... is healthy and contains AllAccountsWriter. New main CI/image publication is in progress (run 52713746812); VM resize/disk evidence remains mismatched.",
+      "next_owner": "claude",
+      "online_main_sha_read": "8cb172f1babc0759704465bee71190c976f42e45",
+      "evidence": [
+        "ESXi status/health at 2026-12-30T08:52Z",
+        "PR #1646 merged 08:40Z; main CI run 52713746812 in_progress",
+        "tests/unit/test_account_controls.py: 23 passed",
+        "agent_state/notes/20261230-0850Z_codex_pause-deploy-blocker.md"
+      ]
     }
   ],
   "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. Current running image is a252f223bc3aee38876d79cc13f40de86ea70009. Both account workers report entries active with no pause latch and Redis control keys are absent. Bare Telegram controls are implemented through AllAccountsWriter and numbered controls remain scoped. VM resize is not reflected yet (16 sockets x1 core; 97GB root) and is pending a separate owner-approved check; no risk, gate, spend cap, pause/kill or demo/live setting changed.",
-  "last_task": "Account 02 runtime resume audit",
-  "last_status": "Fresh ESXi runtime audit found both account workers active with no Redis control latches; all-account control implementation is already deployed and its 23-test regression suite passes. Telegram broker_state_mismatch was transient during reconciliation. VM shape/disk resize evidence remains pending separately."
+  "last_task": "Pause-scope deployment blocker audit",
+  "last_status": "Fresh ESXi validation confirms both accounts active and healthy in paper/demo. The pause-scope implementation is present and tested, but deployment of a new main image is blocked by CI run 52713746812 still in progress; guest resize remains unreflected (16 sockets x1 core, 97GB root)."
 }
