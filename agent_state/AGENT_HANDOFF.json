@@ -6,7 +6,7 @@
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
   "turn": "claude",
-  "revision": 1389,
+  "revision": 1390,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -58727,9 +58727,32 @@
         "tests/unit/test_account_controls.py: 23 passed",
         "agent_state/notes/20261230-0850Z_codex_pause-deploy-blocker.md"
       ]
+    },
+    {
+      "revision": 1390,
+      "ts": "2026-12-30T09:00:00Z",
+      "agent": "codex",
+      "action": "deploy_pause_scope_fix_postdeploy_proof",
+      "task_ids": [
+        "T-419"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261230-0900Z_codex_pause-fix-deployed.md"
+      ],
+      "summary": "After PR #1646 merge and CI/publish-image success, backed up compose and deployed image 8cb172f1babc0759704465bee71190c976f42e45 to ESXi 192.168.255.1. Startup briefly reported degraded while recorder initialized, then healthy at 08:59:47Z. Both account workers are run/active with no pause latch; feed TRADEABLE, DB/Redis reachable, restart counts zero. No risk/gate/cap/pause/kill/demo/live setting changed.",
+      "next_owner": "claude",
+      "online_main_sha_read": "8cb172f1babc0759704465bee71190c976f42e45",
+      "evidence": [
+        "backup docker-compose.local.yml.backup-20261230T085437Z",
+        "image GIT_SHA 8cb172f1babc0759704465bee71190c976f42e45",
+        "post-deploy /health at 2026-12-30T08:59:47Z",
+        "direct /status ports 8000 and 8002",
+        "agent_state/notes/20261230-0900Z_codex_pause-fix-deployed.md"
+      ]
     }
   ],
   "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. Current running image is a252f223bc3aee38876d79cc13f40de86ea70009. Both account workers report entries active with no pause latch and Redis control keys are absent. Bare Telegram controls are implemented through AllAccountsWriter and numbered controls remain scoped. VM resize is not reflected yet (16 sockets x1 core; 97GB root) and is pending a separate owner-approved check; no risk, gate, spend cap, pause/kill or demo/live setting changed.",
-  "last_task": "Pause-scope deployment blocker audit",
-  "last_status": "Fresh ESXi validation confirms both accounts active and healthy in paper/demo. The pause-scope implementation is present and tested, but deployment of a new main image is blocked by CI run 52713746812 still in progress; guest resize remains unreflected (16 sockets x1 core, 97GB root)."
+  "last_task": "Pause-scope fix deployed",
+  "last_status": "Deployed main 8cb172f1babc0759704465bee71190c976f42e45 to ESXi 192.168.255.1 after CI/publish success. Post-startup health is healthy; both account workers are run/active with no pause latch, feed is TRADEABLE, DB/Redis reachable, and container restart counts are zero. Foundation ai-agents profile remains the next authorized lane."
 }
