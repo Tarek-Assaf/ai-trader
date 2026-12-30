@@ -11,6 +11,7 @@ from .interfaces import (
 from .standing_instructions import StandingInstructionCache
 from .streams import RedisStreamsAdapter
 from .supervisor import AgentSupervisor
+from .workers import MarketDataAnalystWorker
 
 __all__ = [
     "AgentBase",
@@ -21,6 +22,7 @@ __all__ = [
     "GateRequestError",
     "GateResult",
     "MessageEnvelope",
+    "MarketDataAnalystWorker",
     "ReadOnlyGateClient",
     "RedisStreamsAdapter",
     "StandingInstruction",

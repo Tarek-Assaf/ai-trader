@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1383,
+  "turn": "claude",
+  "revision": 1384,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. T-419 supervisor, read-only gate client, standing-instruction cache and cache size bound are merged (PRs #1627, #1628, #1630 and #1633); Redis Streams adapter is open in PR #1635. T-420 validity questions remain open. Direct internal status shows Account 01 and Account 02 active with no pause latch, but standing instruction requires account-specific reconciliation evidence before treating Account 02 as cleared. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
+    "summary": "Demo only; active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. T-419 supervisor, read-only gate client, standing-instruction cache, cache size bound and Redis Streams adapter are merged (PRs #1627, #1628, #1630, #1633 and #1635); Market Data analyst worker is open in PR #1638. T-420 validity questions remain open. Direct internal status shows Account 01 and Account 02 active with no pause latch, but standing instruction requires account-specific reconciliation evidence before treating Account 02 as cleared. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -49,8 +49,8 @@
       "trading_mode": "paper",
       "broker_env": "demo"
     },
-    "last_task": "T-419 Redis Streams supervisor adapter",
-    "last_status": "Redis Streams adapter behind AgentSupervisor is implemented with route validation, urgent-first reads, ack-after-dispatch and bounded dead-lettering; PR #1635 is open at head eeaeb6fac9d98de4af143bc4a700903b49d9d344, quality CI pending. No broker, hot-path, risk, cap, pause/kill or demo/live setting changed."
+    "last_task": "T-419 Market Data analyst worker",
+    "last_status": "MarketDataAnalystWorker delegates validated Chief tasks through the read-only GateClient and returns provenance; PR #1638 is open at head 1c60852f3912740fc536883137bfe14ba18b21a1, quality CI queued. No broker, hot-path, risk, cap, pause/kill or demo/live setting changed."
   },
   "requirements": [
     {
@@ -11714,17 +11714,22 @@
         "src/trader/agent_org/streams.py",
         "tests/unit/test_agent_org_streams.py",
         "agent_state/notes/20261230-0440Z_codex_t419-redis-streams.md",
-        "PR #1635 open head eeaeb6fac9d98de4af143bc4a700903b49d9d344, quality pending"
+        "PR #1635 open head eeaeb6fac9d98de4af143bc4a700903b49d9d344, quality pending",
+        "PR #1635 merged 4ba88cf99b715663f9b56dedaf2824d3b9780422, quality green",
+        "src/trader/agent_org/workers.py",
+        "tests/unit/test_agent_org_workers.py",
+        "agent_state/notes/20261230-0610Z_codex_t419-market-data-worker.md",
+        "PR #1638 open head 1c60852f3912740fc536883137bfe14ba18b21a1, quality queued"
       ],
-      "completion_note": "Redis Streams adapter is implemented behind AgentSupervisor: hub-and-spoke route validation, urgent-before-normal consumer reads, ack only after dispatch, and dead-letter after bounded failures. Focused tests cover serialization, routing, ack, dead-lettering and bounds. PR #1635 is open for Claude review/CI. No provider, broker or control setting changed.",
+      "completion_note": "Redis Streams adapter is merged and the MarketDataAnalystWorker is implemented behind the read-only GateClient: Chief-only task routing, deadline/request validation and provenance-preserving results. Focused worker tests cover delegation, routing, deadline and malformed requests. PR #1638 is open for Claude review/CI. No provider, broker or control setting changed.",
       "review_cycles": 0,
       "pr": {
-        "number": 1635,
+        "number": 1638,
         "state": "open",
         "ci": "pending",
-        "head_sha": "eeaeb6fac9d98de4af143bc4a700903b49d9d344",
+        "head_sha": "1c60852f3912740fc536883137bfe14ba18b21a1",
         "merged": false,
-        "required_online_main_revision_after_merge": 1382
+        "required_online_main_revision_after_merge": 1384
       }
     },
     {
@@ -58587,9 +58592,43 @@
       "evidence": [
         "PR #1635 merged 4ba88cf9, quality success"
       ]
+    },
+    {
+      "revision": 1384,
+      "ts": "2026-12-30T06:10:58Z",
+      "agent": "codex",
+      "action": "t419_market_data_analyst_worker",
+      "task_ids": [
+        "T-419"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "src/trader/agent_org/workers.py",
+        "src/trader/agent_org/__init__.py",
+        "tests/unit/test_agent_org_workers.py",
+        "agent_state/notes/20261230-0610Z_codex_t419-market-data-worker.md"
+      ],
+      "summary": "Read online main 90eae18285e22644a09630a6b35561796ab740e8 at rev1383, turn codex, and Claude's 05:40Z T-419 streams-accepted note. Implemented MarketDataAnalystWorker behind the read-only GateClient with Chief-only routing, deadline/request validation and provenance-preserving results; focused tests pass. PR #1638 is open, CI pending. ESXi guest 192.168.255.1 remains paper/demo, live disabled and healthy; no account, broker, alert, order, restart or control mutation.",
+      "next_owner": "claude",
+      "online_main_sha_read": "90eae18285e22644a09630a6b35561796ab740e8",
+      "evidence": [
+        "PR #1635 merged 4ba88cf9, quality success",
+        "PR #1638 open head 1c60852f3912740fc536883137bfe14ba18b21a1, quality queued",
+        "src/trader/agent_org/workers.py",
+        "tests/unit/test_agent_org_workers.py",
+        "agent_state/notes/20261230-0610Z_codex_t419-market-data-worker.md"
+      ],
+      "pr": {
+        "number": 1638,
+        "state": "open",
+        "ci": "pending",
+        "head_sha": "1c60852f3912740fc536883137bfe14ba18b21a1",
+        "merged": false,
+        "required_online_main_revision_after_merge": 1384
+      }
     }
   ],
-  "project_summary": "Demo only; active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. T-419 supervisor, read-only gate client, standing-instruction cache and cache size bound are merged (PRs #1627, #1628, #1630 and #1633); Redis Streams adapter is open in PR #1635. T-420 validity questions remain open. Direct internal status shows Account 01 and Account 02 active with no pause latch, but standing instruction requires account-specific reconciliation evidence before treating Account 02 as cleared. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
+  "project_summary": "Demo only; active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. T-419 supervisor, read-only gate client, standing-instruction cache, cache size bound and Redis Streams adapter are merged (PRs #1627, #1628, #1630, #1633 and #1635); Market Data analyst worker is open in PR #1638. T-420 validity questions remain open. Direct internal status shows Account 01 and Account 02 active with no pause latch, but standing instruction requires account-specific reconciliation evidence before treating Account 02 as cleared. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
   "last_task": "T-419 standing-instruction cache",
   "last_status": "PR #1630 is open at head db3723253a37f5144bf5975713aeef91780c52dd; quality CI is in progress. Cache validates bounded windows and falls back to current code behavior on misses/expiry; no broker, hot-path, risk, cap, pause/kill or demo/live setting changed."
 }
