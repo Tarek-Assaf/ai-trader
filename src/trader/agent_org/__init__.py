@@ -7,9 +7,11 @@ from .interfaces import (
     StreamNames,
     ToolAllowList,
 )
+from .supervisor import AgentSupervisor
 
 __all__ = [
     "AgentBase",
+    "AgentSupervisor",
     "EvidencePackage",
     "GateClient",
     "MessageEnvelope",
