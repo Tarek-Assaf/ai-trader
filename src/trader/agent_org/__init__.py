@@ -9,6 +9,7 @@ from .interfaces import (
     ToolAllowList,
 )
 from .standing_instructions import StandingInstructionCache
+from .streams import RedisStreamsAdapter
 from .supervisor import AgentSupervisor
 
 __all__ = [
@@ -21,6 +22,7 @@ __all__ = [
     "GateResult",
     "MessageEnvelope",
     "ReadOnlyGateClient",
+    "RedisStreamsAdapter",
     "StandingInstruction",
     "StandingInstructionCache",
     "StreamNames",
