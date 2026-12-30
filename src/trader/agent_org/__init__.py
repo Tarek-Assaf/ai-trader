@@ -8,6 +8,7 @@ from .interfaces import (
     StreamNames,
     ToolAllowList,
 )
+from .standing_instructions import StandingInstructionCache
 from .supervisor import AgentSupervisor
 
 __all__ = [
@@ -21,6 +22,7 @@ __all__ = [
     "MessageEnvelope",
     "ReadOnlyGateClient",
     "StandingInstruction",
+    "StandingInstructionCache",
     "StreamNames",
     "ToolAllowList",
 ]

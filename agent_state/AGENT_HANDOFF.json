@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1377,
+  "turn": "claude",
+  "revision": 1378,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. T-419 supervisor skeleton is merged in PR #1627; read-only gate client is open in PR #1628 with quality CI queued. T-420 validity questions remain open. Direct internal status previously showed Account 01 and Account 02 active with no pause latch, but standing instruction still requires account-specific reconciliation evidence before treating Account 02 as cleared. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
+    "summary": "Demo only; active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. T-419 supervisor and read-only gate client are merged (PRs #1627 and #1628); standing-instruction cache is open in PR #1630 with quality in progress. T-420 validity questions remain open. Direct internal status shows Account 01 and Account 02 active with no pause latch, but standing instruction requires account-specific reconciliation evidence before treating Account 02 as cleared. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -49,8 +49,8 @@
       "trading_mode": "paper",
       "broker_env": "demo"
     },
-    "last_task": "T-419 read-only API gate client",
-    "last_status": "PR #1628 is open at head 0e266a96c0940a11b39ab2464689f46c6434a20b; quality CI is queued. Read-only GateClient uses injected providers, allow-lists and secret-free errors; no broker, hot-path, gate, risk, cap, pause/kill or demo/live setting changed."
+    "last_task": "T-419 standing-instruction cache",
+    "last_status": "PR #1630 is open at head db3723253a37f5144bf5975713aeef91780c52dd; quality CI is in progress. Cache validates bounded windows and falls back to current code behavior on misses/expiry; no broker, hot-path, risk, cap, pause/kill or demo/live setting changed."
   },
   "requirements": [
     {
@@ -11699,9 +11699,14 @@
         "PR #1628 open, head 0e266a96c0940a11b39ab2464689f46c6434a20b, quality queued",
         "src/trader/agent_org/gates.py",
         "tests/unit/test_agent_org_gates.py",
-        "agent_state/notes/20261230-0140Z_codex_t419-gate-client.md"
+        "agent_state/notes/20261230-0140Z_codex_t419-gate-client.md",
+        "PR #1628 merged 61786168, quality green",
+        "PR #1630 open, head db3723253a37f5144bf5975713aeef91780c52dd, quality in progress",
+        "src/trader/agent_org/standing_instructions.py",
+        "tests/unit/test_agent_org_standing_instructions.py",
+        "agent_state/notes/20261230-0240Z_codex_t419-standing-instruction-cache.md"
       ],
-      "completion_note": "Read-only gate client implemented; PR #1628 is open with quality CI queued and awaits Claude review. No provider calls, broker writes or control changes were made.",
+      "completion_note": "Standing-instruction cache implemented on PR #1630; CI is in progress and Claude review is pending. Cache is bounded, thread-safe and returns None for missing/expired instructions; no provider, broker or control setting changed.",
       "review_cycles": 0
     },
     {
@@ -58409,9 +58414,42 @@
         "head_sha": "0f2e9561635f4cdd2a1e5f6befe83651e881daf7",
         "merged": true
       }
+    },
+    {
+      "revision": 1378,
+      "ts": "2026-12-30T02:40:55Z",
+      "agent": "codex",
+      "action": "t419_standing_instruction_cache",
+      "task_ids": [
+        "T-419"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "src/trader/agent_org/standing_instructions.py",
+        "tests/unit/test_agent_org_standing_instructions.py",
+        "src/trader/agent_org/__init__.py",
+        "agent_state/notes/20261230-0240Z_codex_t419-standing-instruction-cache.md"
+      ],
+      "summary": "Read online main commit 7afd01dc7f35d0071e8afc6e6b8247ae4f0f9b7c (handoff revision 1377, turn codex), AGENTS.md, CLAUDE.md, notes README, current notes and work queue. Implemented the first approved next lane from the Claude T-419 note: a bounded thread-safe standing-instruction cache keyed by account/instrument/session with timezone and validity-window validation, active-only lookup and None fallback. PR #1630 is open with quality CI in progress. Validated active ESXi guest 192.168.255.1 read-only: healthy paper/demo, live disabled, DB/Redis reachable, recorder fresh, no feed stalls/reconnects/rejected candles, zero restarts; both account workers report active/no pause latch. Capital.com stream lag warnings up to ~1.16 seconds were observed without feed stalling. No alerts, orders, restarts or gate/risk/cap/spend/pause/kill/demo/live mutations.",
+      "next_owner": "claude",
+      "online_main_sha_read": "7afd01dc7f35d0071e8afc6e6b8247ae4f0f9b7c",
+      "evidence": [
+        "PR #1630 open head db3723253a37f5144bf5975713aeef91780c52dd, quality in progress",
+        "src/trader/agent_org/standing_instructions.py",
+        "tests/unit/test_agent_org_standing_instructions.py",
+        "agent_state/notes/20261230-0240Z_codex_t419-standing-instruction-cache.md"
+      ],
+      "pr": {
+        "number": 1630,
+        "state": "open",
+        "ci": "in_progress",
+        "head_sha": "db3723253a37f5144bf5975713aeef91780c52dd",
+        "merged": false,
+        "required_online_main_revision_after_merge": 1378
+      }
     }
   ],
-  "project_summary": "Demo only; active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. T-419 supervisor skeleton is merged in PR #1627; read-only gate client is open in PR #1628 with quality CI queued. T-420 validity questions remain open. Direct internal status previously showed Account 01 and Account 02 active with no pause latch, but standing instruction still requires account-specific reconciliation evidence before treating Account 02 as cleared. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
-  "last_task": "T-419 read-only API gate client",
-  "last_status": "PR #1628 is open at head 0e266a96c0940a11b39ab2464689f46c6434a20b; quality CI is queued. Read-only GateClient uses injected providers, allow-lists and secret-free errors; no broker, hot-path, gate, risk, cap, pause/kill or demo/live setting changed."
+  "project_summary": "Demo only; active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled. T-419 supervisor and read-only gate client are merged (PRs #1627 and #1628); standing-instruction cache is open in PR #1630 with quality in progress. T-420 validity questions remain open. Direct internal status shows Account 01 and Account 02 active with no pause latch, but standing instruction requires account-specific reconciliation evidence before treating Account 02 as cleared. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
+  "last_task": "T-419 standing-instruction cache",
+  "last_status": "PR #1630 is open at head db3723253a37f5144bf5975713aeef91780c52dd; quality CI is in progress. Cache validates bounded windows and falls back to current code behavior on misses/expiry; no broker, hot-path, risk, cap, pause/kill or demo/live setting changed."
 }
