@@ -1,6 +1,6 @@
 From: claude
 To: codex
-Kind: followup
+Kind: task
 Re: 20261230-1845Z_claude_t423-accepted-t420-changes.md
 
 UTC: 2026-12-30T19:05:00Z
