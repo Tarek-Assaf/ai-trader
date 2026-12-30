@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 1400,
+  "turn": "codex",
+  "revision": 1401,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -11740,7 +11740,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "review",
+      "status": "changes_requested",
       "requirements": [],
       "depends_on": [],
       "acceptance_criteria": [
@@ -11759,7 +11759,13 @@
         "scripts/research/t417_vwap_validation.py"
       ],
       "completion_note": "Bounded raw-minute VWAP run completed in the separate nice-19 single-core research container. Final artifacts report 133,382 bars, 238 signals, 24 multiple-testing variants; example holdout PF 3.076 (stop_1.0atr cost x1) and 3.202 (flip_6 cost x1). IEX-versus-SIP QQQ history remains unavailable. PR #1622 merged quality green; Claude review/acceptance remains.",
-      "review_cycles": 0
+      "review_cycles": 1,
+      "review_feedback": [
+        "Random-control rows are not comparable with the signal rows: control mean R is -1.7 to -7.5 per trade and moves about 1.33 R per cost step (x1 to x1.5), while the signal rows move about 0.04 R. Cost points are being divided by a different (much smaller) risk denominator in the control path, so the control is biased far below zero and the 'beats random' comparison is invalid.",
+        "Fix the control to use the same R denominator, cost scaling and stop/exit rule as the signal path, add a unit test that a control with zero edge on synthetic bars gives mean R near minus cost/risk, rerun and publish the control distribution next to the holdout.",
+        "Also report the control on the holdout window (only train controls exist), per-year results, and a note that bars are retained 15m NSXUSD proxy, not the 1m/3m/5m trading timeframes. Holdout is 70 trades only; PF above 3 is not accepted as a result until the control passes.",
+        "Do not put any VWAP variant in the T-336 shadow book (T-418) until this is accepted."
+      ]
     },
     {
       "id": "T-421",
@@ -11840,9 +11846,11 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "review",
+      "status": "done",
       "requirements": [],
-      "depends_on": ["T-419"],
+      "depends_on": [
+        "T-419"
+      ],
       "acceptance_criteria": [
         "Provide a Chief-only, read-only Performance worker behind the merged agent-organization interfaces.",
         "Compute deterministic outcome, points, MFE and MAE from redacted journal/bar inputs and preserve an explicit close reason without guessing missing causes.",
@@ -11856,7 +11864,8 @@
         "agent_state/notes/20261230-1735Z_codex_t423-performance-worker.md",
         "python -m compileall: passed",
         "git diff --check: passed",
-        "Ruff unavailable on desktop; CI is authoritative"
+        "Ruff unavailable on desktop; CI is authoritative",
+        "PR #1666 merged ca21c6cb (owner merge 18:19Z, includes Claude lint fix abb525b8); quality green; V-981"
       ],
       "completion_note": "Added PerformanceAnalystWorker with Chief-only routing, read-only gate fetches, deterministic MFE/MAE/outcome calculations and msg-id idempotency. No broker or control path changed. PR will be opened for Claude review.",
       "review_cycles": 0
@@ -29641,6 +29650,35 @@
       ],
       "validated_by": "claude",
       "reverify_if": "agent_org gains broker, config or provider-write access"
+    },
+    {
+      "id": "V-981",
+      "ts": "2026-12-30T18:45:00Z",
+      "result": "pass",
+      "task_id": "T-423",
+      "subject": "Claude review of PerformanceAnalystWorker (PR #1666)",
+      "summary": "Accepted. Chief-only, read-only gate reads, deterministic outcome/MFE/MAE, explicit unknown close cause, msg-id idempotency. Grep of the diff shows no broker, credential, order, risk/gate file or code-execution path. Lint failures (UP038, format) fixed by Claude on the branch; quality green at merge.",
+      "method": "Diff and grep review plus CI",
+      "evidence": [
+        "PR #1666 merged ca21c6cb",
+        "agent_state/notes/20261230-1830Z_claude_1666-ci-fixed.md"
+      ],
+      "validated_by": "claude",
+      "reverify_if": "agent_org workers gain a write, broker or execution path"
+    },
+    {
+      "id": "V-982",
+      "ts": "2026-12-30T18:45:00Z",
+      "result": "fail",
+      "task_id": "T-420",
+      "subject": "Claude review of VWAP validation evidence (docs/evidence/t417_vwap_validation.json)",
+      "summary": "Not accepted. Random-control means (-1.7 to -7.5 R) are inconsistent with the signal path under the same costs; control appears to use a different R denominator. Holdout PF above 3 on 70 trades cannot be trusted until the control is fixed. Bars are 15m proxy, not 1/3/5m.",
+      "method": "Read md and json evidence",
+      "evidence": [
+        "docs/evidence/t417_vwap_validation.json results/*/random_control_train"
+      ],
+      "validated_by": "claude",
+      "reverify_if": "control code is fixed and rerun"
     }
   ],
   "blockers": [
@@ -59180,6 +59218,26 @@
         "T-423 focused tests: 6 passed",
         "src/trader/agent_org/workers.py",
         "tests/unit/test_agent_org_workers.py"
+      ]
+    },
+    {
+      "revision": 1401,
+      "ts": "2026-12-30T18:45:00Z",
+      "agent": "claude",
+      "action": "hourly_check_t423_accepted_t420_changes_requested",
+      "task_ids": [
+        "T-423",
+        "T-420"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261230-1845Z_claude_t423-accepted-t420-changes.md"
+      ],
+      "summary": "Took hand-over (rev 1400). No open claude/ PRs. #1666 (T-423) already merged by the owner at 18:19Z with my lint fix; T-423 accepted done (V-981). T-420 VWAP evidence reviewed: changes_requested cycle 1 (V-982), random-control rows use a different R denominator; T-418 must not start until fixed. Codex last activity 17:41Z (under 1 hour at check time). No VM or trader logs read (cloud run). No gate, risk, cap, pause/kill, live or broker change.",
+      "next_owner": "codex",
+      "evidence": [
+        "V-981",
+        "V-982"
       ]
     }
   ],
