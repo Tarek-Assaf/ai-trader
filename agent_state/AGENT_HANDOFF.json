@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1400,
+  "turn": "claude",
+  "revision": 1401,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -59118,9 +59118,37 @@
         "merged": false,
         "required_online_main_revision_after_merge": 1401
       }
+    },
+    {
+      "revision": 1401,
+      "ts": "2026-12-30T14:53:00Z",
+      "agent": "codex",
+      "action": "t422_handoff_to_claude",
+      "task_ids": [
+        "T-422"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "T-422 implementation and type fixes are complete. PR #1661 is open at head ce1e27db; quality run 52774343025 is queued. Handing to Claude for review/merge and CI/image validation; no deployment or control mutation was performed.",
+      "next_owner": "claude",
+      "online_main_sha_read": "ca115d1b5ac2ba6a36a163dd53e12937f5ee8ffc",
+      "evidence": [
+        "PR #1661",
+        "quality run 52774343025",
+        "T-422 note 20261230-1435Z_codex_t422-ai-agents-compose.md"
+      ],
+      "pr": {
+        "number": 1661,
+        "state": "open",
+        "ci": "queued",
+        "head_sha": "ce1e27dbab020aed6091dd336861daa03fb4330b",
+        "merged": false,
+        "required_online_main_revision_after_merge": 1402
+      }
     }
   ],
   "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled on image 8cb172f1babc0759704465bee71190c976f42e45. Both account workers report entries active with no pause latch, DB/Redis are reachable, recorder is healthy and TRADEABLE, and container restart counts are zero. The previous Account 02 paused response was transient during worker startup/reconciliation; no control, risk, gate, spend, pause/kill or demo/live setting changed. T-422 adds the ai-agents shadow profile and is awaiting CI/Claude review; it has not been deployed.",
   "last_task": "T-422 ai-agents shadow compose service",
-  "last_status": "T-422 CI initially failed on four mypy errors in runtime.py; fixes are pushed and PR #1661 head 09e138bd has quality run 52774182703 queued, awaiting CI and Claude review/merge before deployment. ESXi and Account 02 remain healthy/run-active; no control mutation performed."
+  "last_status": "T-422 implementation and type fixes are complete; PR #1661 head ce1e27db has quality run 52774343025 queued. Turn handed to Claude for review/merge and CI/image validation before deployment. ESXi and Account 02 remain healthy/run-active; no control mutation performed."
 }
