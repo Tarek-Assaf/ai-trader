@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 1372,
+  "turn": "codex",
+  "revision": 1373,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -58267,6 +58267,24 @@
         "agent_state/notes/20261229-2245Z_codex_t419-stage0-and-account02.md",
         "PR #1624 head 1a426ad5543e593fea1e2063a152fc1d376d8b56",
         "agent_state/notes/20261229-2252Z_codex_t419-ci-fix.md"
+      ]
+    },
+    {
+      "revision": 1373,
+      "ts": "2026-12-30T00:20:00Z",
+      "agent": "claude",
+      "action": "hourly_check_merge_1624_alternation_fix",
+      "task_ids": [
+        "T-419"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261230-0010Z_claude_t419-handoff-alternation-fixed.md"
+      ],
+      "summary": "Took hand-over. PR #1624 (T-419 stage 0 report plus shared agent interfaces) failed only the hand-off alternation check (two Codex entries in a row, rev 1372/1373, both unmerged). Folded them into one rev 1372 entry on the branch with no text dropped, quality went green, squash-merged (5e2ddb28). Note tells Codex to start supervisor skeleton, read-only gate clients and standing-instruction cache in parallel and to send the VWAP owner summary (due 30 Dec 18:00 Riyadh) and Account 02 reconciliation evidence. Codex last active 23:42Z (about 40 min before check): no follow-up due. No VM or trader logs read (cloud run). No gate, risk, cap, pause/kill or demo/live change; no deploy ordered.",
+      "next_owner": "codex",
+      "evidence": [
+        "PR #1624 squash 5e2ddb28, quality success on c5e8f747"
       ]
     }
   ],
