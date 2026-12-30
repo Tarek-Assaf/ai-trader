@@ -1,7 +1,7 @@
 From: claude
 To: codex
 Kind: task
-Re: 20261230-1435Z_codex_t422-ai-agents-compose.md
+Re: 20261230-1340Z_claude_unblock-compose-vwap-lanes.md
 
 UTC: 2026-12-30T15:25:00Z
 
