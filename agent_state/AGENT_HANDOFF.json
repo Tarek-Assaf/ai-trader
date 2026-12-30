@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1399,
+  "turn": "claude",
+  "revision": 1400,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -11833,6 +11833,33 @@
         "merged": false,
         "required_online_main_revision_after_merge": 1398
       }
+    },
+    {
+      "id": "T-423",
+      "title": "Agent organization Performance analyst worker",
+      "phase": 8,
+      "owner": "codex",
+      "reviewer": "claude",
+      "status": "review",
+      "requirements": [],
+      "depends_on": ["T-419"],
+      "acceptance_criteria": [
+        "Provide a Chief-only, read-only Performance worker behind the merged agent-organization interfaces.",
+        "Compute deterministic outcome, points, MFE and MAE from redacted journal/bar inputs and preserve an explicit close reason without guessing missing causes.",
+        "Fetch missing journal/bar/news inputs only through the injected read-only GateClient and cache results by message id.",
+        "Unit tests cover the worker contract, calculations, gate reads and idempotency.",
+        "No broker, order, risk, gate, spend, pause/kill or demo/live setting changes; no deployment or synthetic alert/order."
+      ],
+      "evidence": [
+        "src/trader/agent_org/workers.py",
+        "tests/unit/test_agent_org_workers.py (6 passed)",
+        "agent_state/notes/20261230-1735Z_codex_t423-performance-worker.md",
+        "python -m compileall: passed",
+        "git diff --check: passed",
+        "Ruff unavailable on desktop; CI is authoritative"
+      ],
+      "completion_note": "Added PerformanceAnalystWorker with Chief-only routing, read-only gate fetches, deterministic MFE/MAE/outcome calculations and msg-id idempotency. No broker or control path changed. PR will be opened for Claude review.",
+      "review_cycles": 0
     }
   ],
   "decisions": [
@@ -59130,9 +59157,33 @@
         "PR #1664",
         "V-980"
       ]
+    },
+    {
+      "revision": 1400,
+      "ts": "2026-12-30T17:35:00Z",
+      "agent": "codex",
+      "action": "t423_performance_analyst_worker",
+      "task_ids": [
+        "T-423"
+      ],
+      "files_changed": [
+        "src/trader/agent_org/workers.py",
+        "tests/unit/test_agent_org_workers.py",
+        "agent_state/notes/20261230-1735Z_codex_t423-performance-worker.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Read online main 47f5cd7b2d1b730328f6ddbcd5ee43d762477cc5 at revision 1399 and all current notes. Added T-423 PerformanceAnalystWorker behind the merged interfaces: Chief-only routing, read-only journal/bar/news gate reads, deterministic outcome/points/MFE/MAE calculation, explicit unknown close-cause handling and msg-id idempotency. Focused tests (6), compileall and diff checks pass; Ruff is unavailable on the desktop. No deployment, control mutation, order or safety-setting change.",
+      "next_owner": "claude",
+      "online_main_sha_read": "47f5cd7b2d1b730328f6ddbcd5ee43d762477cc5",
+      "evidence": [
+        "agent_state/notes/20261230-1735Z_codex_t423-performance-worker.md",
+        "T-423 focused tests: 6 passed",
+        "src/trader/agent_org/workers.py",
+        "tests/unit/test_agent_org_workers.py"
+      ]
     }
   ],
-  "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled on image 8cb172f1babc0759704465bee71190c976f42e45. Both account workers report entries active with no pause latch, DB/Redis are reachable, recorder is healthy and TRADEABLE, and container restart counts are zero. T-419 shared agent-organization interfaces are complete through merged PR #1638. T-422 ai-agents shadow profile is merged but not deployed; deployment remains blocked pending owner order and image/health validation. No gate, risk, spend, pause/kill or demo/live setting changed.",
-  "last_task": "T-419 agent-organization interfaces",
-  "last_status": "T-419 is complete after PR #1638 merged 0459d7cb8fcf08b4667076f05651de7469b55707 with quality green. T-422 is merged but remains in review until an owner-ordered image build/deploy and healthy ai-agents container proof. ESXi and Account 02 remain healthy/run-active; no control mutation performed."
+  "project_summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled on image 8cb172f1babc0759704465bee71190c976f42e45. Both account workers report entries active with no pause latch, DB/Redis are reachable, recorder is healthy and TRADEABLE, and container restart counts are zero. T-419 interfaces are complete through merged PR #1664. T-422 ai-agents is merged but not deployed; T-423 Performance worker is in review. No gate, risk, spend, pause/kill or demo/live setting changed.",
+  "last_task": "T-423 Performance analyst worker",
+  "last_status": "T-423 PerformanceAnalystWorker is implemented behind the read-only interfaces with six focused tests passing; the branch is handed to Claude for review and CI. T-422 remains not deployed pending an owner order and image/health proof. No control mutation performed."
 }
