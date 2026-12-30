@@ -4,6 +4,7 @@ It is intentionally transport-neutral: a future Redis Streams adapter can feed
 the supervisor with a stream name and a validated envelope. The supervisor
 enforces own-inbox routing and message-id idempotency before invoking workers.
 """
+
 from __future__ import annotations
 
 from collections.abc import Awaitable, Callable
