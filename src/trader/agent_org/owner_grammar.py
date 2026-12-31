@@ -55,7 +55,7 @@ def parse_owner_order(text: str) -> OwnerOrder:
     side = tokens[0].casefold()
     if side not in {"buy", "sell"}:
         raise ValueError("side must be BUY or SELL")
-    fields: dict[str, str] = {"account": "01"}
+    fields: dict[str, str] = {}
     for token in tokens[2:]:
         key, separator, value = token.partition("=")
         if not separator or key.casefold() not in {"account", "size", "stop", "tp"}:
@@ -67,7 +67,7 @@ def parse_owner_order(text: str) -> OwnerOrder:
         raise ValueError("owner orders require explicit size and stop")
     targets = tuple(float(item) for item in fields.get("tp", "").split(",") if item)
     return OwnerOrder(
-        account=fields["account"],
+        account=fields.get("account", "01"),
         instrument=tokens[1],
         side=side,
         size=float(fields["size"]),

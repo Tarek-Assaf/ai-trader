@@ -4,9 +4,8 @@ from datetime import UTC, datetime, timedelta
 import pytest
 
 from trader.agent_org.executor import Executor
-from trader.agent_org.owner_grammar import parse_owner_order
 from trader.agent_org.interfaces import MessageEnvelope
-
+from trader.agent_org.owner_grammar import parse_owner_order
 
 NOW = datetime(2026, 12, 31, 10, tzinfo=UTC)
 
@@ -36,7 +35,10 @@ def message(msg_id: str, *, sender: str = "chief", order: object | None = None) 
         kind="task",
         created_at=NOW,
         deadline=NOW + timedelta(minutes=1),
-        payload={"order": order or parse_owner_order("BUY US100 account=02 size=1 stop=25822.6").model_dump()},
+        payload={
+            "order": order
+            or parse_owner_order("BUY US100 account=02 size=1 stop=25822.6").model_dump()
+        },
     )
 
 
