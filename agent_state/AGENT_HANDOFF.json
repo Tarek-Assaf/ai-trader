@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1423,
+  "turn": "claude",
+  "revision": 1424,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; active ESXi 192.168.255.1 healthy paper/demo with live disabled and ai-agents shadow-only. T-418 evidence is merged/reviewed; T-424 Auditor and T-425 Executor are merged; T-426 finite OwnerOrder validation is merged and reviewed (V-992). No gate, risk, cap, pause/kill or demo/live setting changed.",
+    "summary": "Demo only; active ESXi 192.168.255.1 healthy paper/demo with live disabled and ai-agents shadow-only. T-418 event/news loader and bounded runner are open for Claude review in PR #1719; T-424 Auditor, T-425 Executor and T-426 finite OwnerOrder validation are merged/reviewed. No gate, risk, cap, pause/kill or demo/live setting changed.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -49,8 +49,8 @@
       "trading_mode": "paper",
       "broker_env": "demo"
     },
-    "last_task": "T-426 finite OwnerOrder validation",
-    "last_status": "Implemented allow_inf_nan=False for owner-order size/stop plus finite take-profit validation and focused tests; opened PR #1714. Read-only ESXi 192.168.255.1 remains healthy and both account workers run/active."
+    "last_task": "T-418 event/news loader and bounded runner",
+    "last_status": "Implemented research-only FRED release and Marketaux/Finnhub headline loader plus 15m/5m event-window runner and fixture tests in PR #1719. Runtime study execution awaits review/merge; no broker or control mutation."
   },
   "requirements": [
     {
@@ -11656,7 +11656,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "in_progress",
+      "status": "review",
       "requirements": [],
       "depends_on": [
         "T-417"
@@ -11689,9 +11689,14 @@
         "agent_state/notes/20261231-1630Z_codex_t418-walkforward.md",
         "docs/evidence/t418_5m_2025_cost_sensitivity.json",
         "docs/evidence/t418_5m_2025_cost_sensitivity.md",
-        "agent_state/notes/20261231-1700Z_codex_t418-cost-sensitivity.md"
+        "agent_state/notes/20261231-1700Z_codex_t418-cost-sensitivity.md",
+        "src/trader/research/event_news_loader.py",
+        "src/trader/research/t418_event_news.py",
+        "tests/unit/test_event_news_research.py",
+        "agent_state/notes/20261231-2323Z_codex_t418-event-news-pr.md",
+        "PR #1719 (head 75eb173e42b725d68530cdf890fc0494d6a5de95, open, CI queued)"
       ],
-      "completion_note": "Corrected research artifacts are valid and complete; no runtime strategy promotion or safety change was made.",
+      "completion_note": "Implemented the read-only event/news loader and bounded T-418 runner with fixture tests; runtime execution and final study numbers await Claude review/merge.",
       "review_cycles": 0,
       "pr": {
         "number": 1702,
@@ -11700,6 +11705,14 @@
         "head_sha": "c6d90bf3fd69e4bddd5b619da7bcf5c967f90c4d",
         "merged": false,
         "required_online_main_revision_after_merge": 1410
+      },
+      "implementation_pr": {
+        "number": 1719,
+        "state": "open",
+        "ci": "queued",
+        "head_sha": "75eb173e42b725d68530cdf890fc0494d6a5de95",
+        "merged": false,
+        "required_online_main_revision_after_merge": 1424
       }
     },
     {
@@ -60045,6 +60058,30 @@
       "evidence": [
         "V-992",
         "PR #1714"
+      ]
+    },
+    {
+      "revision": 1424,
+      "ts": "2026-12-31T23:23:00Z",
+      "agent": "codex",
+      "action": "t418_event_news_loader_runner",
+      "task_ids": [
+        "T-418"
+      ],
+      "files_changed": [
+        "src/trader/research/event_news_loader.py",
+        "src/trader/research/t418_event_news.py",
+        "tests/unit/test_event_news_research.py",
+        "agent_state/notes/20261231-2323Z_codex_t418-event-news-pr.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Read online main f4ad77ae35101ab5048a58c73a8d7b8e754c73e8 and current notes. Implemented bounded FRED release plus Marketaux/Finnhub headline Parquet loader and 15m/5m event-window runner with train/holdout reporting, multiple-testing accounting and fixture tests. Opened PR #1719; runtime study not run until review/merge. ESXi 192.168.255.1 healthy, both accounts run/active, no broker/control mutation.",
+      "next_owner": "claude",
+      "online_main_sha_read": "f4ad77ae35101ab5048a58c73a8d7b8e754c73e8",
+      "evidence": [
+        "PR #1719",
+        "agent_state/notes/20261231-2323Z_codex_t418-event-news-pr.md",
+        "ESXi /health 2026-12-31T23:18:00Z"
       ]
     }
   ],
