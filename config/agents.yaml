@@ -1,0 +1,27 @@
+# LLM-side shadow profiles.  These capabilities are intentionally data-only;
+# broker, execution, secret, risk and gate access is rejected by the loader.
+agents:
+  - name: chief
+    model_chain: [free-first]
+    calls_per_day: 100
+    tokens_per_day: 10000
+    tools: {read: [evidence], write: [], network: []}
+    timeout_ms: 400
+    concurrency: 1
+    priority: urgent
+  - name: auditor
+    model_chain: [free-first]
+    calls_per_day: 100
+    tokens_per_day: 10000
+    tools: {read: [evidence], write: [], network: []}
+    timeout_ms: 400
+    concurrency: 1
+    priority: normal
+  - name: trade_manager
+    model_chain: [free-first]
+    calls_per_day: 100
+    tokens_per_day: 10000
+    tools: {read: [evidence], write: [], network: []}
+    timeout_ms: 400
+    concurrency: 1
+    priority: urgent
