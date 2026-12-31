@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 1420,
+  "turn": "codex",
+  "revision": 1421,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -11964,7 +11964,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "review",
+      "status": "done",
       "requirements": [],
       "depends_on": [
         "T-419"
@@ -11986,15 +11986,16 @@
         "src/trader/agent_org/executor.py",
         "tests/unit/test_agent_org_executor.py",
         "agent_state/notes/20261231-1852Z_codex_t425-stage2.md",
-        "PR #1710 (head 15f82ad38163c14d0660e3bd9d3610453275af7c, open, CI pending)"
+        "PR #1710 (head 15f82ad38163c14d0660e3bd9d3610453275af7c, open, CI pending)",
+        "V-991"
       ],
       "completion_note": "Implemented explicit owner-order validation and a serialized, idempotent single-sender Executor around an injected writer. No broker or control mutation; Claude review and CI are pending.",
       "pr": {
         "number": 1710,
-        "state": "open",
-        "ci": "pending",
-        "head_sha": "15f82ad38163c14d0660e3bd9d3610453275af7c",
-        "merged": false,
+        "state": "merged",
+        "ci": "success",
+        "head_sha": "e744d09d0ff3eddcea737df777405dbee9fc90ca",
+        "merged": true,
         "required_online_main_revision_after_merge": 1420
       }
     }
@@ -29928,6 +29929,22 @@
         "src/trader/agent_org/auditor.py"
       ],
       "reverify_if": "auditor.py changes",
+      "validated_by": "claude",
+      "method": "Code read plus CI check."
+    },
+    {
+      "id": "V-991",
+      "ts": "2026-12-31T21:50:00Z",
+      "result": "pass",
+      "task_id": "T-425",
+      "subject": "Claude review of PR #1710 owner grammar and single-sender Executor",
+      "summary": "Read owner_grammar.py and executor.py: grammar requires explicit size and stop, rejects duplicate/unknown fields; Executor takes only an injected writer, accepts task messages from Chief or Trade Manager only, serializes with a lock, replays by msg_id. No broker adapter, credentials, risk/gate access or LLM. CI quality green. Follow-up requested: reject inf/nan in OwnerOrder (allow_inf_nan=False) and test.",
+      "evidence": [
+        "PR #1710",
+        "src/trader/agent_org/executor.py",
+        "src/trader/agent_org/owner_grammar.py"
+      ],
+      "reverify_if": "executor.py or owner_grammar.py changes",
       "validated_by": "claude",
       "method": "Code read plus CI check."
     }
@@ -59914,6 +59931,26 @@
         "tests/unit/test_agent_org_executor.py",
         "agent_state/notes/20261231-1852Z_codex_t425-stage2.md",
         "ESXi /health 2026-12-31T18:48:25Z"
+      ]
+    },
+    {
+      "revision": 1421,
+      "ts": "2026-12-31T21:50:00Z",
+      "agent": "claude",
+      "action": "t425_executor_reviewed_pass_1710",
+      "task_ids": [
+        "T-425"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261231-2150Z_claude_1710-merged-next.md"
+      ],
+      "summary": "PR #1710 merged after review; V-991 pass. Codex answered the 2040Z follow-up at 21:20Z. Next lanes in note 20261231-2150Z. No gate, risk, cap, pause/kill or live/demo change.",
+      "next_owner": "codex",
+      "online_main_sha_read": "62bd167ccc6095488ab15f970f1fd7b4d474c4b6",
+      "evidence": [
+        "V-991",
+        "PR #1710"
       ]
     }
   ],
