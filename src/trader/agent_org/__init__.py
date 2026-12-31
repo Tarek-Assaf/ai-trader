@@ -1,3 +1,5 @@
+from .audit import AuditEvent, AuditSink, InMemoryAuditSink
+from .bus import AgentBus, route_allowed
 from .gates import GatePermissionError, GateRequestError, GateResult, ReadOnlyGateClient
 from .interfaces import (
     AgentBase,
@@ -15,7 +17,10 @@ from .workers import MarketDataAnalystWorker
 
 __all__ = [
     "AgentBase",
+    "AgentBus",
     "AgentSupervisor",
+    "AuditEvent",
+    "AuditSink",
     "EvidencePackage",
     "GateClient",
     "GatePermissionError",
@@ -29,4 +34,6 @@ __all__ = [
     "StandingInstructionCache",
     "StreamNames",
     "ToolAllowList",
+    "InMemoryAuditSink",
+    "route_allowed",
 ]
