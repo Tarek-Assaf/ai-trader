@@ -10,7 +10,6 @@ from __future__ import annotations
 import argparse
 import json
 import os
-import time
 import urllib.parse
 import urllib.request
 from collections.abc import Callable, Iterable, Mapping
@@ -68,9 +67,7 @@ def _json_opener(opener: Opener) -> JsonOpener:
     return fetch
 
 
-def _request_json(
-    url: str, params: Mapping[str, str], opener: JsonOpener
-) -> Mapping[str, Any]:
+def _request_json(url: str, params: Mapping[str, str], opener: JsonOpener) -> Mapping[str, Any]:
     query = urllib.parse.urlencode(params)
     request = urllib.request.Request(f"{url}?{query}", headers={"Accept": "application/json"})
     return opener(request)
@@ -83,7 +80,11 @@ def _utc(value: datetime) -> datetime:
 
 
 def parse_release_dates(
-    payload: Mapping[str, Any], release_name: str, start: datetime, end: datetime, fetched_at: datetime
+    payload: Mapping[str, Any],
+    release_name: str,
+    start: datetime,
+    end: datetime,
+    fetched_at: datetime,
 ) -> list[dict[str, Any]]:
     rows: list[dict[str, Any]] = []
     for item in payload.get("release_dates", []):
@@ -217,7 +218,9 @@ def parse_finnhub(
             continue
         if not (_utc(start) <= timestamp < _utc(end)):
             continue
-        event_id = str(item.get("id", f"{symbol}:{timestamp.isoformat()}:{item.get('headline', '')}"))
+        event_id = str(
+            item.get("id", f"{symbol}:{timestamp.isoformat()}:{item.get('headline', '')}")
+        )
         rows.append(
             {
                 "timestamp": timestamp,
@@ -334,7 +337,9 @@ def load_events(
         "missing_releases": sorted(set(missing_releases)),
         "errors": errors,
     }
-    (root / "events" / "coverage.json").write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
+    (root / "events" / "coverage.json").write_text(
+        json.dumps(result, indent=2) + "\n", encoding="utf-8"
+    )
     return result
 
 

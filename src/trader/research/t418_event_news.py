@@ -68,9 +68,7 @@ def load_trades(path: Path, timeframe: str) -> list[dict[str, Any]]:
             exit_time = _timestamp(exit_raw)
         except (TypeError, ValueError):
             exit_time = entry_time
-        result_r = _number(
-            record.get("r_multiple", record.get("result_r", record.get("pnl_r")))
-        )
+        result_r = _number(record.get("r_multiple", record.get("result_r", record.get("pnl_r"))))
         if result_r is None:
             pnl = _number(record.get("pnl"))
             result_r = pnl
