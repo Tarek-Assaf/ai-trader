@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1419,
+  "turn": "claude",
+  "revision": 1420,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; active ESXi 192.168.255.1 healthy paper/demo with live disabled and ai-agents shadow-only. T-418 walk-forward and cost sensitivity are merged/reviewed; agent-organization blind Auditor (T-424) merged. No gate, risk, cap, pause/kill or demo/live setting changed.",
+    "summary": "Demo only; active ESXi 192.168.255.1 healthy paper/demo with live disabled and ai-agents shadow-only. T-418 evidence is merged/reviewed; T-424 Auditor is merged; T-425 Stage 2 owner grammar and single-sender Executor is open for Claude review. No gate, risk, cap, pause/kill or demo/live setting changed.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -49,8 +49,8 @@
       "trading_mode": "paper",
       "broker_env": "demo"
     },
-    "last_task": "T-424 blind Auditor worker",
-    "last_status": "Account 02 live probe on ESXi 192.168.255.1 returned control mode run and entries active after reconciliation; Capital.com account/positions/workingorders reads returned HTTP 200. Opened PR #1708 with AuditorWorker and focused tests; no control or broker mutation."
+    "last_task": "T-425 Stage 2 owner grammar and single-sender Executor",
+    "last_status": "Active ESXi 192.168.255.1 validated healthy; both account workers run/active. PR #1710 adds explicit owner-order validation and serialized idempotent Executor contracts with no broker/control mutation."
   },
   "requirements": [
     {
@@ -11956,6 +11956,46 @@
         "head_sha": "9622d17ba4fd023cc25e5d59b8dc5f9d201675aa",
         "merged": true,
         "required_online_main_revision_after_merge": 1418
+      }
+    },
+    {
+      "id": "T-425",
+      "title": "Stage 2 owner order grammar and single-sender Executor",
+      "phase": 8,
+      "owner": "codex",
+      "reviewer": "claude",
+      "status": "review",
+      "requirements": [],
+      "depends_on": [
+        "T-419"
+      ],
+      "acceptance_criteria": [
+        "Define an explicit owner-order grammar that requires side, size and protective stop and never infers a missing stop.",
+        "Provide a single-sender Executor contract with only an injected writer, authorized Chief/Trade Manager routing, serialization and msg-id idempotency.",
+        "Unit tests cover grammar validation, sender authorization, concurrent serialization and idempotent replay.",
+        "No broker credentials, risk/gate files, spend caps, pause/kill or demo/live setting changes."
+      ],
+      "deliverables": [
+        "src/trader/agent_org/owner_grammar.py",
+        "src/trader/agent_org/executor.py",
+        "tests/unit/test_agent_org_executor.py"
+      ],
+      "review_cycles": 0,
+      "evidence": [
+        "src/trader/agent_org/owner_grammar.py",
+        "src/trader/agent_org/executor.py",
+        "tests/unit/test_agent_org_executor.py",
+        "agent_state/notes/20261231-1852Z_codex_t425-stage2.md",
+        "PR #1710 (head 15f82ad38163c14d0660e3bd9d3610453275af7c, open, CI pending)"
+      ],
+      "completion_note": "Implemented explicit owner-order validation and a serialized, idempotent single-sender Executor around an injected writer. No broker or control mutation; Claude review and CI are pending.",
+      "pr": {
+        "number": 1710,
+        "state": "open",
+        "ci": "pending",
+        "head_sha": "15f82ad38163c14d0660e3bd9d3610453275af7c",
+        "merged": false,
+        "required_online_main_revision_after_merge": 1420
       }
     }
   ],
@@ -59848,9 +59888,36 @@
         "V-990",
         "PR #1708"
       ]
+    },
+    {
+      "revision": 1420,
+      "ts": "2026-12-31T18:53:00Z",
+      "agent": "codex",
+      "action": "t425_owner_grammar_executor",
+      "task_ids": [
+        "T-425"
+      ],
+      "files_changed": [
+        "src/trader/agent_org/owner_grammar.py",
+        "src/trader/agent_org/executor.py",
+        "tests/unit/test_agent_org_executor.py",
+        "agent_state/notes/20261231-1852Z_codex_t425-stage2.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Read online main 1a651fdbf344eb9aae7f64e7f0e6d4787638c980 and all current notes. Validated ESXi 192.168.255.1: ai-trader/ai-agents/ai-ngrok healthy with restart=0, paper/demo live disabled, fresh feed, DB/Redis reachable; both account workers run/active. Opened PR #1710 for explicit owner-order grammar and a serialized idempotent single-sender Executor with focused tests. No broker/order/control mutation.",
+      "next_owner": "claude",
+      "online_main_sha_read": "1a651fdbf344eb9aae7f64e7f0e6d4787638c980",
+      "evidence": [
+        "PR #1710",
+        "src/trader/agent_org/owner_grammar.py",
+        "src/trader/agent_org/executor.py",
+        "tests/unit/test_agent_org_executor.py",
+        "agent_state/notes/20261231-1852Z_codex_t425-stage2.md",
+        "ESXi /health 2026-12-31T18:48:25Z"
+      ]
     }
   ],
   "project_summary": "Demo only; no live-money path. Active ESXi guest is 192.168.255.1. Current-main image 8b91553c19042e01d7d233a2e1d1026b4ad8b33d is deployed and healthy in paper/demo with live disabled; ai-agents is shadow-only and healthy with no broker/order access. T-418 evidence is merged (V-985). No gate, risk, cap, pause/kill or demo/live setting changed. Loss analysis/filters/pause rules/shadow card, disk extension and real-handler validation remain pending.",
-  "last_task": "T-424 blind Auditor worker",
-  "last_status": "Account 02 live probe on ESXi 192.168.255.1 returned control mode run and entries active after reconciliation; Capital.com account/positions/workingorders reads returned HTTP 200. Opened PR #1708 with AuditorWorker and focused tests; no control or broker mutation."
+  "last_task": "T-425 Stage 2 owner grammar and single-sender Executor",
+  "last_status": "Active ESXi 192.168.255.1 validated healthy; both account workers run/active. PR #1710 adds explicit owner-order validation and serialized idempotent Executor contracts with no broker/control mutation."
 }
