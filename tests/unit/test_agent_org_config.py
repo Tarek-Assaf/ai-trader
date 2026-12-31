@@ -28,13 +28,9 @@ def test_rejects_broker_and_protected_access(tools: dict[str, tuple[str, ...]]) 
 
 def test_rejects_unknown_secret_fields() -> None:
     with pytest.raises(ValidationError):
-        AgentsConfig.model_validate(
-            {"agents": [{"name": "bad", "api_key": "not-a-secret"}]}
-        )
+        AgentsConfig.model_validate({"agents": [{"name": "bad", "api_key": "not-a-secret"}]})
 
 
 def test_rejects_duplicate_names() -> None:
     with pytest.raises(ValidationError):
-        AgentsConfig.model_validate(
-            {"agents": [{"name": "same"}, {"name": "same"}]}
-        )
+        AgentsConfig.model_validate({"agents": [{"name": "same"}, {"name": "same"}]})

@@ -13,7 +13,6 @@ from typing import Any
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-
 _BROKER_TERMS = {
     "broker",
     "capital.com",
@@ -104,7 +103,7 @@ class AgentsConfig(BaseModel):
     agents: tuple[AgentConfig, ...] = Field(min_length=1)
 
     @model_validator(mode="after")
-    def unique_names(self) -> "AgentsConfig":
+    def unique_names(self) -> AgentsConfig:
         names = [agent.name for agent in self.agents]
         if len(names) != len(set(names)):
             raise ValueError("agent names must be unique")
