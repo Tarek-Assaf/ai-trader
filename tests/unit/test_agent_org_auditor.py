@@ -23,10 +23,7 @@ def envelope(payload: dict[str, object]) -> MessageEnvelope:
 
 
 def checks(*, failed: str | None = None) -> dict[str, dict[str, object]]:
-    return {
-        name: {"passed": name != failed, "reason": "checked"}
-        for name in _REQUIRED_CHECKS
-    }
+    return {name: {"passed": name != failed, "reason": "checked"} for name in _REQUIRED_CHECKS}
 
 
 def test_all_checks_pass_to_gate() -> None:
