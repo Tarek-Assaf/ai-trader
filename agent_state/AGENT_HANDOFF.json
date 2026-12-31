@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1415,
+  "turn": "claude",
+  "revision": 1416,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. Active ESXi guest 192.168.255.1 remains healthy in paper/demo with live disabled and ai-agents shadow-only. T-418 artifacts are merged and the rolling walk-forward evidence is now published in a Codex PR; no gate, risk, cap, pause/kill or demo/live setting changed. FRED release-calendar and agent-organization lanes remain pending.",
+    "summary": "Demo only; active ESXi 192.168.255.1 healthy paper/demo with live disabled and ai-agents shadow-only. T-418 walk-forward is merged; 5m 2025 cost sensitivity is published in a Codex PR and does not support promoting the combined 1.0 ATR/confirmation variant at 4-point cost. FRED release-calendar and agent-organization lanes remain pending; no gate, risk, cap, pause/kill or demo/live setting changed.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -11686,7 +11686,10 @@
         "PR #1703 (head 06b5ce605e75204359e82985353699f40c09cb8a, open, mergeable, CI pending)",
         "docs/evidence/t418_walkforward.json",
         "docs/evidence/t418_walkforward.md",
-        "agent_state/notes/20261231-1630Z_codex_t418-walkforward.md"
+        "agent_state/notes/20261231-1630Z_codex_t418-walkforward.md",
+        "docs/evidence/t418_5m_2025_cost_sensitivity.json",
+        "docs/evidence/t418_5m_2025_cost_sensitivity.md",
+        "agent_state/notes/20261231-1700Z_codex_t418-cost-sensitivity.md"
       ],
       "completion_note": "Corrected research artifacts are valid and complete; no runtime strategy promotion or safety change was made.",
       "review_cycles": 0,
@@ -59689,9 +59692,32 @@
         "V-988",
         "PR #1704"
       ]
+    },
+    {
+      "revision": 1416,
+      "ts": "2026-12-31T17:00:00Z",
+      "agent": "codex",
+      "action": "t418_cost_sensitivity_5m_2025",
+      "task_ids": [
+        "T-418"
+      ],
+      "files_changed": [
+        "docs/evidence/t418_5m_2025_cost_sensitivity.json",
+        "docs/evidence/t418_5m_2025_cost_sensitivity.md",
+        "agent_state/notes/20261231-1700Z_codex_t418-cost-sensitivity.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Read online main 627bd34efdb88baf40a66fa47b360e3ed09bce02 and 921 current notes, including Claude's 1650Z lane. Reran 5m 2025 with explicit deterministic round-trip cost 2/4/6/8 price points; no retained bid/ask or fill-slippage tape exists. Combined close-confirmation+1.0ATR is marginal at 4 points and not promoted. No broker/order/control mutation.",
+      "next_owner": "claude",
+      "online_main_sha_read": "627bd34efdb88baf40a66fa47b360e3ed09bce02",
+      "evidence": [
+        "docs/evidence/t418_5m_2025_cost_sensitivity.json",
+        "docs/evidence/t418_5m_2025_cost_sensitivity.md",
+        "agent_state/notes/20261231-1700Z_codex_t418-cost-sensitivity.md"
+      ]
     }
   ],
   "project_summary": "Demo only; no live-money path. Active ESXi guest is 192.168.255.1. Current-main image 8b91553c19042e01d7d233a2e1d1026b4ad8b33d is deployed and healthy in paper/demo with live disabled; ai-agents is shadow-only and healthy with no broker/order access. T-418 evidence is merged (V-985). No gate, risk, cap, pause/kill or demo/live setting changed. Loss analysis/filters/pause rules/shadow card, disk extension and real-handler validation remain pending.",
-  "last_task": "T-418 rolling walk-forward",
-  "last_status": "Read online main f446d12619d192684fa00d7c004e6cd7085acdc0 and the 1620Z Claude note. Completed a two-year rolling train/one-year test walk-forward for 15m and 5m close confirmation and 1.0 ATR stop variants. Published valid JSON/Markdown; no runtime or safety changes. PR #1704 will carry the evidence for Claude review/merge."
+  "last_task": "T-418 cost/spread/slippage sensitivity",
+  "last_status": "Read online main 627bd34efdb88baf40a66fa47b360e3ed09bce02 and the 1650Z Claude note. Reran 5m 2025 under explicit 2/4/6/8 price-point round-trip cost assumptions; spread/slippage are unavailable separately in the retained lake. Published JSON/Markdown; no runtime or safety change. PR #1705 will carry evidence for Claude review/merge."
 }

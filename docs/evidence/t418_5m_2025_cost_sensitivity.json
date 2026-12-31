@@ -1,0 +1,234 @@
+{
+  "assumptions": {
+    "baseline_cost_points": 4.0,
+    "entry": "next complete 5m bar open",
+    "price_source": "retained NSXUSD 1m price lake; Alpaca volume proxy",
+    "research_only": true,
+    "round_trip_cost_points_tested": [
+      2.0,
+      4.0,
+      6.0,
+      8.0
+    ],
+    "slippage": "not separately observable; represented inside deterministic cost proxy",
+    "spread": "not separately observable in retained lake; represented inside deterministic cost proxy"
+  },
+  "generated_utc": "2026-12-31T16:49:51.878168+00:00",
+  "rows": 76,
+  "safety": {
+    "alerts": 0,
+    "broker_calls": 0,
+    "demo_live_changed": false,
+    "gate_changed": false,
+    "orders": 0,
+    "pause_kill_changed": false,
+    "risk_changed": false,
+    "settings_changed": false
+  },
+  "task": "T-418 5m 2025 cost sensitivity",
+  "timeframe_minutes": 5,
+  "variants": {
+    "baseline": [
+      {
+        "cost_model": "deduct deterministic price points from realized move; no retained bid/ask or fill-slippage tape",
+        "round_trip_cost_points": 2.0,
+        "stats": {
+          "max_drawdown_r": 6.576237,
+          "mean_r": 0.223011,
+          "net_r": 16.948869,
+          "profit_factor": 1.5217,
+          "trades": 76,
+          "win_rate": 0.4868
+        }
+      },
+      {
+        "cost_model": "deduct deterministic price points from realized move; no retained bid/ask or fill-slippage tape",
+        "round_trip_cost_points": 4.0,
+        "stats": {
+          "max_drawdown_r": 7.138791,
+          "mean_r": 0.180427,
+          "net_r": 13.712487,
+          "profit_factor": 1.4011,
+          "trades": 76,
+          "win_rate": 0.4868
+        }
+      },
+      {
+        "cost_model": "deduct deterministic price points from realized move; no retained bid/ask or fill-slippage tape",
+        "round_trip_cost_points": 6.0,
+        "stats": {
+          "max_drawdown_r": 7.701346,
+          "mean_r": 0.137843,
+          "net_r": 10.476104,
+          "profit_factor": 1.2919,
+          "trades": 76,
+          "win_rate": 0.4868
+        }
+      },
+      {
+        "cost_model": "deduct deterministic price points from realized move; no retained bid/ask or fill-slippage tape",
+        "round_trip_cost_points": 8.0,
+        "stats": {
+          "max_drawdown_r": 8.263901,
+          "mean_r": 0.095259,
+          "net_r": 7.239722,
+          "profit_factor": 1.1926,
+          "trades": 76,
+          "win_rate": 0.4868
+        }
+      }
+    ],
+    "close_confirmation": [
+      {
+        "cost_model": "deduct deterministic price points from realized move; no retained bid/ask or fill-slippage tape",
+        "round_trip_cost_points": 2.0,
+        "stats": {
+          "max_drawdown_r": 6.576237,
+          "mean_r": 0.299902,
+          "net_r": 21.293068,
+          "profit_factor": 1.7566,
+          "trades": 71,
+          "win_rate": 0.5211
+        }
+      },
+      {
+        "cost_model": "deduct deterministic price points from realized move; no retained bid/ask or fill-slippage tape",
+        "round_trip_cost_points": 4.0,
+        "stats": {
+          "max_drawdown_r": 7.138791,
+          "mean_r": 0.257803,
+          "net_r": 18.304022,
+          "profit_factor": 1.6185,
+          "trades": 71,
+          "win_rate": 0.5211
+        }
+      },
+      {
+        "cost_model": "deduct deterministic price points from realized move; no retained bid/ask or fill-slippage tape",
+        "round_trip_cost_points": 6.0,
+        "stats": {
+          "max_drawdown_r": 7.701346,
+          "mean_r": 0.215704,
+          "net_r": 15.314976,
+          "profit_factor": 1.4933,
+          "trades": 71,
+          "win_rate": 0.5211
+        }
+      },
+      {
+        "cost_model": "deduct deterministic price points from realized move; no retained bid/ask or fill-slippage tape",
+        "round_trip_cost_points": 8.0,
+        "stats": {
+          "max_drawdown_r": 8.263901,
+          "mean_r": 0.173605,
+          "net_r": 12.32593,
+          "profit_factor": 1.3793,
+          "trades": 71,
+          "win_rate": 0.5211
+        }
+      }
+    ],
+    "close_confirmation_stop_1.0atr": [
+      {
+        "cost_model": "deduct deterministic price points from realized move; no retained bid/ask or fill-slippage tape",
+        "round_trip_cost_points": 2.0,
+        "stats": {
+          "max_drawdown_r": 8.96672,
+          "mean_r": 0.078809,
+          "net_r": 5.595453,
+          "profit_factor": 1.1304,
+          "trades": 71,
+          "win_rate": 0.3944
+        }
+      },
+      {
+        "cost_model": "deduct deterministic price points from realized move; no retained bid/ask or fill-slippage tape",
+        "round_trip_cost_points": 4.0,
+        "stats": {
+          "max_drawdown_r": 10.850281,
+          "mean_r": 0.01566,
+          "net_r": 1.111884,
+          "profit_factor": 1.0243,
+          "trades": 71,
+          "win_rate": 0.3944
+        }
+      },
+      {
+        "cost_model": "deduct deterministic price points from realized move; no retained bid/ask or fill-slippage tape",
+        "round_trip_cost_points": 6.0,
+        "stats": {
+          "max_drawdown_r": 13.843392,
+          "mean_r": -0.047489,
+          "net_r": -3.371685,
+          "profit_factor": 0.9308,
+          "trades": 71,
+          "win_rate": 0.3944
+        }
+      },
+      {
+        "cost_model": "deduct deterministic price points from realized move; no retained bid/ask or fill-slippage tape",
+        "round_trip_cost_points": 8.0,
+        "stats": {
+          "max_drawdown_r": 17.381203,
+          "mean_r": -0.110637,
+          "net_r": -7.855254,
+          "profit_factor": 0.8478,
+          "trades": 71,
+          "win_rate": 0.3944
+        }
+      }
+    ],
+    "stop_1.0atr": [
+      {
+        "cost_model": "deduct deterministic price points from realized move; no retained bid/ask or fill-slippage tape",
+        "round_trip_cost_points": 2.0,
+        "stats": {
+          "max_drawdown_r": 10.793073,
+          "mean_r": 0.002953,
+          "net_r": 0.224448,
+          "profit_factor": 1.0046,
+          "trades": 76,
+          "win_rate": 0.3684
+        }
+      },
+      {
+        "cost_model": "deduct deterministic price points from realized move; no retained bid/ask or fill-slippage tape",
+        "round_trip_cost_points": 4.0,
+        "stats": {
+          "max_drawdown_r": 14.828407,
+          "mean_r": -0.060923,
+          "net_r": -4.630126,
+          "profit_factor": 0.9102,
+          "trades": 76,
+          "win_rate": 0.3684
+        }
+      },
+      {
+        "cost_model": "deduct deterministic price points from realized move; no retained bid/ask or fill-slippage tape",
+        "round_trip_cost_points": 6.0,
+        "stats": {
+          "max_drawdown_r": 18.926064,
+          "mean_r": -0.124799,
+          "net_r": -9.484699,
+          "profit_factor": 0.827,
+          "trades": 76,
+          "win_rate": 0.3684
+        }
+      },
+      {
+        "cost_model": "deduct deterministic price points from realized move; no retained bid/ask or fill-slippage tape",
+        "round_trip_cost_points": 8.0,
+        "stats": {
+          "max_drawdown_r": 23.023721,
+          "mean_r": -0.188675,
+          "net_r": -14.339273,
+          "profit_factor": 0.7532,
+          "trades": 76,
+          "win_rate": 0.3684
+        }
+      }
+    ]
+  },
+  "year": 2025
+}
+
