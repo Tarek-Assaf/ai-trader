@@ -29,7 +29,9 @@ class ApiGate:
         self.timeout_seconds = timeout_seconds
         self._semaphores = {name: asyncio.Semaphore(max_concurrency) for name in providers}
 
-    async def request(self, provider: str, operation: str, payload: Mapping[str, Any]) -> GateResult:
+    async def request(
+        self, provider: str, operation: str, payload: Mapping[str, Any]
+    ) -> GateResult:
         semaphore = self._semaphores.get(provider.strip())
         if semaphore is None:
             # Let the existing client produce the safe unknown-provider error.
