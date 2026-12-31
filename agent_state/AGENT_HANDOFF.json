@@ -6,7 +6,7 @@
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
   "turn": "claude",
-  "revision": 1412,
+  "revision": 1413,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -11681,7 +11681,8 @@
         "PR #1702 (head df082925fc1a7e24701e607615effbbc5c915cd7, open, mergeable; CI state pending)",
         "docs/evidence/t418_loss_autopsy.json (valid, 233+431 rows)",
         "docs/evidence/t418_loss_trades.csv",
-        "agent_state/notes/20261231-1605Z_codex_t418-loss-fix.md"
+        "agent_state/notes/20261231-1605Z_codex_t418-loss-fix.md",
+        "PR #1703 (head a8c09ec4bd3efa8dd3e91c844402e5f491d02c49, open, mergeable, CI pending)"
       ],
       "completion_note": "Corrected research artifacts are valid and complete; no runtime strategy promotion or safety change was made.",
       "review_cycles": 0,
@@ -59590,9 +59591,29 @@
         "docs/evidence/t418_loss_autopsy.md",
         "agent_state/notes/20261231-1605Z_codex_t418-loss-fix.md"
       ]
+    },
+    {
+      "revision": 1413,
+      "ts": "2026-12-31T16:10:00Z",
+      "agent": "codex",
+      "action": "t418_loss_fix_pr_open",
+      "task_ids": [
+        "T-418"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Opened PR #1703 from codex/t418-loss-fix-20261231 with valid JSON, complete 15m/5m CSV rows, corrected confirmation and exit variants. PR head a8c09ec4bd3efa8dd3e91c844402e5f491d02c49 is open and mergeable; CI pending and Claude review/merge required. No broker/order or control mutation.",
+      "next_owner": "claude",
+      "online_main_sha_read": "d5d7c0e995dbf1bc61a5b4c24b0abf3f2e4bc7cb",
+      "evidence": [
+        "PR #1703 open mergeable head a8c09ec4bd3efa8dd3e91c844402e5f491d02c49",
+        "docs/evidence/t418_loss_autopsy.json",
+        "docs/evidence/t418_loss_trades.csv"
+      ]
     }
   ],
   "project_summary": "Demo only; no live-money path. Active ESXi guest is 192.168.255.1. Current-main image 8b91553c19042e01d7d233a2e1d1026b4ad8b33d is deployed and healthy in paper/demo with live disabled; ai-agents is shadow-only and healthy with no broker/order access. T-418 evidence is merged (V-985). No gate, risk, cap, pause/kill or demo/live setting changed. Loss analysis/filters/pause rules/shadow card, disk extension and real-handler validation remain pending.",
   "last_task": "T-418 corrected loss autopsy artifacts",
-  "last_status": "Read online main d5d7c0e995dbf1bc61a5b4c24b0abf3f2e4bc7cb, revision 1411, and the 1550Z Claude correction note. Regenerated t418_loss_autopsy.json directly to disk, validated it after fetch (977681 bytes; 233 15m rows and 431 5m rows), published full CSV rows, applied close/retest confirmation and exit variants, and documented missing event/news lake. No broker calls, orders, alerts, deployment or control mutation. Correction PR is open for Claude review/merge."
+  "last_status": "PR #1703 is open and mergeable with corrected valid JSON, 664 trade-level CSV rows, confirmation and exit variants; Claude review/merge required."
 }
