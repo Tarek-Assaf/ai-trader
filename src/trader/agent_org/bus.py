@@ -48,6 +48,8 @@ class AgentBus:
             raise PermissionError(f"route rejected: {sender} -> {message.to}")
         if self.audit is not None:
             await self.audit.append(
-                audit_event(message.msg_id, message.task_id, sender, "route_accepted", recipient=message.to)
+                audit_event(
+                    message.msg_id, message.task_id, sender, "route_accepted", recipient=message.to
+                )
             )
         return message

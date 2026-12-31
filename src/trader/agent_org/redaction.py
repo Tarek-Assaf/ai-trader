@@ -29,7 +29,11 @@ _SECRET_KEYS = frozenset(
 
 def _is_secret_key(key: object) -> bool:
     normalized = str(key).strip().lower().replace("-", "_")
-    return normalized in _SECRET_KEYS or normalized.endswith("_token") or normalized.endswith("_secret")
+    return (
+        normalized in _SECRET_KEYS
+        or normalized.endswith("_token")
+        or normalized.endswith("_secret")
+    )
 
 
 def redact(value: Any, *, replacement: str = "[REDACTED]") -> Any:
