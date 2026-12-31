@@ -6,7 +6,6 @@ from trader.agent_org.interfaces import StandingInstruction
 from trader.agent_org.standing_instructions import StandingInstructionCache
 from trader.agent_org.trade_manager_shadow import TradeManagerShadow, TradeSignal
 
-
 NOW = datetime(2026, 12, 31, 9, tzinfo=UTC)
 
 
