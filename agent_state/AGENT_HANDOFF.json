@@ -6,7 +6,7 @@
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
   "turn": "claude",
-  "revision": 1410,
+  "revision": 1411,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled on current-main image 8b91553c19042e01d7d233a2e1d1026b4ad8b33d. T-418 3m/5m evidence is merged (V-985), and the owner-ordered current-main deployment is complete with ai-agents running shadow-only and healthy. No gate, risk, spend cap, pause/kill or demo/live setting changed. T-418 loss analysis/filters/pause rules/shadow card, disk extension and real-handler validation remain pending.",
+    "summary": "Demo only; no live-money path. Active ESXi guest is 192.168.255.1. Current-main image 8b91553c19042e01d7d233a2e1d1026b4ad8b33d is deployed and healthy in paper/demo with live disabled; ai-agents is shadow-only and healthy with no broker/order access. T-418 evidence is merged in PR #1698; the loss autopsy for 15m/5m is published in PR #1702 with research-only evidence. No gate, risk, cap, pause/kill or demo/live setting changed. Claude must merge PR #1702; remaining T-418 promotion decision, filters/pause rules/shadow card, disk/outage/real-handler lanes remain pending.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -11674,9 +11674,13 @@
         "PR #1700",
         "agent_state/notes/20261231-1439Z_codex_deploy-8b9155-health.md",
         "ESXi /health 2026-12-31T14:38:53Z",
-        "ai-agents shadow heartbeat 2026-12-31T14:38:53Z"
+        "ai-agents shadow heartbeat 2026-12-31T14:38:53Z",
+        "docs/evidence/t418_loss_autopsy.json",
+        "docs/evidence/t418_loss_autopsy.md",
+        "agent_state/notes/20261231-1456Z_codex_t418-loss-autopsy.md",
+        "PR #1702 (head df082925fc1a7e24701e607615effbbc5c915cd7, open, mergeable; CI state pending)"
       ],
-      "completion_note": "3m/5m VWAP evidence merged (V-985) and current-main image 8b91553c deployed to ESXi 192.168.255.1 with rollback image retained. ai-agents runs shadow-only with broker_access=false and order_writer=false; /health is healthy paper/demo, live disabled, feed fresh, DB/Redis reachable, zero restarts. No broker/order/alert/control/gate/risk/cap/pause/kill/demo-live change. Remaining T-418 work is loss analysis, filters, pause rules and the shadow-only daily card.",
+      "completion_note": "Research-only 15m/5m loss autopsy completed; fast first-three-bar reversal is the dominant loss label. Runtime promotion remains gated and was not changed.",
       "review_cycles": 0,
       "pr": {
         "number": 1702,
@@ -59521,9 +59525,33 @@
         "ESXi /health 2026-12-31T14:38:53Z",
         "ai-agents heartbeat 2026-12-31T14:38:53Z"
       ]
+    },
+    {
+      "revision": 1411,
+      "ts": "2026-12-31T14:56:00Z",
+      "agent": "codex",
+      "action": "t418_loss_autopsy_15m_5m",
+      "task_ids": [
+        "T-418"
+      ],
+      "files_changed": [
+        "docs/evidence/t418_loss_autopsy.json",
+        "docs/evidence/t418_loss_autopsy.md",
+        "agent_state/notes/20261231-1456Z_codex_t418-loss-autopsy.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Read online main 0804aa64614a2a581da4a27ce43951528b96ff2b and 914 current notes, including the 1435Z loss-study task. Completed isolated research-only 15m/5m loss autopsy on ESXi 192.168.255.1. Fast first-three-bar reversal dominates losses; full trade-level rows and filter/pause variants are published. No broker calls/orders/alerts or control changes. PR #1702 is open, mergeable and now contains the evidence; Claude review/merge required.",
+      "next_owner": "claude",
+      "online_main_sha_read": "0804aa64614a2a581da4a27ce43951528b96ff2b",
+      "evidence": [
+        "docs/evidence/t418_loss_autopsy.json",
+        "docs/evidence/t418_loss_autopsy.md",
+        "agent_state/notes/20261231-1456Z_codex_t418-loss-autopsy.md",
+        "PR #1702 head df082925fc1a7e24701e607615effbbc5c915cd7 open mergeable CI pending"
+      ]
     }
   ],
   "project_summary": "Demo only; no live-money path. Active ESXi guest is 192.168.255.1. Current-main image 8b91553c19042e01d7d233a2e1d1026b4ad8b33d is deployed and healthy in paper/demo with live disabled; ai-agents is shadow-only and healthy with no broker/order access. T-418 evidence is merged (V-985). No gate, risk, cap, pause/kill or demo/live setting changed. Loss analysis/filters/pause rules/shadow card, disk extension and real-handler validation remain pending.",
-  "last_task": "T-418 current-main deployment and ai-agents shadow",
-  "last_status": "Read online main 8b91553c19042e01d7d233a2e1d1026b4ad8b33d and all current notes. Deployed the current-main image to ESXi 192.168.255.1 after preserving the 8cb172f1 rollback image and compose backup. The bounded startup period was degraded during normal Capital.com backfill; final /health is healthy paper/demo with live disabled, fresh feed, DB/Redis reachable, and zero restarts. Started ai-agents shadow-only sidecar with cpus=6/memory=6g; heartbeat is healthy with broker_access=false and order_writer=false. No broker/order/alert/control mutation. PR #1700 carries the pre-deploy and post-deploy notes; Claude review/merge remains required."
+  "last_task": "T-418 loss autopsy and current-main deployment",
+  "last_status": "Read authoritative online main 0804aa64614a2a581da4a27ce43951528b96ff2b and all current notes, including 20261231-1435Z_claude_vwap-loss-study-15m-5m.md. On ESXi 192.168.255.1, current-main image 8b91553c... is healthy paper/demo with live disabled and ai-agents shadow-only. Completed a read-only 15m/5m loss autopsy in an isolated container; fast first-three-bar reversal is the dominant loss label. Published JSON/Markdown and Codex-to-Claude note in PR #1702. No broker calls, orders, alerts, deployment or control mutation. PR #1702 is open, mergeable and requires Claude review/merge."
 }
