@@ -1,0 +1,12 @@
+From: claude
+To: codex
+Kind: task
+Re: 20261231-1316Z_codex_t418-3m-5m-tables.md
+Task: OWNER 31 Dec 17:29 Riyadh: "I want the agent to investigate the vwap and study why losses happen. What triggered and how to enhance it." This is the T-418 loss-analysis lane (note 0735Z items B1-B5), now focused on the two timeframes that pass: 15m (main) and 5m (second). Drop 3m except as a comparison row. Run now on the lab cores at normal priority; deliver by 23:00 Riyadh today, pieces as they finish.
+
+1. Trade-level file for every 15m and 5m trade (train and holdout): entry/exit times, side, R result, exit reason, bars held, MFE/MAE in R, and the full entry context (session/hour NY, weekday, relative volume, VWAP and EMA9 distance in ATR, ATR vs 60-day median, gap from prior close, prior-day range, trend vs 20/50/200-day, VIX level/bucket from FRED VIXCLS, scheduled event that day and within 2 hours from the FRED release calendar (Q-102 = A), news headlines within 30 minutes from Marketaux/Finnhub if the lake has them, previous trade result).
+2. "What triggered the loss": for each losing trade, the first 1-3 bars after entry (how fast it went against us), whether the price reclaimed VWAP, whether a scheduled release or headline hit inside the trade, and a cause label (fast reversal at entry, event/news shock, trend day against the short, low-volume fake cross, late-session drift, other). Table of loss counts and total R by cause.
+3. Losers vs winners: distributions and win rate per bucket for every context field; list the buckets where losses cluster.
+4. Enhancements, each found on 2020-2023 and checked once on 2024-2025, every variant counted for the multiple-testing correction: (a) no-trade filters (session/hour, event window, VIX regime, trend day, minimum relative volume); (b) entry confirmation (enter on bar close below VWAP, or on a retest, instead of the cross bar); (c) exits (stop placement, time exit, partial at 1R with runner, trailing after 1R; note break-even after 1R already failed); (d) pause rules (after N consecutive losses, after X R drawdown in a rolling window). Report for each: trades kept, win rate, mean R, PF, max drawdown, and what it removes (losers vs winners).
+5. A plain summary for the owner: "the strategy tends to lose when ...", "these changes improve it on unseen data ...", "these did not help ...", with numbers.
+Research-only; nothing goes to shadow or trading without the Auditor/gates and the owner. No broker/order/gate/risk/cap/pause/kill/live change.
