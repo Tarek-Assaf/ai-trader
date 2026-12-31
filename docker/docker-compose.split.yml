@@ -1,0 +1,95 @@
+name: ai-trader-split
+
+# Shadow-only split profile.  It is not selected by the existing deployment
+# command; the hot path remains the current single service until an owner-
+# approved deployment and ESXi health proof exist.
+x-build: &build
+  image: ${AI_TRADER_IMAGE:-ghcr.io/tarek-assaf/ai-trader:main}
+  build:
+    context: ..
+    dockerfile: docker/Dockerfile
+    args:
+      PYTHON_IMAGE: ${PYTHON_IMAGE:-python:3.12-slim}
+      GIT_SHA: ${GIT_SHA:-unknown}
+  restart: always
+
+x-safe-environment: &safe-environment
+  TRADING_MODE: paper
+  LIVE_TRADING_ENABLED: "false"
+
+services:
+  ai-trader:
+    <<: *build
+    environment:
+      <<: *safe-environment
+      ROLE: core
+      BROKER_ENV: demo
+      DATABASE_URL: postgresql://trader:trader@postgres:5432/trader
+      REDIS_URL: redis://redis:6379/0
+    cpuset: "0-1"
+    mem_limit: 3g
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_started
+
+  ai-agents:
+    <<: *build
+    profiles: [agents]
+    environment:
+      <<: *safe-environment
+      ROLE: agents
+      REDIS_URL: redis://redis:6379/0
+      WORKSPACE_ROOT: /workspace
+      AGENT_SHADOW_ONLY: "true"
+      AGENT_STREAMS_ENABLED: "true"
+    cpuset: "2-5"
+    mem_limit: 6g
+    volumes:
+      - agent_org_data:/workspace
+    depends_on:
+      redis:
+        condition: service_started
+
+  ai-lab:
+    <<: *build
+    profiles: [lab]
+    environment:
+      <<: *safe-environment
+      ROLE: backtest
+      WORKSPACE_ROOT: /workspace
+    cpuset: "8-15"
+    mem_limit: 12g
+    volumes:
+      - lab_data:/workspace
+
+  postgres:
+    image: ${POSTGRES_IMAGE:-postgres:16}
+    environment:
+      POSTGRES_DB: trader
+      POSTGRES_USER: trader
+      POSTGRES_PASSWORD: trader
+    cpuset: "2-7"
+    mem_limit: 4g
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: [CMD-SHELL, pg_isready -U trader -d trader]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  redis:
+    image: ${REDIS_IMAGE:-redis:7}
+    command: [redis-server, --appendonly, "yes"]
+    cpuset: "2-7"
+    mem_limit: 1g
+    volumes:
+      - redis_data:/data
+
+volumes:
+  agent_org_data:
+  lab_data:
+  postgres_data:
+  redis_data:
