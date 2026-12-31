@@ -7,9 +7,8 @@ accepted and rejected attempts.
 
 from __future__ import annotations
 
-from collections import defaultdict
 from collections.abc import Awaitable, Callable
-from datetime import date, datetime, timezone
+from datetime import UTC, date, datetime
 from typing import Any
 
 from .agent_config import AgentConfig, AgentsConfig
@@ -31,7 +30,7 @@ class _DailyBudget:
         self.tokens = 0
 
     def reserve(self, *, now: datetime, tokens: int) -> None:
-        current_day = now.astimezone(timezone.utc).date()
+        current_day = now.astimezone(UTC).date()
         if self.day != current_day:
             self.day = current_day
             self.calls = 0
@@ -67,7 +66,7 @@ class AgentBus:
         clock: Callable[[], datetime] | None = None,
     ) -> None:
         self.audit = audit
-        self._clock = clock or (lambda: datetime.now(timezone.utc))
+        self._clock = clock or (lambda: datetime.now(UTC))
         self._budgets = {
             profile.name: _DailyBudget(profile)
             for profile in (profiles.agents if profiles is not None else ())
@@ -80,7 +79,7 @@ class AgentBus:
         *,
         audit: AuditSink | None = None,
         clock: Callable[[], datetime] | None = None,
-    ) -> "AgentBus":
+    ) -> AgentBus:
         return cls(audit=audit, profiles=profiles, clock=clock)
 
     async def validate(self, message: MessageEnvelope, *, token_count: int = 0) -> MessageEnvelope:

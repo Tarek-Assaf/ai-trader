@@ -12,9 +12,7 @@ This is not a third review round. Options were (a) apply the exact patch below, 
 In `src/trader/execution/manager.py`, replace
 
 ```python
-            self._activity_since_reconcile = (
-                self._activity_generation_snapshot() != activity_generation
-            )
+self._activity_since_reconcile = self._activity_generation_snapshot() != activity_generation
 ```
 
 with

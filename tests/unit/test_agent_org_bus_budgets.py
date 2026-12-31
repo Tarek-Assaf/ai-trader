@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import pytest
 
@@ -8,7 +8,7 @@ from trader.agent_org.interfaces import MessageEnvelope
 
 
 def _message(msg_id: str = "m1") -> MessageEnvelope:
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     return MessageEnvelope(
         msg_id=msg_id,
         task_id="t1",
@@ -22,12 +22,8 @@ def _message(msg_id: str = "m1") -> MessageEnvelope:
 
 
 def test_bus_enforces_calls_and_tokens_per_utc_day() -> None:
-    now = [datetime(2026, 12, 31, 10, tzinfo=timezone.utc)]
-    profiles = AgentsConfig(
-        agents=(
-            AgentConfig(name="chief", calls_per_day=2, tokens_per_day=5),
-        )
-    )
+    now = [datetime(2026, 12, 31, 10, tzinfo=UTC)]
+    profiles = AgentsConfig(agents=(AgentConfig(name="chief", calls_per_day=2, tokens_per_day=5),))
     bus = AgentBus.from_profiles(profiles, clock=lambda: now[0])
 
     import asyncio
@@ -39,14 +35,14 @@ def test_bus_enforces_calls_and_tokens_per_utc_day() -> None:
 
 
 def test_budget_resets_at_utc_midnight() -> None:
-    now = [datetime(2026, 12, 31, 23, 59, tzinfo=timezone.utc)]
+    now = [datetime(2026, 12, 31, 23, 59, tzinfo=UTC)]
     profiles = AgentsConfig(agents=(AgentConfig(name="chief", calls_per_day=1),))
     bus = AgentBus.from_profiles(profiles, clock=lambda: now[0])
 
     import asyncio
 
     asyncio.run(bus.validate(_message("m1")))
-    now[0] = datetime(2027, 1, 1, 0, 1, tzinfo=timezone.utc)
+    now[0] = datetime(2027, 1, 1, 0, 1, tzinfo=UTC)
     asyncio.run(bus.validate(_message("m2")))
 
 
