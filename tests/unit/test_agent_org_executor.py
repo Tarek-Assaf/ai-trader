@@ -2,10 +2,11 @@ import asyncio
 from datetime import UTC, datetime, timedelta
 
 import pytest
+from pydantic import ValidationError
 
 from trader.agent_org.executor import Executor
 from trader.agent_org.interfaces import MessageEnvelope
-from trader.agent_org.owner_grammar import parse_owner_order
+from trader.agent_org.owner_grammar import OwnerOrder, parse_owner_order
 
 NOW = datetime(2026, 12, 31, 10, tzinfo=UTC)
 
@@ -71,3 +72,25 @@ def test_executor_serializes_writes_and_is_idempotent() -> None:
         assert writer.calls == 2
 
     asyncio.run(run())
+
+
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        ("size", float("inf")),
+        ("stop", float("nan")),
+        ("take_profits", (float("-inf"),)),
+    ],
+)
+def test_owner_order_rejects_non_finite_numbers(field: str, value: object) -> None:
+    payload: dict[str, object] = {
+        "account": "01",
+        "instrument": "US100",
+        "side": "buy",
+        "size": 1.0,
+        "stop": 100.0,
+        "take_profits": (),
+    }
+    payload[field] = value
+    with pytest.raises(ValidationError):
+        OwnerOrder(**payload)
