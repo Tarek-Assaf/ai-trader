@@ -52,8 +52,12 @@ def parse_owner_order(text: str) -> OwnerOrder:
     tokens = text.strip().split()
     if len(tokens) < 2:
         raise ValueError("expected SIDE INSTRUMENT and explicit stop")
-    side = tokens[0].casefold()
-    if side not in {"buy", "sell"}:
+    side_text = tokens[0].casefold()
+    if side_text == "buy":
+        side: Literal["buy", "sell"] = "buy"
+    elif side_text == "sell":
+        side = "sell"
+    else:
         raise ValueError("side must be BUY or SELL")
     fields: dict[str, str] = {}
     for token in tokens[2:]:
