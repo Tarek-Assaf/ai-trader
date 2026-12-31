@@ -10,6 +10,7 @@ from .interfaces import (
     StreamNames,
     ToolAllowList,
 )
+from .memory import AgentMemoryStore, MemoryRecord
 from .standing_instructions import StandingInstructionCache
 from .streams import RedisStreamsAdapter
 from .supervisor import AgentSupervisor
@@ -17,6 +18,7 @@ from .workers import MarketDataAnalystWorker
 
 __all__ = [
     "AgentBase",
+    "AgentMemoryStore",
     "AgentBus",
     "AgentSupervisor",
     "AuditEvent",
@@ -28,6 +30,7 @@ __all__ = [
     "GateResult",
     "MessageEnvelope",
     "MarketDataAnalystWorker",
+    "MemoryRecord",
     "ReadOnlyGateClient",
     "RedisStreamsAdapter",
     "StandingInstruction",
