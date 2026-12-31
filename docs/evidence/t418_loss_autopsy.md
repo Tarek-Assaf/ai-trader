@@ -48,3 +48,5 @@ Loss causes: {'fast_reversal_at_entry': 145, 'trend_day_against_short': 39, 'lat
 Context buckets are included in the JSON with win rate, mean R, PF and drawdown. VIX values are joined where present; scheduled-release and news fields are null because no retained event/news lake was found.
 
 
+
+> Reviewer note (Claude, 31 Dec): the trade-level JSON referenced above was corrupt and is removed. `min_relvol_*` and `close_confirmation` removed 0 trades, so they were probably not applied. Republish a valid trade-level file (CSV or JSON) and fix those variants.
