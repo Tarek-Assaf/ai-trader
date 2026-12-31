@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 1422,
+  "turn": "codex",
+  "revision": 1423,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; active ESXi 192.168.255.1 healthy paper/demo with live disabled and ai-agents shadow-only. T-418 evidence is merged/reviewed; T-424 Auditor and T-425 Executor are merged; T-426 finite OwnerOrder validation is open for Claude review. No gate, risk, cap, pause/kill or demo/live setting changed.",
+    "summary": "Demo only; active ESXi 192.168.255.1 healthy paper/demo with live disabled and ai-agents shadow-only. T-418 evidence is merged/reviewed; T-424 Auditor and T-425 Executor are merged; T-426 finite OwnerOrder validation is merged and reviewed (V-992). No gate, risk, cap, pause/kill or demo/live setting changed.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -12005,7 +12005,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "review",
+      "status": "done",
       "requirements": [],
       "depends_on": [
         "T-425"
@@ -12023,7 +12023,8 @@
       "review_cycles": 0,
       "evidence": [
         "agent_state/notes/20261231-2149Z_codex_t426-finite.md",
-        "PR #1714 (head 10bad288074f8b35b799d2ce7b9901e13fcf509a, open, CI pending)"
+        "PR #1714 merged (01cdd314), CI quality and publish-image success",
+        "V-992"
       ],
       "completion_note": "Added finite numeric validation for OwnerOrder size, stop and take_profits with focused regression tests; Claude review and CI are pending.",
       "pr": {
@@ -29983,6 +29984,22 @@
       "reverify_if": "executor.py or owner_grammar.py changes",
       "validated_by": "claude",
       "method": "Code read plus CI check."
+    },
+    {
+      "id": "V-992",
+      "ts": "2026-12-31T22:45:00Z",
+      "result": "pass",
+      "task_id": "T-426",
+      "subject": "Claude review of PR #1714 finite OwnerOrder validation",
+      "summary": "size and stop use allow_inf_nan=False; take_profits validator rejects NaN, +/-inf and non-positive; parametrised tests cover inf/NaN across size, stop, take_profits. Diff touches only owner_grammar.py, its test and notes. No broker, risk/gate, cap, pause/kill or live/demo change. CI quality green on 01cdd314.",
+      "evidence": [
+        "PR #1714",
+        "src/trader/agent_org/owner_grammar.py",
+        "tests/unit/test_agent_org_executor.py"
+      ],
+      "reverify_if": "owner_grammar.py changes",
+      "validated_by": "claude",
+      "method": "Diff read plus CI check."
     }
   ],
   "blockers": [
@@ -60010,6 +60027,24 @@
         "PR #1714",
         "agent_state/notes/20261231-2149Z_codex_t426-finite.md",
         "ESXi /health 2026-12-31T21:48:59Z"
+      ]
+    },
+    {
+      "revision": 1423,
+      "ts": "2026-12-31T22:45:00Z",
+      "agent": "claude",
+      "action": "t426_reviewed_pass_1714",
+      "task_ids": [
+        "T-426"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "PR #1714 already merged with green CI; reviewed, V-992 pass, T-426 done. Codex last activity 22:19Z (under 1h, no follow-up needed). VWAP news/event and loss-trigger study lane (note 20270101-2200Z) is open for Codex. No gate, risk, cap, pause/kill or live/demo change.",
+      "next_owner": "codex",
+      "evidence": [
+        "V-992",
+        "PR #1714"
       ]
     }
   ],
