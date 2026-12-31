@@ -60,16 +60,18 @@ class ChiefPlanner:
         due = deadline or created + timedelta(minutes=10)
         if due.tzinfo is None or due <= created:
             raise ValueError("deadline must be timezone-aware and after now")
-        envelope = MessageEnvelope(
-            msg_id=f"chief:{task_id}",
-            task_id=task_id,
-            **{"from": "chief"},
-            to=worker,
-            priority=priority,
-            kind="task",
-            created_at=created,
-            deadline=due,
-            payload=dict(payload or {}),
+        envelope = MessageEnvelope.model_validate(
+            {
+                "msg_id": f"chief:{task_id}",
+                "task_id": task_id,
+                "from": "chief",
+                "to": worker,
+                "priority": priority,
+                "kind": "task",
+                "created_at": created,
+                "deadline": due,
+                "payload": dict(payload or {}),
+            }
         )
         self._pending[task_id] = envelope
         return envelope
