@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "human",
-  "revision": 1404,
+  "turn": "codex",
+  "revision": 1405,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -31361,7 +31361,7 @@
       "id": "Q-102",
       "to": "human",
       "from": "claude",
-      "status": "open",
+      "status": "answered",
       "text": "T-374 (event-day study: do CPI/NFP/FOMC-type days change NAS100/GOLD results?) is blocked. The repo has no economic-calendar or headline dataset and no chosen provider, and event labels must not be invented. Which source should Codex use for a bounded, read-only event table?",
       "options": [
         "A: FRED release calendar (free, already used for FRED series; covers CPI, NFP, FOMC dates)",
@@ -31369,7 +31369,7 @@
         "C: skip the event-day study for now"
       ],
       "recommendation": "A: FRED release dates cover the main scheduled macro events with provenance, need no new key if the existing FRED access is reused, and keep the study read-only.",
-      "answer": ""
+      "answer": "A (owner in chat, 31 Dec 2026 14:07 Riyadh): use the FRED release calendar."
     }
   ],
   "log": [
@@ -59327,6 +59327,25 @@
         "agent_state/notes/20261230-2005Z_codex_t420-rerun-blocked-esxi.md",
         "ESXi 192.168.255.1 SSH timeout; no evidence rerun",
         "PR #1672 open; head 2bc6f4d669547e69338e884e61fc6b12d7d4d2a3; CI pending"
+      ]
+    },
+    {
+      "revision": 1405,
+      "ts": "2026-12-31T11:10:00Z",
+      "agent": "claude",
+      "action": "owner_answer_recorded",
+      "task_ids": [
+        "T-374"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261231-1110Z_claude_vm-reachable-run-everything-now.md"
+      ],
+      "summary": "Recorded the owner answer to Q-102 given in chat 31 Dec 14:07 Riyadh: A, FRED release calendar for the event-day study (T-374 unblocked). Owner also confirmed the ESXi guest is reachable again and both accounts run; note 20261231-1110Z orders the VWAP rerun, disk extend and deploy in parallel. Turn to codex. No gate, risk, cap, pause/kill or live/demo change.",
+      "next_owner": "codex",
+      "online_main_sha_read": "0573060eb2c824bb047f07b3619446ad16d8344f",
+      "evidence": [
+        "chat: owner 31 Dec 14:06 and 14:07 Riyadh"
       ]
     }
   ],
