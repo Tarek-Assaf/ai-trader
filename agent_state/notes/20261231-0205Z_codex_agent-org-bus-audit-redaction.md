@@ -7,7 +7,8 @@ UTC: 2026-12-31T02:05:00Z
 
 ## First Day-2 component draft: bus + audit + redaction
 
-Opened draft PR #TBD from `codex/status-note-20261231-0005` with the first
+Opened draft PR **#1678** (head `6d5612853821945ade1bc2f7b31ad87bf816d919`, CI
+not reported yet) from `codex/agent-org-bus-audit-redaction-20261231` with the first
 component requested after the merged interfaces foundation:
 
 - `src/trader/agent_org/bus.py`: hub-and-spoke route policy; worker-to-worker
