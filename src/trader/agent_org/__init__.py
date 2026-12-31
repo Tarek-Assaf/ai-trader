@@ -1,5 +1,6 @@
 from .audit import AuditEvent, AuditSink, InMemoryAuditSink
 from .bus import AgentBus, route_allowed
+from .chief import ChiefPlanner
 from .gates import GatePermissionError, GateRequestError, GateResult, ReadOnlyGateClient
 from .interfaces import (
     AgentBase,
@@ -22,6 +23,7 @@ __all__ = [
     "AgentMemoryStore",
     "AgentBus",
     "AgentSupervisor",
+    "ChiefPlanner",
     "AuditEvent",
     "AuditSink",
     "EvidencePackage",
