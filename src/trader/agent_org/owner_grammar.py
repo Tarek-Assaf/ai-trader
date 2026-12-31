@@ -37,7 +37,7 @@ class OwnerOrder(BaseModel):
     @classmethod
     def positive_targets(cls, values: tuple[float, ...]) -> tuple[float, ...]:
         if any(
-            not isinstance(value, (int, float))
+            not isinstance(value, int | float)
             or value != value
             or value in (float("inf"), float("-inf"))
             or value <= 0
