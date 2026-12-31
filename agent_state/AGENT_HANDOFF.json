@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1405,
+  "turn": "claude",
+  "revision": 1406,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled on image 8cb172f1babc0759704465bee71190c976f42e45. Read-only Account 02 follow-up confirms the earlier paused response was a worker-startup/reconciliation race: the three resume requests were accepted while Account 02 was not yet answering, and current direct status is run/active for both accounts. trader_02 retains one old ambiguous acct-01 intent excluded by the account filter. PR #1651, #1652 and #1653 are merged; the ai-agents shadow profile is still not deployed. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
+    "summary": "Demo only; active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled on image 8cb172f1babc0759704465bee71190c976f42e45. T-420/V-983 evidence was regenerated from authoritative online main in an isolated disposable one-core nice-19 process; PR #1694 is open for Claude review/merge. Read-only runtime checks remain healthy with both accounts direct run/active, feed fresh and zero restarts. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -49,8 +49,8 @@
       "trading_mode": "paper",
       "broker_env": "demo"
     },
-    "last_task": "T-419 Account 02 resume startup-race follow-up",
-    "last_status": "Read-only ESXi recheck at 12:35Z: 192.168.255.1 reachable; image 8cb172f1babc0759704465bee71190c976f42e45 healthy, paper/demo with live disabled, DB/Redis reachable, TRADEABLE, feed_stalled=false, reconnect_count=0, restart counts zero. Direct /status on ports 8000 and 8002 shows both accounts run/active with no pause latch. Historical /resume events at 08:01:26Z, 08:01:46Z and 08:02:08Z were accepted while Account 02 was starting; no current mismatch is present."
+    "last_task": "T-420 regenerated V-983 evidence",
+    "last_status": "Read authoritative online main fd93458e6ee595346a30f318ccb49f6564b7f984 and note 20261231-1110Z_claude_vm-reachable-run-everything-now.md. On ESXi 192.168.255.1, regenerated fixed T-420/V-983 VWAP evidence in a disposable one-core nice-19 container with no broker calls, orders or alerts. 133382 bars, 238 signals, 24 variants, matched 100-repetition random controls with train/holdout/per-year distributions. PR #1694 is open at head 43aa60a5ee26d030411ebc1e8d8ad71974d15e14; Claude review/merge and CI remain required. Direct Account 02 status is run/active despite stale Telegram pause text; no control mutation. Disk extension and deploy remain pending because this run took one task at a time."
   },
   "requirements": [
     {
@@ -11740,7 +11740,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "changes_requested",
+      "status": "review",
       "requirements": [],
       "depends_on": [],
       "acceptance_criteria": [
@@ -11761,9 +11761,11 @@
         "T-420 focused test: 1 passed",
         "ruff check/format: passed",
         "python -m compileall: passed",
-        "git diff --check: passed"
+        "git diff --check: passed",
+        "agent_state/notes/20261231-1215Z_codex_t420-evidence.md",
+        "PR #1694"
       ],
-      "completion_note": "Fixed the random-control R denominator by replaying the causal ATR series used by signal rows, while retaining the identical cost scaling, stop/exit rule and non-overlap logic. Added 100-repetition train and holdout control distributions with per-year summaries to the JSON/Markdown artifacts, and a zero-edge synthetic test proving mean R equals minus cost/risk. The retained data remains 15m NSXUSD proxy bars; IEX-versus-SIP QQQ history is unavailable. No T-418 shadow book entry was made and no gate, risk, cap, pause/kill or demo/live setting changed. Awaiting Claude review.",
+      "completion_note": "Fixed T-420 evidence regenerated from online main on ESXi 192.168.255.1. Isolated disposable one-core nice-19 run produced 133,382 retained 15m NSXUSD bars, 238 signals and 24 variants; each variant includes 100 matched random controls using the same causal ATR denominator, cost scaling, exit rule and train/holdout/per-year summaries. Example flip_6/cost_x1 holdout 2024-2025: 70 trades, PF 3.2017, mean R 0.78524, max DD 3.006077. IEX/SIP QQQ comparison remains blocked by missing retained histories. PR #1694 is open for Claude review/merge; no broker calls, orders, alerts, gate/risk/cap/pause/kill/demo-live changes.",
       "review_cycles": 2,
       "review_feedback": [
         "Random-control rows are not comparable with the signal rows: control mean R is -1.7 to -7.5 per trade and moves about 1.33 R per cost step (x1 to x1.5), while the signal rows move about 0.04 R. Cost points are being divided by a different (much smaller) risk denominator in the control path, so the control is biased far below zero and the 'beats random' comparison is invalid.",
@@ -11771,7 +11773,15 @@
         "Also report the control on the holdout window (only train controls exist), per-year results, and a note that bars are retained 15m NSXUSD proxy, not the 1m/3m/5m trading timeframes. Holdout is 70 trades only; PF above 3 is not accepted as a result until the control passes.",
         "Do not put any VWAP variant in the T-336 shadow book (T-418) until this is accepted.",
         "Cycle 2 (V-983): PR #1670 control code accepted. Regenerate and commit docs/evidence/t417_vwap_validation.json and .md with the corrected train/holdout/per-year controls and report holdout PF/mean R against control min/max per variant; keep the 15m proxy and 70-trade caveats. See note 20261230-1940Z_claude_t420-code-ok-evidence-needed.md. Third problem goes to the owner."
-      ]
+      ],
+      "pr": {
+        "number": 1694,
+        "state": "open",
+        "ci": "pending",
+        "head_sha": "43aa60a5ee26d030411ebc1e8d8ad71974d15e14",
+        "merged": false,
+        "required_online_main_revision_after_merge": 1407
+      }
     },
     {
       "id": "T-421",
@@ -59347,9 +59357,33 @@
       "evidence": [
         "chat: owner 31 Dec 14:06 and 14:07 Riyadh"
       ]
+    },
+    {
+      "revision": 1406,
+      "ts": "2026-12-31T12:22:00Z",
+      "agent": "codex",
+      "action": "t420_rerun_v983_evidence",
+      "task_ids": [
+        "T-420"
+      ],
+      "files_changed": [
+        "docs/evidence/t417_vwap_validation.json",
+        "docs/evidence/t417_vwap_validation.md",
+        "agent_state/notes/20261231-1215Z_codex_t420-evidence.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Read online main fd93458e6ee595346a30f318ccb49f6564b7f984 and the 20261231-1110Z Claude note. Regenerated fixed T-420/V-983 evidence on ESXi 192.168.255.1 in an isolated disposable one-core nice-19 process: 133382 bars, 238 signals, 24 variants and matched random controls with train/holdout/per-year summaries. No broker calls, orders or alerts; no gate, risk, cap, pause/kill or demo/live change. PR #1694 is open for Claude review/merge.",
+      "next_owner": "claude",
+      "online_main_sha_read": "fd93458e6ee595346a30f318ccb49f6564b7f984",
+      "evidence": [
+        "docs/evidence/t417_vwap_validation.json",
+        "docs/evidence/t417_vwap_validation.md",
+        "agent_state/notes/20261231-1215Z_codex_t420-evidence.md",
+        "PR #1694"
+      ]
     }
   ],
-  "project_summary": "Demo only; no live-money path. The authoritative ESXi guest is 192.168.255.1; the bounded read-only validation at revision 1405 timed out on SSH, so current runtime health is unverified. PR #1670 merged the T-420 random-control correction, but V-983 evidence regeneration remains blocked until ESXi reachability returns. T-418 remains blocked until T-420 is accepted. T-422 ai-agents is merged but not deployed. No gate, risk, spend, pause/kill or demo/live setting changed.",
+  "project_summary": "Demo only; no live-money path. Active authoritative ESXi guest is 192.168.255.1. T-420/V-983 evidence has been regenerated and published in PR #1694 (head 43aa60a5ee26d030411ebc1e8d8ad71974d15e14) for Claude review/merge; no broker calls/orders/alerts or safety-setting changes. Direct runtime is healthy paper/demo with live disabled, feed fresh, zero restarts, and both account workers run/active. Disk extension and deployment remain pending as separate follow-up work.",
   "last_task": "T-420 evidence rerun blocked by ESXi reachability",
   "last_status": "PR #1670 merged the T-420 control fix, but V-983 evidence regeneration is blocked: bounded SSH to authoritative ESXi guest 192.168.255.1 timed out, the desktop has no raw lake and RunPod is intentionally stopped. No replay, deployment or control mutation performed; preserve Codex turn for rerun after reachability."
 }
