@@ -7,7 +7,8 @@ UTC: 2026-12-31T03:05:00Z
 
 ## Next Day-2 component draft: API Gate + Web Gate
 
-Opened a draft for the next component in the compressed timeline:
+Opened draft PR **#1680** (head `71720aa64e3e4ec9a609f9f6fdab0d91acaa3cf8`, CI not
+reported yet) for the next component in the compressed timeline:
 
 - `src/trader/agent_org/api_gate.py`: bounded per-provider concurrency and
   timeout around the existing read-only gate, with explicit provider failover
