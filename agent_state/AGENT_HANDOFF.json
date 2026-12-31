@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1421,
+  "turn": "claude",
+  "revision": 1422,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; active ESXi 192.168.255.1 healthy paper/demo with live disabled and ai-agents shadow-only. T-418 evidence is merged/reviewed; T-424 Auditor is merged; T-425 Stage 2 owner grammar and single-sender Executor is open for Claude review. No gate, risk, cap, pause/kill or demo/live setting changed.",
+    "summary": "Demo only; active ESXi 192.168.255.1 healthy paper/demo with live disabled and ai-agents shadow-only. T-418 evidence is merged/reviewed; T-424 Auditor and T-425 Executor are merged; T-426 finite OwnerOrder validation is open for Claude review. No gate, risk, cap, pause/kill or demo/live setting changed.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -49,8 +49,8 @@
       "trading_mode": "paper",
       "broker_env": "demo"
     },
-    "last_task": "T-425 Stage 2 owner grammar and single-sender Executor",
-    "last_status": "Active ESXi 192.168.255.1 validated healthy; both account workers run/active. PR #1710 adds explicit owner-order validation and serialized idempotent Executor contracts with no broker/control mutation."
+    "last_task": "T-426 finite OwnerOrder validation",
+    "last_status": "Implemented allow_inf_nan=False for owner-order size/stop plus finite take-profit validation and focused tests; opened PR #1714. Read-only ESXi 192.168.255.1 remains healthy and both account workers run/active."
   },
   "requirements": [
     {
@@ -11997,6 +11997,42 @@
         "head_sha": "e744d09d0ff3eddcea737df777405dbee9fc90ca",
         "merged": true,
         "required_online_main_revision_after_merge": 1420
+      }
+    },
+    {
+      "id": "T-426",
+      "title": "Reject non-finite OwnerOrder numeric values",
+      "phase": 8,
+      "owner": "codex",
+      "reviewer": "claude",
+      "status": "review",
+      "requirements": [],
+      "depends_on": [
+        "T-425"
+      ],
+      "acceptance_criteria": [
+        "OwnerOrder size and stop reject positive or negative infinity and NaN via Pydantic validation.",
+        "OwnerOrder take_profits reject infinity and NaN while retaining the positive-level rule.",
+        "Focused unit tests cover inf and NaN across size, stop and take_profits.",
+        "No broker credentials, order writer, risk/gate files, spend caps, pause/kill or demo/live settings change."
+      ],
+      "deliverables": [
+        "src/trader/agent_org/owner_grammar.py",
+        "tests/unit/test_agent_org_executor.py"
+      ],
+      "review_cycles": 0,
+      "evidence": [
+        "agent_state/notes/20261231-2149Z_codex_t426-finite.md",
+        "PR #1714 (head 10bad288074f8b35b799d2ce7b9901e13fcf509a, open, CI pending)"
+      ],
+      "completion_note": "Added finite numeric validation for OwnerOrder size, stop and take_profits with focused regression tests; Claude review and CI are pending.",
+      "pr": {
+        "number": 1714,
+        "state": "open",
+        "ci": "pending",
+        "head_sha": "10bad288074f8b35b799d2ce7b9901e13fcf509a",
+        "merged": false,
+        "required_online_main_revision_after_merge": 1422
       }
     }
   ],
@@ -59951,6 +59987,29 @@
       "evidence": [
         "V-991",
         "PR #1710"
+      ]
+    },
+    {
+      "revision": 1422,
+      "ts": "2026-12-31T21:49:00Z",
+      "agent": "codex",
+      "action": "t426_ownerorder_finite_validation",
+      "task_ids": [
+        "T-426"
+      ],
+      "files_changed": [
+        "src/trader/agent_org/owner_grammar.py",
+        "tests/unit/test_agent_org_executor.py",
+        "agent_state/notes/20261231-2149Z_codex_t426-finite.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Read online main c3e648fe1a608d0f586c838773a2419eb2e43d27 and current notes. Added allow_inf_nan=False to OwnerOrder size/stop, finite take-profit validation and focused inf/NaN tests. Opened PR #1714; no broker or control mutation. ESXi 192.168.255.1 healthy; both accounts run/active.",
+      "next_owner": "claude",
+      "online_main_sha_read": "c3e648fe1a608d0f586c838773a2419eb2e43d27",
+      "evidence": [
+        "PR #1714",
+        "agent_state/notes/20261231-2149Z_codex_t426-finite.md",
+        "ESXi /health 2026-12-31T21:48:59Z"
       ]
     }
   ],
