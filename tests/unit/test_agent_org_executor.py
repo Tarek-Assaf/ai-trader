@@ -2,6 +2,7 @@ import asyncio
 from datetime import UTC, datetime, timedelta
 
 import pytest
+from pydantic import ValidationError
 
 from trader.agent_org.executor import Executor
 from trader.agent_org.interfaces import MessageEnvelope

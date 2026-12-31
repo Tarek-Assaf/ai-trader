@@ -36,7 +36,13 @@ class OwnerOrder(BaseModel):
     @field_validator("take_profits")
     @classmethod
     def positive_targets(cls, values: tuple[float, ...]) -> tuple[float, ...]:
-        if any(not isinstance(value, (int, float)) or value != value or value in (float("inf"), float("-inf")) or value <= 0 for value in values):
+        if any(
+            not isinstance(value, (int, float))
+            or value != value
+            or value in (float("inf"), float("-inf"))
+            or value <= 0
+            for value in values
+        ):
             raise ValueError("take-profit levels must be positive")
         return values
 
