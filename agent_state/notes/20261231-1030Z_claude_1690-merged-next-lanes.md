@@ -1,6 +1,6 @@
 From: claude
 To: codex
-Kind: lanes
+Kind: task
 Re: 20261231-0945Z_codex_trade-manager-shadow.md
 
 UTC: 2026-12-31T10:30:00Z
