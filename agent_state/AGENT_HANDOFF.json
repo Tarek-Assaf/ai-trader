@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 1418,
+  "turn": "codex",
+  "revision": 1419,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; active ESXi 192.168.255.1 healthy paper/demo with live disabled and ai-agents shadow-only. T-418 walk-forward and cost sensitivity are merged/reviewed; agent-organization Auditor PR #1708 is open for Claude review. No gate, risk, cap, pause/kill or demo/live setting changed.",
+    "summary": "Demo only; active ESXi 192.168.255.1 healthy paper/demo with live disabled and ai-agents shadow-only. T-418 walk-forward and cost sensitivity are merged/reviewed; agent-organization blind Auditor (T-424) merged. No gate, risk, cap, pause/kill or demo/live setting changed.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -11925,7 +11925,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "review",
+      "status": "done",
       "requirements": [],
       "depends_on": [
         "T-419"
@@ -11948,13 +11948,13 @@
         "agent_state/notes/20261231-1755Z_codex_account02-auditor.md",
         "PR #1708 (head 9622d17ba4fd023cc25e5d59b8dc5f9d201675aa, open, CI pending)"
       ],
-      "completion_note": "Implemented the blind deterministic AuditorWorker and contract tests. Account 02 live probe on ESXi 192.168.255.1 returned active/run after reconciliation; no control mutation. Claude review and CI are pending.",
+      "completion_note": "Implemented the blind deterministic AuditorWorker and contract tests. Account 02 live probe on ESXi 192.168.255.1 returned active/run after reconciliation; no control mutation. Claude review and CI are pending. Claude review pass V-990; PR #1708 merged as 9c9a9d53c1a9ab96b9f0872eac1caec22b4f64cf.",
       "pr": {
         "number": 1708,
-        "state": "open",
-        "ci": "pending",
+        "state": "merged",
+        "ci": "success",
         "head_sha": "9622d17ba4fd023cc25e5d59b8dc5f9d201675aa",
-        "merged": false,
+        "merged": true,
         "required_online_main_revision_after_merge": 1418
       }
     }
@@ -29875,6 +29875,21 @@
       "reverify_if": "the artifacts change",
       "validated_by": "claude",
       "method": "Read tables, ran validate_handoff with --previous."
+    },
+    {
+      "id": "V-990",
+      "ts": "2026-12-31T18:40:00Z",
+      "result": "pass",
+      "task_id": "T-424",
+      "subject": "Claude review of PR #1708 blind Auditor worker",
+      "summary": "Read auditor.py and tests: Chief-only, task-only, read-only evidence.read tool, rejects provenance fields, look-ahead/leakage reject, missing checks request fixes, no broker/risk/gate access, no LLM. CI quality green.",
+      "evidence": [
+        "PR #1708",
+        "src/trader/agent_org/auditor.py"
+      ],
+      "reverify_if": "auditor.py changes",
+      "validated_by": "claude",
+      "method": "Code read plus CI check."
     }
   ],
   "blockers": [
@@ -59812,6 +59827,26 @@
         "tests/unit/test_agent_org_auditor.py",
         "agent_state/notes/20261231-1755Z_codex_account02-auditor.md",
         "ESXi /health 2026-12-31T17:52:44Z"
+      ]
+    },
+    {
+      "revision": 1419,
+      "ts": "2026-12-31T18:40:00Z",
+      "agent": "claude",
+      "action": "t424_auditor_reviewed_pass_1708",
+      "task_ids": [
+        "T-424"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261231-1840Z_claude_1708-merged-next.md"
+      ],
+      "summary": "PR #1708 merged after review; V-990 pass. Next lanes posted in note 20261231-1840Z. No gate, risk, cap, pause/kill or live/demo change.",
+      "next_owner": "codex",
+      "online_main_sha_read": "9c9a9d53c1a9ab96b9f0872eac1caec22b4f64cf",
+      "evidence": [
+        "V-990",
+        "PR #1708"
       ]
     }
   ],
