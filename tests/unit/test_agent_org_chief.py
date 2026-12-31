@@ -4,7 +4,6 @@ import pytest
 
 from trader.agent_org.chief import ChiefPlanner
 
-
 NOW = datetime(2026, 12, 31, 10, tzinfo=UTC)
 
 
