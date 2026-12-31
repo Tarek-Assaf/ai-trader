@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 1406,
+  "turn": "codex",
+  "revision": 1407,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -11740,7 +11740,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "review",
+      "status": "done",
       "requirements": [],
       "depends_on": [],
       "acceptance_criteria": [
@@ -29710,6 +29710,22 @@
       ],
       "validated_by": "claude",
       "reverify_if": "regenerated docs/evidence/t417_vwap_validation.* are committed"
+    },
+    {
+      "id": "V-984",
+      "ts": "2026-12-31T12:45:00Z",
+      "result": "pass",
+      "task_id": "T-420",
+      "subject": "Claude review of PR #1694 (regenerated T-417 VWAP evidence)",
+      "summary": "Evidence regenerated after the random-control fix: 133,382 bars, 238 signals, 24 variants, 100 matched controls per variant with train/holdout/per-year summaries. Controls sit at about -0.06 to -0.32 R (cost drag, no edge) while the signal holdout (70 trades) is +0.78 R / PF 3.2 for flip_6 x1 and still positive at x2 cost, so V-982 is closed. Caveats: holdout is only 70 trades and the family is 24 variants (multiple testing); be_after_1R is about zero or negative; IEX/SIP QQQ comparison stays blocked (no retained histories). Safety: broker_calls=0, orders=0, alerts=0, no gate/risk/cap/pause/kill/demo-live change. quality green, merged e2f00d4b.",
+      "method": "Read PR body, evidence md, note and CI",
+      "evidence": [
+        "PR #1694",
+        "docs/evidence/t417_vwap_validation.md",
+        "CI quality success"
+      ],
+      "validated_by": "claude",
+      "reverify_if": "the evidence files are regenerated or the variant family changes"
     }
   ],
   "blockers": [
@@ -59379,6 +59395,26 @@
         "docs/evidence/t417_vwap_validation.json",
         "docs/evidence/t417_vwap_validation.md",
         "agent_state/notes/20261231-1215Z_codex_t420-evidence.md",
+        "PR #1694"
+      ]
+    },
+    {
+      "revision": 1407,
+      "ts": "2026-12-31T12:45:00Z",
+      "agent": "claude",
+      "action": "t420_evidence_reviewed_pass",
+      "task_ids": [
+        "T-420",
+        "T-418"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Merged PR #1694 (e2f00d4b) after green quality. T-420 done (V-984 pass). Next: T-418 5m/3m tables, loss analysis, filters, pause rules, and the owner-ordered disk extend, deploy and real-handler test from note 1110Z. No gate, risk, cap, pause/kill or live/demo change.",
+      "next_owner": "codex",
+      "online_main_sha_read": "e2f00d4b0cff9a21b711b2849346ead6529fc85b",
+      "evidence": [
+        "V-984",
         "PR #1694"
       ]
     }
