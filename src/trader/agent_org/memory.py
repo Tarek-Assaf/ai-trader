@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import dataclass
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 
@@ -50,7 +50,7 @@ class AgentMemoryStore:
         self._validate(agent, key, ttl)
         if not isinstance(value, Mapping):
             raise TypeError("memory values must be mappings")
-        current = now or datetime.now(timezone.utc)
+        current = now or datetime.now(UTC)
         if current.tzinfo is None:
             raise ValueError("now must be timezone-aware")
         self._purge(current)
@@ -63,7 +63,7 @@ class AgentMemoryStore:
         return record
 
     def get(self, agent: str, key: str, *, now: datetime | None = None) -> MemoryRecord | None:
-        current = now or datetime.now(timezone.utc)
+        current = now or datetime.now(UTC)
         if current.tzinfo is None:
             raise ValueError("now must be timezone-aware")
         self._purge(current)

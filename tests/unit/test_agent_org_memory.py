@@ -1,11 +1,10 @@
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
 from trader.agent_org.memory import AgentMemoryStore
 
-
-NOW = datetime(2026, 12, 31, 6, tzinfo=timezone.utc)
+NOW = datetime(2026, 12, 31, 6, tzinfo=UTC)
 
 
 def test_memory_is_namespaced_and_expires() -> None:
