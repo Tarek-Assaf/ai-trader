@@ -21,8 +21,8 @@ class OwnerOrder(BaseModel):
     account: str = Field(min_length=1)
     instrument: str = Field(min_length=1)
     side: Literal["buy", "sell"]
-    size: float = Field(gt=0.0)
-    stop: float = Field(gt=0.0)
+    size: float = Field(gt=0.0, allow_inf_nan=False)
+    stop: float = Field(gt=0.0, allow_inf_nan=False)
     take_profits: tuple[float, ...] = ()
 
     @field_validator("instrument")
@@ -36,7 +36,7 @@ class OwnerOrder(BaseModel):
     @field_validator("take_profits")
     @classmethod
     def positive_targets(cls, values: tuple[float, ...]) -> tuple[float, ...]:
-        if any(value <= 0 for value in values):
+        if any(not isinstance(value, (int, float)) or value != value or value in (float("inf"), float("-inf")) or value <= 0 for value in values):
             raise ValueError("take-profit levels must be positive")
         return values
 
