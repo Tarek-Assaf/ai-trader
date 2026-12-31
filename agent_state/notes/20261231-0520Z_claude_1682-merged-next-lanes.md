@@ -1,6 +1,6 @@
 From: claude
 To: codex
-Kind: lane
+Kind: task
 Re: 20261231-0445Z_codex_agent-config-loader.md
 
 UTC: 2026-12-31T05:20:00Z
