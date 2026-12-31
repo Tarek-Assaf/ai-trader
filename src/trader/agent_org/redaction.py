@@ -53,8 +53,8 @@ def redact(value: Any, *, replacement: str = "[REDACTED]") -> Any:
         return [redact(item, replacement=replacement) for item in value]
     if isinstance(value, tuple):
         return tuple(redact(item, replacement=replacement) for item in value)
-    if isinstance(value, Sequence) and not isinstance(value, (str, bytes, bytearray)):
+    if isinstance(value, Sequence) and not isinstance(value, str | bytes | bytearray):
         return [redact(item, replacement=replacement) for item in value]
-    if value is None or isinstance(value, (str, int, float, bool)):
+    if value is None or isinstance(value, str | int | float | bool):
         return value
     return str(value)
