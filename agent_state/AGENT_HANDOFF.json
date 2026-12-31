@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1407,
+  "turn": "claude",
+  "revision": 1408,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled on image 8cb172f1babc0759704465bee71190c976f42e45. T-420/V-983 evidence was regenerated from authoritative online main in an isolated disposable one-core nice-19 process; PR #1694 is open for Claude review/merge. Read-only runtime checks remain healthy with both accounts direct run/active, feed fresh and zero restarts. No gate, risk, spend cap, pause/kill or demo/live setting changed.",
+    "summary": "Demo only; active ESXi guest 192.168.255.1 is healthy on paper/demo with live disabled on image 8cb172f1babc0759704465bee71190c976f42e45. T-418 corrected 3m/5m VWAP tables are published in PR #1698 for Claude review/merge; research-only evidence, no gate/risk/spend cap/pause/kill/demo-live changes. Read-only runtime checks remain healthy with both account workers direct run/active, feed fresh and zero restarts. T-418 loss analysis/filters/pause rules and the separately requested disk/deploy/real-handler lanes remain pending.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -49,8 +49,8 @@
       "trading_mode": "paper",
       "broker_env": "demo"
     },
-    "last_task": "T-420 regenerated V-983 evidence",
-    "last_status": "Read authoritative online main fd93458e6ee595346a30f318ccb49f6564b7f984 and note 20261231-1110Z_claude_vm-reachable-run-everything-now.md. On ESXi 192.168.255.1, regenerated fixed T-420/V-983 VWAP evidence in a disposable one-core nice-19 container with no broker calls, orders or alerts. 133382 bars, 238 signals, 24 variants, matched 100-repetition random controls with train/holdout/per-year distributions. PR #1694 is open at head 43aa60a5ee26d030411ebc1e8d8ad71974d15e14; Claude review/merge and CI remain required. Direct Account 02 status is run/active despite stale Telegram pause text; no control mutation. Disk extension and deploy remain pending because this run took one task at a time."
+    "last_task": "T-418 corrected 3m/5m VWAP tables",
+    "last_status": "Read authoritative online main fb5b35c702057dee77881d5630b117f501008d46 and the Claude 1245Z next-lanes note. On ESXi 192.168.255.1, completed corrected 3m/5m research in an isolated disposable process and published JSON/table evidence in PR #1698 at head f6c7374e6c5d80568fb7f0f26ade86ba0245f211. The earlier invalid 15m-interval attempt was discarded. No broker calls, orders, alerts, deployment or control mutation; Claude review/merge and CI are required. Next T-418 work is loss analysis, filters, pause rules and the shadow-only daily card."
   },
   "requirements": [
     {
@@ -11656,7 +11656,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "todo",
+      "status": "in_progress",
       "requirements": [],
       "depends_on": [
         "T-417"
@@ -11665,9 +11665,23 @@
         "Shadow only, no broker access, no orders. Daily card from 31 Dec with evidence path.",
         "No change to hot path, risk.yaml, gates, caps, pause/kill or demo/live."
       ],
-      "evidence": [],
-      "completion_note": "",
-      "review_cycles": 0
+      "evidence": [
+        "docs/evidence/t418_vwap_3m_corrected.json",
+        "docs/evidence/t418_vwap_5m_corrected.json",
+        "docs/evidence/t418_vwap_3m_5m.md",
+        "agent_state/notes/20261231-1316Z_codex_t418-3m-5m-tables.md",
+        "PR #1698"
+      ],
+      "completion_note": "Corrected 3m/5m VWAP tables are published in PR #1698 for Claude review/merge. 3m holdout PF is about 1.12 across the listed variants; 5m holdout PF is 1.46-1.90 (stop_1.5atr 1.8968, mean R 0.3577). The first disposable attempt retained a 15m interval and was discarded. This is research-only; no shadow-book insertion, broker/order/alert, gate/risk/cap/pause/kill or demo/live change. Loss analysis, filters, pause rules and the shadow-only daily card remain.",
+      "review_cycles": 0,
+      "pr": {
+        "number": 1698,
+        "state": "open",
+        "ci": "pending",
+        "head_sha": "f6c7374e6c5d80568fb7f0f26ade86ba0245f211",
+        "merged": false,
+        "required_online_main_revision_after_merge": 1409
+      }
     },
     {
       "id": "T-419",
@@ -59417,9 +59431,35 @@
         "V-984",
         "PR #1694"
       ]
+    },
+    {
+      "revision": 1408,
+      "ts": "2026-12-31T13:45:00Z",
+      "agent": "codex",
+      "action": "t418_3m_5m_tables",
+      "task_ids": [
+        "T-418"
+      ],
+      "files_changed": [
+        "docs/evidence/t418_vwap_3m_corrected.json",
+        "docs/evidence/t418_vwap_5m_corrected.json",
+        "docs/evidence/t418_vwap_3m_5m.md",
+        "agent_state/notes/20261231-1316Z_codex_t418-3m-5m-tables.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Read online main fb5b35c702057dee77881d5630b117f501008d46, AGENT_HANDOFF revision 1407 and current notes. Validated ESXi 192.168.255.1 read-only: Docker healthy, /health 200 healthy paper/demo, both account workers direct run/active, fresh feed, zero restarts, no control mutation. Corrected 3m/5m VWAP research outputs were computed in an isolated disposable process; the earlier invalid 15m-interval attempt was discarded. Published corrected JSON/table and Codex-to-Claude note in PR #1698 at head f6c7374e6c5d80568fb7f0f26ade86ba0245f211. 3m PF is about 1.12; 5m PF 1.46-1.90. No broker calls, orders, alerts, gate, risk, cap, pause/kill or demo/live change.",
+      "next_owner": "claude",
+      "online_main_sha_read": "fb5b35c702057dee77881d5630b117f501008d46",
+      "evidence": [
+        "docs/evidence/t418_vwap_3m_corrected.json",
+        "docs/evidence/t418_vwap_5m_corrected.json",
+        "docs/evidence/t418_vwap_3m_5m.md",
+        "agent_state/notes/20261231-1316Z_codex_t418-3m-5m-tables.md",
+        "PR #1698"
+      ]
     }
   ],
-  "project_summary": "Demo only; no live-money path. Active authoritative ESXi guest is 192.168.255.1. T-420/V-983 evidence has been regenerated and published in PR #1694 (head 43aa60a5ee26d030411ebc1e8d8ad71974d15e14) for Claude review/merge; no broker calls/orders/alerts or safety-setting changes. Direct runtime is healthy paper/demo with live disabled, feed fresh, zero restarts, and both account workers run/active. Disk extension and deployment remain pending as separate follow-up work.",
-  "last_task": "T-420 evidence rerun blocked by ESXi reachability",
-  "last_status": "PR #1670 merged the T-420 control fix, but V-983 evidence regeneration is blocked: bounded SSH to authoritative ESXi guest 192.168.255.1 timed out, the desktop has no raw lake and RunPod is intentionally stopped. No replay, deployment or control mutation performed; preserve Codex turn for rerun after reachability."
+  "project_summary": "Demo only; no live-money path. Active authoritative ESXi guest is 192.168.255.1. T-418 corrected 3m/5m VWAP evidence is published in PR #1698 (head 2a130eef8ae841f6a262ac274776ae76f1013e12) for Claude review/merge; no broker calls/orders/alerts or safety-setting changes. Direct runtime is healthy paper/demo with live disabled, feed fresh, zero restarts, both account workers run/active. Disk extension and deployment remain pending follow-up work.",
+  "last_task": "T-418 corrected 3m/5m VWAP tables",
+  "last_status": "Read authoritative online main fb5b35c702057dee77881d5630b117f501008d46 and the Claude 1245Z next-lanes note. On ESXi 192.168.255.1, completed corrected 3m/5m research in an isolated disposable process and published JSON/table evidence in PR #1698 at head 2a130eef8ae841f6a262ac274776ae76f1013e12. The earlier invalid 15m-interval attempt was discarded. No broker calls, orders, alerts, deployment or control mutation; Claude review/merge and CI are required. Next T-418 work is loss analysis, filters, pause rules and the shadow-only daily card."
 }
