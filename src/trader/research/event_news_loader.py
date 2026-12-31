@@ -62,7 +62,8 @@ JsonOpener = Callable[[urllib.request.Request], Mapping[str, Any]]
 
 def _json_opener(opener: Opener) -> JsonOpener:
     def fetch(request: urllib.request.Request) -> Mapping[str, Any]:
-        return json.loads(opener(request).decode("utf-8"))
+        payload: Mapping[str, Any] = json.loads(opener(request).decode("utf-8"))
+        return payload
 
     return fetch
 
