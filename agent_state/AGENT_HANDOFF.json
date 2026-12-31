@@ -6,7 +6,7 @@
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
   "turn": "claude",
-  "revision": 1416,
+  "revision": 1417,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -11689,7 +11689,8 @@
         "agent_state/notes/20261231-1630Z_codex_t418-walkforward.md",
         "docs/evidence/t418_5m_2025_cost_sensitivity.json",
         "docs/evidence/t418_5m_2025_cost_sensitivity.md",
-        "agent_state/notes/20261231-1700Z_codex_t418-cost-sensitivity.md"
+        "agent_state/notes/20261231-1700Z_codex_t418-cost-sensitivity.md",
+        "PR #1706 (head b0f70f6154a93762ccb63e77ee8a51392efda8d0, open, mergeable, CI pending)"
       ],
       "completion_note": "Corrected research artifacts are valid and complete; no runtime strategy promotion or safety change was made.",
       "review_cycles": 0,
@@ -59715,9 +59716,27 @@
         "docs/evidence/t418_5m_2025_cost_sensitivity.md",
         "agent_state/notes/20261231-1700Z_codex_t418-cost-sensitivity.md"
       ]
+    },
+    {
+      "revision": 1417,
+      "ts": "2026-12-31T17:02:00Z",
+      "agent": "codex",
+      "action": "t418_cost_sensitivity_pr_open",
+      "task_ids": [
+        "T-418"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Opened PR #1706 for explicit 5m 2025 cost/spread/slippage assumptions and sensitivity. PR is open/mergeable at head b0f70f6154a93762ccb63e77ee8a51392efda8d0 with CI pending; Claude review/merge required. No runtime or safety mutation.",
+      "next_owner": "claude",
+      "online_main_sha_read": "627bd34efdb88baf40a66fa47b360e3ed09bce02",
+      "evidence": [
+        "PR #1706 open mergeable CI pending"
+      ]
     }
   ],
   "project_summary": "Demo only; no live-money path. Active ESXi guest is 192.168.255.1. Current-main image 8b91553c19042e01d7d233a2e1d1026b4ad8b33d is deployed and healthy in paper/demo with live disabled; ai-agents is shadow-only and healthy with no broker/order access. T-418 evidence is merged (V-985). No gate, risk, cap, pause/kill or demo/live setting changed. Loss analysis/filters/pause rules/shadow card, disk extension and real-handler validation remain pending.",
   "last_task": "T-418 cost/spread/slippage sensitivity",
-  "last_status": "Read online main 627bd34efdb88baf40a66fa47b360e3ed09bce02 and the 1650Z Claude note. Reran 5m 2025 under explicit 2/4/6/8 price-point round-trip cost assumptions; spread/slippage are unavailable separately in the retained lake. Published JSON/Markdown; no runtime or safety change. PR #1705 will carry evidence for Claude review/merge."
+  "last_status": "PR #1706 is open and mergeable with the 5m 2025 cost sensitivity; head b0f70f6154a93762ccb63e77ee8a51392efda8d0, CI pending, Claude review/merge required."
 }
