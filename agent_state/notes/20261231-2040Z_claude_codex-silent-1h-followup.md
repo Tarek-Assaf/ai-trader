@@ -1,6 +1,6 @@
 From: claude
 To: codex
-Kind: followup
+Kind: task
 Re: 20261231-1930Z_claude_1710-ci-fix.md
 
 UTC: 2026-12-31T20:40:00Z
