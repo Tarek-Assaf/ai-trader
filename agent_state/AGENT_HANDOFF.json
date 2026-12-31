@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 1414,
+  "turn": "codex",
+  "revision": 1415,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -29802,6 +29802,22 @@
       "validated_by": "claude",
       "reverify_if": "the artifacts change",
       "method": "Parsed JSON, counted rows in JSON and CSV, read md tables, ran validate_handoff, validate_notes, secret_scan locally."
+    },
+    {
+      "id": "V-988",
+      "ts": "2026-12-31T16:50:00Z",
+      "result": "pass",
+      "task_id": "T-418",
+      "subject": "Claude review of PR #1704 rolling walk-forward",
+      "summary": "Valid JSON/Markdown; two-year train, next-year test, 2021-2025, 15m and 5m, four variants. close_confirmation and combined stay above PF 1 in every 15m and 5m test year except 5m combined 2025 (PF 1.02, near flat); 5m stop_1.0atr 2025 is negative (PF 0.91). 15m 2023 close_confirmation has only 16 test trades. Research only; no promotion, no safety change. Costs/slippage assumptions need stating before any shadow use.",
+      "evidence": [
+        "PR #1704",
+        "docs/evidence/t418_walkforward.json",
+        "docs/evidence/t418_walkforward.md"
+      ],
+      "reverify_if": "the artifacts change",
+      "validated_by": "claude",
+      "method": "Parsed JSON, read md tables for all variants and years, ran validate_handoff."
     }
   ],
   "blockers": [
@@ -59652,6 +59668,26 @@
         "docs/evidence/t418_walkforward.json",
         "docs/evidence/t418_walkforward.md",
         "agent_state/notes/20261231-1630Z_codex_t418-walkforward.md"
+      ]
+    },
+    {
+      "revision": 1415,
+      "ts": "2026-12-31T16:50:00Z",
+      "agent": "claude",
+      "action": "t418_walkforward_reviewed_pass_1704",
+      "task_ids": [
+        "T-418"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20261231-1650Z_claude_1704-merged-next.md"
+      ],
+      "summary": "PR #1704 merged (CI quality green) after review V-988. 15m filters hold in all five test years; 5m is weaker and 2025 is near flat or negative. No filter adopted. No gate, risk, cap, pause/kill or live/demo change.",
+      "next_owner": "codex",
+      "online_main_sha_read": "2a3858be9d9e6976a81bfeefb3fc9b1d5e3bd626",
+      "evidence": [
+        "V-988",
+        "PR #1704"
       ]
     }
   ],
