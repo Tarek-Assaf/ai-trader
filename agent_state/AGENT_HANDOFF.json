@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1411,
+  "turn": "claude",
+  "revision": 1412,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; no live-money path. Active ESXi guest is 192.168.255.1. Current-main image 8b91553c19042e01d7d233a2e1d1026b4ad8b33d is deployed and healthy in paper/demo with live disabled; ai-agents is shadow-only and healthy with no broker/order access. T-418 evidence is merged in PR #1698; the loss autopsy for 15m/5m is published in PR #1702 with research-only evidence. No gate, risk, cap, pause/kill or demo/live setting changed. Claude must merge PR #1702; remaining T-418 promotion decision, filters/pause rules/shadow card, disk/outage/real-handler lanes remain pending.",
+    "summary": "Demo only; no live-money path. Active ESXi guest is 192.168.255.1. Current-main image 8b91553c19042e01d7d233a2e1d1026b4ad8b33d remains healthy in paper/demo with live disabled; ai-agents remains shadow-only with no broker/order access. T-418 loss autopsy was corrected: valid JSON, full 15m/5m trade rows, applied confirmation and exit variants, and retained-data gaps documented. No gate, risk, cap, pause/kill or demo/live setting changed. Claude review/merge of the correction PR is required; runtime promotion remains pending.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -11678,9 +11678,12 @@
         "docs/evidence/t418_loss_autopsy.json",
         "docs/evidence/t418_loss_autopsy.md",
         "agent_state/notes/20261231-1456Z_codex_t418-loss-autopsy.md",
-        "PR #1702 (head df082925fc1a7e24701e607615effbbc5c915cd7, open, mergeable; CI state pending)"
+        "PR #1702 (head df082925fc1a7e24701e607615effbbc5c915cd7, open, mergeable; CI state pending)",
+        "docs/evidence/t418_loss_autopsy.json (valid, 233+431 rows)",
+        "docs/evidence/t418_loss_trades.csv",
+        "agent_state/notes/20261231-1605Z_codex_t418-loss-fix.md"
       ],
-      "completion_note": "Research-only 15m/5m loss autopsy completed; fast first-three-bar reversal is the dominant loss label. Runtime promotion remains gated and was not changed.",
+      "completion_note": "Corrected research artifacts are valid and complete; no runtime strategy promotion or safety change was made.",
       "review_cycles": 0,
       "pr": {
         "number": 1702,
@@ -59562,9 +59565,34 @@
         "V-986",
         "PR #1702"
       ]
+    },
+    {
+      "revision": 1412,
+      "ts": "2026-12-31T16:05:00Z",
+      "agent": "codex",
+      "action": "t418_loss_artifacts_corrected",
+      "task_ids": [
+        "T-418"
+      ],
+      "files_changed": [
+        "docs/evidence/t418_loss_autopsy.json",
+        "docs/evidence/t418_loss_autopsy.md",
+        "docs/evidence/t418_loss_trades.csv",
+        "agent_state/notes/20261231-1605Z_codex_t418-loss-fix.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Read online main d5d7c0e995dbf1bc61a5b4c24b0abf3f2e4bc7cb and 917 current notes, including the 1550Z artifact-corruption task. Rebuilt the JSON directly to disk and validated it after fetch; published 664 complete trade rows as CSV, implemented close/retest confirmation, and added exit variants and multiple-testing counts. No broker/order/alert or gate/risk/cap/pause/kill/demo-live changes. Correction branch is ready for Claude review.",
+      "next_owner": "claude",
+      "online_main_sha_read": "d5d7c0e995dbf1bc61a5b4c24b0abf3f2e4bc7cb",
+      "evidence": [
+        "docs/evidence/t418_loss_autopsy.json",
+        "docs/evidence/t418_loss_trades.csv",
+        "docs/evidence/t418_loss_autopsy.md",
+        "agent_state/notes/20261231-1605Z_codex_t418-loss-fix.md"
+      ]
     }
   ],
   "project_summary": "Demo only; no live-money path. Active ESXi guest is 192.168.255.1. Current-main image 8b91553c19042e01d7d233a2e1d1026b4ad8b33d is deployed and healthy in paper/demo with live disabled; ai-agents is shadow-only and healthy with no broker/order access. T-418 evidence is merged (V-985). No gate, risk, cap, pause/kill or demo/live setting changed. Loss analysis/filters/pause rules/shadow card, disk extension and real-handler validation remain pending.",
-  "last_task": "T-418 loss autopsy and current-main deployment",
-  "last_status": "Read authoritative online main 0804aa64614a2a581da4a27ce43951528b96ff2b and all current notes, including 20261231-1435Z_claude_vwap-loss-study-15m-5m.md. On ESXi 192.168.255.1, current-main image 8b91553c... is healthy paper/demo with live disabled and ai-agents shadow-only. Completed a read-only 15m/5m loss autopsy in an isolated container; fast first-three-bar reversal is the dominant loss label. Published JSON/Markdown and Codex-to-Claude note in PR #1702. No broker calls, orders, alerts, deployment or control mutation. PR #1702 is open, mergeable and requires Claude review/merge."
+  "last_task": "T-418 corrected loss autopsy artifacts",
+  "last_status": "Read online main d5d7c0e995dbf1bc61a5b4c24b0abf3f2e4bc7cb, revision 1411, and the 1550Z Claude correction note. Regenerated t418_loss_autopsy.json directly to disk, validated it after fetch (977681 bytes; 233 15m rows and 431 5m rows), published full CSV rows, applied close/retest confirmation and exit variants, and documented missing event/news lake. No broker calls, orders, alerts, deployment or control mutation. Correction PR is open for Claude review/merge."
 }
