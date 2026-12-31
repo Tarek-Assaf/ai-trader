@@ -12,6 +12,7 @@ from .interfaces import (
 )
 from .memory import AgentMemoryStore, MemoryRecord
 from .standing_instructions import StandingInstructionCache
+from .trade_manager_shadow import ShadowDecision, TradeManagerShadow, TradeSignal
 from .streams import RedisStreamsAdapter
 from .supervisor import AgentSupervisor
 from .workers import MarketDataAnalystWorker
@@ -35,7 +36,10 @@ __all__ = [
     "RedisStreamsAdapter",
     "StandingInstruction",
     "StandingInstructionCache",
+    "ShadowDecision",
     "StreamNames",
+    "TradeManagerShadow",
+    "TradeSignal",
     "ToolAllowList",
     "InMemoryAuditSink",
     "route_allowed",
