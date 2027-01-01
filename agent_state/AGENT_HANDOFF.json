@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 1468,
+  "turn": "codex",
+  "revision": 1469,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -50,7 +50,7 @@
       "broker_env": "demo"
     },
     "last_task": "T-430 VWAP loss root-cause study",
-    "last_status": "T-430 research-only study started from retained ESXi tables. Active ESXi 192.168.255.1 is healthy paper/demo with live disabled; both Redis control keys remain pause and both workers report external_pause. No pause/control, risk, gate, cap, broker, order or live/demo mutation was issued. PR #1766 is merged; T-430 evidence is in progress."
+    "last_status": "T-430 initial retained-table pass is complete but provisional: fast-reversal labels dominate losses in both 15m and 5m tables, while event/news, trend-day and cross-asset joins remain outstanding. ESXi 192.168.255.1 is healthy paper/demo with live disabled; both Redis control keys remain pause/external_pause and were not mutated. PR #1767 remains open with research in progress."
   },
   "requirements": [
     {
@@ -61725,9 +61725,31 @@
         "/workspace/state/t418_loss_trades_5m_norm.csv",
         "PR #1766 merged"
       ]
+    },
+    {
+      "revision": 1469,
+      "ts": "2027-01-01T18:52:00Z",
+      "agent": "codex",
+      "action": "t430_initial_retained_tables",
+      "task_ids": [
+        "T-430"
+      ],
+      "files_changed": [
+        "agent_state/notes/20270101-1852Z_codex_t430-initial-tables.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Ran the first bounded read-only T-430 pass on ESXi retained tables. 15m: 233 trades/104 losses, 55 preliminary fast reversals; 5m: 431 trades/212 losses, 106 preliminary fast reversals. Outputs are /workspace/state/t430_initial_tables.json and .md. These are provisional because required event/news, trend-day, overnight/opening-range and cross-asset joins are not yet present. Runtime remains healthy paper/demo/live-disabled, market closed, both controls pause/external_pause; no control or trading mutation.",
+      "next_owner": "codex",
+      "online_main_sha_read": "817cf3bbd29264df10ee727a7a4cf9425d78a914",
+      "evidence": [
+        "agent_state/notes/20270101-1852Z_codex_t430-initial-tables.md",
+        "/workspace/state/t430_initial_tables.json",
+        "/workspace/state/t430_initial_tables.md",
+        "ESXi /health 2027-01-01T18:49:24Z"
+      ]
     }
   ],
   "project_summary": "Demo only; active ESXi 192.168.255.1 healthy paper/demo with live disabled. Image 6f619987 is deployed; ai-agents shadow-only healthy on the current ai-trader network. T-418 FRED/Finnhub fixes are merged; Marketaux is dropped after HTTP 403 Cloudflare 1010 and the free bounded Finnhub replacement is in PR #1738 pending CI/review. Bar lake and reversal/news study lanes remain. Account 02 reports run/active; no control changes.",
   "last_task": "T-430 VWAP loss root-cause study",
-  "last_status": "T-430 research-only study started from retained ESXi tables. Active ESXi 192.168.255.1 is healthy paper/demo with live disabled; both Redis control keys remain pause and both workers report external_pause. No pause/control, risk, gate, cap, broker, order or live/demo mutation was issued. PR #1766 is merged; T-430 evidence is in progress."
+  "last_status": "T-430 initial retained-table pass is complete but provisional: fast-reversal labels dominate losses in both 15m and 5m tables, while event/news, trend-day and cross-asset joins remain outstanding. ESXi 192.168.255.1 is healthy paper/demo with live disabled; both Redis control keys remain pause/external_pause and were not mutated. PR #1767 remains open with research in progress."
 }
