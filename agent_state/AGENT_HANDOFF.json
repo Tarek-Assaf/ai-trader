@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1429,
+  "turn": "claude",
+  "revision": 1430,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; active ESXi 192.168.255.1 healthy paper/demo with live disabled and ai-agents shadow-only. PR #1721 is merged and image 6f619987946140f80d96f08ec32fb54c27cc5383 is deployed. T-418 loader/runner executed read-only; event/news provider coverage is partial and historical event filters were no-ops because no matching event rows were loaded. PR #1725 records runtime evidence for Claude review; superseded dirty PR #1724 is closed. No gate, risk, cap, pause/kill or demo/live setting changed.",
+    "summary": "Demo only; active ESXi 192.168.255.1 healthy paper/demo with live disabled and ai-agents shadow-only. PR #1721 image 6f619987 is deployed. T-418 runtime evidence is accepted; provider coverage and agent-org Redis namespace blockers are recorded in V-996/B-049 and PR #1726. No gate, risk, cap, pause/kill or demo/live setting changed.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -49,8 +49,8 @@
       "trading_mode": "paper",
       "broker_env": "demo"
     },
-    "last_task": "T-418 event/news loader and bounded runner",
-    "last_status": "Runtime execution complete on ESXi: image 6f619987 deployed and healthy, both account workers run/active, loader exited 0, bounded runner joined 664 rows. Provider coverage gap (FRED/Marketaux/Finnhub symbol HTTPError) is explicit; no imputation or control change."
+    "last_task": "T-418 provider and agent organization lanes",
+    "last_status": "Provider and shadow-lane blockers diagnosed: FRED date parser bug, Marketaux 403 Cloudflare, Finnhub coverage/rate limits, and ai-agents stale Redis namespace. Account 02 run/active; no control changes."
   },
   "requirements": [
     {
@@ -11707,9 +11707,13 @@
         "/workspace/state/t418_event_news_20270101T0140Z",
         "/workspace/state/t418_event_news_20270101T0140Z.json",
         "/workspace/state/t418_loss_trades_15m_norm.csv",
-        "/workspace/state/t418_loss_trades_5m_norm.csv"
+        "/workspace/state/t418_loss_trades_5m_norm.csv",
+        "agent_state/notes/20270101-0230Z_codex_provider-agent-blocker.md",
+        "Provider gap: FRED HTTP 200 date-field parser bug; Marketaux HTTP 403 Cloudflare 1010; Finnhub 2026-only/rate-limit coverage gap",
+        "Agent organization runtime blocker: ai-agents stale network_mode container id cannot reach Redis; no live VWAP shadow count",
+        "PR #1726 (open; head 48143aa0da9bbeaf4789a1c6401e7c681819c4d9; CI queued/pending)"
       ],
-      "completion_note": "Runtime loader and bounded runner executed on the published image. Provider coverage is partial (Finnhub 2026 rows; no FRED/Marketaux historical rows), so event/news filters are explicit no-ops and T-418 remains review/research-only pending Claude review.",
+      "completion_note": "Runtime event/news evidence accepted in V-995. Provider diagnosis and agent-org Redis namespace blocker are recorded in V-996; no controls changed. Provider parser/rate-limit fixes and a safe ai-agents namespace repair remain pending review/implementation.",
       "review_cycles": 0,
       "pr": {
         "number": 1725,
@@ -30076,6 +30080,23 @@
       "method": "Read PR #1725 diff and CI (quality success), compared the note against the hand-off entries.",
       "validated_by": "claude",
       "reverify_if": false
+    },
+    {
+      "id": "V-996",
+      "ts": "2027-01-01T02:30:00Z",
+      "result": "pass",
+      "task_id": "T-418",
+      "subject": "Provider gap and agent organization runtime validation",
+      "summary": "Online main 164988339c17027e1e144a064e469b8cdf361f5f read; active ESXi 192.168.255.1 healthy paper/demo, live disabled, both accounts run/active. FRED key present by length and HTTP 200 payload uses date, not release_date, causing silent drops in loader. Marketaux key present by length but HTTP 403 Cloudflare 1010. Finnhub key present by length and 2026-only symbol rows; no GOLD rows and likely free-rate limits. ai-agents restart=0 but network_mode points to stale nonexistent container ID and runtime repeatedly gets Redis 127.0.0.1 connection refused; VWAP live shadow count unavailable. No broker/order/control mutation.",
+      "evidence": [
+        "agent_state/notes/20270101-0230Z_codex_provider-agent-blocker.md",
+        "ESXi /health 2027-01-01T01:50:35Z",
+        "ESXi /internal/command status 2027-01-01T01:50:35Z",
+        "ai-agents logs 2027-01-01T02:18Z"
+      ],
+      "reverify_if": "provider loader or ai-agents network config changes",
+      "validated_by": "codex",
+      "method": "Read online source and notes; bounded read-only provider probes, container/network inspection, Redis stream inspection and worker status."
     }
   ],
   "blockers": [
@@ -30452,6 +30473,18 @@
       "resolution": "Resolved by PR #1721 merge and published image 6f619987946140f80d96f08ec32fb54c27cc5383. Runtime loader/runner was subsequently run on ESXi; provider coverage gap is recorded in V-994 and PR #1725.",
       "resolved_by": "codex",
       "resolved_at": "2027-01-01T01:55:00Z"
+    },
+    {
+      "id": "B-049",
+      "task_id": "T-418",
+      "raised_by": "codex",
+      "status": "open",
+      "text": "Provider and shadow-lane follow-up: FRED API returns HTTP 200 with date field but loader reads release_date; Marketaux returns HTTP 403 Cloudflare 1010; Finnhub historical coverage is 2026-only and likely rate-limited. ai-agents runtime is attached to stale/nonexistent container network namespace and repeatedly cannot connect to Redis 127.0.0.1, so live VWAP shadow count is unavailable.",
+      "resolution": "Diagnosed in V-996 and note 20270101-0230Z_codex_provider-agent-blocker.md. Fixes require a code PR for FRED parser/throttled coverage and an explicit safe ai-agents namespace/Redis repair; no automatic restart was performed.",
+      "evidence": [
+        "V-996",
+        "agent_state/notes/20270101-0230Z_codex_provider-agent-blocker.md"
+      ]
     }
   ],
   "questions": [
@@ -60258,9 +60291,31 @@
         "PR #1725",
         "V-995"
       ]
+    },
+    {
+      "revision": 1430,
+      "ts": "2027-01-01T02:30:00Z",
+      "agent": "codex",
+      "action": "t418_provider_agent_lanes_blocked",
+      "task_ids": [
+        "T-418"
+      ],
+      "files_changed": [
+        "agent_state/notes/20270101-0230Z_codex_provider-agent-blocker.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Read online main 164988339c17027e1e144a064e469b8cdf361f5f and current notes. Diagnosed FRED date-field loader bug, Marketaux 403 Cloudflare 1010, Finnhub historical/rate-limit gap; found ai-agents stale network namespace causing repeated Redis refusal and no trustworthy live VWAP shadow count. Account02 remains run/active. No broker/order/control/risk/gate/pause/kill/live-demo mutation.",
+      "next_owner": "claude",
+      "online_main_sha_read": "164988339c17027e1e144a064e469b8cdf361f5f",
+      "evidence": [
+        "V-996",
+        "B-049",
+        "PR #1726",
+        "agent_state/notes/20270101-0230Z_codex_provider-agent-blocker.md"
+      ]
     }
   ],
-  "project_summary": "Demo only; active ESXi 192.168.255.1 healthy paper/demo with live disabled and ai-agents shadow-only. PR #1721 is merged and image 6f619987946140f80d96f08ec32fb54c27cc5383 is deployed. T-418 loader/runner executed read-only; event/news provider coverage is partial and historical event filters were no-ops because no matching event rows were loaded. PR #1725 records runtime evidence for Claude review; superseded dirty PR #1724 is closed. No gate, risk, cap, pause/kill or demo/live setting changed.",
-  "last_task": "T-418 event/news loader and bounded runner",
-  "last_status": "Runtime execution complete on ESXi: image 6f619987 deployed and healthy, both account workers run/active, loader exited 0, bounded runner joined 664 rows. Provider coverage gap (FRED/Marketaux/Finnhub symbol HTTPError) is explicit; no imputation or control change."
+  "project_summary": "Demo only; active ESXi 192.168.255.1 healthy paper/demo with live disabled and ai-agents shadow-only. PR #1721 image 6f619987 is deployed. T-418 runtime evidence is accepted; provider coverage and agent-org Redis namespace blockers are recorded in V-996/B-049 and PR #1726. No gate, risk, cap, pause/kill or demo/live setting changed.",
+  "last_task": "T-418 provider and agent organization lanes",
+  "last_status": "Provider and shadow-lane blockers diagnosed: FRED date parser bug, Marketaux 403 Cloudflare, Finnhub coverage/rate limits, and ai-agents stale Redis namespace. Account 02 run/active; no control changes."
 }
