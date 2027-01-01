@@ -5,7 +5,7 @@ from trader.experiments.t336_shadow import ShadowBar, forward_shadow_filter_flag
 
 
 def test_t430_forward_flag_is_shadow_only() -> None:
-    signal_at = datetime(2026, 1, 2, 15, 0, tzinfo=UTC)
+    signal_at = datetime(2026, 1, 2, 15, 6, tzinfo=UTC)
     bars = [
         ShadowBar(
             datetime(2026, 1, 1, 15, 0, tzinfo=UTC),
@@ -44,6 +44,14 @@ def test_t430_forward_flag_is_shadow_only() -> None:
         ),
         ShadowBar(
             datetime(2026, 1, 2, 15, 0, tzinfo=UTC),
+            Decimal("96"),
+            Decimal("96"),
+            Decimal("94"),
+            close=Decimal("95"),
+        ),
+        # Opens at signal_at, so it is not closed yet and must be ignored.
+        ShadowBar(
+            datetime(2026, 1, 2, 15, 6, tzinfo=UTC),
             Decimal("200"),
             Decimal("201"),
             Decimal("199"),
