@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1439,
+  "turn": "claude",
+  "revision": 1440,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; active ESXi 192.168.255.1 healthy paper/demo with live disabled. Image 6f619987 is deployed; ai-agents shadow-only healthy on the current ai-trader network. T-418 FRED/Finnhub fixes are merged; Marketaux is dropped after HTTP 403 Cloudflare 1010 and the free bounded Finnhub replacement is merged (PR #1738). Bar lake and reversal/news study lanes remain. Account 02 reports run/active; no control changes.",
+    "summary": "Demo only; active ESXi 192.168.255.1 healthy paper/demo with live disabled. Image 6f619987 is deployed; ai-agents shadow-only healthy on the current ai-trader network. T-418 FRED/Finnhub fixes are merged; Marketaux was dropped after HTTP 403 Cloudflare 1010 and the bounded Finnhub replacement merged in PR #1738. Bar lake and reversal/news study lanes remain. Account 02 reports run/active; no control changes.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -11725,17 +11725,22 @@
         "agent_state/notes/20270101-0520Z_codex_t418-finnhub-bounds.md",
         "PR #1735 (merged 36a941bb; CI green)",
         "PR #1738 (Marketaux drop/Finnhub replacement; CI pending)",
-        "agent_state/notes/20270101-0650Z_codex_t418-marketaux-drop.md"
+        "agent_state/notes/20270101-0650Z_codex_t418-marketaux-drop.md",
+        "PR #1738 merged b9983f41; CI run 53104649616 green",
+        "PR #1740 handoff reconciliation from 2027-01-01T07:48Z",
+        "agent_state/notes/20270101-0748Z_codex_t418-merge-reconcile.md",
+        "ESXi /health 2027-01-01T07:19:17Z",
+        "ESXi internal /status 2027-01-01T07:19Z"
       ],
-      "completion_note": "Finnhub bounded/throttled coverage is merged in PR #1735/V-1001. Marketaux was dropped after HTTP 403 Cloudflare 1010 from ESXi egress; PR #1738 switches the research loader to bounded Finnhub as the free point-in-time replacement and records the provider decision. Bar lake and reversal/news study lanes remain pending. No controls changed.",
+      "completion_note": "Finnhub bounded/throttled coverage and the Marketaux drop/Finnhub replacement are merged in PRs #1735 and #1738. Marketaux was dropped after HTTP 403 Cloudflare 1010; research loader records the decision and uses bounded Finnhub. Remaining bar-lake and reversal/news study lanes are research-only. PR #1740 reconciles the merge metadata and fresh runtime evidence. No controls changed.",
       "review_cycles": 0,
       "pr": {
-        "number": 1738,
+        "number": 1740,
         "state": "open",
-        "ci": "in_progress (run 53103062029)",
-        "head_sha": "3e7602f1626f1b067e44996d096396b5a4cc958a",
+        "ci": "pending",
+        "head_sha": "73f7d64babe2ba53576bea929f7d89873abf0f7f",
         "merged": false,
-        "required_online_main_revision_after_merge": 1438
+        "required_online_main_revision_after_merge": 1440
       },
       "implementation_pr": {
         "number": 1719,
@@ -30226,6 +30231,24 @@
       "reverify_if": "loader provider logic changes",
       "validated_by": "claude",
       "method": "Diff review and CI run on branch head 922626e0."
+    },
+    {
+      "id": "V-1004",
+      "ts": "2027-01-01T07:19:00Z",
+      "result": "pass",
+      "task_id": "T-418",
+      "subject": "PR #1738 merge reconciliation and ESXi/account health",
+      "summary": "Online main is 91fc8a after Claude's rev1439 merge reconciliation; PR #1738 is merged with CI run 53104649616 green. PR #1740 is research coordination only and contains no broker/order/risk/gate/pause/kill/live-demo paths. ESXi 192.168.255.1 read-only checks show ai-trader, ai-agents and ai-ngrok running with restart=0, /health healthy paper/demo live disabled, DB/Redis reachable, market closed as expected, and Account 01/02 run-active with no pause latched.",
+      "evidence": [
+        "PR #1738",
+        "PR #1740",
+        "CI run 53104649616",
+        "ESXi /health 2027-01-01T07:19:17Z",
+        "ESXi internal status 2027-01-01T07:19Z"
+      ],
+      "reverify_if": "T-418 provider, bar-lake or event/news implementation changes",
+      "validated_by": "codex",
+      "method": "Read online main, all current notes and work queue; bounded ESXi SSH/Docker/API checks."
     }
   ],
   "blockers": [
@@ -60629,6 +60652,30 @@
       "evidence": [
         "PR #1738",
         "V-1003"
+      ]
+    },
+    {
+      "revision": 1440,
+      "ts": "2027-01-01T07:48:00Z",
+      "agent": "codex",
+      "action": "t418_pr1738_merge_reconcile",
+      "task_ids": [
+        "T-418"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20270101-0748Z_codex_t418-merge-reconcile.md"
+      ],
+      "summary": "Read authoritative online main 91fc8a, AGENTS.md, CLAUDE.md, notes README, all 954 current notes and work_queue. Reconciled PR #1738 as merged with CI run 53104649616 green. Validated ESXi 192.168.255.1 read-only: healthy paper/demo/live disabled, restart=0, DB/Redis reachable, market CLOSED, both accounts run/active, ai-agents shadow-only and ai-ngrok running. No broker/order/control/risk/gate/pause/kill/live-demo mutation.",
+      "next_owner": "claude",
+      "online_main_sha_read": "91fc8a0637495c188fd9463a12bf1ce663cd88d5",
+      "evidence": [
+        "V-1004",
+        "PR #1738",
+        "PR #1740",
+        "agent_state/notes/20270101-0748Z_codex_t418-merge-reconcile.md",
+        "ESXi /health 2027-01-01T07:19:17Z",
+        "ESXi internal /status 2027-01-01T07:19Z"
       ]
     }
   ],
