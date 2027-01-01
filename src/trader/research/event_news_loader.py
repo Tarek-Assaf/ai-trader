@@ -10,6 +10,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import time
 import urllib.parse
 import urllib.request
 from collections.abc import Callable, Iterable, Mapping
@@ -277,14 +278,22 @@ def load_events(
     finnhub_api_key: str,
     opener: Opener = default_opener,
     max_pages_per_month: int = 10,
+    finnhub_max_requests: int = 120,
+    finnhub_min_interval_seconds: float = 0.25,
 ) -> dict[str, Any]:
     if not all((fred_api_key, marketaux_api_key, finnhub_api_key)):
         raise ValueError("FRED_API_KEY, MARKETAUX_API_KEY and FINNHUB_API_KEY are required")
     json_opener = _json_opener(opener)
     fetched_at = datetime.now(UTC)
     rows: list[dict[str, Any]] = []
-    errors: dict[str, str] = {}
+    errors: dict[str, Any] = {}
     missing_releases: list[str] = []
+    finnhub_coverage: dict[str, dict[str, Any]] = {
+        symbol: {"requested": 0, "succeeded": 0, "rows": 0, "errors": {}} for symbol in SYMBOLS
+    }
+    finnhub_requests = 0
+    finnhub_limit_reached = False
+    last_finnhub_request_at: float | None = None
     fred_drop_counts: dict[str, int] = {}
     try:
         fred_rows, missing_releases, fred_drop_counts = load_fred_releases(
@@ -317,6 +326,20 @@ def load_events(
                 errors["marketaux"] = type(exc).__name__
                 break
         for symbol in SYMBOLS:
+            if finnhub_requests >= finnhub_max_requests:
+                finnhub_limit_reached = True
+                break
+            if last_finnhub_request_at is not None:
+                wait_seconds = finnhub_min_interval_seconds - (
+                    time.monotonic() - last_finnhub_request_at
+                )
+                if wait_seconds > 0:
+                    time.sleep(wait_seconds)
+            last_finnhub_request_at = time.monotonic()
+            finnhub_requests += 1
+            month_key = month_start.strftime("%Y-%m")
+            symbol_stats = finnhub_coverage[symbol]
+            symbol_stats["requested"] += 1
             try:
                 payload = _request_json(
                     "https://finnhub.io/api/v1/company-news",
@@ -328,9 +351,14 @@ def load_events(
                     },
                     json_opener,
                 )
-                rows.extend(parse_finnhub(payload, start, end, fetched_at, symbol))
+                parsed_rows = parse_finnhub(payload, start, end, fetched_at, symbol)
+                rows.extend(parsed_rows)
+                symbol_stats["succeeded"] += 1
+                symbol_stats["rows"] += len(parsed_rows)
             except Exception as exc:
-                errors[f"finnhub:{symbol}"] = type(exc).__name__
+                reason = type(exc).__name__
+                symbol_stats["errors"][month_key] = reason
+                errors.setdefault("finnhub", {})[f"{symbol}:{month_key}"] = reason
     unique = _dedupe(rows)
     write_parquet(root / "events" / "events.parquet", unique, EVENT_SCHEMA)
     coverage: dict[str, dict[str, int]] = {}
@@ -348,6 +376,10 @@ def load_events(
         "missing_releases": sorted(set(missing_releases)),
         "fred_rows_dropped": sum(fred_drop_counts.values()),
         "fred_drop_reasons": fred_drop_counts,
+        "finnhub_coverage": finnhub_coverage,
+        "finnhub_requests": finnhub_requests,
+        "finnhub_request_limit": finnhub_max_requests,
+        "finnhub_request_limit_reached": finnhub_limit_reached,
         "errors": errors,
     }
     (root / "events" / "coverage.json").write_text(
@@ -362,6 +394,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--start", default="2020-01-01T00:00:00+00:00")
     parser.add_argument("--end", default=datetime.now(UTC).isoformat())
     parser.add_argument("--max-pages-per-month", type=int, default=10)
+    parser.add_argument("--finnhub-max-requests", type=int, default=120)
+    parser.add_argument("--finnhub-min-interval-seconds", type=float, default=0.25)
     args = parser.parse_args(argv)
     result = load_events(
         args.root,
@@ -371,6 +405,8 @@ def main(argv: list[str] | None = None) -> int:
         marketaux_api_key=os.environ.get("MARKETAUX_API_KEY", ""),
         finnhub_api_key=os.environ.get("FINNHUB_API_KEY", ""),
         max_pages_per_month=args.max_pages_per_month,
+        finnhub_max_requests=args.finnhub_max_requests,
+        finnhub_min_interval_seconds=args.finnhub_min_interval_seconds,
     )
     print(json.dumps(result, indent=2))
     return 0

@@ -57,7 +57,7 @@
         "type": "object",
         "required": ["id", "subject", "method", "result", "evidence", "validated_by", "reverify_if"],
         "properties": {
-          "id": {"type": "string", "pattern": "^V-\\d{3}$"},
+          "id": {"type": "string", "pattern": "^V-\\d{3,}$"},
           "result": {"enum": ["pass", "fail", "pending"]}
         }
       }
