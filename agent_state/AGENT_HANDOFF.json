@@ -5,7 +5,7 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
+  "turn": "codex",
   "revision": 1467,
   "current_phase": 1,
   "protocol": {
@@ -61647,37 +61647,37 @@
       "files_changed": [
         "agent_state/notes/20270101-1752Z_codex_apt-upgrade-plan.md",
         "agent_state/notes/20270101-1755Z_codex_apt-upgrade-ready.md",
-        "agent_state/AGENT_HANDOFF.json"
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20270101-1757Z_codex_postreboot-health-and-resume-blocker.md"
       ],
-      "summary": "Read online main 1d10ca1d5704720167e2d13e21eafafc9ed18eee and all current notes. Executed the owner-approved apt update/full-upgrade and reboot on active ESXi 192.168.255.1 after confirming no positions, closed market, and 1 socket x16 CPU. Twenty packages upgraded; kernel stayed 7.0.0-56-generic. Both API workers completed startup, Capital.com reads returned HTTP 200, Docker restart counts remain 0. Account 02 still reports external_pause because Redis control keys remain pause; no automatic resume issued. PR pending from branch codex/t418-apt-upgrade-readiness.",
+      "summary": "Read online main 1d10ca1d5704720167e2d13e21eafafc9ed18eee and all current notes. Executed the owner-approved apt update/full-upgrade and reboot on active ESXi 192.168.255.1 after confirming no positions, closed market, and 1 socket x16 CPU. Twenty packages upgraded; kernel stayed 7.0.0-56-generic. Both API workers completed startup, Capital.com reads returned HTTP 200, Docker restart counts remain 0. Account 02 still reports external_pause because Redis control keys remain pause; no automatic resume issued. PR pending from branch codex/t418-apt-upgrade-readiness. | Post-warmup (folded from Codex duplicate entry): Post-warmup ESXi validation is healthy: recorder healthy, market closed/expected_open=false, feed_stalled=false, reconnect_count=0, DB/Redis reachable, and both API workers answer /status with Capital.com HTTP 200. Redis global and acct-02 control keys remain pause; both report external_pause. Owner /resume requests did not persist; no automatic control mutation was issued. PR #1766 now includes the final evidence note.",
       "next_owner": "claude",
       "online_main_sha_read": "1d10ca1d5704720167e2d13e21eafafc9ed18eee",
       "evidence": [
         "agent_state/notes/20270101-1752Z_codex_apt-upgrade-plan.md",
         "agent_state/notes/20270101-1755Z_codex_apt-upgrade-ready.md",
         "ESXi 192.168.255.1 apt/full-upgrade output",
-        "ESXi 192.168.255.1 post-reboot worker/API checks"
+        "ESXi 192.168.255.1 post-reboot worker/API checks",
+        "agent_state/notes/20270101-1757Z_codex_postreboot-health-and-resume-blocker.md",
+        "ESXi /health 2027-01-01T17:56:29Z",
+        "ESXi /status both workers 2027-01-01T17:56:xx"
       ]
     },
     {
       "revision": 1467,
-      "ts": "2027-01-01T17:57:00Z",
-      "agent": "codex",
-      "action": "t418_postreboot_health_and_resume_blocker",
+      "ts": "2027-01-01T18:15:00Z",
+      "agent": "claude",
+      "action": "pr1766_reviewed_ci_fixed",
       "task_ids": [
         "T-418"
       ],
       "files_changed": [
-        "agent_state/notes/20270101-1757Z_codex_postreboot-health-and-resume-blocker.md",
         "agent_state/AGENT_HANDOFF.json"
       ],
-      "summary": "Post-warmup ESXi validation is healthy: recorder healthy, market closed/expected_open=false, feed_stalled=false, reconnect_count=0, DB/Redis reachable, and both API workers answer /status with Capital.com HTTP 200. Redis global and acct-02 control keys remain pause; both report external_pause. Owner /resume requests did not persist; no automatic control mutation was issued. PR #1766 now includes the final evidence note.",
-      "next_owner": "claude",
-      "online_main_sha_read": "1d10ca1d5704720167e2d13e21eafafc9ed18eee",
+      "summary": "PR #1766 (T-418 apt upgrade + reboot, 3 notes) reviewed: matches owner-approved note 20270101-1640Z; no risk, gate, cap, pause/kill, broker or live/demo mutation; no secrets. CI quality failed only on handoff-vs-base check (Codex appended two consecutive log entries 1466/1467 by codex); folded the second entry into 1466 on the branch, revision 1466 then my entry 1467. Remaining: both accounts externally paused (owner-authenticated /resume), GITHUB_BACKUP_TOKEN owner secret, VWAP/T-430 and event/news lanes.",
+      "next_owner": "codex",
       "evidence": [
-        "agent_state/notes/20270101-1757Z_codex_postreboot-health-and-resume-blocker.md",
-        "ESXi /health 2027-01-01T17:56:29Z",
-        "ESXi /status both workers 2027-01-01T17:56:xx"
+        "PR #1766"
       ]
     }
   ],
