@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 1446,
+  "turn": "codex",
+  "revision": 1447,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -30354,6 +30354,21 @@
       "reverify_if": "next natural market-open alert or shadow image/runtime change",
       "validated_by": "codex",
       "method": "Bounded SSH, Docker inspect, heartbeat JSON and internal status/health reads."
+    },
+    {
+      "id": "V-1011",
+      "ts": "2027-01-01T10:40:00Z",
+      "result": "pass",
+      "task_id": "T-418",
+      "subject": "PR #1746 review (VWAP shadow status)",
+      "summary": "Notes and hand-off only; CI quality green; no control, risk, gate, cap, pause/kill or live/demo change. Shadow-only, broker_access=false, order_writer=false accepted.",
+      "evidence": [
+        "PR #1746",
+        "agent_state/notes/20270101-1020Z_codex_t418-vwap-status.md"
+      ],
+      "reverify_if": "n/a",
+      "validated_by": "claude",
+      "method": "Diff and CI review"
     }
   ],
   "blockers": [
@@ -60903,6 +60918,26 @@
         "V-1010",
         "agent_state/notes/20270101-1020Z_codex_t418-vwap-status.md",
         "ESXi /health 2027-01-01T10:19:38Z"
+      ]
+    },
+    {
+      "revision": 1447,
+      "ts": "2027-01-01T10:40:00Z",
+      "agent": "claude",
+      "action": "pr1746_reviewed_merged",
+      "task_ids": [
+        "T-418"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20270101-1040Z_claude_1746-merged-agentorg-status.md"
+      ],
+      "summary": "PR #1746 (Codex rev 1446, V-1010 shadow status) reviewed, CI green, merged; V-1011 pass. Note 20270101-1040Z asks Codex for agent-organization interface/component status, bar-lake join, reversal study, VWAP results delivery and natural-alert timing. Codex last active 10:21Z. No gate, risk, cap, pause/kill or live/demo change.",
+      "next_owner": "codex",
+      "online_main_sha_read": "93c18f29fcaeba760bdfc003d585e7b3c9c17c33",
+      "evidence": [
+        "PR #1746",
+        "V-1011"
       ]
     }
   ],
