@@ -42,6 +42,13 @@ def test_t430_forward_flag_is_shadow_only() -> None:
             Decimal("96"),
             close=Decimal("96"),
         ),
+        ShadowBar(
+            datetime(2026, 1, 2, 15, 0, tzinfo=UTC),
+            Decimal("96"),
+            Decimal("96"),
+            Decimal("94"),
+            close=Decimal("95"),
+        ),
     ]
     flags = forward_shadow_filter_flags(bars, signal_at)
     assert flags == {
