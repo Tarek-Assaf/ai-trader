@@ -15,6 +15,7 @@ from .interfaces import (
 )
 from .memory import AgentMemoryStore, MemoryRecord
 from .ops import OpsWorker
+from .research import ResearchWorker
 from .standing_instructions import StandingInstructionCache
 from .streams import RedisStreamsAdapter
 from .supervisor import AgentSupervisor
@@ -32,6 +33,7 @@ __all__ = [
     "DataSteward",
     "DataStewardWorker",
     "OpsWorker",
+    "ResearchWorker",
     "AuditEvent",
     "AuditSink",
     "EvidencePackage",
