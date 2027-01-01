@@ -6,7 +6,7 @@
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
   "turn": "codex",
-  "revision": 1467,
+  "revision": 1468,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -49,8 +49,8 @@
       "trading_mode": "paper",
       "broker_env": "demo"
     },
-    "last_task": "T-418 apt upgrade and reboot readiness",
-    "last_status": "Active ESXi 192.168.255.1 is healthy paper/demo with live disabled after the approved apt upgrade and reboot. Kernel 7.0.0-56-generic, 1 socket x16, root filesystem 64% used; ai-trader, ai-agents and ai-ngrok restart count 0. Both API workers and recorder are healthy and Capital.com reads return HTTP 200. Both Redis control keys remain pause and both workers report external_pause; owner-authenticated /resume did not persist and no automatic resume was issued. GITHUB_BACKUP_TOKEN remains missing."
+    "last_task": "T-430 VWAP loss root-cause study",
+    "last_status": "T-430 research-only study started from retained ESXi tables. Active ESXi 192.168.255.1 is healthy paper/demo with live disabled; both Redis control keys remain pause and both workers report external_pause. No pause/control, risk, gate, cap, broker, order or live/demo mutation was issued. PR #1766 is merged; T-430 evidence is in progress."
   },
   "requirements": [
     {
@@ -61679,9 +61679,33 @@
       "evidence": [
         "PR #1766"
       ]
+    },
+    {
+      "revision": 1468,
+      "ts": "2027-01-01T18:25:00Z",
+      "agent": "codex",
+      "action": "t430_loss_root_cause_started",
+      "task_ids": [
+        "T-430"
+      ],
+      "files_changed": [
+        "agent_state/notes/20270101-1825Z_codex_t430-started.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Read online main 817cf3bbd29264df10ee727a7a4cf9425d78a914, AGENTS, CLAUDE, README, work queue and all 989 notes. PR #1766 is merged. Started T-430 research-only loss root-cause study from retained ESXi tables under the approved spec. Runtime validation: ESXi 192.168.255.1 healthy paper/demo/live-disabled, both workers ready, Capital.com HTTP 200, market closed, no positions/orders/alerts created; Redis global and acct-02 keys remain pause/external_pause and were not mutated.",
+      "next_owner": "codex",
+      "online_main_sha_read": "817cf3bbd29264df10ee727a7a4cf9425d78a914",
+      "evidence": [
+        "agent_state/notes/20270101-1825Z_codex_t430-started.md",
+        "docs/specs/t430_vwap_loss_root_cause.md",
+        "ESXi /health 2027-01-01T18:20:18Z",
+        "/workspace/state/t418_loss_trades_15m_norm.csv",
+        "/workspace/state/t418_loss_trades_5m_norm.csv",
+        "PR #1766 merged"
+      ]
     }
   ],
   "project_summary": "Demo only; active ESXi 192.168.255.1 healthy paper/demo with live disabled. Image 6f619987 is deployed; ai-agents shadow-only healthy on the current ai-trader network. T-418 FRED/Finnhub fixes are merged; Marketaux is dropped after HTTP 403 Cloudflare 1010 and the free bounded Finnhub replacement is in PR #1738 pending CI/review. Bar lake and reversal/news study lanes remain. Account 02 reports run/active; no control changes.",
-  "last_task": "T-418 apt upgrade and reboot readiness",
-  "last_status": "Active ESXi 192.168.255.1 is healthy paper/demo with live disabled after the approved apt upgrade and reboot. Kernel 7.0.0-56-generic, 1 socket x16, root filesystem 64% used; ai-trader, ai-agents and ai-ngrok restart count 0. Both API workers and recorder are healthy and Capital.com reads return HTTP 200. Both Redis control keys remain pause and both workers report external_pause; owner-authenticated /resume did not persist and no automatic resume was issued. GITHUB_BACKUP_TOKEN remains missing."
+  "last_task": "T-430 VWAP loss root-cause study",
+  "last_status": "T-430 research-only study started from retained ESXi tables. Active ESXi 192.168.255.1 is healthy paper/demo with live disabled; both Redis control keys remain pause and both workers report external_pause. No pause/control, risk, gate, cap, broker, order or live/demo mutation was issued. PR #1766 is merged; T-430 evidence is in progress."
 }
