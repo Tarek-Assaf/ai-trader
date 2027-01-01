@@ -274,15 +274,15 @@ def load_events(
     end: datetime,
     *,
     fred_api_key: str,
-    marketaux_api_key: str,
     finnhub_api_key: str,
+    marketaux_api_key: str = "",
     opener: Opener = default_opener,
     max_pages_per_month: int = 10,
     finnhub_max_requests: int = 120,
     finnhub_min_interval_seconds: float = 0.25,
 ) -> dict[str, Any]:
-    if not all((fred_api_key, marketaux_api_key, finnhub_api_key)):
-        raise ValueError("FRED_API_KEY, MARKETAUX_API_KEY and FINNHUB_API_KEY are required")
+    if not all((fred_api_key, finnhub_api_key)):
+        raise ValueError("FRED_API_KEY and FINNHUB_API_KEY are required")
     json_opener = _json_opener(opener)
     fetched_at = datetime.now(UTC)
     rows: list[dict[str, Any]] = []
@@ -302,29 +302,10 @@ def load_events(
         rows.extend(fred_rows)
     except Exception as exc:  # research run reports the provider failure, never fakes data
         errors["fred"] = type(exc).__name__
+    # Marketaux is intentionally dropped: the deployed egress returns HTTP 403
+    # Cloudflare 1010. Finnhub is the free point-in-time headline source and is
+    # already bounded below, so no paid replacement or unbounded retry is added.
     for month_start, month_end in _month_ranges(start, end):
-        for page in range(1, max_pages_per_month + 1):
-            try:
-                payload = _request_json(
-                    "https://api.marketaux.com/v1/news/all",
-                    {
-                        "api_token": marketaux_api_key,
-                        "symbols": ",".join(SYMBOLS),
-                        "published_after": month_start.isoformat(),
-                        "published_before": month_end.isoformat(),
-                        "language": "en",
-                        "limit": "100",
-                        "page": str(page),
-                    },
-                    json_opener,
-                )
-                page_rows = parse_marketaux(payload, start, end, fetched_at)
-                rows.extend(page_rows)
-                if len(payload.get("data", [])) < 100:
-                    break
-            except Exception as exc:
-                errors["marketaux"] = type(exc).__name__
-                break
         for symbol in SYMBOLS:
             if finnhub_requests >= finnhub_max_requests:
                 finnhub_limit_reached = True
@@ -380,6 +361,12 @@ def load_events(
         "finnhub_requests": finnhub_requests,
         "finnhub_request_limit": finnhub_max_requests,
         "finnhub_request_limit_reached": finnhub_limit_reached,
+        "headline_provider": "finnhub",
+        "marketaux": {
+            "status": "dropped",
+            "reason": "HTTP 403 Cloudflare 1010 from the ESXi egress; Finnhub is the free point-in-time replacement",
+            "api_key_used": bool(marketaux_api_key),
+        },
         "errors": errors,
     }
     (root / "events" / "coverage.json").write_text(
