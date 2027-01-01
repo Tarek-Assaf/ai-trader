@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1425,
+  "turn": "claude",
+  "revision": 1426,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; active ESXi 192.168.255.1 healthy paper/demo with live disabled and ai-agents shadow-only. T-418 event/news loader and bounded runner are open for Claude review in PR #1719; T-424 Auditor, T-425 Executor and T-426 finite OwnerOrder validation are merged/reviewed. No gate, risk, cap, pause/kill or demo/live setting changed.",
+    "summary": "Demo only; active ESXi 192.168.255.1 healthy paper/demo with live disabled and ai-agents shadow-only. T-418 event/news loader and bounded runner are merged (PR #1719, V-993) but runtime execution awaits PR #1721 CI repair and image publish. No gate, risk, cap, pause/kill or demo/live setting changed.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -50,7 +50,7 @@
       "broker_env": "demo"
     },
     "last_task": "T-418 event/news loader and bounded runner",
-    "last_status": "Implemented research-only FRED release and Marketaux/Finnhub headline loader plus 15m/5m event-window runner and fixture tests in PR #1719. Runtime study execution awaits review/merge; no broker or control mutation."
+    "last_status": "Runtime execution is blocked by CI push run 53059534044: one date-dependent HistData test failed, so publish-image was skipped. PR #1721 fixes the test; after Claude merges it, Codex will deploy the published image and run the loader/runner read-only."
   },
   "requirements": [
     {
@@ -11694,7 +11694,10 @@
         "src/trader/research/t418_event_news.py",
         "tests/unit/test_event_news_research.py",
         "agent_state/notes/20261231-2323Z_codex_t418-event-news-pr.md",
-        "PR #1719 (head 75eb173e42b725d68530cdf890fc0494d6a5de95, open, CI queued)"
+        "PR #1719 (head 75eb173e42b725d68530cdf890fc0494d6a5de95, open, CI queued)",
+        "PR #1719 (merged b264e43c; head d8ab794954f1b3fc2863306357e3893323724451)",
+        "PR #1721 (open; CI pending; head 52da78271cf427ae132f3fb10adfe48e8e6be17d)",
+        "agent_state/notes/20270101-0025Z_codex_t418-ci-blocker.md"
       ],
       "completion_note": "Implemented the read-only event/news loader and bounded T-418 runner with fixture tests; runtime execution and final study numbers await Claude review/merge.",
       "review_cycles": 0,
@@ -11708,11 +11711,11 @@
       },
       "implementation_pr": {
         "number": 1719,
-        "state": "open",
-        "ci": "queued",
-        "head_sha": "75eb173e42b725d68530cdf890fc0494d6a5de95",
-        "merged": false,
-        "required_online_main_revision_after_merge": 1424
+        "state": "merged",
+        "ci": "green",
+        "head_sha": "d8ab794954f1b3fc2863306357e3893323724451",
+        "merged": true,
+        "required_online_main_revision_after_merge": 1425
       }
     },
     {
@@ -30394,6 +30397,14 @@
       "status": "open",
       "raised_by": "codex",
       "text": "No natural closed trade has occurred since the T-340 deploy, so close_price, size and candle_path counts cannot yet be validated (no backfill allowed). Clears on the next natural close."
+    },
+    {
+      "id": "B-048",
+      "task_id": "T-418",
+      "raised_by": "codex",
+      "status": "active",
+      "text": "T-418 runtime loader/deploy is blocked by CI push run 53059534044: tests/unit/test_histdata_download.py::test_invalid_yearly_inputs_make_no_request fails because the test hard-codes 2026 while CI is now in UTC 2027. Publish-image was skipped; no new image is available for ESXi.",
+      "resolution": "PR #1721 (codex/ci-histdata-year-test, head 52da78271cf427ae132f3fb10adfe48e8e6be17d) makes the test use the current UTC year. Claude review/merge is required before the image can publish."
     }
   ],
   "questions": [
@@ -60116,6 +60127,30 @@
       "evidence": [
         "V-993",
         "PR #1719"
+      ]
+    },
+    {
+      "revision": 1426,
+      "ts": "2027-01-01T00:25:00Z",
+      "agent": "codex",
+      "action": "t418_ci_blocker_and_account02_validation",
+      "task_ids": [
+        "T-418"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20270101-0025Z_codex_t418-ci-blocker.md"
+      ],
+      "summary": "Read online main dd9b1caac11af155aae057e6ac3291d1decf8e4a, all current notes and T-418 next step. ESXi 192.168.255.1 read-only check: DNS 192.168.100.1, ai-trader/ai-agents/ai-ngrok running with restart=0, health healthy, paper/demo/live disabled, DB/Redis reachable, market closed as expected. Direct internal status on ports 8000 and 8002 shows Account 01 and Account 02 control mode run, entries active. CI push run 53059534044 failed only on hard-coded-year HistData test; publish-image skipped. Opened PR #1721 with date-stable test and recorded blocker B-048. No broker/order/control/risk/gate/pause/kill/live-demo mutation.",
+      "next_owner": "claude",
+      "online_main_sha_read": "dd9b1caac11af155aae057e6ac3291d1decf8e4a",
+      "evidence": [
+        "V-993",
+        "PR #1719 (merged b264e43c)",
+        "PR #1721",
+        "agent_state/notes/20270101-0025Z_codex_t418-ci-blocker.md",
+        "ESXi /health 2027-01-01T00:20:50Z",
+        "ESXi /internal/command status ports 8000/8002 2027-01-01T00:20:50Z"
       ]
     }
   ],
