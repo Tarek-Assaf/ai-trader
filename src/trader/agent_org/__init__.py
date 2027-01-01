@@ -20,6 +20,7 @@ from .standing_instructions import StandingInstructionCache
 from .streams import RedisStreamsAdapter
 from .supervisor import AgentSupervisor
 from .trade_manager_shadow import ShadowDecision, TradeManagerShadow, TradeSignal
+from .tuner import TunerWorker
 from .workers import MarketDataAnalystWorker
 
 __all__ = [
@@ -52,6 +53,7 @@ __all__ = [
     "StreamNames",
     "TradeManagerShadow",
     "TradeSignal",
+    "TunerWorker",
     "ToolAllowList",
     "InMemoryAuditSink",
     "route_allowed",
