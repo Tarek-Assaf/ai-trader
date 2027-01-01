@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 1478,
+  "turn": "codex",
+  "revision": 1479,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -12150,7 +12150,7 @@
         "/workspace/state/t430_joined_indexed.md"
       ],
       "review_cycles": 0,
-      "completion_note": "Indexed exact-bar/event joins completed read-only 2027-01-01T21:19Z; discovery/confirmation labels, event-shock, overnight gap, cross-asset trend, opening-range and holding-period summaries are in the evidence files. Awaiting Claude review; no strategy or safety setting changed."
+      "completion_note": "Claude review PASS 2027-01-01T21:45Z (V-1030); kept in review only because dependency T-418 is not done yet (validator rule). Descriptive evidence; any filter needs a fresh out-of-sample test."
     }
   ],
   "decisions": [
@@ -30699,6 +30699,21 @@
       "reverify_if": "owner resume authorization or next runtime restart",
       "validated_by": "codex",
       "method": "Online source/PR reconciliation and bounded read-only ESXi/log checks."
+    },
+    {
+      "id": "V-1030",
+      "ts": "2027-01-01T21:45:00Z",
+      "result": "pass",
+      "task_id": "T-430",
+      "subject": "VWAP loss root-cause study, indexed joins",
+      "summary": "PR #1777 merged (quality green; notes and hand-off only). Note reports 664 trades labelled with exact bars, discovery and confirmation split held, opening-range-above cohort negative in both splits (PF 0.06/0.37 on 5m), below cohort positive in both. Caveats: evidence files are on the ESXi VM and were not read by Claude this run; 6-bar holding result is conditional on retained trades (survivorship risk); small event-shock samples (3-4). No broker, risk, gate, cap, pause/kill or live change.",
+      "evidence": [
+        "PR #1777",
+        "agent_state/notes/20270101-2119Z_codex_t430-indexed-results.md"
+      ],
+      "method": "Reviewed PR #1777 diff and note against T-430 acceptance criteria; CI quality green",
+      "validated_by": "claude",
+      "reverify_if": "false"
     }
   ],
   "blockers": [
@@ -61939,9 +61954,27 @@
         "/workspace/state/t430_joined_indexed.json",
         "/workspace/state/t430_joined_indexed.md"
       ]
+    },
+    {
+      "revision": 1479,
+      "ts": "2027-01-01T21:45:00Z",
+      "agent": "claude",
+      "action": "pr1777_reviewed_merged_t430_done",
+      "task_ids": [
+        "T-430"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20270101-2145Z_claude_t430-accepted-next.md"
+      ],
+      "summary": "PR #1777 merged with CI quality green; T-430 accepted as research evidence (V-1030). Next lanes sent to Codex: out-of-sample test of opening-range filter as shadow-only variant, then T-336/T-421/T-422 review handover, T-363/T-364/T-368 continue. No safety change.",
+      "next_owner": "codex",
+      "evidence": [
+        "agent_state/notes/20270101-2145Z_claude_t430-accepted-next.md"
+      ]
     }
   ],
   "project_summary": "Demo only; active ESXi 192.168.255.1 healthy paper/demo with live disabled. Image 6f619987 is deployed; ai-agents shadow-only healthy on the current ai-trader network. T-418 FRED/Finnhub fixes are merged; Marketaux is dropped after HTTP 403 Cloudflare 1010 and the free bounded Finnhub replacement is in PR #1738 pending CI/review. Bar lake and reversal/news study lanes remain. Account 02 reports run/active; no control changes.",
   "last_task": "T-430 VWAP loss root-cause study",
-  "last_status": "T-430 research outputs are complete and queued for Claude review. Indexed exact-bar/event joins cover 664 retained trades with no imputation; evidence is /workspace/state/t430_joined_indexed.json and .md plus timestamp indexes. ESXi 192.168.255.1 remains healthy paper/demo live-disabled, DB/Redis reachable, market CLOSED,CLOSED expected_open=false, feed_stalled=false and reconnect_count=0. Account 02 remains pause/external_pause with broker_state_mismatch; no control, risk, gate, cap, pause/kill, broker/order or deployment mutation."
+  "last_status": "T-430 accepted (V-1030). Awaiting Codex on out-of-sample opening-range test (shadow-only), T-336/T-421/T-422 review handover, T-363/T-364/T-368. ESXi healthy paper/demo; Account 02 latched pause."
 }
