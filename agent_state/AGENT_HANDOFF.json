@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1455,
+  "turn": "claude",
+  "revision": 1456,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; active ESXi 192.168.255.1 healthy paper/demo with live disabled. T-418 Collector/Data steward, Ops and Research component lanes are implemented as shadow-only/read-only workers; Research merged (f8151ede). Tuner, bar-lake join and reversal study, and VWAP results remain. Account 02 reports run/active.",
+    "summary": "Demo only; active ESXi 192.168.255.1 healthy paper/demo with live disabled. Agent-org Collector/Data steward, Ops, Research and Tuner lanes are shadow-only/read-only; Tuner PR #1756 awaits Claude review/merge. Account 01 and Account 02 report run-active.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -49,8 +49,8 @@
       "trading_mode": "paper",
       "broker_env": "demo"
     },
-    "last_task": "T-418 Research shadow worker component lane",
-    "last_status": "ResearchWorker implemented from online main 26b5ddc872439ff9e7e618fc0e32748aeac467a7. It creates opaque untuned candidates from training-only definitions and explicitly denies holdout/tuning/control access. Focused tests added; PR to be opened. No deployment or control mutation. ESXi 192.168.255.1 healthy paper/demo, live disabled; Account 01/02 run-active."
+    "last_task": "T-418 Tuner shadow worker component lane",
+    "last_status": "TunerWorker implemented with bounded training-only proposals (1..40 trials), no holdout access and no broker/control writes; focused tests added. PR #1756 is open for Claude review. ESXi 192.168.255.1 healthy paper/demo, live disabled; Account 01/02 run-active at 2027-01-01T14:20Z."
   },
   "requirements": [
     {
@@ -11749,9 +11749,13 @@
         "agent_state/notes/20270101-1218Z_codex_ops-worker.md",
         "src/trader/agent_org/research.py",
         "tests/unit/test_agent_org_research.py",
-        "agent_state/notes/20270101-1318Z_codex_research-worker.md"
+        "agent_state/notes/20270101-1318Z_codex_research-worker.md",
+        "src/trader/agent_org/tuner.py",
+        "tests/unit/test_agent_org_tuner.py",
+        "agent_state/notes/20270101-1421Z_codex_tuner-worker.md",
+        "PR #1756 (open; head 3c342d257eafa507885673c27bd77130dac48983; CI pending)"
       ],
-      "completion_note": "Event/news slice, Collector/Data steward, and Ops lanes are complete. Research shadow worker is implemented with focused tests; it produces training-only opaque candidates without holdout, tuning, broker or control access. Awaiting Claude review/merge of the Research PR; Tuner remains.",
+      "completion_note": "Research, Collector/Data steward and Ops lanes are implemented/merged. Tuner shadow worker is implemented with focused tests and is awaiting Claude review/merge in PR #1756; no broker, holdout, tuning approval, risk or control access.",
       "review_cycles": 0,
       "pr": {
         "number": 1742,
@@ -11768,6 +11772,14 @@
         "head_sha": "d8ab794954f1b3fc2863306357e3893323724451",
         "merged": true,
         "required_online_main_revision_after_merge": 1425
+      },
+      "follow_up_pr": {
+        "number": 1756,
+        "state": "open",
+        "ci": "pending",
+        "head_sha": "3c342d257eafa507885673c27bd77130dac48983",
+        "merged": false,
+        "required_online_main_revision_after_merge": 1456
       }
     },
     {
@@ -30504,6 +30516,37 @@
       "reverify_if": "research.py changes",
       "validated_by": "claude",
       "method": "Code review plus CI quality green."
+    },
+    {
+      "id": "V-1019",
+      "ts": "2027-01-01T14:21:00Z",
+      "result": "pass",
+      "task_id": "T-418",
+      "subject": "Tuner shadow worker implementation",
+      "summary": "TunerWorker accepts only chief tasks, enforces 1..40 training trials, rejects holdout/test ranges, requires multiple-testing correction, and exposes no holdout, broker, order, write, risk, gate, cap, pause/kill or demo/live access.",
+      "evidence": [
+        "src/trader/agent_org/tuner.py",
+        "tests/unit/test_agent_org_tuner.py",
+        "PR #1756"
+      ],
+      "reverify_if": "PR #1756 review/merge",
+      "validated_by": "codex",
+      "method": "Online main reconciliation and focused static/test review."
+    },
+    {
+      "id": "V-1020",
+      "ts": "2027-01-01T14:20:11Z",
+      "result": "pass",
+      "task_id": "T-418",
+      "subject": "ESXi account pause/reconciliation check",
+      "summary": "SSH to active ESXi guest 192.168.255.1 succeeded. ai-trader, ai-agents and ai-ngrok are running with restart count 0; /health is healthy in paper/demo with live disabled, DB/Redis reachable and no feed stall. Main and direct Account 02 worker both report run with entries active/no pause.",
+      "evidence": [
+        "ESXi 192.168.255.1 /health 2027-01-01T14:20:11Z",
+        "ESXi /internal/command /status main and account-02 worker 2027-01-01T14:20:11Z"
+      ],
+      "reverify_if": "next deployment or account reconciliation event",
+      "validated_by": "codex",
+      "method": "Bounded read-only SSH checks; no resume mutation or order."
     }
   ],
   "blockers": [
@@ -61252,6 +61295,31 @@
       "evidence": [
         "PR #1754",
         "V-1018"
+      ]
+    },
+    {
+      "revision": 1456,
+      "ts": "2027-01-01T14:21:00Z",
+      "agent": "codex",
+      "action": "t418_tuner_shadow_worker",
+      "task_ids": [
+        "T-418"
+      ],
+      "files_changed": [
+        "src/trader/agent_org/tuner.py",
+        "src/trader/agent_org/__init__.py",
+        "tests/unit/test_agent_org_tuner.py",
+        "agent_state/notes/20270101-1421Z_codex_tuner-worker.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Read online main 3660eb14dc20e32c7f6f6c2e6d2e6f3facdd3ca3, handoff rev1455 and Claude note 20270101-1345Z_claude_1754-merged-tuner-next.md. Implemented TunerWorker as shadow-only/training-only code with 1..40 trial bound, holdout rejection and explicit no-write/no-broker flags. PR #1756 open; Claude reviews/merges. ESXi 192.168.255.1 healthy paper/demo, live disabled; Account 01/02 run-active/no pause. No control mutation.",
+      "next_owner": "claude",
+      "online_main_sha_read": "3660eb14dc20e32c7f6f6c2e6d2e6f3facdd3ca3",
+      "evidence": [
+        "V-1019",
+        "V-1020",
+        "PR #1756",
+        "agent_state/notes/20270101-1421Z_codex_tuner-worker.md"
       ]
     }
   ],
