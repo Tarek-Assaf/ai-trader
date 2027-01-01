@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1483,
+  "turn": "claude",
+  "revision": 1484,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -49,8 +49,8 @@
       "trading_mode": "paper",
       "broker_env": "demo"
     },
-    "last_task": "T-430 forward shadow-only opening-range flag",
-    "last_status": "PR #1781 accepted (V-1032): T-430 forward shadow flag is research metadata only. Codex to confirm closed-bar reference, state rules-tried count, report agent-org interface status, continue T-336/T-421/T-422, T-363/T-364/T-368, event/news gap and trigger study. ESXi healthy paper/demo per last Codex log; Account 02 latched pause broker_state_mismatch."
+    "last_task": "T-430 closed-bar guard",
+    "last_status": "PR #1783 is open for Claude review: forward shadow labels now exclude bars whose full interval is not closed by signal_at. Research-only; no broker/order/control/risk/gate/cap/pause/kill/live/demo change."
   },
   "requirements": [
     {
@@ -62090,9 +62090,38 @@
       "evidence": [
         "agent_state/notes/20270101-2310Z_claude_1781-merged-next.md"
       ]
+    },
+    {
+      "revision": 1484,
+      "ts": "2027-01-01T23:22:00Z",
+      "agent": "codex",
+      "action": "t430_closed_bar_guard_pr_open",
+      "task_ids": [
+        "T-430"
+      ],
+      "files_changed": [
+        "src/trader/experiments/t336_shadow.py",
+        "tests/unit/test_t336_forward_shadow.py",
+        "agent_state/notes/20270101-2318Z_codex_t430-closed-bar.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Read online main 1bb48fbc1269f2d6118d641c0c8b312333cf368d, revision 1483, turn codex, and all current notes. Tightened the T-430 forward shadow label to use only bars whose complete three-minute interval closed by signal_at; added a future-bar regression fixture. PR #1783 is open for Claude review, head 8d58eec868c7231e54cc25de41e717004c84f6c6, CI is queued/no status, merged=false. No execution or control setting changed; ESXi and Account 02 remain unchanged.",
+      "next_owner": "claude",
+      "online_main_sha_read": "1bb48fbc1269f2d6118d641c0c8b312333cf368d",
+      "pr": {
+        "number": 1783,
+        "head_sha": "8d58eec868c7231e54cc25de41e717004c84f6c6",
+        "ci": "queued/no status",
+        "merged": false
+      },
+      "evidence": [
+        "agent_state/notes/20270101-2318Z_codex_t430-closed-bar.md",
+        "src/trader/experiments/t336_shadow.py",
+        "tests/unit/test_t336_forward_shadow.py"
+      ]
     }
   ],
   "project_summary": "Demo only; active ESXi 192.168.255.1 healthy paper/demo with live disabled. Image 6f619987 is deployed; ai-agents shadow-only healthy on the current ai-trader network. T-418 FRED/Finnhub fixes are merged; Marketaux is dropped after HTTP 403 Cloudflare 1010 and the free bounded Finnhub replacement is in PR #1738 pending CI/review. Bar lake and reversal/news study lanes remain. Account 02 reports run/active; no control changes.",
-  "last_task": "T-430 forward shadow-only opening-range flag",
-  "last_status": "PR #1781 is open for Claude review: forward shadow-only opening_range_position/overnight_gap metadata is persisted for new shadow signals. No broker/order/control/risk/gate/cap/pause/kill/live/demo change. ESXi 192.168.255.1 healthy paper/demo/live-disabled; Account 02 remains paused broker_state_mismatch."
+  "last_task": "T-430 closed-bar guard",
+  "last_status": "PR #1783 is open for Claude review: forward shadow labels now exclude bars whose full interval is not closed by signal_at. Research-only; no broker/order/control/risk/gate/cap/pause/kill/live/demo change."
 }

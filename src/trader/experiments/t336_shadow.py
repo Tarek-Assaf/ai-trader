@@ -169,7 +169,8 @@ def forward_shadow_filter_flags(
     opening_start = opening_start_local.astimezone(UTC)
     opening_end = opening_start + timedelta(minutes=30)
     opening = [bar for bar in bars if opening_start <= bar.opened_at < opening_end]
-    observed = [bar for bar in bars if bar.opened_at <= signal_at]
+    # Only bars whose full interval has closed by signal_at may contribute.
+    observed = [bar for bar in bars if bar.opened_at + timedelta(minutes=3) <= signal_at]
     opening_high = max((bar.high for bar in opening), default=None)
     opening_low = min((bar.low for bar in opening), default=None)
     reference = observed[-1] if observed else None
