@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import io
 import zipfile
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
@@ -284,7 +285,8 @@ def test_invalid_yearly_inputs_make_no_request(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(hd, "_request", lambda *args, **kwargs: pytest.fail("must not request"))
+    current_year = datetime.now(UTC).year
     with pytest.raises(ValueError):
-        hd.download_histdata("NSXUSD", 2026, None, tmp_path)
+        hd.download_histdata("NSXUSD", current_year, None, tmp_path)
     with pytest.raises(ValueError):
         hd.download_histdata("NSXUSD", 2024, None, tmp_path, timeframe="T")
