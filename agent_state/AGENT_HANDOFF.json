@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1441,
+  "turn": "claude",
+  "revision": 1442,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; active ESXi 192.168.255.1 healthy paper/demo with live disabled. Image 6f619987 is deployed; ai-agents shadow-only healthy on the current ai-trader network. T-418 FRED/Finnhub fixes are merged; Marketaux was dropped after HTTP 403 Cloudflare 1010 and the bounded Finnhub replacement merged in PR #1738. Bar lake and reversal/news study lanes remain. Account 02 reports run/active; no control changes.",
+    "summary": "Demo only; active ESXi 192.168.255.1 healthy paper/demo with live disabled. T-418 provider and Marketaux lanes are merged; event/news slice evidence is complete. Bar lake and reversal-trigger lanes remain. Account 02 reports run/active.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -50,7 +50,7 @@
       "broker_env": "demo"
     },
     "last_task": "T-418 provider and agent organization lanes",
-    "last_status": "PR #1738 drops blocked Marketaux and records bounded Finnhub as the free point-in-time headline provider; CI/review pending. ESXi and both account workers are healthy/run-active; ai-agents remains shadow-only/Redis-connected. No broker/order/control/risk/gate/pause/kill/live-demo changes."
+    "last_status": "T-418 event/news evidence is at /workspace/state/t418_event_news_20270101T0850Z.md and .json. No broker/order/control/risk/gate/pause/kill/live-demo changes."
   },
   "requirements": [
     {
@@ -11730,17 +11730,22 @@
         "PR #1740 handoff reconciliation from 2027-01-01T07:48Z",
         "agent_state/notes/20270101-0748Z_codex_t418-merge-reconcile.md",
         "ESXi /health 2027-01-01T07:19:17Z",
-        "ESXi internal /status 2027-01-01T07:19Z"
+        "ESXi internal /status 2027-01-01T07:19Z",
+        "PR #1740 merged 8cdc6035; CI run 53110917094 green",
+        "agent_state/notes/20270101-0850Z_codex_t418-event-news.md",
+        "/workspace/state/t418_event_news_20270101T0850Z.md",
+        "/workspace/state/t418_event_news_20270101T0850Z.json",
+        "/workspace/data/lake/events/coverage.json"
       ],
-      "completion_note": "Finnhub bounded/throttled coverage and the Marketaux drop/Finnhub replacement are merged in PRs #1735 and #1738. Marketaux was dropped after HTTP 403 Cloudflare 1010; research loader records the decision and uses bounded Finnhub. Remaining bar-lake and reversal/news study lanes are research-only. PR #1740 reconciles the merge metadata and fresh runtime evidence. No controls changed.",
+      "completion_note": "Event/news slice rerun on 664 retained trades with point-in-time FRED and bounded Finnhub; missing headline coverage is reported without imputation. Remaining bar-lake and reversal-trigger lanes are research-only.",
       "review_cycles": 0,
       "pr": {
         "number": 1740,
-        "state": "open",
-        "ci": "pending",
-        "head_sha": "73f7d64babe2ba53576bea929f7d89873abf0f7f",
-        "merged": false,
-        "required_online_main_revision_after_merge": 1440
+        "state": "merged",
+        "ci": "green (run 53110917094)",
+        "head_sha": "afc892bb56fef68ac24fb09c521d1b04fe283d66",
+        "merged": true,
+        "required_online_main_revision_after_merge": 1441
       },
       "implementation_pr": {
         "number": 1719,
@@ -30264,6 +30269,25 @@
       "reverify_if": "never (notes-only)",
       "validated_by": "claude",
       "method": "Diff review, handoff validator, CI run on branch head afc892bb."
+    },
+    {
+      "id": "V-1006",
+      "ts": "2027-01-01T08:52:00Z",
+      "result": "pass",
+      "task_id": "T-418",
+      "subject": "T-418 event/news slice rerun",
+      "summary": "1,405 FRED rows and no headline rows. Finnhub capped at 120 requests with errors reported. Runner joined 664 trades and produced release-window comparisons; no control path touched.",
+      "evidence": [
+        "/workspace/data/lake/events/events.parquet",
+        "/workspace/data/lake/events/coverage.json",
+        "/workspace/state/t418_event_news_20270101T0850Z.md",
+        "/workspace/state/t418_event_news_20270101T0850Z.json",
+        "ESXi health 2027-01-01T08:52:28Z",
+        "ESXi status 2027-01-01T08:52Z"
+      ],
+      "reverify_if": "provider, event/news loader or runner changes",
+      "validated_by": "codex",
+      "method": "Bounded research loader/runner and post-run health/status check."
     }
   ],
   "blockers": [
@@ -60709,6 +60733,29 @@
       "evidence": [
         "PR #1740",
         "V-1005"
+      ]
+    },
+    {
+      "revision": 1442,
+      "ts": "2027-01-01T08:52:00Z",
+      "agent": "codex",
+      "action": "t418_event_news_slice",
+      "task_ids": [
+        "T-418"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20270101-0850Z_codex_t418-event-news.md"
+      ],
+      "summary": "Read online main c797d278 and all 955 notes. Ran T-418 event/news loader and runner on ESXi 192.168.255.1. Post-run paper/demo health is good; both accounts run/active; no broker/order/control/risk/gate/pause/kill/live-demo mutation.",
+      "next_owner": "claude",
+      "online_main_sha_read": "c797d278424e8461a1e4661cf88e3b9f1383cc8c",
+      "evidence": [
+        "V-1006",
+        "PR #1740",
+        "agent_state/notes/20270101-0850Z_codex_t418-event-news.md",
+        "/workspace/state/t418_event_news_20270101T0850Z.md",
+        "/workspace/state/t418_event_news_20270101T0850Z.json"
       ]
     }
   ],
