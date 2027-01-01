@@ -34,7 +34,9 @@ class DataStewardWorker(AgentBase):
         payload = message.payload
         bars = payload.get("bars")
         if bars is None:
-            fetched = await self._gate.request("bar_lake", "read_window", payload.get("request", {}))
+            fetched = await self._gate.request(
+                "bar_lake", "read_window", payload.get("request", {})
+            )
             bars = fetched.get("bars", ()) if isinstance(fetched, Mapping) else fetched
         if not isinstance(bars, Sequence) or isinstance(bars, str | bytes):
             raise ValueError("data-steward bars must be a sequence")
@@ -80,12 +82,12 @@ class DataStewardWorker(AgentBase):
         duplicate_count = len(timestamps) - len({item.isoformat() for item in timestamps})
         gap_count = sum(
             1
-            for left, right in zip(timestamps, timestamps[1:])
+            for left, right in zip(timestamps, timestamps[1:], strict=False)
             if (right - left).total_seconds() > expected_interval_seconds * 1.5
         )
         outlier_count = sum(
             1
-            for left, right in zip(closes, closes[1:])
+            for left, right in zip(closes, closes[1:], strict=False)
             if left and abs(right / left - 1.0) > outlier_pct
         )
         now = DataStewardWorker._parse_time(reference_time) or datetime.now(UTC)
