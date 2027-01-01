@@ -109,6 +109,7 @@ def test_runner_joins_event_windows_and_writes_report(tmp_path: Path) -> None:
     assert output.exists()
     assert output.with_suffix(".json").exists()
 
+
 def test_load_events_bounds_finnhub_and_reports_coverage(tmp_path: Path) -> None:
     def opener(request: urllib.request.Request) -> bytes:
         url = str(getattr(request, "full_url", ""))

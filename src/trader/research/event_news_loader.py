@@ -289,8 +289,7 @@ def load_events(
     errors: dict[str, Any] = {}
     missing_releases: list[str] = []
     finnhub_coverage: dict[str, dict[str, Any]] = {
-        symbol: {"requested": 0, "succeeded": 0, "rows": 0, "errors": {}}
-        for symbol in SYMBOLS
+        symbol: {"requested": 0, "succeeded": 0, "rows": 0, "errors": {}} for symbol in SYMBOLS
     }
     finnhub_requests = 0
     finnhub_limit_reached = False
