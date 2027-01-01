@@ -364,7 +364,10 @@ def load_events(
         "headline_provider": "finnhub",
         "marketaux": {
             "status": "dropped",
-            "reason": "HTTP 403 Cloudflare 1010 from the ESXi egress; Finnhub is the free point-in-time replacement",
+            "reason": (
+                "HTTP 403 Cloudflare 1010 from the ESXi egress; "
+                "Finnhub is the free point-in-time replacement"
+            ),
             "api_key_used": bool(marketaux_api_key),
         },
         "errors": errors,
