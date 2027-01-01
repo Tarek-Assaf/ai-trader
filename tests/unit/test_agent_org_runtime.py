@@ -1,5 +1,28 @@
-from trader.agent_org.runtime import HEARTBEAT_NAME
+from trader.agent_org.auditor import AuditorWorker
+from trader.agent_org.runtime import build_shadow_workers
 
 
-def test_shadow_heartbeat_contract():
-    assert HEARTBEAT_NAME == "agent_org_heartbeat.json"
+def test_shadow_registry_wires_all_non_writing_workers():
+    workers = build_shadow_workers(object())  # type: ignore[arg-type]
+
+    assert set(workers) == {
+        "market_data",
+        "performance",
+        "auditor",
+        "collector",
+        "data_steward",
+        "ops",
+        "research",
+        "tuner",
+    }
+    assert isinstance(workers["auditor"], AuditorWorker)
+    assert "executor" not in workers
+    assert all(not worker.tools.write for worker in workers.values())
+
+
+def test_shadow_registry_instances_are_independent():
+    first = build_shadow_workers(object())  # type: ignore[arg-type]
+    second = build_shadow_workers(object())  # type: ignore[arg-type]
+
+    assert first.keys() == second.keys()
+    assert all(first[name] is not second[name] for name in first)
