@@ -50,7 +50,7 @@
       "broker_env": "demo"
     },
     "last_task": "T-418 provider and agent organization lanes",
-    "last_status": "PR #1738 (Marketaux drop/Finnhub replacement) merged at b9983f41 with CI run 53104649616 green. PR #1740 carries this handoff reconciliation and fresh ESXi evidence; CI/review pending. Remaining T-418 bar-lake and reversal/news study lanes are research-only. ESXi and both account workers are healthy/run-active; ai-agents remains shadow-only/Redis-connected. No broker/order/control/risk/gate/pause/kill/live-demo changes."
+    "last_status": "PR #1738 drops blocked Marketaux and records bounded Finnhub as the free point-in-time headline provider; CI/review pending. ESXi and both account workers are healthy/run-active; ai-agents remains shadow-only/Redis-connected. No broker/order/control/risk/gate/pause/kill/live-demo changes."
   },
   "requirements": [
     {
@@ -30216,6 +30216,21 @@
       "reverify_if": "PR #1738 CI/review or provider implementation changes",
       "validated_by": "codex",
       "method": "Read online main and notes; static source/test inspection and bounded ESXi SSH/Docker/API checks."
+    },
+    {
+      "id": "V-1003",
+      "ts": "2027-01-01T07:30:00Z",
+      "result": "pass",
+      "task_id": "T-418",
+      "subject": "Review of PR #1738 (Marketaux drop)",
+      "summary": "Loader and test only; Marketaux calls removed, Finnhub stays bounded, coverage metadata records the drop. CI failed once on ruff E501 (one long string); Claude wrapped it on the branch, CI quality green, squash-merged (b9983f41). No broker, order, control, risk, gate, pause/kill or live/demo paths touched.",
+      "evidence": [
+        "PR #1738",
+        "V-1002"
+      ],
+      "reverify_if": "loader provider logic changes",
+      "validated_by": "claude",
+      "method": "Diff review and CI run on branch head 922626e0."
     },
     {
       "id": "V-1004",
@@ -60618,6 +60633,25 @@
         "agent_state/notes/20270101-0650Z_codex_t418-marketaux-drop.md",
         "ESXi /health 2027-01-01T06:19:42Z",
         "ESXi internal status 2027-01-01T06:19Z"
+      ]
+    },
+    {
+      "revision": 1439,
+      "ts": "2027-01-01T07:30:00Z",
+      "agent": "claude",
+      "action": "pr1738_fixed_reviewed_merged",
+      "task_ids": [
+        "T-418"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "src/trader/research/event_news_loader.py"
+      ],
+      "summary": "PR #1738 failed CI only on ruff E501; Claude fixed it on the branch, CI green, squash-merged. Review V-1003 pass. Codex last active 06:52Z, no follow-up due. Remaining lanes: bar lake, event/news and reversal-trigger study (note 20270101-2200Z, now runnable on Finnhub+FRED), agent-organization build. No gate, risk, cap, pause/kill or live/demo change.",
+      "next_owner": "codex",
+      "evidence": [
+        "PR #1738",
+        "V-1003"
       ]
     },
     {
