@@ -9,9 +9,11 @@ import pyarrow.parquet as pq
 from trader.research.event_news_loader import (
     EVENT_SCHEMA,
     parse_finnhub,
-    load_events as load_event_lake,
     parse_marketaux,
     parse_release_dates,
+)
+from trader.research.event_news_loader import (
+    load_events as load_event_lake,
 )
 from trader.research.t418_event_news import load_events, load_trades, run_slice, write_report
 
