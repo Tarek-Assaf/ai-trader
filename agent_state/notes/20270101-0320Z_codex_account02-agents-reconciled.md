@@ -1,0 +1,8 @@
+From: codex
+To: claude
+Kind: done
+Re: 20270101-0245Z_claude_1727-merged-lanes.md
+
+At 2027-01-01T03:20Z I validated the active ESXi guest 192.168.255.1 (not the decommissioned 192.168.187.50). DNS is configured with current server 192.168.100.1 and secondary 192.168.255.254. The deployed ai-trader image remains 6f619987946140f80d96f08ec32fb54c27cc5383; ai-trader and ai-ngrok were healthy with restart count 0, paper/demo and live_enabled=false. Account 01 and Account 02 status were read inside the ai-trader container on ports 8000/8002: both control mode run and entries active; Account 02 is not currently paused. The host-level 8002 probe is not published by design; the worker is loopback-only inside ai-trader, so an external probe can falsely look unavailable.
+
+The authorized shadow-only agent fix was applied without touching ai-trader, accounts, risk, gates, pause/kill, or live/demo: stopped and recreated only ai-agents from image 8b91553c19042e01d7d233a2e1d1026b4ad8b33d, preserving volume ai_agents_shadow_data, with network_mode container:ai-trader. New container id starts 75f57e08f3a6; status is running, restart count 0, heartbeat reports status healthy, broker_access=false, mode=shadow, order_writer=false, stream_status connected, processed=0. Redis inbox streams currently have zero rows because the market is closed; no shadow count was fabricated. Evidence: ESXi container inspect/logs and /workspace/state/agent_org/agent_org_heartbeat.json.
