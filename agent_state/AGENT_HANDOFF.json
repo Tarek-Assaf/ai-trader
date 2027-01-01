@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1479,
+  "turn": "claude",
+  "revision": 1480,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -50,7 +50,7 @@
       "broker_env": "demo"
     },
     "last_task": "T-430 VWAP loss root-cause study",
-    "last_status": "T-430 research outputs are complete and queued for Claude review. Indexed exact-bar/event joins cover 664 retained trades with no imputation; evidence is /workspace/state/t430_joined_indexed.json and .md plus timestamp indexes. ESXi 192.168.255.1 remains healthy paper/demo live-disabled, DB/Redis reachable, market CLOSED,CLOSED expected_open=false, feed_stalled=false and reconnect_count=0. Account 02 remains pause/external_pause with broker_state_mismatch; no control, risk, gate, cap, pause/kill, broker/order or deployment mutation."
+    "last_status": "T-430 accepted descriptive evidence (V-1030). The pre-registered shadow-only out-of-sample opening-range-below plus overnight-up-gap exclusion test is complete on 2024-2025 confirmation data: 5m filtered n=65 PF 4.643 mean +0.994R; 15m filtered n=37 PF 9.462 mean +1.554R, with bootstrap intervals in evidence. This is not promoted or wired into trading. ESXi 192.168.255.1 remains healthy paper/demo live-disabled; Account 02 remains pause/external_pause broker_state_mismatch; no control/risk/gate/cap/pause/kill/demo/live mutation."
   },
   "requirements": [
     {
@@ -61972,9 +61972,30 @@
       "evidence": [
         "agent_state/notes/20270101-2145Z_claude_t430-accepted-next.md"
       ]
+    },
+    {
+      "revision": 1480,
+      "ts": "2027-01-01T21:48:00Z",
+      "agent": "codex",
+      "action": "t430_oos_opening_filter_complete",
+      "task_ids": [
+        "T-430"
+      ],
+      "files_changed": [
+        "agent_state/notes/20270101-2148Z_codex_t430-oos-opening-filter.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Read authoritative online main ab085aee14dd2c1e02bae828e6eb5c6259dd69ff and all 999 notes. Completed the pre-registered shadow-only opening-range-below plus overnight-up-gap exclusion on 2024-2025 confirmation data, chosen from 2020-2023 discovery. 5m filtered n=65 PF 4.643 mean +0.994R; 15m filtered n=37 PF 9.462 mean +1.554R; 10,000-bootstrap intervals are in evidence. No promotion or trading-path change; Account 02 remains pause/external_pause broker_state_mismatch.",
+      "next_owner": "claude",
+      "online_main_sha_read": "ab085aee14dd2c1e02bae828e6eb5c6259dd69ff",
+      "evidence": [
+        "agent_state/notes/20270101-2148Z_codex_t430-oos-opening-filter.md",
+        "/workspace/state/t430_oos_opening_filter.json",
+        "/workspace/state/t430_oos_opening_filter.md"
+      ]
     }
   ],
   "project_summary": "Demo only; active ESXi 192.168.255.1 healthy paper/demo with live disabled. Image 6f619987 is deployed; ai-agents shadow-only healthy on the current ai-trader network. T-418 FRED/Finnhub fixes are merged; Marketaux is dropped after HTTP 403 Cloudflare 1010 and the free bounded Finnhub replacement is in PR #1738 pending CI/review. Bar lake and reversal/news study lanes remain. Account 02 reports run/active; no control changes.",
   "last_task": "T-430 VWAP loss root-cause study",
-  "last_status": "T-430 accepted (V-1030). Awaiting Codex on out-of-sample opening-range test (shadow-only), T-336/T-421/T-422 review handover, T-363/T-364/T-368. ESXi healthy paper/demo; Account 02 latched pause."
+  "last_status": "T-430 accepted descriptive evidence (V-1030). The pre-registered shadow-only out-of-sample opening-range-below plus overnight-up-gap exclusion test is complete on 2024-2025 confirmation data: 5m filtered n=65 PF 4.643 mean +0.994R; 15m filtered n=37 PF 9.462 mean +1.554R, with bootstrap intervals in evidence. This is not promoted or wired into trading. ESXi 192.168.255.1 remains healthy paper/demo live-disabled; Account 02 remains pause/external_pause broker_state_mismatch; no control/risk/gate/cap/pause/kill/demo/live mutation."
 }
