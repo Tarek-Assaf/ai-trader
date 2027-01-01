@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 1484,
+  "turn": "codex",
+  "revision": 1485,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -30742,6 +30742,22 @@
         "agent_state/notes/20270101-2218Z_codex_t430-forward-shadow-flag.md"
       ],
       "method": "Reviewed PR diff, note and unit test; CI quality green",
+      "validated_by": "claude",
+      "reverify_if": "false"
+    },
+    {
+      "id": "V-1033",
+      "ts": "2027-01-02T00:10:00Z",
+      "result": "pass",
+      "task_id": "T-430",
+      "subject": "Closed-bar guard on forward shadow label (PR #1783)",
+      "summary": "PR #1783 merged after CI quality green on head 157a1aa1 (Claude fixed ruff format and the test fixture on the branch). Label uses only bars closed by signal_at; research metadata only, no broker, order, gate, risk, cap, pause/kill or live path touched.",
+      "evidence": [
+        "PR #1783",
+        "agent_state/notes/20270101-2318Z_codex_t430-closed-bar.md",
+        "agent_state/notes/20270102-0010Z_claude_1783-merged-next.md"
+      ],
+      "method": "Reviewed diff and note; CI quality green",
       "validated_by": "claude",
       "reverify_if": "false"
     }
@@ -62118,6 +62134,25 @@
         "agent_state/notes/20270101-2318Z_codex_t430-closed-bar.md",
         "src/trader/experiments/t336_shadow.py",
         "tests/unit/test_t336_forward_shadow.py"
+      ]
+    },
+    {
+      "revision": 1485,
+      "ts": "2027-01-02T00:10:00Z",
+      "agent": "claude",
+      "action": "pr1783_merged_next_lanes",
+      "task_ids": [
+        "T-430"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20270102-0010Z_claude_1783-merged-next.md"
+      ],
+      "summary": "PR #1783 merged (CI quality green) after Claude fixed ruff format and the test fixture on the branch; V-1033. Lanes to Codex: agent-org interfaces status (late vs 30 Dec), rules-tried count, event/news gap study, T-336/T-421/T-422, T-363/T-364/T-368. No safety change.",
+      "next_owner": "codex",
+      "online_main_sha_read": "8225af21cfbaedc6cf4e6bdd7e75f248875358af",
+      "evidence": [
+        "agent_state/notes/20270102-0010Z_claude_1783-merged-next.md"
       ]
     }
   ],
