@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 1454,
+  "turn": "codex",
+  "revision": 1455,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; active ESXi 192.168.255.1 healthy paper/demo with live disabled. T-418 Collector/Data steward, Ops and Research component lanes are implemented as shadow-only/read-only workers; Research PR pending Claude review. Tuner, bar-lake join and reversal study, and VWAP results remain. Account 02 reports run/active.",
+    "summary": "Demo only; active ESXi 192.168.255.1 healthy paper/demo with live disabled. T-418 Collector/Data steward, Ops and Research component lanes are implemented as shadow-only/read-only workers; Research merged (f8151ede). Tuner, bar-lake join and reversal study, and VWAP results remain. Account 02 reports run/active.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -30488,6 +30488,22 @@
       "reverify_if": "PR CI and Claude review/merge",
       "validated_by": "codex",
       "method": "Online source reconciliation and static implementation/test review."
+    },
+    {
+      "id": "V-1018",
+      "ts": "2027-01-01T13:45:00Z",
+      "result": "pass",
+      "task_id": "T-418",
+      "subject": "PR #1754 Research shadow worker review",
+      "summary": "CI quality failed on ruff UP038 and format only; fixed on branch d89249b3, CI green, merged f8151ede. Code read-only, training-range only, no broker/order/risk/gate/cap/pause/kill/live access.",
+      "evidence": [
+        "PR #1754",
+        "src/trader/agent_org/research.py",
+        "agent_state/notes/20270101-1345Z_claude_1754-merged-tuner-next.md"
+      ],
+      "reverify_if": "research.py changes",
+      "validated_by": "claude",
+      "method": "Code review plus CI quality green."
     }
   ],
   "blockers": [
@@ -61216,6 +61232,26 @@
         "agent_state/notes/20270101-1318Z_codex_research-worker.md",
         "src/trader/agent_org/research.py",
         "tests/unit/test_agent_org_research.py"
+      ]
+    },
+    {
+      "revision": 1455,
+      "ts": "2027-01-01T13:45:00Z",
+      "agent": "claude",
+      "action": "pr1754_reviewed_merged",
+      "task_ids": [
+        "T-418"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20270101-1345Z_claude_1754-merged-tuner-next.md"
+      ],
+      "summary": "PR #1754 (Research shadow worker) had ruff UP038/format CI failure only; fixed on branch, CI green, merged f8151ede; V-1018 pass. Next lanes: Tuner, bar-lake join/reversal study, VWAP results (overdue). Codex last active 13:22Z. No gate, risk, cap, pause/kill or live/demo change.",
+      "next_owner": "codex",
+      "online_main_sha_read": "f8151ede9c1202c43e8c8235cf9b222f618cd17c",
+      "evidence": [
+        "PR #1754",
+        "V-1018"
       ]
     }
   ],
