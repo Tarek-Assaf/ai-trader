@@ -86,17 +86,25 @@ def parse_release_dates(
     start: datetime,
     end: datetime,
     fetched_at: datetime,
+    drop_counts: dict[str, int] | None = None,
 ) -> list[dict[str, Any]]:
+    def count_drop(reason: str) -> None:
+        if drop_counts is not None:
+            drop_counts[reason] = drop_counts.get(reason, 0) + 1
+
     rows: list[dict[str, Any]] = []
     for item in payload.get("release_dates", []):
         if not isinstance(item, Mapping):
+            count_drop("non_mapping")
             continue
-        raw = str(item.get("release_date", "")).strip()
+        raw = str(item.get("release_date") or item.get("date") or "").strip()
         if not raw:
+            count_drop("missing_date")
             continue
         try:
             event_day = date.fromisoformat(raw[:10])
         except ValueError:
+            count_drop("invalid_date")
             continue
         timestamp = datetime(event_day.year, event_day.month, event_day.day, tzinfo=UTC)
         if not (_utc(start) <= timestamp < _utc(end)):
@@ -136,7 +144,7 @@ def load_fred_releases(
     end: datetime,
     opener: JsonOpener,
     fetched_at: datetime,
-) -> tuple[list[dict[str, Any]], list[str]]:
+) -> tuple[list[dict[str, Any]], list[str], dict[str, int]]:
     base = "https://api.stlouisfed.org/fred"
     catalog_payload = _request_json(
         f"{base}/releases",
@@ -146,6 +154,7 @@ def load_fred_releases(
     catalog = catalog_payload.get("releases", [])
     rows: list[dict[str, Any]] = []
     missing: list[str] = []
+    drop_counts: dict[str, int] = {}
     for key in FRED_RELEASE_NAMES:
         release_id = _match_release_id(catalog, key)
         if release_id is None:
@@ -163,8 +172,8 @@ def load_fred_releases(
             },
             opener,
         )
-        rows.extend(parse_release_dates(payload, key, start, end, fetched_at))
-    return _dedupe(rows), missing
+        rows.extend(parse_release_dates(payload, key, start, end, fetched_at, drop_counts))
+    return _dedupe(rows), missing, drop_counts
 
 
 def parse_marketaux(
@@ -276,8 +285,9 @@ def load_events(
     rows: list[dict[str, Any]] = []
     errors: dict[str, str] = {}
     missing_releases: list[str] = []
+    fred_drop_counts: dict[str, int] = {}
     try:
-        fred_rows, missing_releases = load_fred_releases(
+        fred_rows, missing_releases, fred_drop_counts = load_fred_releases(
             fred_api_key, start, end, json_opener, fetched_at
         )
         rows.extend(fred_rows)
@@ -336,6 +346,8 @@ def load_events(
         "rows": len(unique),
         "coverage": coverage,
         "missing_releases": sorted(set(missing_releases)),
+        "fred_rows_dropped": sum(fred_drop_counts.values()),
+        "fred_drop_reasons": fred_drop_counts,
         "errors": errors,
     }
     (root / "events" / "coverage.json").write_text(

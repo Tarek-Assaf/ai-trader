@@ -25,6 +25,26 @@ def test_parse_release_dates_clips_and_normalizes() -> None:
     assert rows[0]["timestamp"].tzinfo == UTC
 
 
+def test_parse_release_dates_accepts_fred_date_field_and_counts_discards() -> None:
+    drops: dict[str, int] = {}
+    rows = parse_release_dates(
+        {
+            "release_dates": [
+                {"release_id": 10, "date": "2024-01-12"},
+                {"release_id": 10, "date": "not-a-date"},
+                {"release_id": 10},
+            ]
+        },
+        "CPI",
+        datetime(2024, 1, 1, tzinfo=UTC),
+        datetime(2024, 2, 1, tzinfo=UTC),
+        datetime(2024, 1, 1, tzinfo=UTC),
+        drops,
+    )
+    assert rows[0]["event_id"] == "fred:10:2024-01-12"
+    assert drops == {"invalid_date": 1, "missing_date": 1}
+
+
 def test_parse_headline_payloads_are_bounded() -> None:
     marketaux = parse_marketaux(
         {
