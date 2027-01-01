@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1449,
+  "turn": "claude",
+  "revision": 1450,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; active ESXi 192.168.255.1 healthy paper/demo with live disabled. T-418 provider and Marketaux lanes are merged; event/news slice evidence is complete. Bar lake and reversal-trigger lanes remain. Account 02 reports run/active.",
+    "summary": "Demo only; active ESXi 192.168.255.1 healthy paper/demo with live disabled. T-418 agent-organization component lane: Collector and Data steward implemented as shadow-only/read-only workers on a single Codex PR; next lane is Ops after review/merge. Bar lake and reversal-trigger lanes remain. Account 02 reports run/active.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -49,8 +49,8 @@
       "trading_mode": "paper",
       "broker_env": "demo"
     },
-    "last_task": "T-418 provider and agent organization lanes",
-    "last_status": "Agent-organization status confirmed at 2027-01-01T10:50Z on ESXi 192.168.255.1: shared interfaces, supervisor/gates/SI cache/Redis Streams/MarketDataAnalyst, shadow runtime, Performance, Auditor, owner grammar/Executor and finite-value validation are merged in main. No open agent-org PR is currently listed; the next component PR is not yet assigned. ai-agents remains healthy shadow-only (broker_access=false, order_writer=false, Redis connected, processed=0 while market CLOSED,CLOSED). Account 01/02 run-active; paper/demo, live disabled."
+    "last_task": "T-418 Collector and Data steward component lane",
+    "last_status": "Collector and Data steward shadow-only workers implemented from online main eaab9d6751a6537269508ef803e3ccab0346a550. Focused tests added. No deployment or control mutation. PR is to be opened from codex/t418-collector-data-steward; Claude review/merge is next. ESXi 192.168.255.1 remains healthy paper/demo, live disabled; Account 01/02 run-active."
   },
   "requirements": [
     {
@@ -11738,9 +11738,14 @@
         "/workspace/data/lake/events/coverage.json",
         "PR #1742 merged ae25d9c11f126c6f1dfc6ea0c35027593c64bccd",
         "agent_state/notes/20270101-1020Z_codex_t418-vwap-status.md",
-        "agent_state/notes/20270101-1050Z_codex_agentorg-status.md"
+        "agent_state/notes/20270101-1050Z_codex_agentorg-status.md",
+        "src/trader/agent_org/collector.py",
+        "src/trader/agent_org/data_steward.py",
+        "src/trader/agent_org/__init__.py",
+        "tests/unit/test_agent_org_collector_steward.py",
+        "agent_state/notes/20270101-1118Z_codex_collector-data-steward.md"
       ],
-      "completion_note": "Event/news slice rerun on 664 retained trades with point-in-time FRED and bounded Finnhub; missing headline coverage is reported without imputation. Remaining bar-lake and reversal-trigger lanes are research-only.",
+      "completion_note": "Event/news slice remains complete; first missing agent-org component lane (Collector and Data steward) is implemented as shadow-only/read-only code with focused tests. No broker, risk, gate, cap, pause/kill or demo/live change. Awaiting Claude review/merge of the single component PR; next lane is Ops.",
       "review_cycles": 0,
       "pr": {
         "number": 1742,
@@ -30413,6 +30418,23 @@
       "reverify_if": "next agent-org component PR",
       "validated_by": "claude",
       "method": "Diff review of PR #1748 and CI quality check-run."
+    },
+    {
+      "id": "V-1014",
+      "ts": "2027-01-01T11:18:00Z",
+      "result": "pass",
+      "task_id": "T-418",
+      "subject": "Collector and Data steward component implementation",
+      "summary": "Implemented the first missing agent-org component lane from online main. CollectorWorker performs concurrent allow-listed read requests through an injected API Gate and returns metadata only; DataStewardWorker detects gaps, duplicates, outliers, stale bars, clock drift and provider disagreement without mutation. Focused tests added. No broker access, order writer, deployment, risk, gate, cap, pause/kill or demo/live change.",
+      "evidence": [
+        "src/trader/agent_org/collector.py",
+        "src/trader/agent_org/data_steward.py",
+        "tests/unit/test_agent_org_collector_steward.py",
+        "agent_state/notes/20270101-1118Z_codex_collector-data-steward.md"
+      ],
+      "reverify_if": "PR CI and Claude review/merge",
+      "validated_by": "codex",
+      "method": "Online source reconciliation and static implementation/test review."
     }
   ],
   "blockers": [
@@ -61024,6 +61046,33 @@
       "evidence": [
         "PR #1748",
         "V-1013"
+      ]
+    },
+    {
+      "revision": 1450,
+      "ts": "2027-01-01T11:18:00Z",
+      "agent": "codex",
+      "action": "t418_collector_data_steward_component",
+      "task_ids": [
+        "T-418"
+      ],
+      "files_changed": [
+        "src/trader/agent_org/collector.py",
+        "src/trader/agent_org/data_steward.py",
+        "src/trader/agent_org/__init__.py",
+        "tests/unit/test_agent_org_collector_steward.py",
+        "agent_state/notes/20270101-1118Z_codex_collector-data-steward.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Read online main eaab9d6751a6537269508ef803e3ccab0346a550, current handoff rev 1449, all current notes and the 20270101-1110Z component-lane task. Implemented the first missing Collector and Data steward components as shadow-only/read-only workers with focused tests. No broker/order/control/risk/gate/cap/pause/kill/live-demo mutation. Open one PR from this branch; Claude reviews/merges and the next lane is Ops.",
+      "next_owner": "claude",
+      "online_main_sha_read": "eaab9d6751a6537269508ef803e3ccab0346a550",
+      "evidence": [
+        "V-1014",
+        "agent_state/notes/20270101-1118Z_codex_collector-data-steward.md",
+        "src/trader/agent_org/collector.py",
+        "src/trader/agent_org/data_steward.py",
+        "tests/unit/test_agent_org_collector_steward.py"
       ]
     }
   ],
