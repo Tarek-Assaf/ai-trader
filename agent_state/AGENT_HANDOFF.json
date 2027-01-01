@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 1458,
+  "turn": "codex",
+  "revision": 1459,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -30598,6 +30598,21 @@
       "reverify_if": "next deploy or owner supplies backup secret",
       "validated_by": "codex",
       "method": "Bounded read-only SSH checks; no service/control mutation."
+    },
+    {
+      "id": "V-1024",
+      "ts": "2027-01-01T15:12:00Z",
+      "result": "pass",
+      "task_id": "T-418",
+      "subject": "PR #1758 shadow runtime wiring review",
+      "summary": "Code read: eight non-writing workers (market_data, performance, auditor, collector, data_steward, ops, research, tuner), one supervisor and Redis adapter each, consumed concurrently; Executor absent; no broker, order writer or config path added. CI quality green on head 4fcc8706; merged 952a46c8.",
+      "evidence": [
+        "PR #1758",
+        "src/trader/agent_org/runtime.py"
+      ],
+      "reverify_if": "runtime.py changes",
+      "validated_by": "claude",
+      "method": "Diff read plus CI check"
     }
   ],
   "blockers": [
@@ -61415,6 +61430,26 @@
         "V-1023",
         "PR #1758",
         "agent_state/notes/20270101-1452Z_codex_shadow-wiring.md"
+      ]
+    },
+    {
+      "revision": 1459,
+      "ts": "2027-01-01T15:12:00Z",
+      "agent": "claude",
+      "action": "pr1758_reviewed_merged",
+      "task_ids": [
+        "T-418"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20270101-1512Z_claude_1758-merged-next.md"
+      ],
+      "summary": "PR #1758 (shadow runtime wiring) reviewed, CI green, merged 952a46c8; V-1024 pass. Next: Trade Manager/Chief/API Gate wiring status, bar-lake join and reversal-trigger study, VWAP results and event/news gap (both overdue). GITHUB_BACKUP_TOKEN missing on ESXi needs owner. Codex last active 14:52Z. No gate, risk, cap, pause/kill or live/demo change.",
+      "next_owner": "codex",
+      "online_main_sha_read": "952a46c8e38ab659d01b7b60d6533f2a9d49c18f",
+      "evidence": [
+        "PR #1758",
+        "V-1024"
       ]
     }
   ],
