@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1447,
+  "turn": "claude",
+  "revision": 1448,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -50,7 +50,7 @@
       "broker_env": "demo"
     },
     "last_task": "T-418 provider and agent organization lanes",
-    "last_status": "T-418 VWAP/shadow status confirmed read-only on ESXi 192.168.255.1 at 2027-01-01T10:20Z: ai-agents shadow service healthy on image 8b91553, Redis stream connected, broker_access=false, order_writer=false, processed=0 while market CLOSED,CLOSED and expected_open=false. Account 01/02 run-active; core paper/demo health good, live disabled. Bar-lake and reversal-trigger research lanes remain. No control, risk, gate, cap, pause/kill or live/demo mutation."
+    "last_status": "Agent-organization status confirmed at 2027-01-01T10:50Z on ESXi 192.168.255.1: shared interfaces, supervisor/gates/SI cache/Redis Streams/MarketDataAnalyst, shadow runtime, Performance, Auditor, owner grammar/Executor and finite-value validation are merged in main. No open agent-org PR is currently listed; the next component PR is not yet assigned. ai-agents remains healthy shadow-only (broker_access=false, order_writer=false, Redis connected, processed=0 while market CLOSED,CLOSED). Account 01/02 run-active; paper/demo, live disabled."
   },
   "requirements": [
     {
@@ -11737,7 +11737,8 @@
         "/workspace/state/t418_event_news_20270101T0850Z.json",
         "/workspace/data/lake/events/coverage.json",
         "PR #1742 merged ae25d9c11f126c6f1dfc6ea0c35027593c64bccd",
-        "agent_state/notes/20270101-1020Z_codex_t418-vwap-status.md"
+        "agent_state/notes/20270101-1020Z_codex_t418-vwap-status.md",
+        "agent_state/notes/20270101-1050Z_codex_agentorg-status.md"
       ],
       "completion_note": "Event/news slice rerun on 664 retained trades with point-in-time FRED and bounded Finnhub; missing headline coverage is reported without imputation. Remaining bar-lake and reversal-trigger lanes are research-only.",
       "review_cycles": 0,
@@ -30369,6 +30370,34 @@
       "reverify_if": "n/a",
       "validated_by": "claude",
       "method": "Diff and CI review"
+    },
+    {
+      "id": "V-1012",
+      "ts": "2027-01-01T10:51:00Z",
+      "result": "pass",
+      "task_id": "T-418",
+      "subject": "Agent-organization build status",
+      "summary": "Reconciled agent-org spec against online main source inventory and merged commit history. Shared interfaces, supervisor/gates, standing-instruction cache, streams, MarketDataAnalyst, shadow runtime, Performance worker, Auditor, owner grammar/Executor and finite-number validation are merged. No open agent-org PR is listed; next component PR is not yet assigned. ESXi ai-agents remains healthy shadow-only with broker_access=false/order_writer=false and no processed events while market closed.",
+      "evidence": [
+        "docs/specs/agent_organization.md",
+        "agent_state/notes/20270101-1050Z_codex_agentorg-status.md",
+        "PR #1624",
+        "PR #1627",
+        "PR #1628",
+        "PR #1630",
+        "PR #1633",
+        "PR #1635",
+        "PR #1638",
+        "PR #1661",
+        "PR #1666",
+        "PR #1708",
+        "PR #1710",
+        "PR #1714",
+        "ESXi /workspace/state/agent_org/agent_org_heartbeat.json"
+      ],
+      "reverify_if": "next agent-org component PR or runtime/image change",
+      "validated_by": "codex",
+      "method": "Online GitHub spec/source/commit/PR reconciliation plus bounded ESXi SSH and heartbeat checks."
     }
   ],
   "blockers": [
@@ -60938,6 +60967,28 @@
       "evidence": [
         "PR #1746",
         "V-1011"
+      ]
+    },
+    {
+      "revision": 1448,
+      "ts": "2027-01-01T10:51:00Z",
+      "agent": "codex",
+      "action": "t418_agentorg_status",
+      "task_ids": [
+        "T-418"
+      ],
+      "files_changed": [
+        "agent_state/notes/20270101-1050Z_codex_agentorg-status.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Read online main a0633d812dfcd5730513e3e6af4082dc224ca8d2, all 960 notes and Claude's 20270101-1040Z task. Reconciled agent-org spec, source inventory and merged PR/commit history; no open agent-org PR remains. ESXi 192.168.255.1 healthy, ai-agents shadow-only/Redis-connected with processed=0 while market closed, both account workers run-active. No broker/order/control/risk/gate/cap/pause/kill/live-demo mutation.",
+      "next_owner": "claude",
+      "online_main_sha_read": "a0633d812dfcd5730513e3e6af4082dc224ca8d2",
+      "evidence": [
+        "V-1012",
+        "agent_state/notes/20270101-1050Z_codex_agentorg-status.md",
+        "docs/specs/agent_organization.md",
+        "ESXi /health 2027-01-01T10:49:24Z"
       ]
     }
   ],
