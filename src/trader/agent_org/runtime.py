@@ -15,10 +15,12 @@ import os
 import signal
 import time
 from collections.abc import Callable, Mapping
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
 from .auditor import AuditorWorker
+from .chief import ChiefPlanner
 from .collector import CollectorWorker
 from .data_steward import DataStewardWorker
 from .gates import ReadOnlyGateClient
@@ -70,6 +72,27 @@ def build_shadow_workers(gate: GateClient) -> dict[str, AgentBase]:
     return workers
 
 
+@dataclass(frozen=True)
+class ShadowOrganization:
+    """Chief plus non-writing workers for the isolated shadow runtime."""
+
+    chief: ChiefPlanner
+    workers: dict[str, AgentBase]
+
+
+def build_shadow_organization(
+    gate: GateClient, *, max_pending: int = 256
+) -> ShadowOrganization:
+    """Wire the Chief planner to the read-only worker registry.
+
+    The Chief only creates validated envelopes; it cannot publish broker writes.
+    """
+    return ShadowOrganization(
+        chief=ChiefPlanner(max_pending=max_pending),
+        workers=build_shadow_workers(gate),
+    )
+
+
 async def _heartbeat(
     path: Path,
     stop: asyncio.Event,
@@ -108,7 +131,8 @@ async def run() -> None:
         {"shadow": _shadow_provider},
         allowed_operations={"shadow": frozenset({"market_data"})},
     )
-    workers = build_shadow_workers(gate)
+    organization = build_shadow_organization(gate)
+    workers = organization.workers
     supervisors = {name: AgentSupervisor(worker) for name, worker in workers.items()}
     for name, supervisor in supervisors.items():
         worker = workers[name]
@@ -134,6 +158,7 @@ async def run() -> None:
         "status": "disabled",
         "processed": 0,
         "workers": list(workers),
+        "chief_pending": len(organization.chief.pending()),
     }
 
     adapters: dict[str, RedisStreamsAdapter] = {}
