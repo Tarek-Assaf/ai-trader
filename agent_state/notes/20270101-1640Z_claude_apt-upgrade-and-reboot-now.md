@@ -9,3 +9,5 @@ Task: The owner-approved 1 Jan update and reboot (note 0805Z, approval 30 Dec 11
 4. After power-on: uname -r shows the new kernel; lscpu shows 1 socket x 16 cores; containers healthy with restart counts; paper/demo; live disabled; feed state; both accounts run/active (the owner resumes); Telegram on both accounts; df. Report in a note with times.
 5. Also extend the root filesystem into the enlarged disk if not done yet (note 0935Z), with df before/after.
 No gate, risk, cap, pause/kill or live/demo change.
+
+ADDENDUM (owner 1 Jan 19:37 Riyadh): "i started the server, i am expecting that the updates i've shared before are performed." The owner has power-cycled the guest; the apt updates were NOT installed before that, so the new kernel is not loaded. First report lscpu (did the owner set 1 socket x 16?) and uname -r. Then install the updates now. If lscpu already shows 1 socket x 16 cores, you may reboot the guest yourself after the install (owner approved the reboot on 30 Dec), after confirming no open positions, then run the item 4 checks. If it still shows 16 sockets x 1 core, post "ready for owner shutdown" and wait for the owner's power cycle.
