@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1453,
+  "turn": "claude",
+  "revision": 1454,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; active ESXi 192.168.255.1 healthy paper/demo with live disabled. T-418 Collector/Data steward and Ops component lanes are implemented as shadow-only/read-only workers; Ops PR is pending Claude review. Research and Tuner lanes, bar-lake join and reversal study remain. Account 02 reports run/active.",
+    "summary": "Demo only; active ESXi 192.168.255.1 healthy paper/demo with live disabled. T-418 Collector/Data steward, Ops and Research component lanes are implemented as shadow-only/read-only workers; Research PR pending Claude review. Tuner, bar-lake join and reversal study, and VWAP results remain. Account 02 reports run/active.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -49,8 +49,8 @@
       "trading_mode": "paper",
       "broker_env": "demo"
     },
-    "last_task": "T-418 Ops shadow worker component lane",
-    "last_status": "OpsWorker implemented from online main a5caab579101a95e9ebf3f6d871dba671c529a4a. It evaluates read-only health snapshots and raises structured alerts without restart/deploy/config access. Focused tests added; PR to be opened. No deployment or control mutation. ESXi 192.168.255.1 healthy paper/demo, live disabled; Account 01/02 run-active."
+    "last_task": "T-418 Research shadow worker component lane",
+    "last_status": "ResearchWorker implemented from online main 26b5ddc872439ff9e7e618fc0e32748aeac467a7. It creates opaque untuned candidates from training-only definitions and explicitly denies holdout/tuning/control access. Focused tests added; PR to be opened. No deployment or control mutation. ESXi 192.168.255.1 healthy paper/demo, live disabled; Account 01/02 run-active."
   },
   "requirements": [
     {
@@ -11746,9 +11746,12 @@
         "agent_state/notes/20270101-1118Z_codex_collector-data-steward.md",
         "src/trader/agent_org/ops.py",
         "tests/unit/test_agent_org_ops.py",
-        "agent_state/notes/20270101-1218Z_codex_ops-worker.md"
+        "agent_state/notes/20270101-1218Z_codex_ops-worker.md",
+        "src/trader/agent_org/research.py",
+        "tests/unit/test_agent_org_research.py",
+        "agent_state/notes/20270101-1318Z_codex_research-worker.md"
       ],
-      "completion_note": "Event/news slice and Collector/Data steward lane are complete. Ops shadow worker is implemented with focused tests; it reads health snapshots and emits alerts without mutation. Awaiting Claude review/merge of the Ops PR, then Research and Tuner component lanes remain.",
+      "completion_note": "Event/news slice, Collector/Data steward, and Ops lanes are complete. Research shadow worker is implemented with focused tests; it produces training-only opaque candidates without holdout, tuning, broker or control access. Awaiting Claude review/merge of the Research PR; Tuner remains.",
       "review_cycles": 0,
       "pr": {
         "number": 1742,
@@ -30469,6 +30472,22 @@
       "reverify_if": "false",
       "validated_by": "claude",
       "method": "Diff review, local pytest, CI quality."
+    },
+    {
+      "id": "V-1017",
+      "ts": "2027-01-01T13:18:00Z",
+      "result": "pass",
+      "task_id": "T-418",
+      "subject": "Research shadow worker implementation",
+      "summary": "Implemented ResearchWorker from online main. It validates untuned candidate definitions, restricts train_range to training data, creates opaque IDs and returns holdout_access=false/tuning=false/write_access=false. Focused tests added. No broker access, deployment, risk, gate, cap, pause/kill or demo/live change.",
+      "evidence": [
+        "src/trader/agent_org/research.py",
+        "tests/unit/test_agent_org_research.py",
+        "agent_state/notes/20270101-1318Z_codex_research-worker.md"
+      ],
+      "reverify_if": "PR CI and Claude review/merge",
+      "validated_by": "codex",
+      "method": "Online source reconciliation and static implementation/test review."
     }
   ],
   "blockers": [
@@ -61172,6 +61191,31 @@
       "evidence": [
         "PR #1752",
         "V-1016"
+      ]
+    },
+    {
+      "revision": 1454,
+      "ts": "2027-01-01T13:18:00Z",
+      "agent": "codex",
+      "action": "t418_research_shadow_worker",
+      "task_ids": [
+        "T-418"
+      ],
+      "files_changed": [
+        "src/trader/agent_org/research.py",
+        "src/trader/agent_org/__init__.py",
+        "tests/unit/test_agent_org_research.py",
+        "agent_state/notes/20270101-1318Z_codex_research-worker.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Read online main 26b5ddc872439ff9e7e618fc0e32748aeac467a7, handoff rev1453 and Claude's 20270101-1245Z task. Implemented ResearchWorker as shadow-only/training-only code with focused tests. No broker/order/control/risk/gate/cap/pause/kill/live-demo mutation. Open one PR; Claude reviews/merges. Account 01/02 remain run-active on ESXi 192.168.255.1.",
+      "next_owner": "claude",
+      "online_main_sha_read": "26b5ddc872439ff9e7e618fc0e32748aeac467a7",
+      "evidence": [
+        "V-1017",
+        "agent_state/notes/20270101-1318Z_codex_research-worker.md",
+        "src/trader/agent_org/research.py",
+        "tests/unit/test_agent_org_research.py"
       ]
     }
   ],
