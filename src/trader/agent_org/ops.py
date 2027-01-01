@@ -92,7 +92,10 @@ class OpsWorker(AgentBase):
             "backup_stale",
         )
         OpsWorker._threshold(
-            alerts, abs(snapshot.get("clock_drift_ms", 0.0) or 0.0), clock_drift_limit_ms, "clock_drift"
+            alerts,
+            abs(snapshot.get("clock_drift_ms", 0.0) or 0.0),
+            clock_drift_limit_ms,
+            "clock_drift",
         )
         if snapshot.get("telegram_ok") is False:
             alerts.append("telegram_delivery_failed")
@@ -116,8 +119,6 @@ class OpsWorker(AgentBase):
         }
 
     @staticmethod
-    def _threshold(
-        alerts: list[str], value: Any, limit: float, label: str
-    ) -> None:
+    def _threshold(alerts: list[str], value: Any, limit: float, label: str) -> None:
         if isinstance(value, int | float) and value > limit:
             alerts.append(label)
