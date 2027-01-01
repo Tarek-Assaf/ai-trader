@@ -73,11 +73,11 @@ class ResearchWorker(AgentBase):
         train_range = definition.get("train_range", "2020-2023")
         if not isinstance(hypothesis, str) or not hypothesis.strip():
             raise ValueError("research hypothesis is required")
-        if not isinstance(rules, (tuple, list)) or not rules:
+        if not isinstance(rules, tuple | list) or not rules:
             raise ValueError("research rules are required")
         if any(not isinstance(rule, str) or not rule.strip() for rule in rules):
             raise ValueError("research rules must be non-empty strings")
-        if not isinstance(data_needed, (tuple, list)):
+        if not isinstance(data_needed, tuple | list):
             raise ValueError("research data_needed must be a sequence")
         if any(not isinstance(item, str) or not item.strip() for item in data_needed):
             raise ValueError("research data_needed must contain strings")
@@ -92,9 +92,10 @@ class ResearchWorker(AgentBase):
             "data_needed": tuple(item.strip() for item in data_needed),
             "train_range": train_range.strip(),
         }
-        opaque_id = "strat-" + hashlib.sha256(
-            json.dumps(normalized, sort_keys=True).encode()
-        ).hexdigest()[:12]
+        opaque_id = (
+            "strat-"
+            + hashlib.sha256(json.dumps(normalized, sort_keys=True).encode()).hexdigest()[:12]
+        )
         return {
             "opaque_id": opaque_id,
             **normalized,
