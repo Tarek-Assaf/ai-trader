@@ -11761,7 +11761,7 @@
         "src/trader/agent_org/runtime.py (ShadowOrganization/Chief wiring)",
         "agent_state/notes/20270101-1521Z_codex-chief-status.md",
         "PR #1760 (open; head 55badc48100f4202adf667d21b619087536f283c; CI pending)",
-        "agent_state/notes/20270101-1650Z_codex-lane-status-recheck.md",
+        "agent_state/notes/20270101-1650Z_codex_lane-status-recheck.md",
         "PR #1760 merged 2291ca01fa22d6b15944b627f1aff46671daf056"
       ],
       "completion_note": "Agent-org worker lanes and all-worker shadow wiring are merged, including Chief shadow composition PR #1760. TradeManagerShadow remains L0-only, API/Web Gate primitives remain deterministic/read-only in ai-agents, and Executor remains intentionally outside ai-agents. Lane status note records overdue bar-lake/reversal, VWAP and event/news work plus the current external_pause latch requiring owner authorization.",
@@ -30665,7 +30665,7 @@
       "summary": "PR #1760 verified merged. Component inventory confirms TradeManagerShadow L0-only, ApiGate/WebGate read-only primitives, and Executor isolation. ESXi 192.168.255.1 healthy and broker sessions returned HTTP 200, but both accounts are externally paused; logs show runtime external_pause during internal API restarts at 16:34:53-16:37:53Z with no owner command in bounded context. No control mutation made.",
       "evidence": [
         "PR #1760",
-        "agent_state/notes/20270101-1650Z_codex-lane-status-recheck.md",
+        "agent_state/notes/20270101-1650Z_codex_lane-status-recheck.md",
         "ESXi /workspace/logs/api.err.log lines 1866-1900",
         "ESXi /workspace/logs/account_02.err.log lines 317107-317116",
         "ESXi /health and /status 2027-01-01T16:49:21Z"
@@ -61564,7 +61564,7 @@
         "T-418"
       ],
       "files_changed": [
-        "agent_state/notes/20270101-1650Z_codex-lane-status-recheck.md",
+        "agent_state/notes/20270101-1650Z_codex_lane-status-recheck.md",
         "agent_state/AGENT_HANDOFF.json"
       ],
       "summary": "Read online main 2291ca01fa22d6b15944b627f1aff46671daf056, handoff rev1461 and Claude note 20270101-1632Z_claude_1760-merged-next.md. Reconciled PR #1760 merged and posted status for TradeManager/API-Web Gate/Executor, overdue research lanes and external pause. ESXi healthy but both accounts are externally paused after internal API restarts; no resume mutation.",
@@ -61573,7 +61573,7 @@
       "evidence": [
         "V-1029",
         "PR #1760",
-        "agent_state/notes/20270101-1650Z_codex-lane-status-recheck.md"
+        "agent_state/notes/20270101-1650Z_codex_lane-status-recheck.md"
       ]
     }
   ],
