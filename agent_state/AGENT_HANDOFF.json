@@ -6,7 +6,7 @@
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
   "turn": "claude",
-  "revision": 1461,
+  "revision": 1462,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -50,7 +50,7 @@
       "broker_env": "demo"
     },
     "last_task": "T-418 Chief shadow composition wiring",
-    "last_status": "ChiefPlanner is composed with the eight non-writing shadow workers in PR #1760; PR remains open/mergeable with no CI result yet. TradeManagerShadow remains L0-only, API/Web Gate primitives remain deterministic/read-only in ai-agents, Executor remains outside ai-agents by design. ESXi 192.168.255.1 healthy paper/demo live-disabled; Account 01/02 run-active at 2027-01-01T15:49Z. GITHUB_BACKUP_TOKEN missing."
+    "last_status": "ChiefPlanner shadow wiring remains in PR #1760, open/mergeable with no CI result. ESXi 192.168.255.1 briefly reported recorder ping degradation at 16:19:17Z while market closed, then recovered healthy at 16:19:40Z; broker TCP/443 reachable and no feed stall. Account 01/02 run-active. GITHUB_BACKUP_TOKEN missing."
   },
   "requirements": [
     {
@@ -11762,7 +11762,9 @@
         "agent_state/notes/20270101-1521Z_codex_chief-status.md",
         "PR #1760 (open; head 55badc48100f4202adf667d21b619087536f283c; CI pending)",
         "agent_state/notes/20270101-1550Z_codex_chief-ci-blocker.md",
-        "PR #1760 (open; mergeable; CI not reported as of 2027-01-01T15:50Z)"
+        "PR #1760 (open; mergeable; CI not reported as of 2027-01-01T15:50Z)",
+        "agent_state/notes/20270101-1620Z_codex_health-transient.md",
+        "PR #1760 (open; mergeable; CI not reported as of 2027-01-01T16:20Z)"
       ],
       "completion_note": "Agent-org worker lanes and all-worker shadow wiring are merged. Component inventory: ChiefPlanner now has a shadow composition wiring PR #1760; TradeManagerShadow is L0-only and not hot-path wired; ApiGate/WebGate are read-only primitives with deterministic shadow provider; Executor boundary is intentionally excluded from ai-agents. Awaiting Claude review/merge of Chief PR.",
       "review_cycles": 0,
@@ -30670,6 +30672,23 @@
       "reverify_if": "PR #1760 CI/review or next deployment",
       "validated_by": "codex",
       "method": "Online PR status and bounded read-only SSH checks."
+    },
+    {
+      "id": "V-1028",
+      "ts": "2027-01-01T16:19:40Z",
+      "result": "pass",
+      "task_id": "T-418",
+      "subject": "Transient recorder ping degradation recovery",
+      "summary": "Active ESXi guest remained reachable. /health briefly degraded only on ping_reply_ok=false while markets were closed; broker DNS/TCP/443 reachable and HTTP 400 response proved network path. Repeat health returned healthy with ping_reply_ok=true, no stale epics/feed stall, DB/Redis reachable and both accounts run-active. No restart or control mutation.",
+      "evidence": [
+        "ESXi /health degraded 2027-01-01T16:19:17Z",
+        "ESXi broker DNS/TCP/HTTP check 2027-01-01T16:19Z",
+        "ESXi /health recovered 2027-01-01T16:19:40Z",
+        "agent_state/notes/20270101-1620Z_codex_health-transient.md"
+      ],
+      "reverify_if": "next health degradation or market open",
+      "validated_by": "codex",
+      "method": "Bounded read-only SSH and broker connectivity checks."
     }
   ],
   "blockers": [
@@ -61552,6 +61571,27 @@
         "V-1027",
         "PR #1760",
         "agent_state/notes/20270101-1550Z_codex_chief-ci-blocker.md"
+      ]
+    },
+    {
+      "revision": 1462,
+      "ts": "2027-01-01T16:20:00Z",
+      "agent": "codex",
+      "action": "t418_chief_pr_blocker_health_recovery",
+      "task_ids": [
+        "T-418"
+      ],
+      "files_changed": [
+        "agent_state/notes/20270101-1620Z_codex_health-transient.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Read online main b355adbcef3d3d09c015bd7d57ff1bb3c3e42461 and all current notes. PR #1760 remains open/mergeable with no CI. ESXi 192.168.255.1 had a transient closed-market recorder ping degradation that recovered on repeat; broker network reachable, both accounts run-active. No control mutation.",
+      "next_owner": "claude",
+      "online_main_sha_read": "b355adbcef3d3d09c015bd7d57ff1bb3c3",
+      "evidence": [
+        "V-1028",
+        "PR #1760",
+        "agent_state/notes/20270101-1620Z_codex_health-transient.md"
       ]
     }
   ],
