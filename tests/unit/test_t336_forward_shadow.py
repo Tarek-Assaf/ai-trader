@@ -1,4 +1,7 @@
-rt row["htf_snapshot"] == snapshot
+from datetime import UTC, datetime
+from decimal import Decimal
+
+from trader.experiments.t336_shadow import ShadowBar, forward_shadow_filter_flags
 
 
 def test_t430_forward_flag_is_shadow_only() -> None:
@@ -10,7 +13,7 @@ def test_t430_forward_flag_is_shadow_only() -> None:
         ShadowBar(datetime(2026, 1, 2, 14, 33, tzinfo=UTC), Decimal("98"), Decimal("99"), Decimal("97"), close=Decimal("98")),
         ShadowBar(datetime(2026, 1, 2, 14, 36, tzinfo=UTC), Decimal("97"), Decimal("98"), Decimal("96"), close=Decimal("96")),
     ]
-    flags = shadow_module.forward_shadow_filter_flags(bars, signal_at)
+    flags = forward_shadow_filter_flags(bars, signal_at)
     assert flags == {
         "name": "t430_opening_range_below_exclude_overnight_up",
         "opening_range_position": "below",
@@ -18,4 +21,3 @@ def test_t430_forward_flag_is_shadow_only() -> None:
         "eligible": True,
         "mode": "shadow_only",
     }
-
