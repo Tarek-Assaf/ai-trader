@@ -14,7 +14,8 @@ from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
 from tempfile import NamedTemporaryFile
-from typing import Any, Literal, NotRequired, TypedDict, cast\nfrom zoneinfo import ZoneInfo
+from typing import Any, Literal, NotRequired, TypedDict, cast
+from zoneinfo import ZoneInfo
 
 from trader.data.market_hours import MarketHours
 
@@ -157,7 +158,8 @@ class ShadowSimulation:
 
 
 def forward_shadow_filter_flags(
-    bars: Sequence[ShadowBar], signal_at: datetime,
+    bars: Sequence[ShadowBar],
+    signal_at: datetime,
 ) -> dict[str, object]:
     """Return the T-430 forward-shadow label without affecting execution."""
     ny = ZoneInfo("America/New_York")
@@ -171,8 +173,11 @@ def forward_shadow_filter_flags(
     opening_low = min((bar.low for bar in opening), default=None)
     reference = observed[-1] if observed else None
     reference_close = (
-        reference.close if reference is not None and reference.close is not None
-        else reference.open if reference is not None else None
+        reference.close
+        if reference is not None and reference.close is not None
+        else reference.open
+        if reference is not None
+        else None
     )
     if opening_low is None or opening_high is None or reference_close is None:
         opening_position = "missing"
@@ -187,8 +192,11 @@ def forward_shadow_filter_flags(
     prior = [bar for bar in bars if bar.opened_at.astimezone(ny).date() < day]
     first_open = current_day[0].open if current_day else None
     prior_close = (
-        prior[-1].close if prior and prior[-1].close is not None
-        else prior[-1].open if prior else None
+        prior[-1].close
+        if prior and prior[-1].close is not None
+        else prior[-1].open
+        if prior
+        else None
     )
     if first_open is None or prior_close is None:
         overnight_gap = "missing"
