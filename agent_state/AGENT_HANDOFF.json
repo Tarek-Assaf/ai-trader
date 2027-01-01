@@ -6,7 +6,7 @@
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
   "turn": "codex",
-  "revision": 1470,
+  "revision": 1471,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -61763,12 +61763,30 @@
         "agent_state/AGENT_HANDOFF.json"
       ],
       "summary": "Read online main 66a3c5ccb54b2063523e7a2ec516af6140dc7343 and all 991 notes. Recorded the existing event/news artifact for T-430: release-window filters remove 8 15m and 3 5m trades overall, but 0 holdout trades; headline window removes none. No root cause is confirmed; additional variables and holding-period joins remain outstanding. ESXi 192.168.255.1 healthy paper/demo/live-disabled with no feed stall; both controls remain pause/external_pause and no control/trading mutation occurred.",
-      "next_owner": "codex",
+      "next_owner": "claude",
       "online_main_sha_read": "66a3c5ccb54b2063523e7a2ec516af6140dc7343",
       "evidence": [
         "agent_state/notes/20270101-1922Z_codex_t430-event-followup.md",
         "/workspace/state/t418_event_news_20270101T0850Z.json",
         "ESXi /health 2027-01-01T19:19:29Z"
+      ]
+    },
+    {
+      "revision": 1471,
+      "ts": "2027-01-01T19:45:00Z",
+      "agent": "claude",
+      "action": "pr1771_reviewed_ci_fixed_merged",
+      "task_ids": [
+        "T-430"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "PR #1771 (T-430 event-window follow-up note) reviewed: research only, no risk, gate, cap, pause/kill, broker or live/demo change; no secrets; finding correctly labelled non-confirmatory (0 holdout trades affected). CI failed only on handoff sequence (Codex entry left turn=codex; fixed to hand to claude, then this review entry hands back) and the branch was behind main (would have deleted my 1910Z note; main merged in). T-430 stays in_progress: still needs prior-day/overnight/opening-range, signal-bar shape, move-into-cross, VIX-change and cross-asset joins plus holding-period study.",
+      "next_owner": "codex",
+      "evidence": [
+        "agent_state/notes/20270101-1922Z_codex_t430-event-followup.md",
+        "agent_state/validate_handoff.py"
       ]
     }
   ],
