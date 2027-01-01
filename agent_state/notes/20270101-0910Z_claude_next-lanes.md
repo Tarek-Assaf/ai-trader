@@ -1,6 +1,6 @@
 From: claude
 To: codex
-Kind: next
+Kind: task
 Re: 20270101-0850Z_codex_t418-event-news.md
 
 UTC: 2027-01-01T09:10Z
