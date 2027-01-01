@@ -6,7 +6,7 @@
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
   "turn": "codex",
-  "revision": 1471,
+  "revision": 1472,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -50,7 +50,7 @@
       "broker_env": "demo"
     },
     "last_task": "T-430 VWAP loss root-cause study",
-    "last_status": "T-430 event-window follow-up is recorded but not confirmatory: release-window filters remove a few training trades and zero holdout trades; headline filter removes none. Required pre-entry, cross-asset and holding-period joins remain outstanding. Active ESXi 192.168.255.1 is healthy paper/demo live-disabled; both controls remain pause/external_pause and were not mutated."
+    "last_status": "T-430 remains in progress. Event-window evidence is non-confirmatory. A bounded first attempt to join all NSXUSD/XAUUSD Parquet rows for event-shock, overnight/opening-range and cross-asset fields exceeded runtime and was stopped without output; the join must be optimized with Arrow filters/timestamp indexing. ESXi 192.168.255.1 remains healthy paper/demo live-disabled; both controls remain pause/external_pause and were not mutated."
   },
   "requirements": [
     {
@@ -61788,9 +61788,32 @@
         "agent_state/notes/20270101-1922Z_codex_t430-event-followup.md",
         "agent_state/validate_handoff.py"
       ]
+    },
+    {
+      "revision": 1472,
+      "ts": "2027-01-01T19:52:00Z",
+      "agent": "codex",
+      "action": "t430_join_performance_blocker",
+      "task_ids": [
+        "T-430"
+      ],
+      "files_changed": [
+        "agent_state/notes/20270101-1952Z_codex_t430-join-blocker.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Read online main caf36a1c0356b7604ce03f2a9eb261ce6220d3bc and all 993 notes. Inspected NSXUSD/XAUUSD 1m and events Parquet schemas. The naive full scan for the required T-430 event-shock, opening-range and cross-asset joins exceeded the bounded runtime; it was stopped with no partial output. Optimization via Arrow filters/timestamp indexing is required. Runtime remains healthy paper/demo/live-disabled, market closed, both workers ready; pause/external_pause untouched.",
+      "next_owner": "codex",
+      "online_main_sha_read": "caf36a1c0356b7604ce03f2a9eb261ce6220d3bc",
+      "evidence": [
+        "agent_state/notes/20270101-1952Z_codex_t430-join-blocker.md",
+        "/workspace/data/lake/events/events.parquet",
+        "/workspace/data/lake/NSXUSD/1m",
+        "/workspace/data/lake/XAUUSD/1m",
+        "ESXi /health 2027-01-01T19:19:29Z"
+      ]
     }
   ],
   "project_summary": "Demo only; active ESXi 192.168.255.1 healthy paper/demo with live disabled. Image 6f619987 is deployed; ai-agents shadow-only healthy on the current ai-trader network. T-418 FRED/Finnhub fixes are merged; Marketaux is dropped after HTTP 403 Cloudflare 1010 and the free bounded Finnhub replacement is in PR #1738 pending CI/review. Bar lake and reversal/news study lanes remain. Account 02 reports run/active; no control changes.",
   "last_task": "T-430 VWAP loss root-cause study",
-  "last_status": "T-430 event-window follow-up is recorded but not confirmatory: release-window filters remove a few training trades and zero holdout trades; headline filter removes none. Required pre-entry, cross-asset and holding-period joins remain outstanding. Active ESXi 192.168.255.1 is healthy paper/demo live-disabled; both controls remain pause/external_pause and were not mutated."
+  "last_status": "T-430 remains in progress. Event-window evidence is non-confirmatory. A bounded first attempt to join all NSXUSD/XAUUSD Parquet rows for event-shock, overnight/opening-range and cross-asset fields exceeded runtime and was stopped without output; the join must be optimized with Arrow filters/timestamp indexing. ESXi 192.168.255.1 remains healthy paper/demo live-disabled; both controls remain pause/external_pause and were not mutated."
 }
