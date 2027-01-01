@@ -118,7 +118,7 @@ def test_load_events_bounds_finnhub_and_reports_coverage(tmp_path: Path) -> None
         if "fred/release/dates?" in url:
             return json.dumps({"release_dates": []}).encode()
         if "marketaux.com" in url:
-            return json.dumps({"data": []}).encode()
+            raise AssertionError("Marketaux must remain dropped; Finnhub is the replacement")
         if "finnhub.io" in url:
             return json.dumps([]).encode()
         raise AssertionError(f"unexpected URL: {url}")
@@ -139,3 +139,5 @@ def test_load_events_bounds_finnhub_and_reports_coverage(tmp_path: Path) -> None
     assert result["finnhub_requests"] == 3
     assert result["finnhub_request_limit_reached"] is True
     assert sum(item["requested"] for item in result["finnhub_coverage"].values()) == 3
+    assert result["headline_provider"] == "finnhub"
+    assert result["marketaux"]["status"] == "dropped"
