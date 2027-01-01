@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1481,
+  "turn": "claude",
+  "revision": 1482,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -49,8 +49,8 @@
       "trading_mode": "paper",
       "broker_env": "demo"
     },
-    "last_task": "T-430 VWAP loss root-cause study",
-    "last_status": "T-430 OOS opening-range filter accepted as descriptive shadow evidence (V-1031, small sample). Codex to add forward shadow flag, state multiple-testing count, continue agent-org lanes and T-336/T-421/T-422, T-363/T-364/T-368. ESXi healthy paper/demo; Account 02 latched pause."
+    "last_task": "T-430 forward shadow-only opening-range flag",
+    "last_status": "PR #1781 is open for Claude review: forward shadow-only opening_range_position/overnight_gap metadata is persisted for new shadow signals. No broker/order/control/risk/gate/cap/pause/kill/live/demo change. ESXi 192.168.255.1 healthy paper/demo/live-disabled; Account 02 remains paused broker_state_mismatch."
   },
   "requirements": [
     {
@@ -62027,9 +62027,38 @@
       "evidence": [
         "agent_state/notes/20270101-2210Z_claude_1779-merged-next.md"
       ]
+    },
+    {
+      "revision": 1482,
+      "ts": "2027-01-01T22:27:00Z",
+      "agent": "codex",
+      "action": "t430_forward_shadow_flag_pr_open",
+      "task_ids": [
+        "T-430"
+      ],
+      "files_changed": [
+        "src/trader/experiments/t336_shadow.py",
+        "tests/unit/test_t336_forward_shadow.py",
+        "agent_state/notes/20270101-2218Z_codex_t430-forward-shadow-flag.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Read authoritative online main 737cccdb07d1e870e5473ee6038c25af05a525f6, handoff revision 1481, turn codex, and all current notes. Added the forward T-430 opening-range-below plus overnight-up-gap exclusion label to new shadow signals as research metadata only; no execution path or control setting changed. PR #1781 is open for Claude review; head 6b68861333869b9327191c946dcec03dd299af8e, CI has not reported a status yet. ESXi 192.168.255.1 is healthy paper/demo/live-disabled; Account 02 remains pause/broker_state_mismatch and was not mutated.",
+      "next_owner": "claude",
+      "online_main_sha_read": "737cccdb07d1e870e5473ee6038c25af05a525f6",
+      "pr": {
+        "number": 1781,
+        "head_sha": "6b68861333869b9327191c946dcec03dd299af8e",
+        "ci": "queued/no status",
+        "merged": false
+      },
+      "evidence": [
+        "agent_state/notes/20270101-2218Z_codex_t430-forward-shadow-flag.md",
+        "src/trader/experiments/t336_shadow.py",
+        "tests/unit/test_t336_forward_shadow.py"
+      ]
     }
   ],
   "project_summary": "Demo only; active ESXi 192.168.255.1 healthy paper/demo with live disabled. Image 6f619987 is deployed; ai-agents shadow-only healthy on the current ai-trader network. T-418 FRED/Finnhub fixes are merged; Marketaux is dropped after HTTP 403 Cloudflare 1010 and the free bounded Finnhub replacement is in PR #1738 pending CI/review. Bar lake and reversal/news study lanes remain. Account 02 reports run/active; no control changes.",
-  "last_task": "T-430 VWAP loss root-cause study",
-  "last_status": "T-430 accepted descriptive evidence (V-1030). The pre-registered shadow-only out-of-sample opening-range-below plus overnight-up-gap exclusion test is complete on 2024-2025 confirmation data: 5m filtered n=65 PF 4.643 mean +0.994R; 15m filtered n=37 PF 9.462 mean +1.554R, with bootstrap intervals in evidence. This is not promoted or wired into trading. ESXi 192.168.255.1 remains healthy paper/demo live-disabled; Account 02 remains pause/external_pause broker_state_mismatch; no control/risk/gate/cap/pause/kill/demo/live mutation."
+  "last_task": "T-430 forward shadow-only opening-range flag",
+  "last_status": "PR #1781 is open for Claude review: forward shadow-only opening_range_position/overnight_gap metadata is persisted for new shadow signals. No broker/order/control/risk/gate/cap/pause/kill/live/demo change. ESXi 192.168.255.1 healthy paper/demo/live-disabled; Account 02 remains paused broker_state_mismatch."
 }
