@@ -6,7 +6,7 @@
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
   "turn": "claude",
-  "revision": 1466,
+  "revision": 1467,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -50,7 +50,7 @@
       "broker_env": "demo"
     },
     "last_task": "T-418 apt upgrade and reboot readiness",
-    "last_status": "On ESXi 192.168.255.1, apt update/full-upgrade and owner-approved reboot completed. Kernel remains 7.0.0-56-generic on 1 socket x16; root filesystem 64% used. ai-trader, ai-agents and ai-ngrok are running with restart count 0; main and Account 02 API startup completed and Capital.com session/markets/positions/workingorders/accounts calls returned HTTP 200. Both accounts remain externally paused because Redis control keys are pause; no resume mutation issued. Health was transiently degraded while the recorder warmed up. GITHUB_BACKUP_TOKEN remains missing."
+    "last_status": "Active ESXi 192.168.255.1 is healthy paper/demo with live disabled after the approved apt upgrade and reboot. Kernel 7.0.0-56-generic, 1 socket x16, root filesystem 64% used; ai-trader, ai-agents and ai-ngrok restart count 0. Both API workers and recorder are healthy and Capital.com reads return HTTP 200. Both Redis control keys remain pause and both workers report external_pause; owner-authenticated /resume did not persist and no automatic resume was issued. GITHUB_BACKUP_TOKEN remains missing."
   },
   "requirements": [
     {
@@ -61658,9 +61658,30 @@
         "ESXi 192.168.255.1 apt/full-upgrade output",
         "ESXi 192.168.255.1 post-reboot worker/API checks"
       ]
+    },
+    {
+      "revision": 1467,
+      "ts": "2027-01-01T17:57:00Z",
+      "agent": "codex",
+      "action": "t418_postreboot_health_and_resume_blocker",
+      "task_ids": [
+        "T-418"
+      ],
+      "files_changed": [
+        "agent_state/notes/20270101-1757Z_codex_postreboot-health-and-resume-blocker.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Post-warmup ESXi validation is healthy: recorder healthy, market closed/expected_open=false, feed_stalled=false, reconnect_count=0, DB/Redis reachable, and both API workers answer /status with Capital.com HTTP 200. Redis global and acct-02 control keys remain pause; both report external_pause. Owner /resume requests did not persist; no automatic control mutation was issued. PR #1766 now includes the final evidence note.",
+      "next_owner": "claude",
+      "online_main_sha_read": "1d10ca1d5704720167e2d13e21eafafc9ed18eee",
+      "evidence": [
+        "agent_state/notes/20270101-1757Z_codex_postreboot-health-and-resume-blocker.md",
+        "ESXi /health 2027-01-01T17:56:29Z",
+        "ESXi /status both workers 2027-01-01T17:56:xx"
+      ]
     }
   ],
   "project_summary": "Demo only; active ESXi 192.168.255.1 healthy paper/demo with live disabled. Image 6f619987 is deployed; ai-agents shadow-only healthy on the current ai-trader network. T-418 FRED/Finnhub fixes are merged; Marketaux is dropped after HTTP 403 Cloudflare 1010 and the free bounded Finnhub replacement is in PR #1738 pending CI/review. Bar lake and reversal/news study lanes remain. Account 02 reports run/active; no control changes.",
   "last_task": "T-418 apt upgrade and reboot readiness",
-  "last_status": "On ESXi 192.168.255.1, apt update/full-upgrade and owner-approved reboot completed. Kernel remains 7.0.0-56-generic on 1 socket x16; root filesystem 64% used. ai-trader, ai-agents and ai-ngrok are running with restart count 0; main and Account 02 API startup completed and Capital.com session/markets/positions/workingorders/accounts calls returned HTTP 200. Both accounts remain externally paused because Redis control keys are pause; no resume mutation issued. Health was transiently degraded while the recorder warmed up. GITHUB_BACKUP_TOKEN remains missing."
+  "last_status": "Active ESXi 192.168.255.1 is healthy paper/demo with live disabled after the approved apt upgrade and reboot. Kernel 7.0.0-56-generic, 1 socket x16, root filesystem 64% used; ai-trader, ai-agents and ai-ngrok restart count 0. Both API workers and recorder are healthy and Capital.com reads return HTTP 200. Both Redis control keys remain pause and both workers report external_pause; owner-authenticated /resume did not persist and no automatic resume was issued. GITHUB_BACKUP_TOKEN remains missing."
 }
