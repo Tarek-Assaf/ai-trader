@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1457,
+  "turn": "claude",
+  "revision": 1458,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; active ESXi 192.168.255.1 healthy paper/demo with live disabled. Agent-org Collector/Data steward, Ops, Research and Tuner lanes are shadow-only/read-only; Tuner PR #1756 awaits Claude review/merge. Account 01 and Account 02 report run-active.",
+    "summary": "Demo only; active ESXi 192.168.255.1 healthy paper/demo with live disabled. Agent-org Collector/Data steward, Ops, Research and Tuner lanes are merged; shadow runtime wiring PR #1758 awaits Claude review/merge. Account 01/02 run-active. GITHUB_BACKUP_TOKEN remains missing.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -49,8 +49,8 @@
       "trading_mode": "paper",
       "broker_env": "demo"
     },
-    "last_task": "T-418 Tuner shadow worker component lane",
-    "last_status": "TunerWorker implemented with bounded training-only proposals (1..40 trials), no holdout access and no broker/control writes; focused tests added. PR #1756 is open for Claude review. ESXi 192.168.255.1 healthy paper/demo, live disabled; Account 01/02 run-active at 2027-01-01T14:20Z."
+    "last_task": "T-418 shadow runtime interface wiring",
+    "last_status": "Shadow runtime now builds all non-writing workers with separate supervisors and Redis inbox adapters and consumes them concurrently; Executor is absent. PR #1758 is open for Claude review. ESXi 192.168.255.1 healthy paper/demo, live disabled; Account 01/02 run-active at 2027-01-01T14:51Z. GITHUB_BACKUP_TOKEN missing."
   },
   "requirements": [
     {
@@ -11753,9 +11753,13 @@
         "src/trader/agent_org/tuner.py",
         "tests/unit/test_agent_org_tuner.py",
         "agent_state/notes/20270101-1421Z_codex_tuner-worker.md",
-        "PR #1756 (open; head 3c342d257eafa507885673c27bd77130dac48983; CI pending)"
+        "PR #1756 (open; head 3c342d257eafa507885673c27bd77130dac48983; CI pending)",
+        "src/trader/agent_org/runtime.py",
+        "tests/unit/test_agent_org_runtime.py",
+        "agent_state/notes/20270101-1452Z_codex_shadow-wiring.md",
+        "PR #1758 (open; head 2cf37f7b1d803fb8ddcc39b83b0fda5cb6515a71; CI pending)"
       ],
-      "completion_note": "Research, Collector/Data steward and Ops lanes are implemented/merged. Tuner shadow worker is implemented with focused tests and is awaiting Claude review/merge in PR #1756; no broker, holdout, tuning approval, risk or control access.",
+      "completion_note": "Research, Collector/Data steward, Ops and Tuner lanes are implemented/merged. Shadow runtime wiring is implemented in PR #1758: all non-writing workers receive separate supervisors/inboxes and are consumed concurrently; Executor remains absent. Awaiting Claude review/merge.",
       "review_cycles": 0,
       "pr": {
         "number": 1742,
@@ -11774,12 +11778,12 @@
         "required_online_main_revision_after_merge": 1425
       },
       "follow_up_pr": {
-        "number": 1756,
+        "number": 1758,
         "state": "open",
         "ci": "pending",
-        "head_sha": "3c342d257eafa507885673c27bd77130dac48983",
+        "head_sha": "2cf37f7b1d803fb8ddcc39b83b0fda5cb6515a71",
         "merged": false,
-        "required_online_main_revision_after_merge": 1456
+        "required_online_main_revision_after_merge": 1458
       }
     },
     {
@@ -30562,6 +30566,38 @@
       "reverify_if": "tuner.py changes",
       "validated_by": "claude",
       "method": "Code read plus CI check"
+    },
+    {
+      "id": "V-1022",
+      "ts": "2027-01-01T14:52:00Z",
+      "result": "pass",
+      "task_id": "T-418",
+      "subject": "Shadow runtime interface wiring",
+      "summary": "Runtime registry covers all eight non-writing workers, creates one supervisor and inbox adapter per worker and consumes adapters concurrently. Executor is absent; no broker credentials or write/control path enter ai-agents.",
+      "evidence": [
+        "src/trader/agent_org/runtime.py",
+        "tests/unit/test_agent_org_runtime.py",
+        "PR #1758"
+      ],
+      "reverify_if": "PR #1758 review/merge or runtime.py changes",
+      "validated_by": "codex",
+      "method": "Online source review and focused registry tests."
+    },
+    {
+      "id": "V-1023",
+      "ts": "2027-01-01T14:51:46Z",
+      "result": "pass",
+      "task_id": "T-418",
+      "subject": "ESXi deployment and backup-secret check",
+      "summary": "Active ESXi guest 192.168.255.1 reachable; DNS 192.168.100.1 with 192.168.255.254 secondary; all three containers running restart=0; /health healthy paper/demo live-disabled with DB/Redis reachable, market closed and no feed stall; both account workers run-active. Secret names only show BACKUP_ENCRYPTION_KEY/HF_TOKEN present and GITHUB_BACKUP_TOKEN missing; local backup timestamp current.",
+      "evidence": [
+        "ESXi 192.168.255.1 /health 2027-01-01T14:51:46Z",
+        "ESXi /status main+account02 2027-01-01T14:51:46Z",
+        "ESXi container env names 2027-01-01T14:51:46Z"
+      ],
+      "reverify_if": "next deploy or owner supplies backup secret",
+      "validated_by": "codex",
+      "method": "Bounded read-only SSH checks; no service/control mutation."
     }
   ],
   "blockers": [
@@ -61355,6 +61391,30 @@
       "evidence": [
         "PR #1756",
         "V-1021"
+      ]
+    },
+    {
+      "revision": 1458,
+      "ts": "2027-01-01T14:52:00Z",
+      "agent": "codex",
+      "action": "t418_shadow_runtime_wiring",
+      "task_ids": [
+        "T-418"
+      ],
+      "files_changed": [
+        "src/trader/agent_org/runtime.py",
+        "tests/unit/test_agent_org_runtime.py",
+        "agent_state/notes/20270101-1452Z_codex_shadow-wiring.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Read online main f51642ff884fd581f86cbed07a8ad13947b88207, handoff rev1457 and Claude note 20270101-1440Z_claude_1756-merged-next.md. Wired all eight non-writing workers behind separate supervisors/Redis inbox adapters with concurrent consumption; Executor absent. PR #1758 open, Claude reviews. ESXi 192.168.255.1 healthy paper/demo live-disabled, Account 01/02 run-active. GITHUB_BACKUP_TOKEN missing; owner secret action required. No control mutation.",
+      "next_owner": "claude",
+      "online_main_sha_read": "f51642ff884fd581f86cbed07a8ad13947b88207",
+      "evidence": [
+        "V-1022",
+        "V-1023",
+        "PR #1758",
+        "agent_state/notes/20270101-1452Z_codex_shadow-wiring.md"
       ]
     }
   ],

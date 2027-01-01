@@ -1,7 +1,7 @@
 """Shadow-only runtime for the agent-organization supervisor.
 
 This process deliberately has no broker credentials, broker adapter, order
-writer, or risk/configuration access.  It proves the supervisor/worker/stream
+writer, or risk/configuration access. It proves the supervisor/worker/stream
 heartbeat in a separate container while the trading container remains the only
 hot-path and broker-writing process.
 """
@@ -18,27 +18,56 @@ from collections.abc import Callable, Mapping
 from pathlib import Path
 from typing import Any
 
+from .auditor import AuditorWorker
+from .collector import CollectorWorker
+from .data_steward import DataStewardWorker
 from .gates import ReadOnlyGateClient
-from .interfaces import MessageEnvelope
+from .interfaces import AgentBase, GateClient, MessageEnvelope
+from .ops import OpsWorker
+from .research import ResearchWorker
 from .streams import RedisStreamsAdapter
 from .supervisor import AgentSupervisor
-from .workers import MarketDataAnalystWorker
+from .tuner import TunerWorker
+from .workers import MarketDataAnalystWorker, PerformanceAnalystWorker
 
 LOGGER = logging.getLogger(__name__)
 HEARTBEAT_NAME = "agent_org_heartbeat.json"
 
 
 async def _shadow_provider(operation: str, payload: Mapping[str, Any]) -> Mapping[str, Any]:
-    """Return a deterministic shadow result without making a network call.
-
-    The API Gate is intentionally not bundled into this container.  Keeping a
-    provider stub here lets the worker and stream contracts be exercised while
-    making it impossible for the shadow service to reach a broker or external
-    API by accident.
-    """
-
+    """Return a deterministic shadow result without making a network call."""
     del payload
     return {"status": "shadow_gate_unavailable", "operation": operation}
+
+
+def build_shadow_workers(gate: GateClient) -> dict[str, AgentBase]:
+    """Build every non-writing worker behind the shared read-only gate.
+
+    Executor is intentionally absent: broker writes remain isolated from the
+    ai-agents container. Each worker owns its own supervisor and Redis inbox.
+    """
+    workers: dict[str, AgentBase] = {
+        "market_data": MarketDataAnalystWorker(gate),
+        "performance": PerformanceAnalystWorker(gate),
+        "auditor": AuditorWorker(),
+        "collector": CollectorWorker(gate),
+        "data_steward": DataStewardWorker(gate),
+        "ops": OpsWorker(gate),
+        "research": ResearchWorker(gate),
+        "tuner": TunerWorker(),
+    }
+    if set(workers) != {
+        "market_data",
+        "performance",
+        "auditor",
+        "collector",
+        "data_steward",
+        "ops",
+        "research",
+        "tuner",
+    }:
+        raise RuntimeError("shadow worker registry is incomplete")
+    return workers
 
 
 async def _heartbeat(
@@ -47,10 +76,11 @@ async def _heartbeat(
     interval: float,
     *,
     stream_status: Callable[[], dict[str, Any]] | None = None,
+    worker_names: tuple[str, ...] = (),
 ) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     while not stop.is_set():
-        payload = {
+        payload: dict[str, Any] = {
             "service": "ai-agents",
             "mode": "shadow",
             "status": "healthy",
@@ -58,6 +88,7 @@ async def _heartbeat(
             "timestamp": time.time(),
             "broker_access": False,
             "order_writer": False,
+            "workers": list(worker_names),
         }
         if stream_status is not None:
             payload["stream_status"] = stream_status()
@@ -77,14 +108,19 @@ async def run() -> None:
         {"shadow": _shadow_provider},
         allowed_operations={"shadow": frozenset({"market_data"})},
     )
-    worker = MarketDataAnalystWorker(gate)
-    supervisor = AgentSupervisor(worker)
+    workers = build_shadow_workers(gate)
+    supervisors = {name: AgentSupervisor(worker) for name, worker in workers.items()}
+    for name, supervisor in supervisors.items():
+        worker = workers[name]
 
-    async def handle(message: MessageEnvelope) -> dict[str, Any]:
-        return dict(await worker.handle(message))
+        async def handle(
+            message: MessageEnvelope, *, _worker: AgentBase = worker
+        ) -> dict[str, Any]:
+            return dict(await _worker.handle(message))
 
-    supervisor.register(handle)
-    supervisor.start()
+        supervisor.register(handle)
+        supervisor.start()
+
     stop = asyncio.Event()
     loop = asyncio.get_running_loop()
     for name in ("SIGTERM", "SIGINT"):
@@ -94,9 +130,13 @@ async def run() -> None:
 
     workspace = Path(os.getenv("WORKSPACE_ROOT", "/workspace"))
     heartbeat = workspace / "state" / "agent_org" / HEARTBEAT_NAME
-    stream_state: dict[str, Any] = {"status": "disabled", "processed": 0}
+    stream_state: dict[str, Any] = {
+        "status": "disabled",
+        "processed": 0,
+        "workers": list(workers),
+    }
 
-    adapter: RedisStreamsAdapter | None = None
+    adapters: dict[str, RedisStreamsAdapter] = {}
     redis_client: Any | None = None
     if os.getenv("AGENT_STREAMS_ENABLED", "true").lower() in {"1", "true", "yes"}:
         try:
@@ -105,41 +145,65 @@ async def run() -> None:
             redis_client = redis.from_url(  # type: ignore[no-untyped-call]
                 os.getenv("REDIS_URL", "redis://redis:6379/0")
             )
-            adapter = RedisStreamsAdapter(
-                redis_client,
-                supervisor,
-                group=os.getenv("AGENT_STREAM_GROUP", "agent-workers"),
-                consumer=os.getenv("AGENT_STREAM_CONSUMER", f"market-data-{os.getpid()}"),
-                block_ms=int(os.getenv("AGENT_STREAM_BLOCK_MS", "200")),
-            )
-            await adapter.ensure_group()
+            group = os.getenv("AGENT_STREAM_GROUP", "agent-workers")
+            consumer_base = os.getenv("AGENT_STREAM_CONSUMER", f"shadow-{os.getpid()}")
+            block_ms = int(os.getenv("AGENT_STREAM_BLOCK_MS", "200"))
+            for name, supervisor in supervisors.items():
+                adapter = RedisStreamsAdapter(
+                    redis_client,
+                    supervisor,
+                    group=group,
+                    consumer=f"{consumer_base}-{name}",
+                    block_ms=block_ms,
+                )
+                await adapter.ensure_group()
+                adapters[name] = adapter
             stream_state["status"] = "connected"
         except Exception:  # noqa: BLE001 - shadow service fails closed
             LOGGER.exception("agent shadow streams unavailable; heartbeat continues")
+            adapters.clear()
             stream_state["status"] = "unavailable"
 
     async def consume() -> None:
         while not stop.is_set():
-            if adapter is not None:
-                try:
-                    stream_state["processed"] += await adapter.consume_once()
-                    stream_state["status"] = "connected"
-                except Exception:  # noqa: BLE001 - transport is non-critical
-                    LOGGER.exception("agent shadow stream consume failed")
+            if adapters:
+                results = await asyncio.gather(
+                    *(adapter.consume_once() for adapter in adapters.values()),
+                    return_exceptions=True,
+                )
+                failures = [result for result in results if isinstance(result, Exception)]
+                if failures:
+                    LOGGER.error("agent shadow stream consume failures=%d", len(failures))
                     stream_state["status"] = "unavailable"
+                else:
+                    stream_state["status"] = "connected"
+                    stream_state["processed"] += sum(
+                        result for result in results if isinstance(result, int)
+                    )
             try:
                 await asyncio.wait_for(stop.wait(), timeout=interval)
             except TimeoutError:
                 continue
 
-    LOGGER.info("ai-agents shadow supervisor started heartbeat=%s", heartbeat)
+    LOGGER.info(
+        "ai-agents shadow supervisor started heartbeat=%s workers=%s",
+        heartbeat,
+        ",".join(workers),
+    )
     heartbeat_task = asyncio.create_task(
-        _heartbeat(heartbeat, stop, interval, stream_status=lambda: dict(stream_state))
+        _heartbeat(
+            heartbeat,
+            stop,
+            interval,
+            stream_status=lambda: dict(stream_state),
+            worker_names=tuple(workers),
+        )
     )
     consume_task = asyncio.create_task(consume())
     await stop.wait()
     await asyncio.gather(heartbeat_task, consume_task)
-    await supervisor.stop()
+    for supervisor in supervisors.values():
+        await supervisor.stop()
     if redis_client is not None:
         await redis_client.aclose()
 
