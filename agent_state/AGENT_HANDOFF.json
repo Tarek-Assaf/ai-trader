@@ -12125,6 +12125,28 @@
         "merged": false,
         "required_online_main_revision_after_merge": 1422
       }
+    },
+    {
+      "id": "T-430",
+      "title": "VWAP loss root-cause study (proper test, research only) per docs/specs/t430_vwap_loss_root_cause.md",
+      "phase": 8,
+      "owner": "codex",
+      "reviewer": "claude",
+      "status": "in_progress",
+      "requirements": [],
+      "depends_on": [
+        "T-418"
+      ],
+      "acceptance_criteria": [
+        "Research only: no broker access, orders, risk.yaml, gate, cap, pause/kill or demo/live change.",
+        "Fixed loss-type table, discovery/confirmation split, pre-entry/event joins and holding-period study, with evidence paths."
+      ],
+      "evidence": [
+        "docs/specs/t430_vwap_loss_root_cause.md",
+        "agent_state/notes/20270101-1825Z_codex_t430-started.md"
+      ],
+      "review_cycles": 0,
+      "completion_note": "In progress: research-only study started 2027-01-01T18:25Z; no completion claimed."
     }
   ],
   "decisions": [
