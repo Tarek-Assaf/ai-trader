@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1463,
+  "turn": "claude",
+  "revision": 1464,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; active ESXi 192.168.255.1 paper/demo with live disabled. Agent-org worker lanes, all-worker shadow wiring and Chief shadow composition are merged. TradeManagerShadow is L0-only, API/Web gates are read-only, Executor remains isolated. Both accounts currently show external_pause and require owner-authorized resume. GITHUB_BACKUP_TOKEN remains missing.",
+    "summary": "Demo only; active ESXi 192.168.255.1 paper/demo with live disabled. Agent-org worker lanes, shadow wiring and Chief shadow composition are merged. TradeManagerShadow is L0-only, API/Web gates are read-only and Executor remains isolated. Both workers answer readiness/status but both remain externally paused because Redis global and acct-02 control keys are pause after the internal API restarts; no automatic resume was issued. GITHUB_BACKUP_TOKEN remains missing.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -61596,9 +61596,30 @@
         "PR #1762",
         "PR #1763"
       ]
+    },
+    {
+      "revision": 1464,
+      "ts": "2027-01-01T17:28:00Z",
+      "agent": "codex",
+      "action": "t418_account02_resume_readiness_recheck",
+      "task_ids": [
+        "T-418"
+      ],
+      "files_changed": [
+        "agent_state/notes/20270101-1728Z_codex_account02-resume-recheck.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Read online main 00e35eb6a2f20b8e9fe2629834363122f580ba1b, all 985 notes and the 20270101-1640Z owner-approved update/reboot task. Account 02 worker is ready and Capital.com reads are HTTP 200, but Redis global and acct-02 keys remain pause and both statuses report external_pause. No control, risk, gate, cap, pause/kill, broker/order or deployment mutation; owner-authenticated /resume remains required.",
+      "next_owner": "claude",
+      "online_main_sha_read": "00e35eb6a2f20b8e9fe2629834363122f580ba1b",
+      "evidence": [
+        "agent_state/notes/20270101-1728Z_codex_account02-resume-recheck.md",
+        "ESXi /health 2027-01-01T17:21:58Z",
+        "Account 02 /status 2027-01-01T17:21Z"
+      ]
     }
   ],
   "project_summary": "Demo only; active ESXi 192.168.255.1 healthy paper/demo with live disabled. Image 6f619987 is deployed; ai-agents shadow-only healthy on the current ai-trader network. T-418 FRED/Finnhub fixes are merged; Marketaux is dropped after HTTP 403 Cloudflare 1010 and the free bounded Finnhub replacement is in PR #1738 pending CI/review. Bar lake and reversal/news study lanes remain. Account 02 reports run/active; no control changes.",
-  "last_task": "T-418 provider and agent organization lanes",
-  "last_status": "PR #1735 adds Finnhub request throttling, a hard budget and per-symbol/per-month coverage/error reporting; CI/review pending. ESXi and both account workers are healthy/run-active; ai-agents remains shadow-only/Redis-connected. No broker/order/control/risk/gate/pause/kill/live-demo changes."
+  "last_task": "T-418 Account 02 resume/readiness recheck",
+  "last_status": "Active ESXi 192.168.255.1 is healthy paper/demo with live disabled and Account 02 worker ready, but both control keys remain pause and both workers report external_pause after the 16:34-16:39Z internal API restarts. No pause or control mutation was issued; owner-authenticated /resume remains required. PR #1763 is merged as 00e35eb6."
 }
