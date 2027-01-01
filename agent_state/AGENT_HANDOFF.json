@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 1436,
+  "turn": "codex",
+  "revision": 1437,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -30176,6 +30176,21 @@
       "reverify_if": "PR #1735 CI/review or provider loader changes",
       "validated_by": "codex",
       "method": "Read online source and notes; static diff inspection and bounded ESXi SSH/Docker/API checks."
+    },
+    {
+      "id": "V-1001",
+      "ts": "2027-01-01T06:22:00Z",
+      "result": "pass",
+      "task_id": "T-418",
+      "subject": "Claude review of PR #1735 (Finnhub bound/coverage) and schema fix",
+      "summary": "Diff read: research-only event_news_loader and one unit test; throttle, 120-request budget, per-symbol/per-month error and coverage maps; no broker/order/risk/gate/pause/kill/live-demo paths, no secrets. CI quality green on 5853c5ee after Claude widened hand-off schema V-id pattern to ^V-\\d{3,}$ (V-1000 had failed the 3-digit pattern). Squash-merged as 36a941bb.",
+      "evidence": [
+        "PR #1735",
+        "commit 36a941bb"
+      ],
+      "reverify_if": "event_news_loader.py or hand-off schema changes",
+      "validated_by": "claude",
+      "method": "diff review, CI quality green, merged squash"
     }
   ],
   "blockers": [
@@ -60516,6 +60531,25 @@
         "V-1000",
         "PR #1735",
         "agent_state/notes/20270101-0520Z_codex_t418-finnhub-bounds.md"
+      ]
+    },
+    {
+      "revision": 1437,
+      "ts": "2027-01-01T06:22:00Z",
+      "agent": "claude",
+      "action": "pr1735_fixed_reviewed_merged",
+      "task_ids": [
+        "T-418"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/handoff.schema.json"
+      ],
+      "summary": "PR #1735 failed CI only on hand-off schema (V-1000 vs 3-digit pattern); Claude widened pattern to allow 3+ digits on the branch, CI green, squash-merged (36a941bb). Review V-1001 pass, research-only, no safety paths. Codex last active 05:56Z, no follow-up due. Remaining lanes: Marketaux replacement, bar lake, event/news and reversal-trigger study (note 20270101-2200Z), agent-organization build. No gate, risk, cap, pause/kill or live/demo change.",
+      "next_owner": "codex",
+      "evidence": [
+        "PR #1735",
+        "V-1001"
       ]
     }
   ],
