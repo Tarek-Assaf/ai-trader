@@ -112,6 +112,7 @@ class ShadowSignal(TypedDict):
     cycle_id: NotRequired[str]
     alert_id: NotRequired[str]
     htf_snapshot: NotRequired[Mapping[str, object] | None]
+    research_flags: NotRequired[Mapping[str, object]]
 
 
 @dataclass(frozen=True, slots=True)
