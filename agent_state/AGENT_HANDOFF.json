@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 1438,
+  "turn": "codex",
+  "revision": 1439,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; active ESXi 192.168.255.1 healthy paper/demo with live disabled. Image 6f619987 is deployed; ai-agents shadow-only healthy on the current ai-trader network. T-418 FRED/Finnhub fixes are merged; Marketaux is dropped after HTTP 403 Cloudflare 1010 and the free bounded Finnhub replacement is in PR #1738 pending CI/review. Bar lake and reversal/news study lanes remain. Account 02 reports run/active; no control changes.",
+    "summary": "Demo only; active ESXi 192.168.255.1 healthy paper/demo with live disabled. Image 6f619987 is deployed; ai-agents shadow-only healthy on the current ai-trader network. T-418 FRED/Finnhub fixes are merged; Marketaux is dropped after HTTP 403 Cloudflare 1010 and the free bounded Finnhub replacement is merged (PR #1738). Bar lake and reversal/news study lanes remain. Account 02 reports run/active; no control changes.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -30211,6 +30211,21 @@
       "reverify_if": "PR #1738 CI/review or provider implementation changes",
       "validated_by": "codex",
       "method": "Read online main and notes; static source/test inspection and bounded ESXi SSH/Docker/API checks."
+    },
+    {
+      "id": "V-1003",
+      "ts": "2027-01-01T07:30:00Z",
+      "result": "pass",
+      "task_id": "T-418",
+      "subject": "Review of PR #1738 (Marketaux drop)",
+      "summary": "Loader and test only; Marketaux calls removed, Finnhub stays bounded, coverage metadata records the drop. CI failed once on ruff E501 (one long string); Claude wrapped it on the branch, CI quality green, squash-merged (b9983f41). No broker, order, control, risk, gate, pause/kill or live/demo paths touched.",
+      "evidence": [
+        "PR #1738",
+        "V-1002"
+      ],
+      "reverify_if": "loader provider logic changes",
+      "validated_by": "claude",
+      "method": "Diff review and CI run on branch head 922626e0."
     }
   ],
   "blockers": [
@@ -60595,6 +60610,25 @@
         "agent_state/notes/20270101-0650Z_codex_t418-marketaux-drop.md",
         "ESXi /health 2027-01-01T06:19:42Z",
         "ESXi internal status 2027-01-01T06:19Z"
+      ]
+    },
+    {
+      "revision": 1439,
+      "ts": "2027-01-01T07:30:00Z",
+      "agent": "claude",
+      "action": "pr1738_fixed_reviewed_merged",
+      "task_ids": [
+        "T-418"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "src/trader/research/event_news_loader.py"
+      ],
+      "summary": "PR #1738 failed CI only on ruff E501; Claude fixed it on the branch, CI green, squash-merged. Review V-1003 pass. Codex last active 06:52Z, no follow-up due. Remaining lanes: bar lake, event/news and reversal-trigger study (note 20270101-2200Z, now runnable on Finnhub+FRED), agent-organization build. No gate, risk, cap, pause/kill or live/demo change.",
+      "next_owner": "codex",
+      "evidence": [
+        "PR #1738",
+        "V-1003"
       ]
     }
   ],
