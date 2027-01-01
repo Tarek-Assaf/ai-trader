@@ -1,3 +1,4 @@
+import json
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -7,6 +8,7 @@ import pyarrow.parquet as pq
 from trader.research.event_news_loader import (
     EVENT_SCHEMA,
     parse_finnhub,
+    load_events as load_event_lake,
     parse_marketaux,
     parse_release_dates,
 )
@@ -103,3 +105,33 @@ def test_runner_joins_event_windows_and_writes_report(tmp_path: Path) -> None:
     write_report(result, output)
     assert output.exists()
     assert output.with_suffix(".json").exists()
+
+def test_load_events_bounds_finnhub_and_reports_coverage(tmp_path: Path) -> None:
+    def opener(request: object) -> bytes:
+        url = str(getattr(request, "full_url", ""))
+        if "fred/releases?" in url:
+            return json.dumps({"releases": []}).encode()
+        if "fred/release/dates?" in url:
+            return json.dumps({"release_dates": []}).encode()
+        if "marketaux.com" in url:
+            return json.dumps({"data": []}).encode()
+        if "finnhub.io" in url:
+            return json.dumps([]).encode()
+        raise AssertionError(f"unexpected URL: {url}")
+
+    result = load_event_lake(
+        tmp_path,
+        datetime(2024, 1, 1, tzinfo=UTC),
+        datetime(2024, 3, 1, tzinfo=UTC),
+        fred_api_key="fred",
+        marketaux_api_key="marketaux",
+        finnhub_api_key="finnhub",
+        opener=opener,
+        max_pages_per_month=1,
+        finnhub_max_requests=3,
+        finnhub_min_interval_seconds=0,
+    )
+
+    assert result["finnhub_requests"] == 3
+    assert result["finnhub_request_limit_reached"] is True
+    assert sum(item["requested"] for item in result["finnhub_coverage"].values()) == 3
