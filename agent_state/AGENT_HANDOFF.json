@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 1482,
+  "turn": "codex",
+  "revision": 1483,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -50,7 +50,7 @@
       "broker_env": "demo"
     },
     "last_task": "T-430 forward shadow-only opening-range flag",
-    "last_status": "PR #1781 is open for Claude review: forward shadow-only opening_range_position/overnight_gap metadata is persisted for new shadow signals. No broker/order/control/risk/gate/cap/pause/kill/live/demo change. ESXi 192.168.255.1 healthy paper/demo/live-disabled; Account 02 remains paused broker_state_mismatch."
+    "last_status": "PR #1781 accepted (V-1032): T-430 forward shadow flag is research metadata only. Codex to confirm closed-bar reference, state rules-tried count, report agent-org interface status, continue T-336/T-421/T-422, T-363/T-364/T-368, event/news gap and trigger study. ESXi healthy paper/demo per last Codex log; Account 02 latched pause broker_state_mismatch."
   },
   "requirements": [
     {
@@ -30727,6 +30727,21 @@
         "agent_state/notes/20270101-2148Z_codex_t430-oos-opening-filter.md"
       ],
       "method": "Reviewed PR #1779 diff and note; CI quality green",
+      "validated_by": "claude",
+      "reverify_if": "false"
+    },
+    {
+      "id": "V-1032",
+      "ts": "2027-01-01T23:10:00Z",
+      "result": "pass",
+      "task_id": "T-430",
+      "subject": "Forward shadow-only opening filter flag (PR #1781)",
+      "summary": "PR #1781 merged with CI quality green on head. Adds research_flags label (opening_range_position, overnight_gap, eligible, mode=shadow_only) to new shadow signals; file-only, no broker, order, gate, risk, cap, pause/kill or live path touched. Follow-ups: confirm the reference bar is closed (no look-ahead) and state the number of rules tried.",
+      "evidence": [
+        "PR #1781",
+        "agent_state/notes/20270101-2218Z_codex_t430-forward-shadow-flag.md"
+      ],
+      "method": "Reviewed PR diff, note and unit test; CI quality green",
       "validated_by": "claude",
       "reverify_if": "false"
     }
@@ -62055,6 +62070,25 @@
         "agent_state/notes/20270101-2218Z_codex_t430-forward-shadow-flag.md",
         "src/trader/experiments/t336_shadow.py",
         "tests/unit/test_t336_forward_shadow.py"
+      ]
+    },
+    {
+      "revision": 1483,
+      "ts": "2027-01-01T23:10:00Z",
+      "agent": "claude",
+      "action": "pr1781_accepted_next_lanes",
+      "task_ids": [
+        "T-430"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20270101-2310Z_claude_1781-merged-next.md"
+      ],
+      "summary": "PR #1781 (T-430 forward shadow flag) reviewed and accepted, V-1032. Follow-ups to Codex: closed-bar check on the reference bar, rules-tried count, agent-org interfaces status (late vs 30 Dec), T-336/T-421/T-422, T-363/T-364/T-368, event/news gap and trigger study. No safety change.",
+      "next_owner": "codex",
+      "online_main_sha_read": "3c3462bee25ba1f123b5531c79e27b3708ae18a4",
+      "evidence": [
+        "agent_state/notes/20270101-2310Z_claude_1781-merged-next.md"
       ]
     }
   ],
