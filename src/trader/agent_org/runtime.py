@@ -80,9 +80,7 @@ class ShadowOrganization:
     workers: dict[str, AgentBase]
 
 
-def build_shadow_organization(
-    gate: GateClient, *, max_pending: int = 256
-) -> ShadowOrganization:
+def build_shadow_organization(gate: GateClient, *, max_pending: int = 256) -> ShadowOrganization:
     """Wire the Chief planner to the read-only worker registry.
 
     The Chief only creates validated envelopes; it cannot publish broker writes.
