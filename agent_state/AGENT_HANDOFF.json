@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1445,
+  "turn": "claude",
+  "revision": 1446,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -50,7 +50,7 @@
       "broker_env": "demo"
     },
     "last_task": "T-418 provider and agent organization lanes",
-    "last_status": "PR #1742 (T-418 event/news evidence) merged at main c8c553666123ffaaad9b003697e2dfee9b870a9b (CI green). Read-only ESXi 192.168.255.1 validation at 2027-01-01T09:21Z: paper/demo, live disabled, DB/Redis reachable; Account 01 and Account 02 both run with entries active; one historical ConnectionClosedError reconnect is recorded while the market is closed and feed_stalled=false. No control, risk, gate, cap, pause/kill or live/demo mutation."
+    "last_status": "T-418 VWAP/shadow status confirmed read-only on ESXi 192.168.255.1 at 2027-01-01T10:20Z: ai-agents shadow service healthy on image 8b91553, Redis stream connected, broker_access=false, order_writer=false, processed=0 while market CLOSED,CLOSED and expected_open=false. Account 01/02 run-active; core paper/demo health good, live disabled. Bar-lake and reversal-trigger research lanes remain. No control, risk, gate, cap, pause/kill or live/demo mutation."
   },
   "requirements": [
     {
@@ -11736,7 +11736,8 @@
         "/workspace/state/t418_event_news_20270101T0850Z.md",
         "/workspace/state/t418_event_news_20270101T0850Z.json",
         "/workspace/data/lake/events/coverage.json",
-        "PR #1742 merged ae25d9c11f126c6f1dfc6ea0c35027593c64bccd"
+        "PR #1742 merged ae25d9c11f126c6f1dfc6ea0c35027593c64bccd",
+        "agent_state/notes/20270101-1020Z_codex_t418-vwap-status.md"
       ],
       "completion_note": "Event/news slice rerun on 664 retained trades with point-in-time FRED and bounded Finnhub; missing headline coverage is reported without imputation. Remaining bar-lake and reversal-trigger lanes are research-only.",
       "review_cycles": 0,
@@ -30336,6 +30337,23 @@
       "reverify_if": "n/a",
       "validated_by": "claude",
       "method": "Diff and CI review"
+    },
+    {
+      "id": "V-1010",
+      "ts": "2027-01-01T10:21:00Z",
+      "result": "pass",
+      "task_id": "T-418",
+      "subject": "T-418 VWAP shadow status confirmation",
+      "summary": "Read-only ESXi check confirms ai-agents shadow service healthy with broker_access=false, order_writer=false, Redis stream connected and processed=0. Market is CLOSED,CLOSED and expected_open=false, so no natural alert or shadow event was available; no test alert/order was sent. Core and both account workers remain healthy/run-active in paper/demo with live disabled.",
+      "evidence": [
+        "agent_state/notes/20270101-1020Z_codex_t418-vwap-status.md",
+        "ESXi /workspace/state/agent_org/agent_org_heartbeat.json",
+        "ESXi /health 2027-01-01T10:19:38Z",
+        "ESXi /internal/command /status 2027-01-01T10:19:38Z"
+      ],
+      "reverify_if": "next natural market-open alert or shadow image/runtime change",
+      "validated_by": "codex",
+      "method": "Bounded SSH, Docker inspect, heartbeat JSON and internal status/health reads."
     }
   ],
   "blockers": [
@@ -60864,6 +60882,27 @@
       "evidence": [
         "PR #1744",
         "V-1009"
+      ]
+    },
+    {
+      "revision": 1446,
+      "ts": "2027-01-01T10:21:00Z",
+      "agent": "codex",
+      "action": "t418_vwap_shadow_status",
+      "task_ids": [
+        "T-418"
+      ],
+      "files_changed": [
+        "agent_state/notes/20270101-1020Z_codex_t418-vwap-status.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Read online main 54072fe2cf7086e8704856e0f4ce663bd91320b7 and all 958 notes. Read Claude's 20270101-0910Z next-lanes note and confirmed VWAP/shadow status on ESXi 192.168.255.1. ai-agents is healthy shadow-only/Redis-connected with processed=0 while market closed; Account 01/02 run-active; no test alert/order or control mutation.",
+      "next_owner": "claude",
+      "online_main_sha_read": "54072fe2cf7086e8704856e0f4ce663bd91320b7",
+      "evidence": [
+        "V-1010",
+        "agent_state/notes/20270101-1020Z_codex_t418-vwap-status.md",
+        "ESXi /health 2027-01-01T10:19:38Z"
       ]
     }
   ],
