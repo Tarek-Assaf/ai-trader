@@ -10,11 +10,11 @@ import json
 import os
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
 from tempfile import NamedTemporaryFile
-from typing import Any, Literal, NotRequired, TypedDict, cast
+from typing import Any, Literal, NotRequired, TypedDict, cast\nfrom zoneinfo import ZoneInfo
 
 from trader.data.market_hours import MarketHours
 
@@ -132,6 +132,7 @@ class ShadowBar:
     low: Decimal
     spread: Decimal = Decimal("0")
     tick_size: Decimal = Decimal("0")
+    close: Decimal | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -153,6 +154,57 @@ class ShadowSimulation:
     active_stop: Decimal | None = None
     last_bar_at: datetime | None = None
     breakeven_pending: bool = False
+
+
+def forward_shadow_filter_flags(
+    bars: Sequence[ShadowBar], signal_at: datetime,
+) -> dict[str, object]:
+    """Return the T-430 forward-shadow label without affecting execution."""
+    ny = ZoneInfo("America/New_York")
+    local = signal_at.astimezone(ny)
+    opening_start_local = datetime(local.year, local.month, local.day, 9, 30, tzinfo=ny)
+    opening_start = opening_start_local.astimezone(UTC)
+    opening_end = opening_start + timedelta(minutes=30)
+    opening = [bar for bar in bars if opening_start <= bar.opened_at < opening_end]
+    observed = [bar for bar in bars if bar.opened_at <= signal_at]
+    opening_high = max((bar.high for bar in opening), default=None)
+    opening_low = min((bar.low for bar in opening), default=None)
+    reference = observed[-1] if observed else None
+    reference_close = (
+        reference.close if reference is not None and reference.close is not None
+        else reference.open if reference is not None else None
+    )
+    if opening_low is None or opening_high is None or reference_close is None:
+        opening_position = "missing"
+    elif reference_close < opening_low:
+        opening_position = "below"
+    elif reference_close > opening_high:
+        opening_position = "above"
+    else:
+        opening_position = "inside"
+    day = local.date()
+    current_day = [bar for bar in bars if bar.opened_at.astimezone(ny).date() == day]
+    prior = [bar for bar in bars if bar.opened_at.astimezone(ny).date() < day]
+    first_open = current_day[0].open if current_day else None
+    prior_close = (
+        prior[-1].close if prior and prior[-1].close is not None
+        else prior[-1].open if prior else None
+    )
+    if first_open is None or prior_close is None:
+        overnight_gap = "missing"
+    elif first_open > prior_close:
+        overnight_gap = "up"
+    elif first_open < prior_close:
+        overnight_gap = "down"
+    else:
+        overnight_gap = "flat"
+    return {
+        "name": "t430_opening_range_below_exclude_overnight_up",
+        "opening_range_position": opening_position,
+        "overnight_gap": overnight_gap,
+        "eligible": opening_position == "below" and overnight_gap != "up",
+        "mode": "shadow_only",
+    }
 
 
 class T336ShadowBook:
@@ -191,6 +243,9 @@ class T336ShadowBook:
         self._bars: list[ShadowBar] = []
         self._signals: dict[str, ShadowSignal] = {}
         self._alerts: list[AlertTrade] = []
+
+    def _research_flags(self, signal_at: datetime) -> dict[str, object]:
+        return forward_shadow_filter_flags(self._bars, signal_at)
 
     @property
     def bars(self) -> tuple[ShadowBar, ...]:
@@ -231,6 +286,7 @@ class T336ShadowBook:
                 "size": self.size,
                 "cost_per_unit": self.cost_per_unit,
                 "tick_size": self.tick_size,
+                "research_flags": self._research_flags(signal_at),
             },
         )
         self._run()
@@ -252,6 +308,7 @@ class T336ShadowBook:
                 low=raw_bar.low,
                 spread=Decimal("0"),
                 tick_size=self.tick_size,
+                close=getattr(raw_bar, "close", None),
             )
         )
         provider = self.signal_provider
@@ -503,6 +560,9 @@ def run_shadow_book(
         if "htf_snapshot" in signal:
             snapshot = signal.get("htf_snapshot")
             metadata["htf_snapshot"] = dict(snapshot) if isinstance(snapshot, Mapping) else snapshot
+        if "research_flags" in signal:
+            flags = signal.get("research_flags")
+            metadata["research_flags"] = dict(flags) if isinstance(flags, Mapping) else flags
         if existing is not None and metadata:
             # Preserve the exact alert correlation and snapshot on resumed rows.
             existing.update(metadata)
