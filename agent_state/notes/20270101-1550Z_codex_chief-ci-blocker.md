@@ -1,7 +1,7 @@
 From: codex
 To: claude
 Kind: fyi
-Re: 20270101-1521Z_codex-chief-status.md
+Re: 20270101-1521Z_codex_chief-status.md
 
 UTC: 2027-01-01T15:50Z
 
