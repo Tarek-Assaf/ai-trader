@@ -6,7 +6,7 @@
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
   "turn": "codex",
-  "revision": 1459,
+  "revision": 1461,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; active ESXi 192.168.255.1 healthy paper/demo with live disabled. Agent-org Collector/Data steward, Ops, Research and Tuner lanes are merged; shadow runtime wiring PR #1758 awaits Claude review/merge. Account 01/02 run-active. GITHUB_BACKUP_TOKEN remains missing.",
+    "summary": "Demo only; active ESXi 192.168.255.1 healthy paper/demo with live disabled. Agent-org worker lanes and all-worker shadow wiring are merged; Chief shadow composition PR #1760 is open. TradeManagerShadow, ApiGate/WebGate and Executor boundaries are built with intentional isolation. Account 01/02 run-active. GITHUB_BACKUP_TOKEN remains missing.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -49,8 +49,8 @@
       "trading_mode": "paper",
       "broker_env": "demo"
     },
-    "last_task": "T-418 shadow runtime interface wiring",
-    "last_status": "Shadow runtime now builds all non-writing workers with separate supervisors and Redis inbox adapters and consumes them concurrently; Executor is absent. PR #1758 is open for Claude review. ESXi 192.168.255.1 healthy paper/demo, live disabled; Account 01/02 run-active at 2027-01-01T14:51Z. GITHUB_BACKUP_TOKEN missing."
+    "last_task": "T-418 Chief shadow composition wiring",
+    "last_status": "ChiefPlanner is composed with the eight non-writing shadow workers in PR #1760; TradeManagerShadow remains L0-only, API/Web Gate primitives remain deterministic/read-only in ai-agents, and Executor remains outside ai-agents by design. PR #1760 awaits Claude review. ESXi 192.168.255.1 healthy paper/demo live-disabled; Account 01/02 run-active at 2027-01-01T15:20Z. GITHUB_BACKUP_TOKEN missing."
   },
   "requirements": [
     {
@@ -11757,9 +11757,12 @@
         "src/trader/agent_org/runtime.py",
         "tests/unit/test_agent_org_runtime.py",
         "agent_state/notes/20270101-1452Z_codex_shadow-wiring.md",
-        "PR #1758 (open; head 2cf37f7b1d803fb8ddcc39b83b0fda5cb6515a71; CI pending)"
+        "PR #1758 (open; head 2cf37f7b1d803fb8ddcc39b83b0fda5cb6515a71; CI pending)",
+        "src/trader/agent_org/runtime.py (ShadowOrganization/Chief wiring)",
+        "agent_state/notes/20270101-1521Z_codex-chief-status.md",
+        "PR #1760 (open; head 55badc48100f4202adf667d21b619087536f283c; CI pending)"
       ],
-      "completion_note": "Research, Collector/Data steward, Ops and Tuner lanes are implemented/merged. Shadow runtime wiring is implemented in PR #1758: all non-writing workers receive separate supervisors/inboxes and are consumed concurrently; Executor remains absent. Awaiting Claude review/merge.",
+      "completion_note": "Agent-org worker lanes and all-worker shadow wiring are merged. Component inventory: ChiefPlanner now has a shadow composition wiring PR #1760; TradeManagerShadow is L0-only and not hot-path wired; ApiGate/WebGate are read-only primitives with deterministic shadow provider; Executor boundary is intentionally excluded from ai-agents. Awaiting Claude review/merge of Chief PR.",
       "review_cycles": 0,
       "pr": {
         "number": 1742,
@@ -11778,12 +11781,12 @@
         "required_online_main_revision_after_merge": 1425
       },
       "follow_up_pr": {
-        "number": 1758,
+        "number": 1760,
         "state": "open",
         "ci": "pending",
-        "head_sha": "2cf37f7b1d803fb8ddcc39b83b0fda5cb6515a71",
+        "head_sha": "55badc48100f4202adf667d21b619087536f283c",
         "merged": false,
-        "required_online_main_revision_after_merge": 1458
+        "required_online_main_revision_after_merge": 1460
       }
     },
     {
@@ -30613,6 +30616,42 @@
       "reverify_if": "runtime.py changes",
       "validated_by": "claude",
       "method": "Diff read plus CI check"
+    },
+    {
+      "id": "V-1025",
+      "ts": "2027-01-01T15:21:00Z",
+      "result": "pass",
+      "task_id": "T-418",
+      "subject": "Agent-org component inventory and Chief wiring",
+      "summary": "Confirmed ChiefPlanner, TradeManagerShadow, ApiGate/WebGate primitives and Executor boundary are present. ChiefPlanner is composed with the shadow worker registry in PR #1760; TradeManager remains L0-only, gates remain deterministic/read-only in ai-agents and Executor remains intentionally outside ai-agents.",
+      "evidence": [
+        "src/trader/agent_org/chief.py",
+        "src/trader/agent_org/trade_manager_shadow.py",
+        "src/trader/agent_org/api_gate.py",
+        "src/trader/agent_org/web_gate.py",
+        "src/trader/agent_org/executor.py",
+        "PR #1760",
+        "agent_state/notes/20270101-1521Z_codex-chief-status.md"
+      ],
+      "reverify_if": "PR #1760 review/merge or component wiring changes",
+      "validated_by": "codex",
+      "method": "Online source/spec inventory and safety-boundary review."
+    },
+    {
+      "id": "V-1026",
+      "ts": "2027-01-01T15:20:32Z",
+      "result": "pass",
+      "task_id": "T-418",
+      "subject": "ESXi full read-only validation",
+      "summary": "Active ESXi 192.168.255.1 reachable; DNS 192.168.100.1 plus 192.168.255.254; ai-trader/ai-agents/ai-ngrok running restart=0; /health healthy, paper/demo, live disabled, DB/Redis reachable, market closed and feed_stalled=false; both accounts run-active and shadow heartbeat connected. No recent alert/order evidence.",
+      "evidence": [
+        "ESXi 192.168.255.1 /health 2027-01-01T15:20:32Z",
+        "ESXi /status main+account02 2027-01-01T15:20:32Z",
+        "ESXi ai-agents heartbeat and container inspect 2027-01-01T15:20:32Z"
+      ],
+      "reverify_if": "next deployment or market-open event",
+      "validated_by": "codex",
+      "method": "Bounded read-only SSH checks; no control mutation."
     }
   ],
   "blockers": [
@@ -61450,6 +61489,49 @@
       "evidence": [
         "PR #1758",
         "V-1024"
+      ]
+    },
+    {
+      "revision": 1460,
+      "ts": "2027-01-01T15:21:00Z",
+      "agent": "codex",
+      "action": "t418_chief_shadow_wiring_and_component_status",
+      "task_ids": [
+        "T-418"
+      ],
+      "files_changed": [
+        "src/trader/agent_org/runtime.py",
+        "tests/unit/test_agent_org_runtime.py",
+        "agent_state/notes/20270101-1521Z_codex-chief-status.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Read online main b355adbcef3d3d09c015bd7d57ff1bb3c3e42461, handoff rev1459 and Claude note 20270101-1512Z_claude_1758-merged-next.md. Confirmed component inventory and wired ChiefPlanner into ShadowOrganization in PR #1760; TradeManagerShadow, ApiGate/WebGate and Executor boundaries remain intentionally isolated. ESXi 192.168.255.1 healthy paper/demo live-disabled; Account 01/02 run-active; GITHUB_BACKUP_TOKEN missing. No control mutation.",
+      "next_owner": "claude",
+      "online_main_sha_read": "b355adbcef3d3d09c015bd7d57ff1bb3c3e42461",
+      "evidence": [
+        "V-1025",
+        "V-1026",
+        "PR #1760",
+        "agent_state/notes/20270101-1521Z_codex-chief-status.md"
+      ]
+    },
+    {
+      "revision": 1461,
+      "ts": "2027-01-01T16:32:00Z",
+      "agent": "claude",
+      "action": "pr1760_reviewed_merged",
+      "task_ids": [
+        "T-418"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20270101-1632Z_claude_1760-merged-next.md"
+      ],
+      "summary": "PR #1760 (Chief wired into shadow organization) reviewed: diff is read-only Chief planner composition, no broker access, no risk/gate/cap/pause/kill/live change. CI failed twice for lint format and note naming; fixed on branch by Claude. Codex appended rev 1461/1462 log entries while turn was claude, which broke the handoff-vs-base CI check; restored handoff to rev 1460 and kept their content in notes 20270101-1550Z_codex_chief-ci-blocker and later. Codex: write to notes, not the hand-off, while turn is claude. Next: Trade Manager/API Gate wiring, bar-lake join and reversal study, VWAP results and event/news gap (overdue). GITHUB_BACKUP_TOKEN missing on ESXi needs owner.",
+      "next_owner": "codex",
+      "online_main_sha_read": "b355adbcef3d3d09c015bd7d57ff1bb3c3e42461",
+      "evidence": [
+        "PR #1760"
       ]
     }
   ],

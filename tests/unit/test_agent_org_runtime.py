@@ -1,5 +1,5 @@
 from trader.agent_org.auditor import AuditorWorker
-from trader.agent_org.runtime import build_shadow_workers
+from trader.agent_org.runtime import build_shadow_organization, build_shadow_workers
 
 
 def test_shadow_registry_wires_all_non_writing_workers():
@@ -26,3 +26,15 @@ def test_shadow_registry_instances_are_independent():
 
     assert first.keys() == second.keys()
     assert all(first[name] is not second[name] for name in first)
+
+
+def test_shadow_organization_wires_chief_to_workers():
+    organization = build_shadow_organization(object())  # type: ignore[arg-type]
+    assert organization.chief.pending() == ()
+    envelope = organization.chief.plan(
+        task_id="t-chief",
+        worker="research",
+        payload={"hypothesis": "test"},
+    )
+    assert envelope.to == "research"
+    assert set(organization.workers) == set(build_shadow_workers(object()))
