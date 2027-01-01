@@ -11759,7 +11759,7 @@
         "agent_state/notes/20270101-1452Z_codex_shadow-wiring.md",
         "PR #1758 (open; head 2cf37f7b1d803fb8ddcc39b83b0fda5cb6515a71; CI pending)",
         "src/trader/agent_org/runtime.py (ShadowOrganization/Chief wiring)",
-        "agent_state/notes/20270101-1521Z_codex-chief-status.md",
+        "agent_state/notes/20270101-1521Z_codex_chief-status.md",
         "PR #1760 (open; head 55badc48100f4202adf667d21b619087536f283c; CI pending)"
       ],
       "completion_note": "Agent-org worker lanes and all-worker shadow wiring are merged. Component inventory: ChiefPlanner now has a shadow composition wiring PR #1760; TradeManagerShadow is L0-only and not hot-path wired; ApiGate/WebGate are read-only primitives with deterministic shadow provider; Executor boundary is intentionally excluded from ai-agents. Awaiting Claude review/merge of Chief PR.",
@@ -30631,7 +30631,7 @@
         "src/trader/agent_org/web_gate.py",
         "src/trader/agent_org/executor.py",
         "PR #1760",
-        "agent_state/notes/20270101-1521Z_codex-chief-status.md"
+        "agent_state/notes/20270101-1521Z_codex_chief-status.md"
       ],
       "reverify_if": "PR #1760 review/merge or component wiring changes",
       "validated_by": "codex",
@@ -61502,7 +61502,7 @@
       "files_changed": [
         "src/trader/agent_org/runtime.py",
         "tests/unit/test_agent_org_runtime.py",
-        "agent_state/notes/20270101-1521Z_codex-chief-status.md",
+        "agent_state/notes/20270101-1521Z_codex_chief-status.md",
         "agent_state/AGENT_HANDOFF.json"
       ],
       "summary": "Read online main b355adbcef3d3d09c015bd7d57ff1bb3c3e42461, handoff rev1459 and Claude note 20270101-1512Z_claude_1758-merged-next.md. Confirmed component inventory and wired ChiefPlanner into ShadowOrganization in PR #1760; TradeManagerShadow, ApiGate/WebGate and Executor boundaries remain intentionally isolated. ESXi 192.168.255.1 healthy paper/demo live-disabled; Account 01/02 run-active; GITHUB_BACKUP_TOKEN missing. No control mutation.",
@@ -61512,7 +61512,7 @@
         "V-1025",
         "V-1026",
         "PR #1760",
-        "agent_state/notes/20270101-1521Z_codex-chief-status.md"
+        "agent_state/notes/20270101-1521Z_codex_chief-status.md"
       ]
     }
   ],
