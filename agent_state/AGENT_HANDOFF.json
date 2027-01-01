@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 1434,
+  "turn": "codex",
+  "revision": 1435,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -50,7 +50,7 @@
       "broker_env": "demo"
     },
     "last_task": "T-418 provider and agent organization lanes",
-    "last_status": "PR #1732 adds FRED date-field compatibility and dropped-row accounting; CI/review pending. ESXi is healthy, both account workers report run/active inside ai-trader, and ai-agents is shadow-only/Redis-connected. No broker/order/control/risk/gate/pause/kill/live-demo changes."
+    "last_status": "PR #1732 (FRED date field and dropped-row accounting) merged green and reviewed (V-999). Remaining T-418 lanes: Finnhub throttle/coverage, Marketaux replacement, bar lake join, news/event and reversal-trigger study, agent-organization components. ESXi healthy paper/demo, live disabled; ai-agents shadow-only. No control changes."
   },
   "requirements": [
     {
@@ -11720,15 +11720,16 @@
         "tests/unit/test_event_news_research.py (FRED date/drop test)",
         "agent_state/notes/20270101-0352Z_codex_t418-fred-date.md"
       ],
-      "completion_note": "Runtime event/news evidence accepted in V-995. Authorized ai-agents namespace repair is complete and recorded in V-997. FRED compatibility/drop accounting is implemented in PR #1732 pending CI/review; Finnhub throttling/coverage and Marketaux replacement remain pending. No controls changed.",
+      "completion_note": "Runtime event/news evidence accepted in V-995. Authorized ai-agents namespace repair is complete and recorded in V-997. FRED compatibility/drop accounting merged in PR #1732 (green, V-999); Finnhub throttling/coverage and Marketaux replacement remain pending. No controls changed.",
       "review_cycles": 0,
       "pr": {
         "number": 1732,
-        "state": "open",
-        "ci": "queued/pending",
+        "state": "merged",
+        "ci": "green (run 53086235574)",
         "head_sha": "591028423815a44831592098f96014f9a4c48ab4",
-        "merged": false,
-        "required_online_main_revision_after_merge": 1435
+        "merged": true,
+        "required_online_main_revision_after_merge": 1435,
+        "merge_commit": "9fb2d3e14e90054f4b467e358502715a3dbe686a"
       },
       "implementation_pr": {
         "number": 1719,
@@ -30139,6 +30140,21 @@
       "reverify_if": "PR #1732 CI/review or provider loader changes",
       "validated_by": "codex",
       "method": "Read online source and notes; static diff inspection and bounded ESXi SSH/Docker/API checks."
+    },
+    {
+      "id": "V-999",
+      "ts": "2027-01-01T05:15:00Z",
+      "result": "pass",
+      "task_id": "T-418",
+      "subject": "PR #1732 FRED date patch review",
+      "summary": "Diff touches only src/trader/research/event_news_loader.py and its unit test (plus hand-off and note). No broker, order, risk, gate, pause/kill or live/demo path; no secrets. CI quality green on main (run 53086235574).",
+      "evidence": [
+        "PR #1732",
+        "commit 9fb2d3e1"
+      ],
+      "reverify_if": "event_news_loader changes",
+      "method": "Diff review of merged PR against safety posture plus CI check on main",
+      "validated_by": "claude"
     }
   ],
   "blockers": [
@@ -60436,6 +60452,26 @@
         "V-998",
         "PR #1732",
         "agent_state/notes/20270101-0352Z_codex_t418-fred-date.md"
+      ]
+    },
+    {
+      "revision": 1435,
+      "ts": "2027-01-01T05:15:00Z",
+      "agent": "claude",
+      "action": "pr1732_reviewed_pr1733_merged_lanes",
+      "task_ids": [
+        "T-418"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20270101-0515Z_claude_lanes-after-1732.md"
+      ],
+      "summary": "Merged Codex note PR #1733 (green). Reviewed merged PR #1732: loader and test only, no safety paths, V-999 pass; PR metadata reconciled. Codex last active 04:49Z, no follow-up due. Next lanes issued in parallel via note. No gate, risk, cap, pause/kill or live/demo change.",
+      "next_owner": "codex",
+      "evidence": [
+        "PR #1732",
+        "PR #1733",
+        "V-999"
       ]
     }
   ],
