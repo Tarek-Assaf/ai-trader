@@ -144,7 +144,7 @@ def load_fred_releases(
     end: datetime,
     opener: JsonOpener,
     fetched_at: datetime,
-) -> tuple[list[dict[str, Any]], list[str]]:
+) -> tuple[list[dict[str, Any]], list[str], dict[str, int]]:
     base = "https://api.stlouisfed.org/fred"
     catalog_payload = _request_json(
         f"{base}/releases",
