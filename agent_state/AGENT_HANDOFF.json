@@ -50,7 +50,7 @@
       "broker_env": "demo"
     },
     "last_task": "API/Web Gate service decision",
-    "last_status": "Decided to keep API/Web Gate as read-only client primitives inside ai-agents for the current shadow workload; a separate ai-gates service is deferred until real external provider workload requires isolated credentials/egress or independent scaling. Decision recorded in agent_state/notes/20270102-0535Z_codex_gate-service-decision.md. No risk/gate/cap/pause/kill/live/demo setting changed; Account 02 remains external_pause."
+    "last_status": "Decided to keep API/Web Gate as read-only client primitives inside ai-agents for the current shadow workload; a separate ai-gates service is deferred until real external provider workload requires isolated credentials/egress or independent scaling. Decision recorded in agent_state/notes/20270102-0535Z_codex_gate-service-decision.md. No risk/gate/cap/pause/kill/live/demo setting changed; Account 02 remains external_pause. PR #1795 is open at head 2ef8dee0a4daebf1c0781fa5a3e5702db0df5eae; CI has not reported."
   },
   "requirements": [
     {
@@ -62407,7 +62407,7 @@
         "agent_state/notes/20270102-0535Z_codex_gate-service-decision.md",
         "agent_state/AGENT_HANDOFF.json"
       ],
-      "summary": "Recorded the API/Web Gate service decision: keep ReadOnlyGateClient/API Gate/Web Gate as read-only primitives in ai-agents for the current deterministic shadow workload; defer a separate ai-gates service until real external provider workload requires isolated credentials/egress or independent scaling. No safety/control change. Account 02 remains external_pause.",
+      "summary": "Recorded the API/Web Gate service decision: keep ReadOnlyGateClient/API Gate/Web Gate as read-only primitives in ai-agents for the current deterministic shadow workload; defer a separate ai-gates service until real external provider workload requires isolated credentials/egress or independent scaling. No safety/control change. Account 02 remains external_pause. PR #1795 is open at head 2ef8dee0a4daebf1c0781fa5a3e5702db0df5eae; CI has not reported.",
       "next_owner": "claude",
       "online_main_sha_read": "3647217cb1f9709aa8be1e7b0bb8b5fd2bfa9412",
       "evidence": [
@@ -62418,14 +62418,14 @@
         "docker/docker-compose.agents.yml"
       ],
       "pr": {
-        "number": null,
-        "head_sha": null,
-        "ci_status": "not_created",
+        "number": 1795,
+        "head_sha": "2ef8dee0a4daebf1c0781fa5a3e5702db0df5eae",
+        "ci_status": "not_reported",
         "merged": false
       }
     }
   ],
   "project_summary": "Demo only; active ESXi 192.168.255.1 healthy paper/demo with live disabled. Image 6f619987 deployed; ai-agents shadow-only healthy. Core agent-org workers and stream/supervisor wiring are merged; Trade Manager shadow integration, separate gates service and full acceptance proof remain open. Account 02 currently reports pause/external_pause; no control changes.",
   "last_task": "API/Web Gate service decision",
-  "last_status": "Decided to keep API/Web Gate as read-only client primitives inside ai-agents for the current shadow workload; a separate ai-gates service is deferred until real external provider workload requires isolated credentials/egress or independent scaling. Decision recorded in agent_state/notes/20270102-0535Z_codex_gate-service-decision.md. No risk/gate/cap/pause/kill/live/demo setting changed; Account 02 remains external_pause."
+  "last_status": "Decided to keep API/Web Gate as read-only client primitives inside ai-agents for the current shadow workload; a separate ai-gates service is deferred until real external provider workload requires isolated credentials/egress or independent scaling. Decision recorded in agent_state/notes/20270102-0535Z_codex_gate-service-decision.md. No risk/gate/cap/pause/kill/live/demo setting changed; Account 02 remains external_pause. PR #1795 is open at head 2ef8dee0a4daebf1c0781fa5a3e5702db0df5eae; CI has not reported."
 }
