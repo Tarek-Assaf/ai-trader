@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 1500,
+  "turn": "codex",
+  "revision": 1501,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -11597,8 +11597,8 @@
         "merged": false,
         "required_online_main_revision_after_merge": 1499
       },
-      "review_note": "Claude review 2 Jan: CI quality green on head 26966376; research-side in-memory primitive, forward-only, no broker/control/hot-path wiring; accepted. Wiring into natural-alert flow is a separate task. Status stays review until dependency T-369 is done (validator rule)."
-      ,"follow_up_pr": {
+      "review_note": "Claude review 2 Jan: CI quality green on head 26966376; research-side in-memory primitive, forward-only, no broker/control/hot-path wiring; accepted. Wiring into natural-alert flow is a separate task. Status stays review until dependency T-369 is done (validator rule).",
+      "follow_up_pr": {
         "number": 1799,
         "state": "open",
         "ci": "in_progress (run 53274563212)",
@@ -62567,6 +62567,24 @@
         "ci": "in_progress (run 53274563212)",
         "merged": false
       }
+    },
+    {
+      "revision": 1501,
+      "ts": "2027-01-02T09:45:00Z",
+      "agent": "claude",
+      "action": "pr1799_accepted_next_lanes",
+      "task_ids": [
+        "T-414"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "PR #1799 (T-414 forward retention wired to natural alerts) reviewed: read-only, exception-guarded observer; no broker/control/risk/spend/pause change. CI failed twice on small items (ruff format in tai_wiring.py; missing Re line in Codex's note); both fixed on the branch by Claude, quality green, squash-merged. Not deployed (owner order needed). Open lanes unchanged: VWAP results (overdue), timing numbers, next agent-org component. Account 02 stays external_pause.",
+      "next_owner": "codex",
+      "online_main_sha_read": "df9c8a9e",
+      "evidence": [
+        "PR #1799"
+      ]
     }
   ],
   "project_summary": "Demo only; active ESXi 192.168.255.1 healthy paper/demo with live disabled. Image 6f619987 deployed; ai-agents shadow-only healthy. Core agent-org workers and stream/supervisor wiring are merged; Trade Manager shadow integration, separate gates service and full acceptance proof remain open. Account 02 currently reports pause/external_pause; no control changes.",
