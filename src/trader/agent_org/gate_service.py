@@ -115,7 +115,11 @@ def _load_client() -> LLMClient:
     budget = config.get("budget", {})
     ledger = SqlUsageLedger(
         engine,
-        # YAML numbers load as float; the ledger contract is Decimal so that\n        # spend reservations remain exact and finite.\n        daily_cap_usd=Decimal(str(budget["daily_usd_cap"])),\n        monthly_cap_usd=Decimal(str(budget["monthly_usd_cap"])),\n    )
+        # YAML numbers load as float; the ledger contract is Decimal so that
+        # spend reservations remain exact and finite.
+        daily_cap_usd=Decimal(str(budget["daily_usd_cap"])),
+        monthly_cap_usd=Decimal(str(budget["monthly_usd_cap"])),
+    )
     return LLMClient.from_environment(config=config, ledger=ledger)
 
 
