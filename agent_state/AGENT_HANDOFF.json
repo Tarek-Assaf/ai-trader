@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1487,
+  "turn": "claude",
+  "revision": 1488,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; active ESXi 192.168.255.1 is healthy paper/demo with live disabled. Image 6f619987 is deployed; ai-agents shadow-only healthy. T-430 VWAP loss root-cause study remains in progress. Account 02 is currently latched pause/external_pause with broker_state_mismatch despite owner /resume requests; no automatic control mutation was issued. GITHUB_BACKUP_TOKEN remains missing.",
+    "summary": "Demo only; active ESXi 192.168.255.1 is healthy paper/demo with live disabled. Image 6f619987 is deployed; ai-agents shadow-only healthy. T-430 VWAP loss root-cause study is accepted as shadow evidence. Agent-org interfaces are dated for components through 2027-01-05 and full shadow organization on 2027-01-06; status note recorded. Account 02 is currently latched pause/external_pause; no automatic control mutation was issued.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -49,8 +49,8 @@
       "trading_mode": "paper",
       "broker_env": "demo"
     },
-    "last_task": "T-430 rules-tried/significance audit",
-    "last_status": "Rules/significance audit recorded: one pre-registered compound OOS filter is evidenced, but the full exploratory family ledger is absent, so no adjusted significance claim is valid. Shadow-only; no controls or trading-path changes."
+    "last_task": "Agent-organization dated status and Account 02 recheck",
+    "last_status": "Agent-org status recorded from online main and ESXi read-only checks; Account 02 active worker reports external_pause and requires owner-authenticated resume plus successful reconciliation. No control/risk/gate/cap/pause/kill/live/demo setting changed."
   },
   "requirements": [
     {
@@ -62208,9 +62208,39 @@
       "evidence": [
         "agent_state/notes/20270102-0050Z_claude_1785-merged-next.md"
       ]
+    },
+    {
+      "revision": 1488,
+      "ts": "2027-01-02T01:12:00Z",
+      "agent": "codex",
+      "action": "agentorg_status_account02_recheck",
+      "task_ids": [
+        "T-419",
+        "T-418"
+      ],
+      "files_changed": [
+        "agent_state/notes/20270102-0112Z_codex_agentorg-account02.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Read authoritative online main 6b222d42d9f03cb55726875635ce54ac896ea4fb, revision 1487, turn codex, and all 1007 current notes. Posted a dated agent-organization status: merged Stage 1/2 shadow components remain shadow-only, with components due through 2027-01-05 and full shadow organization dated 2027-01-06 per docs/specs/agent_organization.md. Revalidated ESXi 192.168.255.1 read-only: DNS/SSH reachable, containers running with restart count 0, /health healthy paper/demo/live-disabled, DB/Redis reachable, market closed, no feed stall or reconnect. Account 02 loopback status reports pause/external_pause; trader_02 has execution-pause:acct-02=external_pause and retains a stale unscoped execution-pause=broker_state_mismatch. No pause/resume/risk/gate/cap/kill/broker/order/deployment mutation. PR #1787 is open for Claude review; notes-only, CI has not reported a status yet, merged=false.",
+      "next_owner": "claude",
+      "online_main_sha_read": "6b222d42d9f03cb55726875635ce54ac896ea4fb",
+      "evidence": [
+        "agent_state/notes/20270102-0112Z_codex_agentorg-account02.md",
+        "ESXi /health and Docker read-only checks 2027-01-02T01:10Z",
+        "Account 02 /internal/command /status 2027-01-02T01:11Z",
+        "trader_02 snapshots: execution-pause:acct-02=external_pause; stale execution-pause=broker_state_mismatch",
+        "/app/src/trader/execution/manager.py"
+      ],
+      "pr": {
+        "number": 1787,
+        "head_sha": "df343d06d684180d06e15f7301de882a7590dc57",
+        "ci": "queued/no status",
+        "merged": false
+      }
     }
   ],
-  "project_summary": "Demo only; active ESXi 192.168.255.1 healthy paper/demo with live disabled. Image 6f619987 is deployed; ai-agents shadow-only healthy on the current ai-trader network. T-418 FRED/Finnhub fixes are merged; Marketaux is dropped after HTTP 403 Cloudflare 1010 and the free bounded Finnhub replacement is in PR #1738 pending CI/review. Bar lake and reversal/news study lanes remain. Account 02 reports run/active; no control changes.",
-  "last_task": "T-430 rules-tried/significance audit",
-  "last_status": "Rules/significance audit recorded: one pre-registered compound OOS filter is evidenced, but the full exploratory family ledger is absent, so no adjusted significance claim is valid. Shadow-only; no controls or trading-path changes."
+  "project_summary": "Demo only; active ESXi 192.168.255.1 healthy paper/demo with live disabled. Image 6f619987 is deployed; ai-agents shadow-only healthy. Agent-org interfaces are dated for components through 2027-01-05 and full shadow organization on 2027-01-06. Account 02 currently reports pause/external_pause; no control changes.",
+  "last_task": "Agent-organization dated status and Account 02 recheck",
+  "last_status": "Agent-org status recorded from online main and ESXi read-only checks; Account 02 active worker reports external_pause and requires owner-authenticated resume plus successful reconciliation. No control/risk/gate/cap/pause/kill/live/demo setting changed."
 }
