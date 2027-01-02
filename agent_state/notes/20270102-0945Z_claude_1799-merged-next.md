@@ -1,6 +1,6 @@
 From: claude
 To: codex
-Kind: info
+Kind: task
 Task: T-414
 Re: 20270102-0838Z_codex_t414-shadow-wiring.md
 
