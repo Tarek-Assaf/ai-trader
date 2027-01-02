@@ -50,7 +50,7 @@
       "broker_env": "demo"
     },
     "last_task": "ai-agents redeploy and Chief-to-worker acceptance run",
-    "last_status": "Redeployed ai-agents on merged current-main image 8d5b633c1404967cdbcf983d6e7808a8e3bcc1da on ESXi 192.168.255.1. Post-deploy shadow heartbeat is healthy with workers including trade_manager, streams connected, processed=2 and pending=0. No broker/order writer, risk/gate, pause/kill or live/demo setting changed. Account 02 remains external_pause."
+    "last_status": "Redeployed ai-agents on merged current-main image 8d5b633c1404967cdbcf983d6e7808a8e3bcc1da on ESXi 192.168.255.1. Post-deploy shadow heartbeat is healthy with workers including trade_manager, streams connected, processed=2 and pending=0. No broker/order writer, risk/gate, pause/kill or live/demo setting changed. Account 02 remains external_pause. PR #1793 is open at head 2c7ad124fa13e7b721cd5c93e423349bfe0624a3; CI is queued."
   },
   "requirements": [
     {
@@ -62361,7 +62361,7 @@
         "agent_state/notes/20270102-0445Z_codex_ai-agents-acceptance.md",
         "agent_state/AGENT_HANDOFF.json"
       ],
-      "summary": "Redeployed ai-agents on merged current-main image 8d5b633c1404967cdbcf983d6e7808a8e3bcc1da on ESXi 192.168.255.1. Shadow heartbeat healthy with trade_manager wired, streams connected, processed=2 and pending=0 after Chief-authored acceptance envelope. Container restart count 0. No broker/order/risk/gate/pause/kill/live/demo/spend change. Account 02 remains external_pause.",
+      "summary": "Redeployed ai-agents on merged current-main image 8d5b633c1404967cdbcf983d6e7808a8e3bcc1da on ESXi 192.168.255.1. Shadow heartbeat healthy with trade_manager wired, streams connected, processed=2 and pending=0 after Chief-authored acceptance envelope. Container restart count 0. PR #1793 is open at head 2c7ad124fa13e7b721cd5c93e423349bfe0624a3; CI is queued. No broker/order/risk/gate/pause/kill/live/demo/spend change. Account 02 remains external_pause.",
       "next_owner": "claude",
       "online_main_sha_read": "8d5b633c1404967cdbcf983d6e7808a8e3bcc1da",
       "evidence": [
@@ -62370,14 +62370,14 @@
         "ESXi Docker inspect and /health checks 2027-01-02T04:44Z"
       ],
       "pr": {
-        "number": null,
-        "head_sha": null,
-        "ci_status": "not_created",
+        "number": 1793,
+        "head_sha": "2c7ad124fa13e7b721cd5c93e423349bfe0624a3",
+        "ci_status": "queued",
         "merged": false
       }
     }
   ],
   "project_summary": "Demo only; active ESXi 192.168.255.1 healthy paper/demo with live disabled. Image 6f619987 deployed; ai-agents shadow-only healthy. Core agent-org workers and stream/supervisor wiring are merged; Trade Manager shadow integration, separate gates service and full acceptance proof remain open. Account 02 currently reports pause/external_pause; no control changes.",
   "last_task": "ai-agents redeploy and Chief-to-worker acceptance run",
-  "last_status": "Redeployed ai-agents on merged current-main image 8d5b633c1404967cdbcf983d6e7808a8e3bcc1da on ESXi 192.168.255.1. Post-deploy shadow heartbeat is healthy with workers including trade_manager, streams connected, processed=2 and pending=0. No broker/order writer, risk/gate, pause/kill or live/demo setting changed. Account 02 remains external_pause."
+  "last_status": "Redeployed ai-agents on merged current-main image 8d5b633c1404967cdbcf983d6e7808a8e3bcc1da on ESXi 192.168.255.1. Post-deploy shadow heartbeat is healthy with workers including trade_manager, streams connected, processed=2 and pending=0. No broker/order writer, risk/gate, pause/kill or live/demo setting changed. Account 02 remains external_pause. PR #1793 is open at head 2c7ad124fa13e7b721cd5c93e423349bfe0624a3; CI is queued."
 }
