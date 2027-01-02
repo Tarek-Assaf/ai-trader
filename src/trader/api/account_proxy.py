@@ -71,7 +71,7 @@ def worker_is_ready(number: str, *, timeout: float = 0.5) -> bool:
     request = urllib.request.Request(f"http://127.0.0.1:{worker_port(number)}/health", method="GET")
     try:
         with urllib.request.urlopen(request, timeout=timeout) as response:  # noqa: S310
-            return response.status == 200
+            return bool(response.status == 200)
     except Exception as exc:  # noqa: BLE001 - a starting worker must fail closed
         LOGGER.warning("account %s readiness probe failed (%s)", number, type(exc).__name__)
         return False
