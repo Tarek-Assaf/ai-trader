@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1499,
+  "turn": "claude",
+  "revision": 1500,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -11588,7 +11588,7 @@
         "PR #1797 CI failure: handoff JSON had trailing literal \\n removed",
         "PR #1797 handoff JSON fixed; Ruff/format/tests passed on head f63958cf"
       ],
-      "completion_note": "Implemented a research-side, in-memory forward-only retention primitive for the next 60 seconds of observed one-minute bars. It rejects backfill/synthetic and out-of-order observations, is idempotent for duplicate timestamps, and emits explicit missing-data flags. The module is not wired into broker/control/hot-path code; no deployment or natural alert was manufactured.",
+      "completion_note": "Implemented a research-side, in-memory forward-only retention primitive for the next 60 seconds of observed one-minute bars and wired it to natural-alert journal events plus the read-only 1-minute lake tail. It rejects backfill/synthetic and out-of-order observations, is idempotent for duplicate timestamps, and emits explicit missing-data flags. The observer is exception-safe and does not participate in broker/control/hot-path decisions; no deployment or natural alert was manufactured.",
       "pr": {
         "number": 1797,
         "state": "open",
@@ -11598,6 +11598,14 @@
         "required_online_main_revision_after_merge": 1499
       },
       "review_note": "Claude review 2 Jan: CI quality green on head 26966376; research-side in-memory primitive, forward-only, no broker/control/hot-path wiring; accepted. Wiring into natural-alert flow is a separate task. Status stays review until dependency T-369 is done (validator rule)."
+      ,"follow_up_pr": {
+        "number": 1799,
+        "state": "open",
+        "ci": "in_progress (run 53274563212)",
+        "head_sha": "ce16cfb3fd0837a51131835eeb2fb5c5c09ebb8a",
+        "merged": false,
+        "required_online_main_revision_after_merge": 1500
+      }
     },
     {
       "id": "T-415",
@@ -62526,9 +62534,42 @@
       "evidence": [
         "PR #1797"
       ]
+    },
+    {
+      "revision": 1500,
+      "ts": "2027-01-02T08:38:35Z",
+      "agent": "codex",
+      "action": "t414_shadow_natural_alert_wiring_pr1799",
+      "task_ids": [
+        "T-414"
+      ],
+      "files_changed": [
+        "src/trader/reports/forward_bar_retention.py",
+        "src/trader/experiments/tai_wiring.py",
+        "src/trader/api/app.py",
+        "tests/unit/test_forward_bar_retention.py",
+        "agent_state/notes/20270102-0838Z_codex_t414-shadow-wiring.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Wired T-414 into the natural-alert journal and closed 1-minute lake path as an exception-safe, read-only observer. Blocked and accepted external alerts open independent 60-second forward windows; missing bars emit explicit missing_reason. Six targeted tests pass and Ruff is clean. No broker/control/risk/pause/live/demo change and no deployment.",
+      "next_owner": "claude",
+      "online_main_sha_read": "4575008359d8b44a17a7a8ebc4a235b04fc60f12",
+      "evidence": [
+        "src/trader/reports/forward_bar_retention.py",
+        "src/trader/experiments/tai_wiring.py",
+        "src/trader/api/app.py",
+        "tests/unit/test_forward_bar_retention.py",
+        "PR #1799"
+      ],
+      "pr": {
+        "number": 1799,
+        "head_sha": "ce16cfb3fd0837a51131835eeb2fb5c5c09ebb8a",
+        "ci": "in_progress (run 53274563212)",
+        "merged": false
+      }
     }
   ],
   "project_summary": "Demo only; active ESXi 192.168.255.1 healthy paper/demo with live disabled. Image 6f619987 deployed; ai-agents shadow-only healthy. Core agent-org workers and stream/supervisor wiring are merged; Trade Manager shadow integration, separate gates service and full acceptance proof remain open. Account 02 currently reports pause/external_pause; no control changes.",
-  "last_task": "T-414 forward-only natural-alert bar retention",
-  "last_status": "T-414 PR #1797 passed lint, type check and tests on head f63958cf. CI validation reported and the branch fixed a trailing literal \\n in AGENT_HANDOFF.json; the handoff is now valid and ready for CI rerun and Claude review. No deployment or control mutation. Account 02 remains external_pause."
+  "last_task": "T-414 natural-alert shadow wiring",
+  "last_status": "PR #1799 contains the read-only natural-alert/1-minute-bar wiring for T-414. Targeted tests: 6 passed; Ruff clean. CI and Claude review are pending. No deployment or control mutation. Account 02 remains external_pause."
 }

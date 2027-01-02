@@ -396,6 +396,7 @@ def _build_tai_demo_runtime(
     append_audit = getattr(audit_writer, "append", None)
     journal = _tai_audit_journal(append_audit)
     from trader.experiments.start_balance import StartBalanceStore
+    from trader.reports.forward_bar_retention import ForwardBarRetentionShadow
 
     # One saved start balance per account workspace, shared by every market's runner.
     start_balances = StartBalanceStore(workspace / "state" / "tai_start_balance.json")
@@ -424,6 +425,7 @@ def _build_tai_demo_runtime(
     adapters: dict[str, Any] = {}
     tailers: list[Any] = []
     shadow_books: dict[str, Any] = {}
+    forward_retentions: dict[str, ForwardBarRetentionShadow] = {}
     market_hours_cache: dict[str, Any] = {}
     _tai_market_hours_prewarm(capital_client, epics, market_hours_cache)
     shadow_enabled = bool(getattr(settings, "t336_shadow_enabled", False))
@@ -507,6 +509,11 @@ def _build_tai_demo_runtime(
                 market_hours=market_hours,
             )
             shadow_books[epic] = shadow_book
+        forward_retention = ForwardBarRetentionShadow(
+            account_id=current_account_id(),
+            emit=journal if callable(append_audit) else None,
+        )
+        forward_retentions[epic] = forward_retention
         adapter = build_tai_demo_runtime(
             settings,
             epic=epic,
@@ -529,6 +536,7 @@ def _build_tai_demo_runtime(
             market_open=market_open,
             activity_provider=getattr(components.broker, "get_activity", None),
             shadow_book=shadow_book,
+            forward_retention=forward_retention,
             state_path=workspace
             / "state"
             / (
@@ -578,6 +586,7 @@ def _build_tai_demo_runtime(
         _LOG.warning("TAI_SIGNAL_SOURCE=tradingview: entries follow the TradingView alerts")
     app.state.tai_demo_runtime = runtime_adapter
     app.state.t336_shadow_books = shadow_books
+    app.state.t414_forward_retentions = forward_retentions
     set_tai_demo_health_provider(runtime_adapter.health_snapshot)
     app.state.tai_feed_tailers = tailers
     app.state.tai_feed_tailer = tailers[0]
