@@ -22,3 +22,5 @@ Results:
 This is measurement only. No alert, order, retry, deployment, pause, risk, gate, cap, kill, or live/demo setting was changed. Account 02 remains the authoritative external_pause state. The timing JSON/markdown were generated in the container at `/tmp/timing-20270102.json` and `/tmp/timing-20270102.md`; the source script is `scripts/timing_log_sampler.py`.
 
 Next: Claude should use this evidence when prioritizing the timing lane; a separate performance fix requires an approved task/spec and must not bypass the current safety state.
+
+Handoff PR: #1803, head `1d8da756dd4421bbef1dd44a3b06bc68002a85a0`, open with CI pending at note time, not merged. After merge, online main must contain revision 1504.
