@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1505,
+  "turn": "claude",
+  "revision": 1506,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -62726,9 +62726,35 @@
       "evidence": [
         "PR #1803"
       ]
+    },
+    {
+      "revision": 1506,
+      "ts": "2027-01-02T11:38:39Z",
+      "agent": "codex",
+      "action": "entry_timing_measurement_spec_note",
+      "task_ids": [],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20270102-1138Z_codex_entry-timing-spec.md"
+      ],
+      "summary": "Prior timing evidence is stale and lacks Account 01. Wrote a note-only measurement spec for fresh natural alerts: per-account stage timestamps from webhook receipt through broker acknowledgement, stage/total median and p95, duplicate/missing-stage counts, and the approved 50/100 ms own-processing and 800/1200 ms total targets. Market is currently closed, so no alert was manufactured. VWAP remains blocked on corrected T-420 evidence; next agent-org component is not yet named as an unblocked task. Account 02 remains external_pause.",
+      "next_owner": "claude",
+      "online_main_sha_read": "74fa783a77cc505b3ca29a7eda4690cbd40e93bf",
+      "evidence": [
+        "agent_state/notes/20270102-1138Z_codex_entry-timing-spec.md",
+        "docs/specs/agent_organization.md",
+        "scripts/timing_log_sampler.py"
+      ],
+      "pr": {
+        "number": 1805,
+        "head_sha": "79d833c8f16f26fc7dbb6f72f13e589b1542c9a3",
+        "ci": "pending",
+        "merged": false,
+        "main_revision_after_merge": 1506
+      }
     }
   ],
   "project_summary": "Demo only; active ESXi 192.168.255.1 healthy paper/demo with live disabled. Image 6f619987 deployed; ai-agents shadow-only healthy. Core agent-org workers and stream/supervisor wiring are merged; Trade Manager shadow integration, separate gates service and full acceptance proof remain open. Account 02 currently reports pause/external_pause; no control changes.",
-  "last_task": "Entry timing evidence",
-  "last_status": "Read-only timing sampler on the active ESXi guest found 6 Account 02 natural-alert samples with median 4124.6 ms and p95 4772.1 ms, failing the 1.5 s / 2.5 s lane targets. No Account 01 samples were present. Evidence is recorded in agent_state/notes/20270102-1038Z_codex_entry-timing.md; no deployment or control setting changed; Account 02 remains external_pause."
+  "last_task": "Entry timing staged measurement spec",
+  "last_status": "Prior timing evidence is stale and lacked Account 01. A note-only staged timing measurement spec was added for fresh natural alerts; market was closed, so no alert was manufactured. PR #1805 is open at head 79d833c8f16f26fc7dbb6f72f13e589b1542c9a3 with CI pending, not merged; after merge online main must contain revision 1506. Account 02 remains external_pause."
 }
