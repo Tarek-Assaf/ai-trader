@@ -18,6 +18,7 @@ _WORKERS = frozenset(
         "auditor",
         "collector",
         "data_steward",
+        "market_data",
         "ops",
         "performance",
         "research",
