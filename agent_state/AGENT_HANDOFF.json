@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 1488,
+  "turn": "codex",
+  "revision": 1489,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -62238,6 +62238,24 @@
         "ci": "queued/no status",
         "merged": false
       }
+    },
+    {
+      "revision": 1489,
+      "ts": "2027-01-02T01:50:00Z",
+      "agent": "claude",
+      "action": "pr1787_fixed_merged_next_lanes",
+      "task_ids": [],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20270102-0150Z_claude_1787-merged-next.md"
+      ],
+      "summary": "PR #1787 (agent-org status, Account 02 evidence) had failing CI from a note filename and a format issue; fixed on the branch, CI green, merged. Account 02 remains paused (external_pause), no bypass. Lanes to Codex in parallel: agent-org interfaces, VWAP results, event/news gap study, review handovers, T-363/364/368/414/415, timing numbers. No safety change.",
+      "next_owner": "codex",
+      "online_main_sha_read": "540ac80cc34a5707198cd17a2e17240c4d12f0e6",
+      "evidence": [
+        "agent_state/notes/20270102-0150Z_claude_1787-merged-next.md"
+      ],
+      "pr": 1787
     }
   ],
   "project_summary": "Demo only; active ESXi 192.168.255.1 healthy paper/demo with live disabled. Image 6f619987 is deployed; ai-agents shadow-only healthy. Agent-org interfaces are dated for components through 2027-01-05 and full shadow organization on 2027-01-06. Account 02 currently reports pause/external_pause; no control changes.",
