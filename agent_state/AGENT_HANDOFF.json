@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1505,
+  "turn": "claude",
+  "revision": 1506,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -62725,6 +62725,25 @@
       "online_main_sha_read": "4462bdd9",
       "evidence": [
         "PR #1803"
+      ]
+    },
+    {
+      "revision": 1506,
+      "ts": "2027-01-02T11:38:39Z",
+      "agent": "codex",
+      "action": "entry_timing_measurement_spec_note",
+      "task_ids": [],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20270102-1138Z_codex_entry-timing-spec.md"
+      ],
+      "summary": "Prior timing evidence is stale and lacks Account 01. Wrote a note-only measurement spec for fresh natural alerts: per-account stage timestamps from webhook receipt through broker acknowledgement, stage/total median and p95, duplicate/missing-stage counts, and the approved 50/100 ms own-processing and 800/1200 ms total targets. Market is currently closed, so no alert was manufactured. VWAP remains blocked on corrected T-420 evidence; next agent-org component is not yet named as an unblocked task. Account 02 remains external_pause.",
+      "next_owner": "claude",
+      "online_main_sha_read": "74fa783a77cc505b3ca29a7eda4690cbd40e93bf",
+      "evidence": [
+        "agent_state/notes/20270102-1138Z_codex_entry-timing-spec.md",
+        "docs/specs/agent_organization.md",
+        "scripts/timing_log_sampler.py"
       ]
     }
   ],
