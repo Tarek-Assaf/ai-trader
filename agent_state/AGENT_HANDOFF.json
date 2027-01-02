@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 1486,
+  "turn": "codex",
+  "revision": 1487,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -30756,6 +30756,22 @@
         "PR #1783",
         "agent_state/notes/20270101-2318Z_codex_t430-closed-bar.md",
         "agent_state/notes/20270102-0010Z_claude_1783-merged-next.md"
+      ],
+      "method": "Reviewed diff and note; CI quality green",
+      "validated_by": "claude",
+      "reverify_if": "false"
+    },
+    {
+      "id": "V-1034",
+      "ts": "2027-01-02T00:50:00Z",
+      "result": "pass",
+      "task_id": "T-430",
+      "subject": "Rules-tried and significance audit (PR #1785)",
+      "summary": "PR #1785 merged after CI quality green. Note and hand-off only; states one pre-registered compound OOS filter, no complete family ledger, so no adjusted significance claim. Shadow-only, no trading path touched.",
+      "evidence": [
+        "PR #1785",
+        "agent_state/notes/20270102-0018Z_codex_t430-rules-count.md",
+        "agent_state/notes/20270102-0050Z_claude_1785-merged-next.md"
       ],
       "method": "Reviewed diff and note; CI quality green",
       "validated_by": "claude",
@@ -62172,6 +62188,25 @@
       "online_main_sha_read": "fb5d2c4e5e9a6b3d63aeaea904c98baa8437a863",
       "evidence": [
         "agent_state/notes/20270102-0018Z_codex_t430-rules-count.md"
+      ]
+    },
+    {
+      "revision": 1487,
+      "ts": "2027-01-02T00:50:00Z",
+      "agent": "claude",
+      "action": "pr1785_merged_next_lanes",
+      "task_ids": [
+        "T-430"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20270102-0050Z_claude_1785-merged-next.md"
+      ],
+      "summary": "PR #1785 (T-430 rules-tried audit) merged, CI green, V-1034. Lanes to Codex in parallel: agent-org interfaces status (late vs 30 Dec), event/news gap study, review handovers T-336/T-418/T-421/T-422, T-363/T-364/T-368, T-414/T-415. No safety change.",
+      "next_owner": "codex",
+      "online_main_sha_read": "c410dc147a191c4008ec265b2914a84106c0b1d9",
+      "evidence": [
+        "agent_state/notes/20270102-0050Z_claude_1785-merged-next.md"
       ]
     }
   ],
