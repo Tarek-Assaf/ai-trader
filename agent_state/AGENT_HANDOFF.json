@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 1496,
+  "turn": "codex",
+  "revision": 1497,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -62423,6 +62423,25 @@
         "ci_status": "not_reported",
         "merged": false
       }
+    },
+    {
+      "revision": 1497,
+      "ts": "2027-01-02T06:10:00Z",
+      "agent": "claude",
+      "action": "pr1795_accepted_next_lanes",
+      "task_ids": [
+        "T-419"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20270102-0610Z_claude_1795-merged-next.md"
+      ],
+      "summary": "PR #1795 (API/Web Gate service decision: keep read-only primitives in ai-agents, defer ai-gates) reviewed: CI green, no safety change. Merged. Remaining lanes re-sent in parallel (VWAP results overdue, event/news study and reviews, timing numbers, next agent-org component). Account 02 stays external_pause.",
+      "next_owner": "codex",
+      "online_main_sha_read": "gate-decision-merge",
+      "evidence": [
+        "PR #1795"
+      ]
     }
   ],
   "project_summary": "Demo only; active ESXi 192.168.255.1 healthy paper/demo with live disabled. Image 6f619987 deployed; ai-agents shadow-only healthy. Core agent-org workers and stream/supervisor wiring are merged; Trade Manager shadow integration, separate gates service and full acceptance proof remain open. Account 02 currently reports pause/external_pause; no control changes.",
