@@ -12,7 +12,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from .interfaces import AgentBase, MessageEnvelope, ToolAllowList
+from .interfaces import AgentBase, LLMGateClient, MessageEnvelope, ToolAllowList
 
 _REQUIRED_CHECKS = (
     "look_ahead_bias",
@@ -63,6 +63,9 @@ class AuditorWorker(AgentBase):
 
     name = "auditor"
     tools = ToolAllowList(read=("evidence.read",))
+
+    def __init__(self, llm_gate: LLMGateClient | None = None) -> None:
+        self._llm_gate = llm_gate
 
     async def handle(self, message: MessageEnvelope) -> Mapping[str, Any]:
         if message.to != self.name:
@@ -115,7 +118,7 @@ class AuditorWorker(AgentBase):
             failed_checks=tuple(dict.fromkeys(failed)),
             evidence_ids=message.evidence_ids,
         )
-        return {
+        result: dict[str, Any] = {
             "msg_id": message.msg_id,
             "task_id": message.task_id,
             "candidate_id": scorecard.candidate_id,
@@ -123,3 +126,19 @@ class AuditorWorker(AgentBase):
             "failed_checks": list(scorecard.failed_checks),
             "scorecard": scorecard.model_dump(mode="json"),
         }
+        if self._llm_gate is not None:
+            try:
+                result["llm_commentary"] = await self._llm_gate.complete(
+                    agent="auditor",
+                    operation="scorecard_commentary",
+                    payload={
+                        "candidate_id": scorecard.candidate_id,
+                        "verdict": scorecard.verdict,
+                        "failed_checks": scorecard.failed_checks,
+                    },
+                    corr_id=message.msg_id,
+                    cycle_id=message.task_id,
+                )
+            except Exception:  # noqa: BLE001 - deterministic scorecard remains authoritative
+                pass
+        return result

@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1509,
+  "turn": "claude",
+  "revision": 1510,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -62845,8 +62845,50 @@
         "PR #1809"
       ]
     }
+    ,{
+      "revision": 1510,
+      "ts": "2027-01-02T19:16:30Z",
+      "agent": "codex",
+      "action": "t421_ai_gates_service_pr_open",
+      "task_ids": [
+        "T-421"
+      ],
+      "files_changed": [
+        "src/trader/agent_org/gate_service.py",
+        "src/trader/agent_org/llm_gate.py",
+        "src/trader/agent_org/runtime.py",
+        "src/trader/agent_org/workers.py",
+        "src/trader/agent_org/auditor.py",
+        "src/trader/agent_org/research.py",
+        "src/trader/agent_org/interfaces.py",
+        "docker/entrypoint.sh",
+        "docker/docker-compose.agents.yml",
+        "docker/docker-compose.split.yml",
+        "tests/unit/test_agent_org_gate_service.py",
+        "tests/unit/test_agent_org_compose.py",
+        "tests/unit/test_agent_org_split_compose.py",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Implemented the first approved ai-gates slice: provider credentials are confined to the isolated gate role; ai-agents receives only an internal HTTP client; prompts are redacted and operations are read-only allow-listed; the existing free-first/fallback LLMClient and durable budget ledger are reused; Performance, Research and Auditor receive optional LLM commentary while deterministic results remain authoritative. Focused tests: 27 passed; compileall and diff check passed. PR #1828 is open at head 52f4354834a1160083e06fb750bb8aef95c81a8b, CI pending, not merged or deployed. Key presence was checked read-only on ESXi (Gemini 53, Groq 56, OpenRouter 73, Anthropic 106; lengths only). No risk, gate, cap, pause/kill, demo/live or broker setting changed.",
+      "next_owner": "claude",
+      "online_main_sha_read": "271ba255acd02e8588dc2cbdca18781c90f67bfd",
+      "evidence": [
+        "PR #1828",
+        "tests/unit/test_agent_org_gate_service.py",
+        "tests/unit/test_agent_org_compose.py",
+        "tests/unit/test_agent_org_split_compose.py",
+        "ESXi 192.168.255.1 read-only health 2027-01-02T18:39Z"
+      ],
+      "pr": {
+        "number": 1828,
+        "head_sha": "52f4354834a1160083e06fb750bb8aef95c81a8b",
+        "ci": "pending",
+        "merged": false,
+        "main_revision_after_merge": 1510
+      }
+    }
   ],
-  "project_summary": "Demo only; active ESXi 192.168.255.1 healthy paper/demo with live disabled. Image 6f619987 deployed; ai-agents shadow-only healthy. Core agent-org workers and stream/supervisor wiring are merged; Trade Manager shadow integration, separate gates service and full acceptance proof remain open. Account 02 currently reports pause/external_pause; no control changes.",
-  "last_task": "T-421 Account 02 resume readiness fix",
-  "last_status": "Fixed the false readiness timeout by probing the worker's fast local /health endpoint instead of broker-backed /status. PR #1809 is open for review/CI and is not deployed; owner-authorized deployment is required before Sunday 20:00Z. Account 02 remains external_pause until the owner resumes after deployment and reconciliation."
+  "project_summary": "Demo only; active ESXi 192.168.255.1 healthy paper/demo with live disabled. ai-agents remains shadow-only and provider keys stay out of it. The first isolated ai-gates service slice is in PR #1828 for Claude review; no deployment or provider call was made. Account 02 remains external_pause; no control changes.",
+  "last_task": "T-421 ai-gates service",
+  "last_status": "PR #1828 is open at head 52f4354834a1160083e06fb750bb8aef95c81a8b with CI pending; Claude review and merge are required before paper-only deployment. No risk, gate, cap, pause/kill, demo/live, broker or order setting changed. Next owner is Claude."
 }

@@ -14,3 +14,9 @@ def test_shadow_compose_has_no_broker_credentials_or_access():
     assert not any(key.startswith("BROKER_") for key in keys)
     assert environment["LIVE_TRADING_ENABLED"] == "false"
     assert environment["AGENT_SHADOW_ONLY"] == "true"
+    gate = compose["services"]["ai-gates"]
+    assert "ports" not in gate
+    assert set(gate["environment"]).issuperset(
+        {"GEMINI_API_KEY", "GROQ_API_KEY", "OPENROUTER_API_KEY", "ANTHROPIC_API_KEY"}
+    )
+    assert not any(key.startswith("CAPITAL_") for key in gate["environment"])

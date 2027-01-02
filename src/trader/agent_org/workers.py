@@ -11,7 +11,7 @@ from collections.abc import Mapping, Sequence
 from datetime import UTC, datetime
 from typing import Any
 
-from .interfaces import AgentBase, GateClient, MessageEnvelope, ToolAllowList
+from .interfaces import AgentBase, GateClient, LLMGateClient, MessageEnvelope, ToolAllowList
 
 
 class MarketDataAnalystWorker(AgentBase):
@@ -75,8 +75,9 @@ class PerformanceAnalystWorker(AgentBase):
         read=("journal.read", "bars.read", "news.read"),
     )
 
-    def __init__(self, gate: GateClient) -> None:
+    def __init__(self, gate: GateClient, llm_gate: LLMGateClient | None = None) -> None:
         self._gate = gate
+        self._llm_gate = llm_gate
         self._results: dict[str, Mapping[str, Any]] = {}
 
     async def handle(self, message: MessageEnvelope) -> Mapping[str, Any]:
@@ -155,6 +156,20 @@ class PerformanceAnalystWorker(AgentBase):
             "news_items_seen": len(news),
             "evidence_ids": list(message.evidence_ids),
         }
+        if self._llm_gate is not None:
+            try:
+                result = {
+                    **result,
+                    "llm_lesson": await self._llm_gate.complete(
+                        agent="performance",
+                        operation="trade_lesson",
+                        payload=result,
+                        corr_id=message.msg_id,
+                        cycle_id=message.task_id,
+                    ),
+                }
+            except Exception:  # noqa: BLE001 - deterministic result remains authoritative
+                pass
         self._results[message.msg_id] = result
         return result
 

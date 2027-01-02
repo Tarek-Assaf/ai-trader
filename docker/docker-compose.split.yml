@@ -18,6 +18,23 @@ x-safe-environment: &safe-environment
   LIVE_TRADING_ENABLED: "false"
 
 services:
+  ai-gates:
+    <<: *build
+    profiles: [agents]
+    environment:
+      <<: *safe-environment
+      ROLE: ai-gates
+      LLM_GATE_PORT: "8010"
+      LLM_GATE_DATABASE_URL: ${LLM_GATE_DATABASE_URL:-sqlite:////workspace/state/llm-gate.sqlite3}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+    cpuset: "2-5"
+    mem_limit: 1.5g
+    volumes:
+      - agent_org_data:/workspace
+
   ai-trader:
     <<: *build
     environment:
@@ -44,6 +61,7 @@ services:
       WORKSPACE_ROOT: /workspace
       AGENT_SHADOW_ONLY: "true"
       AGENT_STREAMS_ENABLED: "true"
+      LLM_GATE_URL: ${LLM_GATE_URL:-http://ai-gates:8010}
     cpuset: "2-5"
     mem_limit: 6g
     volumes:
