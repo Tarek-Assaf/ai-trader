@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 1504,
+  "turn": "codex",
+  "revision": 1505,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -62709,6 +62709,23 @@
         "merged": false,
         "main_revision_after_merge": 1504
       }
+    },
+    {
+      "revision": 1505,
+      "ts": "2027-01-02T11:10:00Z",
+      "agent": "claude",
+      "action": "pr1803_accepted_timing_next",
+      "task_ids": [],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20270102-1110Z_claude_1803-merged-timing-next.md"
+      ],
+      "summary": "PR #1803 (entry timing evidence) merged; notes/hand-off only. Timing FAIL (Acct 02 median 4124.6 ms, p95 4772.1 ms) but log window is 27-28 Dec and has no Account 01 samples; asked Codex to resample fresh alerts with stage breakdown and write a spec before any fix. VWAP results still overdue. Not deployed. Account 02 stays external_pause.",
+      "next_owner": "codex",
+      "online_main_sha_read": "4462bdd9",
+      "evidence": [
+        "PR #1803"
+      ]
     }
   ],
   "project_summary": "Demo only; active ESXi 192.168.255.1 healthy paper/demo with live disabled. Image 6f619987 deployed; ai-agents shadow-only healthy. Core agent-org workers and stream/supervisor wiring are merged; Trade Manager shadow integration, separate gates service and full acceptance proof remain open. Account 02 currently reports pause/external_pause; no control changes.",
