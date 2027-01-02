@@ -62744,10 +62744,17 @@
         "agent_state/notes/20270102-1138Z_codex_entry-timing-spec.md",
         "docs/specs/agent_organization.md",
         "scripts/timing_log_sampler.py"
-      ]
+      ],
+      "pr": {
+        "number": 1805,
+        "head_sha": "79d833c8f16f26fc7dbb6f72f13e589b1542c9a3",
+        "ci": "pending",
+        "merged": false,
+        "main_revision_after_merge": 1506
+      }
     }
   ],
   "project_summary": "Demo only; active ESXi 192.168.255.1 healthy paper/demo with live disabled. Image 6f619987 deployed; ai-agents shadow-only healthy. Core agent-org workers and stream/supervisor wiring are merged; Trade Manager shadow integration, separate gates service and full acceptance proof remain open. Account 02 currently reports pause/external_pause; no control changes.",
-  "last_task": "Entry timing evidence",
-  "last_status": "Read-only timing sampler on the active ESXi guest found 6 Account 02 natural-alert samples with median 4124.6 ms and p95 4772.1 ms, failing the 1.5 s / 2.5 s lane targets. No Account 01 samples were present. Evidence is recorded in agent_state/notes/20270102-1038Z_codex_entry-timing.md; no deployment or control setting changed; Account 02 remains external_pause."
+  "last_task": "Entry timing staged measurement spec",
+  "last_status": "Prior timing evidence is stale and lacked Account 01. A note-only staged timing measurement spec was added for fresh natural alerts; market was closed, so no alert was manufactured. PR #1805 is open at head 79d833c8f16f26fc7dbb6f72f13e589b1542c9a3 with CI pending, not merged; after merge online main must contain revision 1506. Account 02 remains external_pause."
 }
