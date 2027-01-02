@@ -44,9 +44,7 @@ async def _shadow_provider(operation: str, payload: Mapping[str, Any]) -> Mappin
     return {"status": "shadow_gate_unavailable", "operation": operation}
 
 
-def build_shadow_workers(
-    gate: GateClient, llm_gate: Any | None = None
-) -> dict[str, AgentBase]:
+def build_shadow_workers(gate: GateClient, llm_gate: Any | None = None) -> dict[str, AgentBase]:
     """Build every non-writing worker behind the shared read-only gate.
 
     Executor is intentionally absent: broker writes remain isolated from the
