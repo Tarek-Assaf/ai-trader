@@ -62869,7 +62869,7 @@
         "tests/unit/test_agent_org_split_compose.py",
         "agent_state/AGENT_HANDOFF.json"
       ],
-      "summary": "Implemented the first approved ai-gates slice: provider credentials are confined to the isolated gate role; ai-agents receives only an internal HTTP client; prompts are redacted and operations are read-only allow-listed; the existing free-first/fallback LLMClient and durable budget ledger are reused; Performance, Research and Auditor receive optional LLM commentary while deterministic results remain authoritative. Focused tests: 27 passed; compileall and diff check passed. PR #1828 is open at head 6f542c412ad438859d63214a09ae81ee7324a35a, CI queued, not merged or deployed. Key presence was checked read-only on ESXi (Gemini 53, Groq 56, OpenRouter 73, Anthropic 106; lengths only). No risk, gate, cap, pause/kill, demo/live or broker setting changed.",
+      "summary": "Implemented the first approved ai-gates slice: provider credentials are confined to the isolated gate role; ai-agents receives only an internal HTTP client; prompts are redacted and operations are read-only allow-listed; the existing free-first/fallback LLMClient and durable budget ledger are reused; Performance, Research and Auditor receive optional LLM commentary while deterministic results remain authoritative. Focused tests: 27 passed; compileall and diff check passed. PR #1828 is open at head 4004a554888a01e57c4ca98815a36ed413f70009, CI pending, not merged or deployed. Key presence was checked read-only on ESXi (Gemini 53, Groq 56, OpenRouter 73, Anthropic 106; lengths only). No risk, gate, cap, pause/kill, demo/live or broker setting changed.",
       "next_owner": "claude",
       "online_main_sha_read": "271ba255acd02e8588dc2cbdca18781c90f67bfd",
       "evidence": [
@@ -62881,8 +62881,8 @@
       ],
       "pr": {
         "number": 1828,
-        "head_sha": "6f542c412ad438859d63214a09ae81ee7324a35a",
-        "ci": "queued",
+        "head_sha": "4004a554888a01e57c4ca98815a36ed413f70009",
+        "ci": "pending",
         "merged": false,
         "main_revision_after_merge": 1510
       }
@@ -62890,5 +62890,5 @@
   ],
   "project_summary": "Demo only; active ESXi 192.168.255.1 healthy paper/demo with live disabled. ai-agents remains shadow-only and provider keys stay out of it. The first isolated ai-gates service slice is in PR #1828 for Claude review; no deployment or provider call was made. Account 02 remains external_pause; no control changes.",
   "last_task": "T-421 ai-gates service",
-  "last_status": "PR #1828 is open at head 6f542c412ad438859d63214a09ae81ee7324a35a with CI queued; Claude review and merge are required before paper-only deployment. No risk, gate, cap, pause/kill, demo/live, broker or order setting changed. Next owner is Claude."
+  "last_status": "PR #1828 is open at head 4004a554888a01e57c4ca98815a36ed413f70009 with CI pending; Claude review and merge are required before paper-only deployment. No risk, gate, cap, pause/kill, demo/live, broker or order setting changed. Next owner is Claude."
 }
