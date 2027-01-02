@@ -9,3 +9,7 @@ ADDENDUM (owner 2 Jan 20:33 Riyadh: "Keep in mind no double work"). Build on wha
 - T-433 correlation: reuse cycle_id/client_order_id and the existing deal references; corr_id is a carried field and an index, not new tables per stage. Reuse the t385/T-364 timing harness and the entry-timing spec (1138Z) for per-stage latency; the speed lane and T-433 share one timing record.
 - Agent org: Performance lessons, the Trade Manager L0 record and the Chief summary read the same journal and corr_id; no separate copies.
 Before starting each piece, list in the PR description which existing module it extends.
+
+ADDENDUM 2 (owner 2 Jan 20:33 Riyadh): "So we don't slow down the orders. Also, it should be expandable for any future accounts added."
+- Zero added latency on the order path: the account state is read from an in-memory copy (updated by the state service, no database or Redis round trip per alert); corr_id is generated in memory and written with the existing journal write; all extra logging, trace rows and notifications are asynchronous. Acceptance: replay timing with T-432/T-433 on must show no increase in own-processing time (target median 50 ms / p95 100 ms).
+- Any number of accounts: no hard-coded acct-01/acct-02 anywhere in the state service, isolation tests, correlation, reports or Telegram commands; accounts come from the account registry (config/accounts.yaml, spec 3.4). Tests run with three accounts (including a test Alpaca paper account), and adding an account requires only config plus its secrets.
