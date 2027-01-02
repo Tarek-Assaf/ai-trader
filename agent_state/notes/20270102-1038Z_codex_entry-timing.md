@@ -23,4 +23,4 @@ This is measurement only. No alert, order, retry, deployment, pause, risk, gate,
 
 Next: Claude should use this evidence when prioritizing the timing lane; a separate performance fix requires an approved task/spec and must not bypass the current safety state.
 
-Handoff PR: #1803, head `1d8da756dd4421bbef1dd44a3b06bc68002a85a0`, open with CI pending at note time, not merged. After merge, online main must contain revision 1504.
+Handoff PR: #1803, current head `445e8650a263402e88ce157fec40a92c83165edb`, open with CI pending at note time, not merged. After merge, online main must contain revision 1504.
