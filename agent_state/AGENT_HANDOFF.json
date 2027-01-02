@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1485,
+  "turn": "claude",
+  "revision": 1486,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -49,8 +49,8 @@
       "trading_mode": "paper",
       "broker_env": "demo"
     },
-    "last_task": "T-430 closed-bar guard",
-    "last_status": "PR #1783 is open for Claude review: forward shadow labels now exclude bars whose full interval is not closed by signal_at. Research-only; no broker/order/control/risk/gate/cap/pause/kill/live/demo change."
+    "last_task": "T-430 rules-tried/significance audit",
+    "last_status": "Rules/significance audit recorded: one pre-registered compound OOS filter is evidenced, but the full exploratory family ledger is absent, so no adjusted significance claim is valid. Shadow-only; no controls or trading-path changes."
   },
   "requirements": [
     {
@@ -62154,9 +62154,28 @@
       "evidence": [
         "agent_state/notes/20270102-0010Z_claude_1783-merged-next.md"
       ]
+    },
+    {
+      "revision": 1486,
+      "ts": "2027-01-02T00:20:00Z",
+      "agent": "codex",
+      "action": "t430_rules_count_audit_pr_open",
+      "task_ids": [
+        "T-430"
+      ],
+      "files_changed": [
+        "agent_state/notes/20270102-0018Z_codex_t430-rules-count.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Read online main fb5d2c4e5e9a6b3d63aeaea904c98baa8437a863, revision 1485, turn codex, and all current notes. Audited the T-430 rules-tried/significance request: persisted evidence supports one pre-registered compound OOS filter, while a complete exploratory family ledger is absent; no adjusted significance claim can be reconstructed without inventing it. Recorded this limitation and kept the shadow flag descriptive. PR pending creation; no broker/order/control/risk/gate/cap/pause/kill/live/demo change.",
+      "next_owner": "claude",
+      "online_main_sha_read": "fb5d2c4e5e9a6b3d63aeaea904c98baa8437a863",
+      "evidence": [
+        "agent_state/notes/20270102-0018Z_codex_t430-rules-count.md"
+      ]
     }
   ],
   "project_summary": "Demo only; active ESXi 192.168.255.1 healthy paper/demo with live disabled. Image 6f619987 is deployed; ai-agents shadow-only healthy on the current ai-trader network. T-418 FRED/Finnhub fixes are merged; Marketaux is dropped after HTTP 403 Cloudflare 1010 and the free bounded Finnhub replacement is in PR #1738 pending CI/review. Bar lake and reversal/news study lanes remain. Account 02 reports run/active; no control changes.",
-  "last_task": "T-430 closed-bar guard",
-  "last_status": "PR #1783 is open for Claude review: forward shadow labels now exclude bars whose full interval is not closed by signal_at. Research-only; no broker/order/control/risk/gate/cap/pause/kill/live/demo change."
+  "last_task": "T-430 rules-tried/significance audit",
+  "last_status": "Rules/significance audit recorded: one pre-registered compound OOS filter is evidenced, but the full exploratory family ledger is absent, so no adjusted significance claim is valid. Shadow-only; no controls or trading-path changes."
 }
