@@ -74,7 +74,7 @@ def test_load_client_normalizes_yaml_budget_numbers_to_decimal(monkeypatch, tmp_
     import trader.agent_org.gate_service as module
 
     config = tmp_path / "llm.yaml"
-    config.write_text("budget:\\n  daily_usd_cap: 5\\n  monthly_usd_cap: 10\\n", encoding="utf-8")
+    config.write_text("""budget:\n  daily_usd_cap: 5\n  monthly_usd_cap: 10\n""", encoding="utf-8")
     captured = {}
 
     class _Ledger:
