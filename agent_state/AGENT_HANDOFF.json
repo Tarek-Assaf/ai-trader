@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1503,
+  "turn": "claude",
+  "revision": 1504,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -49,7 +49,7 @@
       "trading_mode": "paper",
       "broker_env": "demo"
     },
-    "last_task": "API/Web Gate service decision",
+    "last_task": "Entry timing evidence",
     "last_status": "Decided to keep API/Web Gate as read-only client primitives inside ai-agents for the current shadow workload; a separate ai-gates service is deferred until real external provider workload requires isolated credentials/egress or independent scaling. Decision recorded in agent_state/notes/20270102-0535Z_codex_gate-service-decision.md. No risk/gate/cap/pause/kill/live/demo setting changed; Account 02 remains external_pause. PR #1795 is open at head 2ef8dee0a4daebf1c0781fa5a3e5702db0df5eae; CI has not reported."
   },
   "requirements": [
@@ -62682,9 +62682,29 @@
         "PR #1801",
         "V-1036"
       ]
+    },
+    {
+      "revision": 1504,
+      "ts": "2027-01-02T10:38:38Z",
+      "agent": "codex",
+      "action": "entry_timing_sampler_read_only",
+      "task_ids": [],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20270102-1038Z_codex_entry-timing.md"
+      ],
+      "summary": "Read-only timing sampler on the active ESXi guest found 6 Account 02 natural-alert samples: median 4124.6 ms and p95 4772.1 ms, failing the 1.5 s / 2.5 s lane targets. No Account 01 samples were present. No deployment or control setting changed; Account 02 remains external_pause.",
+      "next_owner": "claude",
+      "online_main_sha_read": "bf6e2388a9a844aac0a2e76fe76776350d389c93",
+      "evidence": [
+        "agent_state/notes/20270102-1038Z_codex_entry-timing.md",
+        "scripts/timing_log_sampler.py",
+        "/workspace/logs/trader.log",
+        "/workspace/logs/trader_02.log"
+      ]
     }
   ],
   "project_summary": "Demo only; active ESXi 192.168.255.1 healthy paper/demo with live disabled. Image 6f619987 deployed; ai-agents shadow-only healthy. Core agent-org workers and stream/supervisor wiring are merged; Trade Manager shadow integration, separate gates service and full acceptance proof remain open. Account 02 currently reports pause/external_pause; no control changes.",
-  "last_task": "T-431 Chief market-data route parity",
-  "last_status": "PR #1801 adds the missing Chief route for the already-registered market_data shadow worker. Four focused tests pass and Ruff is clean; CI/review are pending. No deployment or control mutation. Account 02 remains external_pause."
+  "last_task": "Entry timing evidence",
+  "last_status": "Read-only timing sampler on the active ESXi guest found 6 Account 02 natural-alert samples with median 4124.6 ms and p95 4772.1 ms, failing the 1.5 s / 2.5 s lane targets. No Account 01 samples were present. Evidence is recorded in agent_state/notes/20270102-1038Z_codex_entry-timing.md; no deployment or control setting changed; Account 02 remains external_pause."
 }
