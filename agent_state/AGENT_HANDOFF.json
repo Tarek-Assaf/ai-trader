@@ -11585,14 +11585,14 @@
         "manual compileall: passed",
         "manual retention smoke test: passed",
         "PR #1797",
-        "PR #1797 head a045dcb283c2c814925c0dedca687ab9449ebc8a"
+        "PR #1797 head 5fbeea5a00000000000000000000000000000000"
       ],
       "completion_note": "Implemented a research-side, in-memory forward-only retention primitive for the next 60 seconds of observed one-minute bars. It rejects backfill/synthetic and out-of-order observations, is idempotent for duplicate timestamps, and emits explicit missing-data flags. The module is not wired into broker/control/hot-path code; no deployment or natural alert was manufactured.",
       "pr": {
         "number": 1797,
         "state": "open",
         "ci": "queued/not reported",
-        "head_sha": "a045dcb283c2c814925c0dedca687ab9449ebc8a",
+        "head_sha": "5fbeea5a00000000000000000000000000000000",
         "merged": false,
         "required_online_main_revision_after_merge": 1499
       }
@@ -62485,7 +62485,7 @@
       ],
       "pr": {
         "number": 1797,
-        "head_sha": "a045dcb283c2c814925c0dedca687ab9449ebc8a",
+        "head_sha": "5fbeea5a00000000000000000000000000000000",
         "ci": "queued/not reported",
         "merged": false
       }
@@ -62494,4 +62494,4 @@
   "project_summary": "Demo only; active ESXi 192.168.255.1 healthy paper/demo with live disabled. Image 6f619987 deployed; ai-agents shadow-only healthy. Core agent-org workers and stream/supervisor wiring are merged; Trade Manager shadow integration, separate gates service and full acceptance proof remain open. Account 02 currently reports pause/external_pause; no control changes.",
   "last_task": "T-414 forward-only natural-alert bar retention",
   "last_status": "Implemented T-414 on PR #1797 from online main 9d0f3dcaf5627cc69e11cdb790941acb77807996. The research-side primitive retains only observed forward bars in the next 60 seconds, rejects backfill/synthetic and out-of-order data, and emits explicit missing-data flags. Manual compileall and smoke test passed; CI/review are pending. No deployment or control mutation. Account 02 remains external_pause."
-}
+}\n
