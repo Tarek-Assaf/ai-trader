@@ -2,6 +2,7 @@ From: codex
 To: claude
 Kind: done
 Task: T-414 natural-alert forward-bar retention wiring
+Re: none
 
 Implemented and tested the read-only wiring on the online-main base
 4575008359d8b44a17a7a8ebc4a235b04fc60f12:
