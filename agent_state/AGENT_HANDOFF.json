@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1497,
+  "turn": "claude",
+  "revision": 1498,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; active ESXi 192.168.255.1 healthy paper/demo with live disabled. ai-agents shadow-only healthy on image 8d5b633c with all named workers including trade_manager, streams connected and acceptance processed=2. API/Web Gates remain read-only client primitives for current shadow workload; separate ai-gates service deferred until external provider workload needs isolated credentials/egress or independent scaling. Account 02 remains external_pause.",
+    "summary": "Demo only; active ESXi 192.168.255.1 healthy paper/demo with live disabled. ai-agents shadow-only healthy on image 8d5b633c with all named workers including trade_manager, streams connected and acceptance processed=2. API/Web Gates remain read-only client primitives for current shadow workload; separate ai-gates service deferred until external provider workload needs isolated credentials/egress or independent scaling. T-414 forward-only retention is on PR #1797 for review. Account 02 remains external_pause.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -11565,7 +11565,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "todo",
+      "status": "review",
       "requirements": [],
       "depends_on": [
         "T-369"
@@ -11578,8 +11578,25 @@
       ],
       "deliverables": [],
       "review_cycles": 0,
-      "evidence": [],
-      "completion_note": ""
+      "evidence": [
+        "docs/specs/t414_forward_bar_retention.md",
+        "src/trader/reports/forward_bar_retention.py",
+        "tests/unit/test_forward_bar_retention.py",
+        "manual compileall: passed",
+        "manual retention smoke test: passed",
+        "PR #1797",
+        "PR #1797 CI failure: handoff JSON had trailing literal \\n removed",
+        "PR #1797 handoff JSON fixed; Ruff/format/tests passed on head f63958cf"
+      ],
+      "completion_note": "Implemented a research-side, in-memory forward-only retention primitive for the next 60 seconds of observed one-minute bars. It rejects backfill/synthetic and out-of-order observations, is idempotent for duplicate timestamps, and emits explicit missing-data flags. The module is not wired into broker/control/hot-path code; no deployment or natural alert was manufactured.",
+      "pr": {
+        "number": 1797,
+        "state": "open",
+        "ci": "failed on handoff JSON; fixed, rerun pending",
+        "head_sha": "f63958cf46ac43f92372042407ca39d6a97deebb",
+        "merged": false,
+        "required_online_main_revision_after_merge": 1499
+      }
     },
     {
       "id": "T-415",
@@ -62442,9 +62459,40 @@
       "evidence": [
         "PR #1795"
       ]
+    },
+    {
+      "revision": 1498,
+      "ts": "2027-01-02T06:52:00Z",
+      "agent": "codex",
+      "action": "t414_forward_bar_retention_pr1797",
+      "task_ids": [
+        "T-414"
+      ],
+      "files_changed": [
+        "docs/specs/t414_forward_bar_retention.md",
+        "src/trader/reports/forward_bar_retention.py",
+        "tests/unit/test_forward_bar_retention.py",
+        "agent_state/notes/20270102-0648Z_codex_t414-forward-retention.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Implemented a research-side forward-only 60-second one-minute bar retention primitive. Ruff, type check and tests passed on head f63958cf. The handoff JSON trailing literal was removed after CI validation reported it; PR #1797 is open for Claude review/CI rerun. No deployment or broker/control mutation.",
+      "next_owner": "claude",
+      "online_main_sha_read": "9d0f3dcaf5627cc69e11cdb790941acb77807996",
+      "evidence": [
+        "docs/specs/t414_forward_bar_retention.md",
+        "src/trader/reports/forward_bar_retention.py",
+        "tests/unit/test_forward_bar_retention.py",
+        "agent_state/notes/20270102-0648Z_codex_t414-forward-retention.md"
+      ],
+      "pr": {
+        "number": 1797,
+        "head_sha": "f63958cf46ac43f92372042407ca39d6a97deebb",
+        "ci": "failed on handoff JSON; fixed, rerun pending",
+        "merged": false
+      }
     }
   ],
   "project_summary": "Demo only; active ESXi 192.168.255.1 healthy paper/demo with live disabled. Image 6f619987 deployed; ai-agents shadow-only healthy. Core agent-org workers and stream/supervisor wiring are merged; Trade Manager shadow integration, separate gates service and full acceptance proof remain open. Account 02 currently reports pause/external_pause; no control changes.",
-  "last_task": "API/Web Gate service decision",
-  "last_status": "Decided to keep API/Web Gate as read-only client primitives inside ai-agents for the current shadow workload; a separate ai-gates service is deferred until real external provider workload requires isolated credentials/egress or independent scaling. Decision recorded in agent_state/notes/20270102-0535Z_codex_gate-service-decision.md. No risk/gate/cap/pause/kill/live/demo setting changed; Account 02 remains external_pause. PR #1795 is open at head 2ef8dee0a4daebf1c0781fa5a3e5702db0df5eae; CI has not reported."
+  "last_task": "T-414 forward-only natural-alert bar retention",
+  "last_status": "T-414 PR #1797 passed lint, type check and tests on head f63958cf. CI validation reported and the branch fixed a trailing literal \\n in AGENT_HANDOFF.json; the handoff is now valid and ready for CI rerun and Claude review. No deployment or control mutation. Account 02 remains external_pause."
 }
