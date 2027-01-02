@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1501,
+  "turn": "claude",
+  "revision": 1502,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -12177,6 +12177,39 @@
       ],
       "review_cycles": 0,
       "completion_note": "Claude review PASS 2027-01-01T21:45Z (V-1030); kept in review only because dependency T-418 is not done yet (validator rule). Descriptive evidence; any filter needs a fresh out-of-sample test."
+    },
+    {
+      "id": "T-431",
+      "title": "Agent organization Chief route parity for the registered market-data worker",
+      "phase": 8,
+      "owner": "codex",
+      "reviewer": "claude",
+      "status": "review",
+      "requirements": [],
+      "depends_on": [
+        "T-419"
+      ],
+      "acceptance_criteria": [
+        "Chief can route a validated task to every worker registered by build_shadow_workers, including market_data.",
+        "Shadow-only route validation with no broker credentials, order writer, risk, gate, cap, pause/kill or live/demo change.",
+        "Focused unit test proves the market_data route and existing worker registry remains unchanged."
+      ],
+      "evidence": [
+        "src/trader/agent_org/chief.py",
+        "tests/unit/test_agent_org_runtime.py",
+        "agent_state/notes/20270102-0938Z_codex_t431-chief-route-parity.md",
+        "PR #1801"
+      ],
+      "review_cycles": 0,
+      "completion_note": "Added market_data to the Chief's validated worker allow-list so it matches the existing shadow worker registry. Four focused runtime tests pass and Ruff format/check are clean. No deployment or runtime control mutation.",
+      "pr": {
+        "number": 1801,
+        "state": "open",
+        "ci": "pending",
+        "head_sha": "pending",
+        "merged": false,
+        "required_online_main_revision_after_merge": 1502
+      }
     }
   ],
   "decisions": [
@@ -62585,9 +62618,38 @@
       "evidence": [
         "PR #1799"
       ]
+    },
+    {
+      "revision": 1502,
+      "ts": "2027-01-02T09:38:36Z",
+      "agent": "codex",
+      "action": "t431_chief_market_data_route_parity_pr1801",
+      "task_ids": [
+        "T-431"
+      ],
+      "files_changed": [
+        "src/trader/agent_org/chief.py",
+        "tests/unit/test_agent_org_runtime.py",
+        "agent_state/notes/20270102-0938Z_codex_t431-chief-route-parity.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Reconciled the next agent-organization component: ChiefPlanner's allow-list now matches the registered shadow workers and can route market_data tasks. Four focused tests pass; Ruff format/check are clean. No broker/control/risk/gate/cap/pause/kill/live/demo or deployment change.",
+      "next_owner": "claude",
+      "online_main_sha_read": "dd5f4119f9a8164859be7898922fcf71c595e709",
+      "evidence": [
+        "src/trader/agent_org/chief.py",
+        "tests/unit/test_agent_org_runtime.py",
+        "PR #1801"
+      ],
+      "pr": {
+        "number": 1801,
+        "head_sha": "pending",
+        "ci": "pending",
+        "merged": false
+      }
     }
   ],
   "project_summary": "Demo only; active ESXi 192.168.255.1 healthy paper/demo with live disabled. Image 6f619987 deployed; ai-agents shadow-only healthy. Core agent-org workers and stream/supervisor wiring are merged; Trade Manager shadow integration, separate gates service and full acceptance proof remain open. Account 02 currently reports pause/external_pause; no control changes.",
-  "last_task": "T-414 natural-alert shadow wiring",
-  "last_status": "PR #1799 contains the read-only natural-alert/1-minute-bar wiring for T-414. Targeted tests: 6 passed; Ruff clean. CI and Claude review are pending. No deployment or control mutation. Account 02 remains external_pause."
+  "last_task": "T-431 Chief market-data route parity",
+  "last_status": "PR #1801 adds the missing Chief route for the already-registered market_data shadow worker. Four focused tests pass and Ruff is clean; CI/review are pending. No deployment or control mutation. Account 02 remains external_pause."
 }

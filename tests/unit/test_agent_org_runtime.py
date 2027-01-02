@@ -41,3 +41,15 @@ def test_shadow_organization_wires_chief_to_workers():
     )
     assert envelope.to == "research"
     assert set(organization.workers) == set(build_shadow_workers(object()))
+
+
+def test_chief_can_route_to_every_registered_worker():
+    organization = build_shadow_organization(object())  # type: ignore[arg-type]
+
+    envelope = organization.chief.plan(
+        task_id="t-market-data",
+        worker="market_data",
+        payload={"provider": "shadow", "operation": "market_data"},
+    )
+
+    assert envelope.to == "market_data"
