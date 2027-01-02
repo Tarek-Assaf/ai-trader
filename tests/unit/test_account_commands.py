@@ -75,6 +75,36 @@ def test_only_read_only_commands_can_be_asked_of_a_worker() -> None:
     assert ap.ask_worker("02", "/resume") is None
 
 
+def test_worker_readiness_uses_fast_health_endpoint(monkeypatch) -> None:
+    calls: list[tuple[str, str]] = []
+
+    class Response:
+        status = 200
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_args):
+            return False
+
+    def open_url(request, timeout):
+        calls.append((request.full_url, request.method))
+        assert timeout == 0.5
+        return Response()
+
+    monkeypatch.setattr(ap.urllib.request, "urlopen", open_url)
+    assert ap.worker_is_ready("02") is True
+    assert calls == [("http://127.0.0.1:8002/health", "GET")]
+
+
+def test_worker_readiness_fails_closed_on_unavailable_health(monkeypatch) -> None:
+    def open_url(_request, timeout):
+        raise TimeoutError
+
+    monkeypatch.setattr(ap.urllib.request, "urlopen", open_url)
+    assert ap.worker_is_ready("02") is False
+
+
 def _client(handlers: dict | None = None) -> TestClient:
     app = FastAPI()
     app.include_router(ap.router)

@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1507,
+  "turn": "claude",
+  "revision": 1508,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -11951,16 +11951,17 @@
       ],
       "evidence": [
         "agent_state/notes/20261230-1335Z_codex_t421-account02-starting.md",
+        "agent_state/notes/20270102-1238Z_codex_account02-resume-fix.md",
         "src/trader/api/account_proxy.py",
         "src/trader/api/app.py",
         "src/trader/channels/telegram.py",
         "tests/unit/test_account_commands.py",
         "tests/unit/test_telegram_channel.py",
-        "Focused tests: 53 passed; one unrelated Windows temp-directory permission error",
+        "Focused tests: 4 readiness tests passed; broader account/telegram run: 51 passed, one unrelated Windows temp-directory permission error",
         "ruff format/check: passed",
         "git diff --check: passed"
       ],
-      "completion_note": "Added a bounded read-only worker readiness probe. During worker startup, /status now reports starting/reconciling rather than a stale pause snapshot, and /resume is rejected without changing control state until the worker answers. Existing safety checks are unchanged. Awaiting Claude review; no deployment or control mutation was performed. Claude accepted in V-977 (PR #1659 merged); stays in review until T-419 (pause real-handler proof, owner go needed) is done.",
+      "completion_note": "Fixed the false Account 02 resume rejection: the readiness guard now uses the worker's fast local GET /health endpoint instead of the broker-backed /status call that routinely consumed the 500 ms probe budget. Added regression tests; resume still reconciles before entries and fails closed if health is unavailable. No force-clear or safety/control change. PR #1809 is open for Claude review/CI and must be deployed before Sunday 20:00Z; rollback is the prior image.",
       "review_cycles": 0
     },
     {
@@ -12206,7 +12207,7 @@
         "number": 1801,
         "state": "merged",
         "ci": "pending",
-        "head_sha": "pending",
+        "head_sha": "bc87d0b49ba0316183a1415e24245af9c3271c9e",
         "merged": true,
         "required_online_main_revision_after_merge": 1502
       }
@@ -62770,9 +62771,38 @@
         "PR #1805",
         "agent_state/notes/20270102-1215Z_claude_1805-merged-performance-lane.md"
       ]
+    },
+    {
+      "revision": 1508,
+      "ts": "2027-01-02T12:38:42Z",
+      "agent": "codex",
+      "action": "t421_account02_resume_readiness_fix",
+      "task_ids": ["T-421"],
+      "files_changed": [
+        "src/trader/api/account_proxy.py",
+        "tests/unit/test_account_commands.py",
+        "agent_state/notes/20270102-1238Z_codex_account02-resume-fix.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Fixed the false Account 02 /resume rejection: readiness now uses the worker's fast local GET /health endpoint instead of broker-backed /status, which routinely consumed the 500 ms probe budget (observed 396-460 ms). Added regression tests; resume still reconciles before entries and fails closed if health is unavailable. Four focused tests passed; broader run had 51 passes and one unrelated Windows temp ACL error. No force-clear, Redis edit, or safety/control change. PR #1809 is open with CI pending and is not deployed; owner-authorized deployment is required before Sunday 20:00Z, with the prior image as rollback.",
+      "next_owner": "claude",
+      "online_main_sha_read": "a619567c0a671f77014024cb87d3c614aecdef7f",
+      "evidence": [
+        "agent_state/notes/20270102-1238Z_codex_account02-resume-fix.md",
+        "src/trader/api/account_proxy.py",
+        "tests/unit/test_account_commands.py",
+        "PR #1809"
+      ],
+      "pr": {
+        "number": 1809,
+        "head_sha": "bc87d0b49ba0316183a1415e24245af9c3271c9e",
+        "ci": "pending",
+        "merged": false,
+        "main_revision_after_merge": 1508
+      }
     }
   ],
   "project_summary": "Demo only; active ESXi 192.168.255.1 healthy paper/demo with live disabled. Image 6f619987 deployed; ai-agents shadow-only healthy. Core agent-org workers and stream/supervisor wiring are merged; Trade Manager shadow integration, separate gates service and full acceptance proof remain open. Account 02 currently reports pause/external_pause; no control changes.",
-  "last_task": "Entry timing staged measurement spec",
-  "last_status": "Prior timing evidence is stale and lacked Account 01. A note-only staged timing measurement spec was added for fresh natural alerts; market was closed, so no alert was manufactured. PR #1805 is open at head 79d833c8f16f26fc7dbb6f72f13e589b1542c9a3 with CI pending, not merged; after merge online main must contain revision 1506. Account 02 remains external_pause."
+  "last_task": "T-421 Account 02 resume readiness fix",
+  "last_status": "Fixed the false readiness timeout by probing the worker's fast local /health endpoint instead of broker-backed /status. PR #1809 is open for review/CI and is not deployed; owner-authorized deployment is required before Sunday 20:00Z. Account 02 remains external_pause until the owner resumes after deployment and reconciliation."
 }
