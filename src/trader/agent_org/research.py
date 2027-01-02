@@ -13,7 +13,7 @@ from collections.abc import Mapping
 from datetime import UTC, datetime
 from typing import Any
 
-from .interfaces import AgentBase, GateClient, MessageEnvelope, ToolAllowList
+from .interfaces import AgentBase, GateClient, LLMGateClient, MessageEnvelope, ToolAllowList
 
 
 class ResearchWorker(AgentBase):
@@ -25,8 +25,9 @@ class ResearchWorker(AgentBase):
         network=("api_gate.read", "web_gate.read"),
     )
 
-    def __init__(self, gate: GateClient) -> None:
+    def __init__(self, gate: GateClient, llm_gate: LLMGateClient | None = None) -> None:
         self._gate = gate
+        self._llm_gate = llm_gate
         self._results: dict[str, Mapping[str, Any]] = {}
 
     async def handle(self, message: MessageEnvelope) -> Mapping[str, Any]:
@@ -62,6 +63,20 @@ class ResearchWorker(AgentBase):
             "holdout_access": False,
             "tuning": False,
         }
+        if self._llm_gate is not None:
+            try:
+                result = {
+                    **result,
+                    "llm_review": await self._llm_gate.complete(
+                        agent="research",
+                        operation="candidate_review",
+                        payload={"candidate": candidate, "evidence_ids": message.evidence_ids},
+                        corr_id=message.msg_id,
+                        cycle_id=message.task_id,
+                    ),
+                }
+            except Exception:  # noqa: BLE001 - deterministic candidate remains authoritative
+                pass
         self._results[message.msg_id] = result
         return result
 

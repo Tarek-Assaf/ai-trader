@@ -25,6 +25,7 @@ from .collector import CollectorWorker
 from .data_steward import DataStewardWorker
 from .gates import ReadOnlyGateClient
 from .interfaces import AgentBase, GateClient, MessageEnvelope
+from .llm_gate import build_llm_gate_from_environment
 from .ops import OpsWorker
 from .research import ResearchWorker
 from .streams import RedisStreamsAdapter
@@ -43,7 +44,9 @@ async def _shadow_provider(operation: str, payload: Mapping[str, Any]) -> Mappin
     return {"status": "shadow_gate_unavailable", "operation": operation}
 
 
-def build_shadow_workers(gate: GateClient) -> dict[str, AgentBase]:
+def build_shadow_workers(
+    gate: GateClient, llm_gate: Any | None = None
+) -> dict[str, AgentBase]:
     """Build every non-writing worker behind the shared read-only gate.
 
     Executor is intentionally absent: broker writes remain isolated from the
@@ -51,12 +54,12 @@ def build_shadow_workers(gate: GateClient) -> dict[str, AgentBase]:
     """
     workers: dict[str, AgentBase] = {
         "market_data": MarketDataAnalystWorker(gate),
-        "performance": PerformanceAnalystWorker(gate),
-        "auditor": AuditorWorker(),
+        "performance": PerformanceAnalystWorker(gate, llm_gate),
+        "auditor": AuditorWorker(llm_gate),
         "collector": CollectorWorker(gate),
         "data_steward": DataStewardWorker(gate),
         "ops": OpsWorker(gate),
-        "research": ResearchWorker(gate),
+        "research": ResearchWorker(gate, llm_gate),
         "tuner": TunerWorker(),
         "trade_manager": TradeManagerShadowWorker(),
     }
@@ -83,14 +86,16 @@ class ShadowOrganization:
     workers: dict[str, AgentBase]
 
 
-def build_shadow_organization(gate: GateClient, *, max_pending: int = 256) -> ShadowOrganization:
+def build_shadow_organization(
+    gate: GateClient, *, max_pending: int = 256, llm_gate: Any | None = None
+) -> ShadowOrganization:
     """Wire the Chief planner to the read-only worker registry.
 
     The Chief only creates validated envelopes; it cannot publish broker writes.
     """
     return ShadowOrganization(
         chief=ChiefPlanner(max_pending=max_pending),
-        workers=build_shadow_workers(gate),
+        workers=build_shadow_workers(gate, llm_gate),
     )
 
 
@@ -132,7 +137,7 @@ async def run() -> None:
         {"shadow": _shadow_provider},
         allowed_operations={"shadow": frozenset({"market_data"})},
     )
-    organization = build_shadow_organization(gate)
+    organization = build_shadow_organization(gate, llm_gate=build_llm_gate_from_environment())
     workers = organization.workers
     supervisors = {name: AgentSupervisor(worker) for name, worker in workers.items()}
     for name, supervisor in supervisors.items():

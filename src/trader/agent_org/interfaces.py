@@ -129,6 +129,21 @@ class GateClient(Protocol):
     ) -> Mapping[str, Any]: ...
 
 
+class LLMGateClient(Protocol):
+    """Internal-only background LLM client; never a broker or risk interface."""
+
+    async def complete(
+        self,
+        *,
+        agent: str,
+        operation: str,
+        payload: Mapping[str, Any],
+        corr_id: str,
+        account: str | None = None,
+        cycle_id: str | None = None,
+    ) -> Mapping[str, Any]: ...
+
+
 class AgentBase(ABC):
     """Minimal worker contract for supervisor lifecycle and idempotency."""
 
