@@ -1,4 +1,4 @@
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
 import pytest
@@ -8,7 +8,7 @@ from trader.reports.forward_bar_retention import ForwardBar, ForwardBarRetention
 
 def bar(second: int) -> ForwardBar:
     return ForwardBar(
-        closed_at=datetime(2027, 1, 2, 6, 0, second, tzinfo=UTC),
+        closed_at=datetime(2027, 1, 2, 6, 0, 0, tzinfo=UTC) + timedelta(seconds=second),
         open=Decimal("1"),
         high=Decimal("2"),
         low=Decimal("0"),

@@ -9,8 +9,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
-from typing import Any, Mapping
-
+from typing import Any
 
 _HORIZON = timedelta(seconds=60)
 _STATES = frozenset({"blocked", "executed"})
@@ -122,7 +121,7 @@ class ForwardBarRetention:
         window.finalized_at = min(until, window.signal_at + self._horizon)
         bars = [window.bars[key] for key in sorted(window.bars)]
         gaps: list[int] = []
-        for earlier, later in zip(bars, bars[1:]):
+        for earlier, later in zip(bars, bars[1:], strict=False):
             delta = int((_utc(later.closed_at) - _utc(earlier.closed_at)).total_seconds())
             if delta > 60:
                 gaps.append(delta - 60)
