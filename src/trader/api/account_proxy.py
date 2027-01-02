@@ -58,8 +58,23 @@ def ask_worker(
 
 
 def worker_is_ready(number: str, *, timeout: float = 0.5) -> bool:
-    """Return whether a numbered worker can answer its bounded read-only status probe."""
-    return ask_worker(number, "/status", timeout=timeout) is not None
+    """Return whether a numbered worker API is ready without running broker-backed ``/status``.
+
+    The status command performs Capital.com and reconciliation reads and commonly takes
+    350--500 ms. Using it as the Telegram resume readiness probe with a 500 ms timeout
+    produced false ``starting/reconciling`` rejections even after the worker was healthy.
+    The local health endpoint is a bounded readiness signal; resume still performs its
+    normal reconciliation before entries can run.
+    """
+    from trader.runtime.account_workers import worker_port
+
+    request = urllib.request.Request(f"http://127.0.0.1:{worker_port(number)}/health", method="GET")
+    try:
+        with urllib.request.urlopen(request, timeout=timeout) as response:  # noqa: S310
+            return response.status == 200
+    except Exception as exc:  # noqa: BLE001 - a starting worker must fail closed
+        LOGGER.warning("account %s readiness probe failed (%s)", number, type(exc).__name__)
+        return False
 
 
 def unanswered(number: str) -> str:
