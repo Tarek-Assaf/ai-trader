@@ -6,6 +6,7 @@ synthetic observations and has no broker/control dependencies.
 
 from __future__ import annotations
 
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
@@ -60,6 +61,16 @@ class ForwardBarRetention:
             raise ValueError("horizon must be positive")
         self._horizon = horizon
         self._windows: dict[str, _Window] = {}
+
+    @property
+    def horizon(self) -> timedelta:
+        return self._horizon
+
+    def signal_at(self, alert_id: str) -> datetime:
+        window = self._windows.get(alert_id)
+        if window is None:
+            raise KeyError(alert_id)
+        return window.signal_at
 
     def start(
         self,
@@ -144,3 +155,104 @@ class ForwardBarRetention:
             "missing_reason": missing_reason,
             "missing_gap_seconds": gaps,
         }
+
+
+class ForwardBarRetentionShadow:
+    """Exception-safe journal/bar adapter for natural-alert retention.
+
+    This is deliberately a side channel: it observes the runner journal and the
+    already-closed minute stream, but never participates in order decisions.  A
+    window is opened for every blocked or accepted external alert and finalized
+    after the next 60 seconds of forward bars (or with an explicit missing
+    reason when no bars arrive).
+    """
+
+    def __init__(
+        self,
+        *,
+        account_id: str,
+        emit: Callable[[Mapping[str, object]], object] | None = None,
+        horizon: timedelta = _HORIZON,
+    ) -> None:
+        if not account_id:
+            raise ValueError("account_id is required")
+        self._account_id = account_id
+        self._emit = emit
+        self._retention = ForwardBarRetention(horizon=horizon)
+        self._deadlines: dict[str, datetime] = {}
+        self._finalized: set[str] = set()
+
+    @staticmethod
+    def _signal_time(payload: Mapping[str, object], now: datetime) -> datetime:
+        context = payload.get("market_context")
+        if isinstance(context, Mapping):
+            session = context.get("session")
+            if isinstance(session, Mapping):
+                value = session.get("alert_received_at")
+                if value:
+                    try:
+                        return _utc(datetime.fromisoformat(str(value).replace("Z", "+00:00")))
+                    except ValueError:
+                        pass
+        return now
+
+    def _record(self, result: Mapping[str, object]) -> None:
+        if callable(self._emit):
+            try:
+                self._emit({"event": "forward_bar_retention", **dict(result)})
+            except Exception:  # noqa: BLE001 - research diagnostics never affect trading
+                return
+
+    def on_event(self, payload: Mapping[str, object]) -> None:
+        """Observe a runner journal event without raising into the hot path."""
+        event = str(payload.get("event", ""))
+        if event not in {"external_signal", "external_signal_blocked"}:
+            return
+        alert_id = str(payload.get("cycle_id", ""))
+        instrument = str(payload.get("epic", ""))
+        if not alert_id or not instrument or alert_id in self._deadlines:
+            return
+        now = datetime.now(UTC)
+        signal_at = self._signal_time(payload, now)
+        state = "executed" if event == "external_signal" else "blocked"
+        try:
+            self._retention.start(
+                alert_id=alert_id,
+                account_id=self._account_id,
+                instrument=instrument,
+                signal_at=signal_at,
+                state=state,
+            )
+        except (ValueError, KeyError):
+            return
+        self._deadlines[alert_id] = signal_at + self._retention.horizon
+
+    def on_bar(self, bar: ForwardBar) -> None:
+        """Append a closed bar and finalize windows whose horizon has elapsed."""
+        timestamp = _utc(bar.closed_at)
+        for alert_id, deadline in tuple(self._deadlines.items()):
+            if alert_id in self._finalized:
+                continue
+            try:
+                if timestamp <= deadline:
+                    if timestamp > self._retention.signal_at(alert_id):
+                        self._retention.append(alert_id, bar)
+                else:
+                    result = self._retention.finalize(alert_id, timestamp)
+                    self._finalized.add(alert_id)
+                    self._record(result)
+            except (KeyError, ValueError):
+                self._finalized.add(alert_id)
+
+    def finalize_due(self, now: datetime | None = None) -> None:
+        """Finalize due windows when no new bar arrives (used by bounded polling)."""
+        observed = _utc(now or datetime.now(UTC))
+        for alert_id, deadline in tuple(self._deadlines.items()):
+            if alert_id in self._finalized or observed < deadline:
+                continue
+            try:
+                result = self._retention.finalize(alert_id, observed)
+                self._finalized.add(alert_id)
+                self._record(result)
+            except (KeyError, ValueError):
+                self._finalized.add(alert_id)

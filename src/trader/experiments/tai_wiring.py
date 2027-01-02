@@ -42,6 +42,7 @@ from trader.experiments.tai_demo import (
     TaiSignal,
     _ManagedPosition,
 )
+from trader.reports.forward_bar_retention import ForwardBar, ForwardBarRetentionShadow
 
 NY = ZoneInfo("America/New_York")
 LOGGER = logging.getLogger(__name__)
@@ -1266,6 +1267,7 @@ class TaiDemoRuntimeAdapter:
         alert: Alert | None = None,
         pending_bars: Mapping[str, ClosedBar] | None = None,
         shadow_book: object | None = None,
+        forward_retention: ForwardBarRetentionShadow | None = None,
     ) -> None:
         self.runner = runner
         self.source = source
@@ -1275,6 +1277,7 @@ class TaiDemoRuntimeAdapter:
         self._feed_stale = False
         self._bars = dict(pending_bars or {})
         self._shadow_book = shadow_book
+        self._forward_retention = forward_retention
         self._last_quiet_cycle_log_at = 0.0
         self._suppressed_quiet_cycle_logs = 0
 
@@ -1296,6 +1299,11 @@ class TaiDemoRuntimeAdapter:
 
     def mark_feed_stale(self) -> None:
         """Fail closed and emit one bounded stale-feed alert per outage."""
+        if self._forward_retention is not None:
+            try:
+                self._forward_retention.finalize_due()
+            except Exception:  # noqa: BLE001 - research observer never affects trading
+                LOGGER.warning("T-414 forward retention finalization failed", exc_info=True)
         if self._feed_stale:
             return
         self._feed_stale = True
@@ -1315,6 +1323,21 @@ class TaiDemoRuntimeAdapter:
         self._journal({"event": "tai_feed_recovered"})
 
     def on_minute_bar(self, minute: TaiMinuteBar) -> ClosedBar | None:
+        forward_retention = self._forward_retention
+        if forward_retention is not None:
+            try:
+                forward_retention.finalize_due(minute.at)
+                forward_retention.on_bar(
+                    ForwardBar(
+                        closed_at=minute.at,
+                        open=minute.open,
+                        high=minute.high,
+                        low=minute.low,
+                        close=minute.close,
+                    )
+                )
+            except Exception:  # noqa: BLE001 - research observer never affects trading
+                LOGGER.warning("T-414 forward bar observer failed", exc_info=True)
         bar = self.builder.add(minute)
         if bar is None:
             return None
@@ -1436,6 +1459,7 @@ def build_tai_demo_runtime(
     start_balance_store: StartBalanceStore | None = None,
     activity_provider: Callable[[datetime, datetime], Sequence[Mapping[str, object]]] | None = None,
     shadow_book: object | None = None,
+    forward_retention: ForwardBarRetentionShadow | None = None,
 ) -> TaiDemoRuntimeAdapter | None:
     """Compose the guarded T-186 runtime only when the explicit experiment is on."""
     demo_settings = TaiDemoSettings.from_settings(settings)
@@ -1453,6 +1477,18 @@ def build_tai_demo_runtime(
                 "ha_mode": signal.ha_mode,
             }
         )
+    def runtime_journal(payload: Mapping[str, object]) -> None:
+        if journal is not None:
+            journal(payload)
+        if forward_retention is not None:
+            try:
+                forward_retention.on_event(payload)
+            except Exception:  # noqa: BLE001 - research observer never affects trading
+                LOGGER.warning("T-414 forward alert observer failed", exc_info=True)
+
+    effective_journal = (
+        runtime_journal if journal is not None or forward_retention is not None else None
+    )
     runner = TaiDemoRunner(
         settings=demo_settings,
         order_manager=order_manager,
@@ -1463,7 +1499,7 @@ def build_tai_demo_runtime(
         balance_provider=balance_provider,
         instrument_rules_provider=rules_provider,
         dry_run=demo_settings.dry_run,
-        journal=journal,
+        journal=effective_journal,
         alert=alert,
         managed_state=managed_state,
         state_path=state_path,
@@ -1479,10 +1515,11 @@ def build_tai_demo_runtime(
         runner,
         source,
         builder,
-        journal=journal,
+        journal=effective_journal,
         alert=alert,
         pending_bars=pending_bars,
         shadow_book=shadow_book,
+        forward_retention=forward_retention,
     )
 
 
