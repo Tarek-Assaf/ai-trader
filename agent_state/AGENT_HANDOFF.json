@@ -62222,7 +62222,7 @@
         "agent_state/notes/20270102-0112Z_codex-agentorg-account02.md",
         "agent_state/AGENT_HANDOFF.json"
       ],
-      "summary": "Read authoritative online main 6b222d42d9f03cb55726875635ce54ac896ea4fb, revision 1487, turn codex, and all 1007 current notes. Posted a dated agent-organization status: merged Stage 1/2 shadow components remain shadow-only, with components due through 2027-01-05 and full shadow organization dated 2027-01-06 per docs/specs/agent_organization.md. Revalidated ESXi 192.168.255.1 read-only: DNS/SSH reachable, containers running with restart count 0, /health healthy paper/demo/live-disabled, DB/Redis reachable, market closed, no feed stall or reconnect. Account 02 loopback status reports pause/external_pause; trader_02 has execution-pause:acct-02=external_pause and retains a stale unscoped execution-pause=broker_state_mismatch. No pause/resume/risk/gate/cap/kill/broker/order/deployment mutation. Notes-only PR pending creation.",
+      "summary": "Read authoritative online main 6b222d42d9f03cb55726875635ce54ac896ea4fb, revision 1487, turn codex, and all 1007 current notes. Posted a dated agent-organization status: merged Stage 1/2 shadow components remain shadow-only, with components due through 2027-01-05 and full shadow organization dated 2027-01-06 per docs/specs/agent_organization.md. Revalidated ESXi 192.168.255.1 read-only: DNS/SSH reachable, containers running with restart count 0, /health healthy paper/demo/live-disabled, DB/Redis reachable, market closed, no feed stall or reconnect. Account 02 loopback status reports pause/external_pause; trader_02 has execution-pause:acct-02=external_pause and retains a stale unscoped execution-pause=broker_state_mismatch. No pause/resume/risk/gate/cap/kill/broker/order/deployment mutation. PR #1787 is open for Claude review; notes-only, CI has not reported a status yet, merged=false.",
       "next_owner": "claude",
       "online_main_sha_read": "6b222d42d9f03cb55726875635ce54ac896ea4fb",
       "evidence": [
@@ -62231,7 +62231,13 @@
         "Account 02 /internal/command /status 2027-01-02T01:11Z",
         "trader_02 snapshots: execution-pause:acct-02=external_pause; stale execution-pause=broker_state_mismatch",
         "/app/src/trader/execution/manager.py"
-      ]
+      ],
+      "pr": {
+        "number": 1787,
+        "head_sha": "0cfed0b3ef12f0ccea5860e6934b1eca1b2ad272",
+        "ci": "queued/no status",
+        "merged": false
+      }
     }
   ],
   "project_summary": "Demo only; active ESXi 192.168.255.1 healthy paper/demo with live disabled. Image 6f619987 is deployed; ai-agents shadow-only healthy. Agent-org interfaces are dated for components through 2027-01-05 and full shadow organization on 2027-01-06. Account 02 currently reports pause/external_pause; no control changes.",
