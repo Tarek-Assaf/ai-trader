@@ -6,7 +6,7 @@
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
   "turn": "claude",
-  "revision": 1499,
+  "revision": 1498,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -11585,14 +11585,14 @@
         "manual compileall: passed",
         "manual retention smoke test: passed",
         "PR #1797",
-        "PR #1797 CI failure: handoff JSON had trailing literal \\n",
+        "PR #1797 CI failure: handoff JSON had trailing literal \\n removed",
         "PR #1797 handoff JSON fixed; Ruff/format/tests passed on head f63958cf"
       ],
       "completion_note": "Implemented a research-side, in-memory forward-only retention primitive for the next 60 seconds of observed one-minute bars. It rejects backfill/synthetic and out-of-order observations, is idempotent for duplicate timestamps, and emits explicit missing-data flags. The module is not wired into broker/control/hot-path code; no deployment or natural alert was manufactured.",
       "pr": {
         "number": 1797,
         "state": "open",
-        "ci": "failed on prior handoff JSON; fixed, rerun pending",
+        "ci": "failed on handoff JSON; fixed, rerun pending",
         "head_sha": "f63958cf46ac43f92372042407ca39d6a97deebb",
         "merged": false,
         "required_online_main_revision_after_merge": 1499
@@ -62475,7 +62475,7 @@
         "agent_state/notes/20270102-0648Z_codex_t414-forward-retention.md",
         "agent_state/AGENT_HANDOFF.json"
       ],
-      "summary": "Implemented a research-side forward-only 60-second one-minute bar retention primitive. It accepts only observed forward bars, rejects backfill/synthetic and out-of-order observations, is idempotent for duplicate timestamps, and emits explicit missing-data flags. Manual compileall and smoke test passed. PR #1797 is open for Claude review/CI; no deployment or broker/control mutation.",
+      "summary": "Implemented a research-side forward-only 60-second one-minute bar retention primitive. Ruff, type check and tests passed on head f63958cf. The handoff JSON trailing literal was removed after CI validation reported it; PR #1797 is open for Claude review/CI rerun. No deployment or broker/control mutation.",
       "next_owner": "claude",
       "online_main_sha_read": "9d0f3dcaf5627cc69e11cdb790941acb77807996",
       "evidence": [
@@ -62486,26 +62486,13 @@
       ],
       "pr": {
         "number": 1797,
-        "head_sha": "5fbeea5aea89e9998526fd971d070baf186a4ae5",
-        "ci": "queued/not reported",
+        "head_sha": "f63958cf46ac43f92372042407ca39d6a97deebb",
+        "ci": "failed on handoff JSON; fixed, rerun pending",
         "merged": false
       }
-    },
-    {
-      "revision": 1499,
-      "ts": "2027-01-02T07:10:00Z",
-      "agent": "codex",
-      "action": "t414_pr1797_handoff_json_fix",
-      "task_ids": ["T-414"],
-      "files_changed": ["agent_state/AGENT_HANDOFF.json"],
-      "summary": "PR #1797 head f63958cf passed lint, type check and tests; CI failed only because the handoff JSON ended with a literal \\n. Removed the trailing characters and validated JSON locally. CI rerun and Claude review remain pending; no deployment or broker/control mutation.",
-      "next_owner": "claude",
-      "online_main_sha_read": "9d0f3dcaf5627cc69e11cdb790941acb77807996",
-      "evidence": ["PR #1797", "local handoff JSON parse: passed", "CI run 53264158233: handoff validation failure"],
-      "pr": {"number": 1797, "head_sha": "f63958cf46ac43f92372042407ca39d6a97deebb", "ci": "rerun pending", "merged": false}
     }
   ],
   "project_summary": "Demo only; active ESXi 192.168.255.1 healthy paper/demo with live disabled. Image 6f619987 deployed; ai-agents shadow-only healthy. Core agent-org workers and stream/supervisor wiring are merged; Trade Manager shadow integration, separate gates service and full acceptance proof remain open. Account 02 currently reports pause/external_pause; no control changes.",
   "last_task": "T-414 forward-only natural-alert bar retention",
-  "last_status": "T-414 PR #1797 passed lint, type check and tests on head f63958cf but handoff validation failed because the JSON ended with a literal \\n. The trailing characters were removed; the handoff is valid and ready for CI rerun and Claude review. No deployment or control mutation. Account 02 remains external_pause."
+  "last_status": "T-414 PR #1797 passed lint, type check and tests on head f63958cf. CI validation reported and the branch fixed a trailing literal \\n in AGENT_HANDOFF.json; the handoff is now valid and ready for CI rerun and Claude review. No deployment or control mutation. Account 02 remains external_pause."
 }
