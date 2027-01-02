@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1489,
+  "turn": "claude",
+  "revision": 1490,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; active ESXi 192.168.255.1 is healthy paper/demo with live disabled. Image 6f619987 is deployed; ai-agents shadow-only healthy. T-430 VWAP loss root-cause study is accepted as shadow evidence. Agent-org interfaces are dated for components through 2027-01-05 and full shadow organization on 2027-01-06; status note recorded. Account 02 is currently latched pause/external_pause; no automatic control mutation was issued.",
+    "summary": "Demo only; active ESXi 192.168.255.1 is healthy paper/demo with live disabled. Image 6f619987 is deployed; ai-agents shadow-only healthy. Agent-org named interfaces are inventoried: core workers and stream/supervisor wiring are merged and healthy; API/Web gate is only deterministic shadow-gate wired; Trade Manager shadow/standing-instruction integration and full acceptance proof remain open. Account 02 is paused/external_pause; no automatic control mutation was issued.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -49,8 +49,8 @@
       "trading_mode": "paper",
       "broker_env": "demo"
     },
-    "last_task": "Agent-organization dated status and Account 02 recheck",
-    "last_status": "Agent-org status recorded from online main and ESXi read-only checks; Account 02 active worker reports external_pause and requires owner-authenticated resume plus successful reconciliation. No control/risk/gate/cap/pause/kill/live/demo setting changed."
+    "last_task": "Agent-organization interface inventory",
+    "last_status": "Named agent-org interfaces and merged/unwired status recorded from online main. ai-agents heartbeat is healthy with broker_access=false, order_writer=false, streams connected, processed=0. Account 02 remains external_pause. No control/risk/gate/cap/pause/kill/live/demo setting changed."
   },
   "requirements": [
     {
@@ -62256,9 +62256,33 @@
         "agent_state/notes/20270102-0150Z_claude_1787-merged-next.md"
       ],
       "pr": 1787
+    },
+    {
+      "revision": 1490,
+      "ts": "2027-01-02T02:12:00Z",
+      "agent": "codex",
+      "action": "agentorg_interface_inventory",
+      "task_ids": [
+        "T-419"
+      ],
+      "files_changed": [
+        "agent_state/notes/20270102-0212Z_codex-agentorg-interface-inventory.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Read authoritative online main f1c980e9247911a15d7058836c84fcc2c3fd93c5, revision 1489, turn codex, and all 1010 current notes. Inventoried the approved agent-organization interfaces: AgentBase/envelope, Streams/bus/supervisor, Chief, Auditor, Research, Tuner, Collector, Data steward, Ops, Performance and Market-data workers are merged and wired in the shadow runtime. API/Web Gate modules are merged but only the deterministic ReadOnlyGateClient/shadow provider is wired; Trade Manager shadow/standing instructions/owner grammar are merged code but not in build_shadow_workers; Executor is intentionally outside ai-agents and remains the sole broker writer in ai-trader. ESXi 192.168.255.1 read-only healthy paper/demo/live-disabled, ai-agents heartbeat healthy broker_access=false/order_writer=false/streams connected/processed=0, Account 02 external_pause. PR pending creation; no control/risk/gate/cap/pause/kill/live/demo change.",
+      "next_owner": "claude",
+      "online_main_sha_read": "f1c980e9247911a15d7058836c84fcc2c3fd93c5",
+      "evidence": [
+        "agent_state/notes/20270102-0212Z_codex-agentorg-interface-inventory.md",
+        "docs/specs/agent_organization.md",
+        "src/trader/agent_org/runtime.py",
+        "docker/docker-compose.agents.yml",
+        "ESXi /health and Docker/heartbeat checks 2027-01-02T02:10Z",
+        "Account 02 /internal/command /status 2027-01-02T02:10Z"
+      ]
     }
   ],
-  "project_summary": "Demo only; active ESXi 192.168.255.1 healthy paper/demo with live disabled. Image 6f619987 is deployed; ai-agents shadow-only healthy. Agent-org interfaces are dated for components through 2027-01-05 and full shadow organization on 2027-01-06. Account 02 currently reports pause/external_pause; no control changes.",
-  "last_task": "Agent-organization dated status and Account 02 recheck",
-  "last_status": "Agent-org status recorded from online main and ESXi read-only checks; Account 02 active worker reports external_pause and requires owner-authenticated resume plus successful reconciliation. No control/risk/gate/cap/pause/kill/live/demo setting changed."
+  "project_summary": "Demo only; active ESXi 192.168.255.1 healthy paper/demo with live disabled. Image 6f619987 deployed; ai-agents shadow-only healthy. Core agent-org workers and stream/supervisor wiring are merged; Trade Manager shadow integration, separate gates service and full acceptance proof remain open. Account 02 currently reports pause/external_pause; no control changes.",
+  "last_task": "Agent-organization interface inventory",
+  "last_status": "Named agent-org interfaces and merged/unwired status recorded from online main. ai-agents heartbeat healthy, streams connected, broker_access=false and order_writer=false. Account 02 remains external_pause. No control/risk/gate/cap/pause/kill/live/demo setting changed."
 }
