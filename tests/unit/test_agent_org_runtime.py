@@ -1,5 +1,6 @@
 from trader.agent_org.auditor import AuditorWorker
 from trader.agent_org.runtime import build_shadow_organization, build_shadow_workers
+from trader.agent_org.trade_manager_shadow import TradeManagerShadowWorker
 
 
 def test_shadow_registry_wires_all_non_writing_workers():
@@ -14,8 +15,10 @@ def test_shadow_registry_wires_all_non_writing_workers():
         "ops",
         "research",
         "tuner",
+        "trade_manager",
     }
     assert isinstance(workers["auditor"], AuditorWorker)
+    assert isinstance(workers["trade_manager"], TradeManagerShadowWorker)
     assert "executor" not in workers
     assert all(not worker.tools.write for worker in workers.values())
 

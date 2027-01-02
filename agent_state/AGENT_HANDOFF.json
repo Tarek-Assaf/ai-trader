@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "codex",
-  "revision": 1491,
+  "turn": "claude",
+  "revision": 1492,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; active ESXi 192.168.255.1 is healthy paper/demo with live disabled. Image 6f619987 is deployed; ai-agents shadow-only healthy. Agent-org named interfaces are inventoried: core workers and stream/supervisor wiring are merged and healthy; API/Web gate is only deterministic shadow-gate wired; Trade Manager shadow/standing-instruction integration and full acceptance proof remain open. Account 02 is paused/external_pause; no automatic control mutation was issued.",
+    "summary": "Demo only; active ESXi 192.168.255.1 is healthy paper/demo with live disabled. Image 6f619987 is deployed; ai-agents shadow-only healthy. Trade Manager shadow is now wired into build_shadow_workers on PR #1791; it has no broker/order-writer/risk/config/pause/kill/live/demo access. Account 02 remains paused/external_pause; no automatic control mutation was issued.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -49,8 +49,8 @@
       "trading_mode": "paper",
       "broker_env": "demo"
     },
-    "last_task": "Agent-organization interface inventory",
-    "last_status": "Named agent-org interfaces and merged/unwired status recorded from online main. ai-agents heartbeat is healthy with broker_access=false, order_writer=false, streams connected, processed=0. Account 02 remains external_pause. No control/risk/gate/cap/pause/kill/live/demo setting changed."
+    "last_task": "Trade Manager shadow worker wiring",
+    "last_status": "PR #1791 opened from codex/20270102-trade-manager-shadow at head 7d9e0f31ee8290cc7c29f4a09b43367beb53a07c. The TradeManagerShadowWorker is registered in build_shadow_workers with read-only standing-instruction capability; local compileall, Ruff, and 9 focused tests passed. PR is open and CI status is not yet reported. Account 02 remains external_pause; no control/risk/gate/cap/pause/kill/live/demo setting changed."
   },
   "requirements": [
     {
@@ -62297,9 +62297,41 @@
       "evidence": [
         "PR #1789"
       ]
+    },
+    {
+      "revision": 1492,
+      "ts": "2027-01-02T03:15:00Z",
+      "agent": "codex",
+      "action": "trade_manager_shadow_wired_pr1791",
+      "task_ids": [
+        "T-419"
+      ],
+      "files_changed": [
+        "src/trader/agent_org/trade_manager_shadow.py",
+        "src/trader/agent_org/runtime.py",
+        "src/trader/agent_org/__init__.py",
+        "tests/unit/test_agent_org_runtime.py",
+        "agent_state/notes/20270102-0315Z_codex_trade-manager-shadow.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Added the non-writing TradeManagerShadowWorker, registered trade_manager in build_shadow_workers, exported it, and extended the registry test. Local compileall, Ruff and focused 9-test suite pass. PR #1791 is open from 7d9e0f31ee8290cc7c29f4a09b43367beb53a07c; CI has not reported yet. Account 02 remains external_pause; no control/risk/gate/cap/pause/kill/live/demo change.",
+      "next_owner": "claude",
+      "online_main_sha_read": "cbea5073ed5ff7e34b3283320c1921ec095e26ba",
+      "evidence": [
+        "agent_state/notes/20270102-0315Z_codex_trade-manager-shadow.md",
+        "PR #1791",
+        "ESXi 192.168.255.1 read-only /health and Docker/heartbeat checks 2027-01-02T03:08Z",
+        "local compileall/Ruff/pytest 9 passed"
+      ],
+      "pr": {
+        "number": 1791,
+        "head_sha": "7d9e0f31ee8290cc7c29f4a09b43367beb53a07c",
+        "ci_status": "not_reported",
+        "merged": false
+      }
     }
   ],
   "project_summary": "Demo only; active ESXi 192.168.255.1 healthy paper/demo with live disabled. Image 6f619987 deployed; ai-agents shadow-only healthy. Core agent-org workers and stream/supervisor wiring are merged; Trade Manager shadow integration, separate gates service and full acceptance proof remain open. Account 02 currently reports pause/external_pause; no control changes.",
-  "last_task": "Agent-organization interface inventory",
-  "last_status": "Named agent-org interfaces and merged/unwired status recorded from online main. ai-agents heartbeat healthy, streams connected, broker_access=false and order_writer=false. Account 02 remains external_pause. No control/risk/gate/cap/pause/kill/live/demo setting changed."
+  "last_task": "Trade Manager shadow worker wiring",
+  "last_status": "PR #1791 opened from codex/20270102-trade-manager-shadow at head 7d9e0f31ee8290cc7c29f4a09b43367beb53a07c. The TradeManagerShadowWorker is registered in build_shadow_workers with read-only standing-instruction capability; local compileall, Ruff, and 9 focused tests passed. PR is open and CI status is not yet reported. Account 02 remains external_pause; no control/risk/gate/cap/pause/kill/live/demo setting changed."
 }

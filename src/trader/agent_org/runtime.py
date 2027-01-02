@@ -29,6 +29,7 @@ from .ops import OpsWorker
 from .research import ResearchWorker
 from .streams import RedisStreamsAdapter
 from .supervisor import AgentSupervisor
+from .trade_manager_shadow import TradeManagerShadowWorker
 from .tuner import TunerWorker
 from .workers import MarketDataAnalystWorker, PerformanceAnalystWorker
 
@@ -57,6 +58,7 @@ def build_shadow_workers(gate: GateClient) -> dict[str, AgentBase]:
         "ops": OpsWorker(gate),
         "research": ResearchWorker(gate),
         "tuner": TunerWorker(),
+        "trade_manager": TradeManagerShadowWorker(),
     }
     if set(workers) != {
         "market_data",
@@ -67,6 +69,7 @@ def build_shadow_workers(gate: GateClient) -> dict[str, AgentBase]:
         "ops",
         "research",
         "tuner",
+        "trade_manager",
     }:
         raise RuntimeError("shadow worker registry is incomplete")
     return workers

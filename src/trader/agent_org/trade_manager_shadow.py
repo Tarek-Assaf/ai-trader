@@ -6,11 +6,13 @@ an auditable decision but has no broker, risk-config or order-writing access.
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from datetime import UTC, datetime
+from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from .interfaces import StandingInstruction
+from .interfaces import AgentBase, MessageEnvelope, StandingInstruction, ToolAllowList
 from .standing_instructions import StandingInstructionCache
 
 
@@ -72,3 +74,46 @@ class TradeManagerShadow:
             reason=si.reason or "standing_instruction",
             si=si,
         )
+
+
+class TradeManagerShadowWorker(AgentBase):
+    """Expose the Trade Manager decision path as a non-writing shadow worker.
+
+    The worker accepts only Chief envelopes and evaluates a validated signal
+    against the in-memory SI cache. It has no gate, broker, risk-config, or
+    order-writing capability; the result is observability only.
+    """
+
+    name = "trade_manager"
+    tools = ToolAllowList(read=("standing_instructions.read",))
+
+    def __init__(self, manager: TradeManagerShadow | None = None) -> None:
+        self._manager = manager or TradeManagerShadow(StandingInstructionCache())
+
+    async def handle(self, message: MessageEnvelope) -> Mapping[str, Any]:
+        if message.to != self.name:
+            raise PermissionError("message recipient does not match worker")
+        if message.from_agent != "chief":
+            raise PermissionError("trade-manager tasks must come from chief")
+        if message.kind != "task":
+            raise ValueError("trade-manager worker accepts task messages only")
+        if message.deadline < datetime.now(UTC):
+            raise TimeoutError("trade-manager task deadline has passed")
+
+        raw_signal = message.payload.get("signal")
+        if not isinstance(raw_signal, Mapping):
+            raise ValueError("trade-manager signal mapping is required")
+        signal = TradeSignal.model_validate(raw_signal)
+        decision = self._manager.decide(signal, now=message.created_at)
+        return {
+            "msg_id": message.msg_id,
+            "task_id": message.task_id,
+            "account": decision.account,
+            "instrument": decision.instrument,
+            "mode": decision.mode,
+            "size_factor": decision.size_factor,
+            "stop_policy": decision.stop_policy,
+            "reason": decision.reason,
+            "decision": decision.model_dump(mode="json"),
+            "evidence_ids": list(message.evidence_ids),
+        }
