@@ -273,6 +273,18 @@ For every agent: model chain from `config/llm.yaml` (free-first, Claude last), b
 - **Compute budget.** Studies run in the lab pool on the ESXi guest (section 2.2); LLM use stays free-first.
 - Acceptance: a test instrument added only through config runs end-to-end in shadow (collector, lake, Lab, Auditor, shadow book, SI) with no code change.
 
+## 4c. Continuous strategy intelligence (owner, 2 Jan 2027 17:56 Riyadh)
+"I want analysis from the agent about the strategies and what triggered the losses. It shouldn't stop and it must find the gap in every strategy. We want to win and we want the agent to know which strategy will win and when to use it."
+- **Never-ending loop.** For every strategy in the catalogue (Tai/TradingView, VWAP EMA9 cross, and every new candidate), the agents run continuously, not on request:
+  1. **Performance**: explains every trade (live, demo, shadow, backtest) within 10 minutes of close: loss type, trigger, context, lesson.
+  2. **Research**: weekly gap analysis per strategy: the conditions where it loses (time, session, month, regime, trend, volatility, opening range, gaps, events, cross-asset), with effect sizes; proposes a fix per gap.
+  3. **Tuner**: tests each fix on the training range within its trial budget; every rule tried is appended to the ledger.
+  4. **Auditor**: blind review; confirmed only if it holds on unseen data, across years and after the multiple-testing correction.
+  5. **Chief**: keeps the per-strategy "gap list" and reports new gaps, fixes and confirmations in the daily summary.
+- **Strategy playbook: which strategy, when.** Research maintains a regime map: for each strategy, the conditions in which it wins or loses (measured out of sample). From it, a **strategy selector** proposes per instrument and session which strategy to use, at what size factor, or none. The selector is tested like a strategy (train, walk-forward, sealed holdout, random control), then runs in shadow beside live alerts; its output feeds the Trade Manager's standing instructions only when the owner switches that on.
+- **Outputs**: `agent_lessons` (per trade), `strategy_gaps/<strategy>.md` (living gap list with evidence and status), `playbook/regime_map.json` and a weekly owner report "which strategy wins when, and what changed this week".
+- **Limits**: research and shadow only; nothing reaches trading without the Auditor, gates and the owner's yes. Honest reporting: a strategy with no confirmed edge is reported as such.
+
 ---
 
 ## 5. Strategy lifecycle (state machine)
