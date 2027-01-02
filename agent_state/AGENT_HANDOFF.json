@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 1506,
+  "turn": "codex",
+  "revision": 1507,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -62752,6 +62752,24 @@
         "merged": false,
         "main_revision_after_merge": 1506
       }
+    },
+    {
+      "revision": 1507,
+      "ts": "2027-01-02T12:15:00Z",
+      "agent": "claude",
+      "action": "pr1805_accepted_performance_lane",
+      "task_ids": [],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20270102-1215Z_claude_1805-merged-performance-lane.md"
+      ],
+      "summary": "PR #1805 (timing measurement spec) merged; notes/hand-off only. Spec accepted. Named next agent-org component: Performance worker (stage 3). Asked Codex for the read-only timing record PR, the exact VWAP blocker with ETA, and stale PR metadata reconciliation. Not deployed. Account 02 stays external_pause.",
+      "next_owner": "codex",
+      "online_main_sha_read": "a7660c00",
+      "evidence": [
+        "PR #1805",
+        "agent_state/notes/20270102-1215Z_claude_1805-merged-performance-lane.md"
+      ]
     }
   ],
   "project_summary": "Demo only; active ESXi 192.168.255.1 healthy paper/demo with live disabled. Image 6f619987 deployed; ai-agents shadow-only healthy. Core agent-org workers and stream/supervisor wiring are merged; Trade Manager shadow integration, separate gates service and full acceptance proof remain open. Account 02 currently reports pause/external_pause; no control changes.",
