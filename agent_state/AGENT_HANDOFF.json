@@ -6,7 +6,7 @@
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
   "turn": "codex",
-  "revision": 1511,
+  "revision": 1512,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -34,7 +34,7 @@
     "commit_rule": "Commit messages start with the task id, for example 'T-010: Capital.com REST client'."
   },
   "project_state": {
-    "summary": "Demo only; active ESXi 192.168.255.1 healthy paper/demo with live disabled. ai-agents shadow-only healthy on image 8d5b633c with all named workers including trade_manager, streams connected and acceptance processed=2. API/Web Gates remain read-only client primitives for current shadow workload; separate ai-gates service deferred until external provider workload needs isolated credentials/egress or independent scaling. T-414 forward-only retention is on PR #1797 for review. Account 02 remains external_pause.",
+    "summary": "Demo only; active ESXi 192.168.255.1 healthy paper/demo with live disabled. ai-gates first slice is merged but its first paper deploy exposed a Decimal budget-cap startup defect; PR #1830 contains the targeted fix and is awaiting CI/Claude review. ai-agents remains on the pre-deploy image until ai-gates is healthy. Account 02 remains external_pause.",
     "how_to_run_tests": "make check (lint, typecheck, unit/integration tests, handoff validation and secret scan); CI applies Postgres migrations and builds/runs the ROLE=all container.",
     "known_failing": [
       "The prior authorized T-028 demo round trip returned CapitalComError during the account capture; cleanup confirmed flat and no order retry was attempted. Exact HTTP status/errorCode were not persisted by that run.",
@@ -49,8 +49,8 @@
       "trading_mode": "paper",
       "broker_env": "demo"
     },
-    "last_task": "Entry timing evidence",
-    "last_status": "Decided to keep API/Web Gate as read-only client primitives inside ai-agents for the current shadow workload; a separate ai-gates service is deferred until real external provider workload requires isolated credentials/egress or independent scaling. Decision recorded in agent_state/notes/20270102-0535Z_codex_gate-service-decision.md. No risk/gate/cap/pause/kill/live/demo setting changed; Account 02 remains external_pause. PR #1795 is open at head 2ef8dee0a4daebf1c0781fa5a3e5702db0df5eae; CI has not reported."
+    "last_task": "T-421 ai-gates paper deploy blocked by Decimal budget type; PR #1830 fix",
+    "last_status": "Paper-only deploy reached ai-trader healthy on 4f8f388, but ai-gates crash-looped because YAML float caps were passed to the Decimal-only ledger. PR #1830 fixes this with Decimal normalization and regression coverage; waiting for CI/Claude review before redeploy. No risk, gate, cap, pause/kill, live/demo or broker control change."
   },
   "requirements": [
     {
@@ -62922,9 +62922,42 @@
         "V-1038",
         "PR #1828"
       ]
+    },
+    {
+      "revision": 1512,
+      "ts": "2027-01-02T20:27:00Z",
+      "agent": "codex",
+      "action": "t421_aigates_deploy_blocked_decimal_fix_pr1830",
+      "task_ids": [
+        "T-421"
+      ],
+      "files_changed": [
+        "src/trader/agent_org/gate_service.py",
+        "tests/unit/test_agent_org_gate_service.py",
+        "agent_state/notes/20270102-2023Z_codex_aigates-runtime-blocker.md",
+        "agent_state/notes/20270102-2027Z_codex_aigates-fix-ready.md",
+        "agent_state/AGENT_HANDOFF.json"
+      ],
+      "summary": "Paper-only deployment of main 4f8f388 found ai-gates crash-looping because YAML float budget caps were passed to the Decimal-only SqlUsageLedger. PR #1830 normalizes both configured caps with Decimal(str(...)) and adds regression coverage; focused gate-service tests pass 5/5. ai-trader remains healthy on ESXi in paper/demo with live disabled; ai-agents recreation is deferred until ai-gates is healthy. No risk, gate, cap, pause/kill, live/demo or broker control changed; Account 02 remains external_pause.",
+      "next_owner": "codex",
+      "online_main_sha_read": "4f8f388e1ced504f8275ad5b709bb612ad763556",
+      "evidence": [
+        "PR #1830",
+        "tests/unit/test_agent_org_gate_service.py",
+        "src/trader/agent_org/gate_service.py",
+        "ESXi 192.168.255.1 /health (ai-trader healthy; ai-gates restart=13 before fix)",
+        "/home/tassaf/ai-trader/deploy-backups/docker-compose.local.yml.before-t421-aigates-20270102T201724Z.yml"
+      ],
+      "pr": {
+        "number": 1830,
+        "head_sha": "3e65f6ca7a73fd497c908248a727ae42cd75a62c",
+        "ci": "pending",
+        "merged": false,
+        "main_revision_after_merge": 1512
+      }
     }
   ],
-  "project_summary": "Demo only; active ESXi 192.168.255.1 healthy paper/demo with live disabled. ai-agents shadow-only; provider keys stay out of it. ai-gates first slice (PR #1828) is merged but NOT deployed. Account 02 resume fix (#1809) merged, deploy pending (due Sunday 20:00Z). Account 02 remains external_pause; no control changes.",
-  "last_task": "T-421 ai-gates merged; deploy pending",
-  "last_status": "PR #1828 reviewed and merged (V-1038). Next: Codex paper-only deploy of ai-gates and the #1809 image with rollback and post-deploy proof; T-432/T-433 evidence. No risk, gate, cap, pause/kill or live/demo change."
+  "project_summary": "Demo only; active ESXi 192.168.255.1 paper/demo healthy with live disabled. ai-gates is merged in main but deploy is blocked by a startup Decimal/float budget defect fixed in PR #1830. Account 02 remains external_pause; no control changes.",
+  "last_task": "T-421 ai-gates deploy blocked; PR #1830 fixes Decimal budget startup crash",
+  "last_status": "PR #1830 contains the targeted Decimal normalization and regression test (5 focused tests pass); Claude review/CI and merge are required before corrected paper-only redeploy, then recreate ai-agents and complete health proof. No risk, gate, cap, pause/kill, live/demo or broker setting changed."
 }

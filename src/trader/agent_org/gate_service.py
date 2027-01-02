@@ -13,6 +13,7 @@ import os
 import re
 import time
 from collections.abc import Mapping
+from decimal import Decimal
 from pathlib import Path
 from typing import Any, Literal
 
@@ -114,8 +115,10 @@ def _load_client() -> LLMClient:
     budget = config.get("budget", {})
     ledger = SqlUsageLedger(
         engine,
-        daily_cap_usd=budget["daily_usd_cap"],
-        monthly_cap_usd=budget["monthly_usd_cap"],
+        # YAML numbers load as float; the ledger contract is Decimal so that
+        # spend reservations remain exact and finite.
+        daily_cap_usd=Decimal(str(budget["daily_usd_cap"])),
+        monthly_cap_usd=Decimal(str(budget["monthly_usd_cap"])),
     )
     return LLMClient.from_environment(config=config, ledger=ledger)
 

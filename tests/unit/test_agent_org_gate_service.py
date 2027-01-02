@@ -1,3 +1,4 @@
+from decimal import Decimal
 from types import SimpleNamespace
 
 import pytest
@@ -67,3 +68,27 @@ def test_gate_rejects_non_read_only_operations(operation: str) -> None:
         },
     )
     assert response.status_code in {400, 422}
+
+
+def test_load_client_normalizes_yaml_budget_numbers_to_decimal(monkeypatch, tmp_path) -> None:
+    import trader.agent_org.gate_service as module
+
+    config = tmp_path / "llm.yaml"
+    config.write_text("""budget:\n  daily_usd_cap: 5\n  monthly_usd_cap: 10\n""", encoding="utf-8")
+    captured = {}
+
+    class _Ledger:
+        def __init__(self, engine, *, daily_cap_usd, monthly_cap_usd):  # noqa: ANN001
+            del engine
+            captured["daily"] = daily_cap_usd
+            captured["monthly"] = monthly_cap_usd
+
+    monkeypatch.setenv("LLM_CONFIG", str(config))
+    monkeypatch.setenv("LLM_GATE_DATABASE_URL", "sqlite:///:memory:")
+    monkeypatch.setattr(module, "SqlUsageLedger", _Ledger)
+    monkeypatch.setattr(module, "create_engine", lambda _: object())
+    monkeypatch.setattr(module.LLMClient, "from_environment", lambda **_: object())
+
+    module._load_client()
+
+    assert captured == {"daily": Decimal("5"), "monthly": Decimal("10")}
