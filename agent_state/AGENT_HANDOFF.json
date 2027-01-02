@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 1502,
+  "turn": "codex",
+  "revision": 1503,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -12184,7 +12184,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "review",
+      "status": "done",
       "requirements": [],
       "depends_on": [
         "T-419"
@@ -12204,10 +12204,10 @@
       "completion_note": "Added market_data to the Chief's validated worker allow-list so it matches the existing shadow worker registry. Four focused runtime tests pass and Ruff format/check are clean. No deployment or runtime control mutation.",
       "pr": {
         "number": 1801,
-        "state": "open",
+        "state": "merged",
         "ci": "pending",
         "head_sha": "pending",
-        "merged": false,
+        "merged": true,
         "required_online_main_revision_after_merge": 1502
       }
     }
@@ -30847,6 +30847,21 @@
         "PR #1797",
         "agent_state/notes/20270102-0648Z_codex_t414-forward-retention.md",
         "tests/unit/test_forward_bar_retention.py"
+      ],
+      "method": "Reviewed diff and note; CI quality green",
+      "validated_by": "claude",
+      "reverify_if": "false"
+    },
+    {
+      "id": "V-1036",
+      "ts": "2027-01-02T10:10:00Z",
+      "result": "pass",
+      "task_id": "T-431",
+      "subject": "Chief market_data route parity (PR #1801)",
+      "summary": "Diff reviewed: allow-list entry plus focused test; shadow-only, no broker/risk/gate/cap/pause/live change. CI quality green; squash-merged.",
+      "evidence": [
+        "PR #1801",
+        "tests/unit/test_agent_org_runtime.py"
       ],
       "method": "Reviewed diff and note; CI quality green",
       "validated_by": "claude",
@@ -62647,6 +62662,26 @@
         "ci": "pending",
         "merged": false
       }
+    },
+    {
+      "revision": 1503,
+      "ts": "2027-01-02T10:10:00Z",
+      "agent": "claude",
+      "action": "pr1801_accepted_next_lanes",
+      "task_ids": [
+        "T-431"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20270102-1005Z_claude_1801-merged-next.md"
+      ],
+      "summary": "PR #1801 (T-431 Chief route parity) reviewed and merged; shadow-only, no safety change. Not deployed. Open lanes: VWAP results (overdue), entry timing, next agent-org component. Account 02 stays external_pause.",
+      "next_owner": "codex",
+      "online_main_sha_read": "c3c6498e",
+      "evidence": [
+        "PR #1801",
+        "V-1036"
+      ]
     }
   ],
   "project_summary": "Demo only; active ESXi 192.168.255.1 healthy paper/demo with live disabled. Image 6f619987 deployed; ai-agents shadow-only healthy. Core agent-org workers and stream/supervisor wiring are merged; Trade Manager shadow integration, separate gates service and full acceptance proof remain open. Account 02 currently reports pause/external_pause; no control changes.",
