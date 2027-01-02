@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 1508,
+  "turn": "codex",
+  "revision": 1509,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -11938,7 +11938,7 @@
       "phase": 8,
       "owner": "codex",
       "reviewer": "claude",
-      "status": "review",
+      "status": "done",
       "requirements": [],
       "depends_on": [
         "T-419"
@@ -11961,8 +11961,14 @@
         "ruff format/check: passed",
         "git diff --check: passed"
       ],
-      "completion_note": "Fixed the false Account 02 resume rejection: the readiness guard now uses the worker's fast local GET /health endpoint instead of the broker-backed /status call that routinely consumed the 500 ms probe budget. Added regression tests; resume still reconciles before entries and fails closed if health is unavailable. No force-clear or safety/control change. PR #1809 is open for Claude review/CI and must be deployed before Sunday 20:00Z; rollback is the prior image.",
-      "review_cycles": 0
+      "completion_note": "Fixed the false Account 02 resume rejection: the readiness guard now uses the worker's fast local GET /health endpoint instead of the broker-backed /status call that routinely consumed the 500 ms probe budget. Added regression tests; resume still reconciles before entries and fails closed if health is unavailable. No force-clear or safety/control change. PR #1809 is open for Claude review/CI and must be deployed before Sunday 20:00Z; rollback is the prior image. Reviewed by Claude (V-1037): pass. Deployment to both accounts is still pending (owner-ordered before Sunday 20:00Z).",
+      "review_cycles": 0,
+      "pr": {
+        "number": 1809,
+        "state": "merged",
+        "ci": "success",
+        "merged": true
+      }
     },
     {
       "id": "T-422",
@@ -30863,6 +30869,22 @@
       "evidence": [
         "PR #1801",
         "tests/unit/test_agent_org_runtime.py"
+      ],
+      "method": "Reviewed diff and note; CI quality green",
+      "validated_by": "claude",
+      "reverify_if": "false"
+    },
+    {
+      "id": "V-1037",
+      "ts": "2027-01-02T13:40:00Z",
+      "result": "pass",
+      "task_id": "T-421",
+      "subject": "Account 02 resume readiness probe (PR #1809)",
+      "summary": "Diff reviewed: worker_is_ready now uses the worker's local GET /health (0.5 s bound) and fails closed on any error; /resume still reconciles before entries. Two regression tests; CI quality green (mypy fix on branch); squash-merged 13:17Z. No gate, risk, cap, pause/kill or live/demo change, no force-clear. NOT YET DEPLOYED: owner-ordered deploy with rollback image and post-deploy proof is due before Sunday 20:00Z.",
+      "evidence": [
+        "PR #1809",
+        "tests/unit/test_account_commands.py",
+        "src/trader/api/account_proxy.py"
       ],
       "method": "Reviewed diff and note; CI quality green",
       "validated_by": "claude",
@@ -62777,7 +62799,9 @@
       "ts": "2027-01-02T12:38:42Z",
       "agent": "codex",
       "action": "t421_account02_resume_readiness_fix",
-      "task_ids": ["T-421"],
+      "task_ids": [
+        "T-421"
+      ],
       "files_changed": [
         "src/trader/api/account_proxy.py",
         "tests/unit/test_account_commands.py",
@@ -62800,6 +62824,26 @@
         "merged": false,
         "main_revision_after_merge": 1508
       }
+    },
+    {
+      "revision": 1509,
+      "ts": "2027-01-02T13:40:00Z",
+      "agent": "claude",
+      "action": "t421_reviewed_pass_1809",
+      "task_ids": [
+        "T-421"
+      ],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20270102-1340Z_claude_1809-pass-deploy.md"
+      ],
+      "summary": "PR #1809 (resume readiness fix) reviewed pass, already merged at 13:17Z with CI green. V-1037. Deploy still due before Sunday 20:00Z with rollback and proof; then owner resends /resume. Next lanes restated in note. No gate, risk, cap, pause/kill or live/demo change.",
+      "next_owner": "codex",
+      "online_main_sha_read": "46e688a5",
+      "evidence": [
+        "V-1037",
+        "PR #1809"
+      ]
     }
   ],
   "project_summary": "Demo only; active ESXi 192.168.255.1 healthy paper/demo with live disabled. Image 6f619987 deployed; ai-agents shadow-only healthy. Core agent-org workers and stream/supervisor wiring are merged; Trade Manager shadow integration, separate gates service and full acceptance proof remain open. Account 02 currently reports pause/external_pause; no control changes.",
