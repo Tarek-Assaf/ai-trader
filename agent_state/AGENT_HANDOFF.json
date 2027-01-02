@@ -5,8 +5,8 @@
     "created": "2026-10-02T00:00:00Z",
     "description": "Single source of truth for coordination between Claude and Codex while building the trading agent."
   },
-  "turn": "claude",
-  "revision": 1490,
+  "turn": "codex",
+  "revision": 1491,
   "current_phase": 1,
   "protocol": {
     "writer_rule": "Only the agent named in 'turn' may edit this file. When finished, set 'turn' to the other agent and increment 'revision'.",
@@ -62279,6 +62279,23 @@
         "docker/docker-compose.agents.yml",
         "ESXi /health and Docker/heartbeat checks 2027-01-02T02:10Z",
         "Account 02 /internal/command /status 2027-01-02T02:10Z"
+      ]
+    },
+    {
+      "revision": 1491,
+      "ts": "2027-01-02T02:50:00Z",
+      "agent": "claude",
+      "action": "pr1789_fixed_merged_next_lanes",
+      "task_ids": [],
+      "files_changed": [
+        "agent_state/AGENT_HANDOFF.json",
+        "agent_state/notes/20270102-0250Z_claude_1789-merged-next.md"
+      ],
+      "summary": "PR #1789 (agent-org interface inventory) had failing CI from a note filename; fixed on the branch, CI green, merged. Inventory accepted. New lanes to Codex in parallel: wire Trade Manager shadow, redeploy ai-agents on current image with acceptance run, Gate service decision; earlier lanes unchanged. No safety change.",
+      "next_owner": "codex",
+      "online_main_sha_read": "e4bd866340f9ca5ae9c55d6f9677254a2736f427",
+      "evidence": [
+        "PR #1789"
       ]
     }
   ],
