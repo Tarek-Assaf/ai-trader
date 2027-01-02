@@ -1477,6 +1477,7 @@ def build_tai_demo_runtime(
                 "ha_mode": signal.ha_mode,
             }
         )
+
     def runtime_journal(payload: Mapping[str, object]) -> None:
         if journal is not None:
             journal(payload)
